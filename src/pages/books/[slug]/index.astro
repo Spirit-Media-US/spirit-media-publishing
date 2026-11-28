@@ -1,5 +1,6 @@
 ---
 import AuthorLinks from '../../../components/AuthorLinks.astro';
+import BookAudiobookTbl from '../../../components/BookAudiobookTbl.astro';
 import BookMirror from '../../../components/BookMirror.astro';
 import BookOrder from '../../../components/BookOrder.astro';
 import BookRetailer from '../../../components/BookRetailer.astro';
@@ -38,6 +39,7 @@ import pagesLive from '../../../data/books/pages-live.json';
 import retailerLinks from '../../../data/books/retailer-links.json';
 import seoTitleData from '../../../data/books/seo-titles.json';
 import set from '../../../data/books/shipset-v2.json';
+import tblAudiobooks from '../../../data/books/tbl-audiobooks.json';
 import fhbEditions from '../../../data/fhb-editions.json';
 import Layout from '../../../layouts/Layout.astro';
 import { authorLd } from '../../../lib/author-sites.mjs';
@@ -489,6 +491,14 @@ const ownAccount = (authorAccounts.books as Record<string, any>)[p.slug] as
 const ebookSku = ownAccount ? null : ebookForBook(p.slug);
 const ebook = ebookSku ? { sku: ebookSku, list_cents: EBOOK_SKUS[ebookSku].listCents } : undefined;
 const ebookOnly = !orderBox && Boolean(ebook);
+// TBL AUDIOBOOK (Kevin 2026-11-28): a book whose audiobook The Believer's Library sells gets one audiobook box under the
+// order area, linking to the TBL book page (src/data/books/tbl-audiobooks.json). English pages only.
+const tblAudio =
+	(p.lang ?? 'en') === 'en'
+		? ((tblAudiobooks.books as Record<string, any>)[p.slug] as
+				| { href: string; list_cents: number; narrator?: string; runtime?: string; square?: string }
+				| undefined)
+		: undefined;
 const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: string } | undefined =
 	ownAccount
 		? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
@@ -948,6 +958,7 @@ const crumbs = {
 		{(orderBox || ebookOnly) && (
 			<section class="bg-stone-50 pb-10" aria-label={`${T.order} ${p.title}`}>
 				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || ebookOnly} firstOrderPct={FIRST_ORDER_PCT} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
+				{tblAudio && <BookAudiobookTbl title={p.title} titleStyle={titleStyle} href={tblAudio.href} listCents={tblAudio.list_cents} narrator={tblAudio.narrator} runtime={tblAudio.runtime} square={tblAudio.square} />}
 			</section>
 		)}
 
