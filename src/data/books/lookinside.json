@@ -11587,8 +11587,8 @@
 		]
 	},
 	"forever-changed": {
-		"count": 17,
-		"dir": "forever-changed",
+		"count": 16,
+		"dir": "forever-changed-20261128",
 		"pages": [
 			{
 				"file": "forever-changed-00-front.webp",
@@ -11610,14 +11610,14 @@
 				"h": 1236
 			},
 			{
-				"file": "p003.webp",
-				"label": "Page 2",
+				"file": "p002.webp",
+				"label": "Copyright",
 				"w": 800,
 				"h": 1236
 			},
 			{
-				"file": "p004.webp",
-				"label": "Copyright",
+				"file": "p003.webp",
+				"label": "Dedication",
 				"w": 800,
 				"h": 1236
 			},
@@ -11653,43 +11653,37 @@
 			},
 			{
 				"file": "p011.webp",
-				"label": "Page 9",
-				"w": 800,
-				"h": 1236
-			},
-			{
-				"file": "p013.webp",
 				"label": "Chapter 1: The Voice",
 				"w": 800,
 				"h": 1236
 			},
 			{
-				"file": "p014.webp",
+				"file": "p012.webp",
+				"label": "Page 10",
+				"w": 800,
+				"h": 1236
+			},
+			{
+				"file": "p013.webp",
 				"label": "Page 11",
 				"w": 800,
 				"h": 1236
 			},
 			{
-				"file": "p015.webp",
+				"file": "p014.webp",
 				"label": "Page 12",
 				"w": 800,
 				"h": 1236
 			},
 			{
-				"file": "p016.webp",
+				"file": "p015.webp",
 				"label": "Page 13",
 				"w": 800,
 				"h": 1236
 			},
 			{
-				"file": "p017.webp",
+				"file": "p016.webp",
 				"label": "Page 14",
-				"w": 800,
-				"h": 1236
-			},
-			{
-				"file": "p018.webp",
-				"label": "Page 15",
 				"w": 800,
 				"h": 1236
 			}
