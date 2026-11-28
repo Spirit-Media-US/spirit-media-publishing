@@ -75,9 +75,9 @@
 		},
 		"forever-changed-ebook": {
 			"bucket": "fhb-ebook",
-			"key": "forever-changed-v7.epub",
+			"key": "forever-changed-v12.epub",
 			"filename": "Forever-Changed.epub",
-			"sha256": "e0da4e1208d136f3e15ec2e93fdddc04bb6362b5f2c3f4c556c82a26467b423a"
+			"sha256": "b32289f5ed0e8ed9a5c0f3d007bc584e37835bc72b8a7f5733e512d29a8cd816"
 		},
 		"forty-days-of-prayer-and-reflection-ebook": {
 			"bucket": "fhb-ebook",
