@@ -560,6 +560,35 @@ test('SMP book SKU: US at list with measured net; abroad at break-even handling;
 	assert.equal(zz.calls.filter((u) => u.includes('checkout/sessions')).length, 0);
 });
 
+// pmbuilder ce459806 (2026-11-28, found by pmprint on a live Singapore checkout): 28 book rows said "free US shipping"
+// on the Stripe line although every book sells abroad on the one engine and standard shipping is free to every live
+// country (checkoutShippingForm option 0). The line is the same text for every ship-to, so it may not name a country.
+const COUNTRY_SCOPED_SHIPPING = /\b(US|U\.S\.|USA|domestic)\s+shipping\b|shipping\s+(in|to|within)\s+the\s+(US|U\.S\.|United States)|EE\.\s*UU\./i;
+export function countryScopedShippingDescs(skus) {
+	return Object.entries(skus)
+		.filter(([, f]) => typeof f.checkout_desc === 'string' && COUNTRY_SCOPED_SHIPPING.test(f.checkout_desc))
+		.map(([sku, f]) => `${sku}: ${f.checkout_desc}`);
+}
+test('Stripe line text is true for every ship-to: no SKU desc names a country for its free shipping (+ FAILS on an injected one)', async () => {
+	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
+	const skus = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	// the unqualified "free shipping" claim holds only while standard shipping is free to EVERY live country
+	assert.deepEqual(LIVE_COUNTRIES.filter((c) => Number(c.shippingRate.value) !== 0).map((c) => c.code), []);
+	assert.deepEqual(countryScopedShippingDescs(skus), []);
+	// FAILURE PATH: the check rejects the exact old line, and its Spanish twin
+	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Hardback · by Mary Mowoe · free US shipping' } }).length, 1);
+	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Tapa blanda · de K · envío gratis en EE. UU.' } }).length, 1);
+	// end to end: the hardback line a Singapore buyer and a US buyer read is the paperback's "free shipping"
+	for (const country of ['SG', 'US']) {
+		for (const sku of ['forever-changed-hb', 'forever-changed-pb']) {
+			const r = await post({ counts: { [sku]: 1 }, country, returnPath: '/books/forever-changed/' });
+			assert.equal(r.status, 200, `${country} ${sku}`);
+			const d = r.form.get('line_items[0][price_data][product_data][description]');
+			assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+		}
+	}
+});
+
 // pmseoaeo QA 3fx (2026-11-14): SMP orders return under SMP's OWN promise page, never FHB's (which names fathersheartbible.com).
 test('returns: SMP has /returns/ with the 30-day promise and every book order form links to it', async () => {
 	const fs = await import('node:fs');
