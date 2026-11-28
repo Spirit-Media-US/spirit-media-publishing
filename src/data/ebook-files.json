@@ -333,9 +333,9 @@
 		},
 		"the-pitted-nail-ebook": {
 			"bucket": "fhb-ebook",
-			"key": "the-pitted-nail-v6.epub",
+			"key": "the-pitted-nail-v10.epub",
 			"filename": "The-Pitted-Nail.epub",
-			"sha256": "031d0fc948cca67e3344a0dab2cdc6bcf578f6829cb05afd67644ef80441447a"
+			"sha256": "6bf77d2b993a27b3212149abfa910273f57bce594211556b2ecc07bbf08a17e6"
 		},
 		"the-seed-of-david-book-two-ebook": {
 			"bucket": "fhb-ebook",
