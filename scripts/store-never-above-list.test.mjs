@@ -119,3 +119,17 @@ test('AX is not sold: no_method countries never go live without a forwarder; shi
 	if (fs.existsSync(page)) assert.doesNotMatch(fs.readFileSync(page, 'utf8'), /<option value="AX"/, 'AX not in the FC dropdown');
 });
 
+// FC eBook devices line (Kevin 2026-11-28 "2 yes"): Forever Changed's eBook row ONLY, exact words.
+test('FC eBook row carries the Send to Kindle line, exactly, and no other book page does', async () => {
+	const dist = new URL('../dist/books/', import.meta.url);
+	if (!fs.existsSync(new URL('forever-changed/index.html', dist))) return; // runs after astro build
+	const LINE = 'Reads on any device: open the EPUB in Apple Books (iPhone, iPad, Mac), upload it to Google Play Books (Android), copy it to a Kobo, Nook or other e-reader, or send it to your Kindle with Amazon’s free Send to Kindle (amazon.com/sendtokindle) — including in countries with no Kindle store.';
+	const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;/g, "'").replace(/’/g, "'");
+	const fc = fs.readFileSync(new URL('forever-changed/index.html', dist), 'utf8');
+	const seg = fc.match(/<span class="bo-row__note bo-row__devices"[^>]*data-ebook-devices[^>]*>([\s\S]*?)<\/span>/);
+	assert.ok(seg, 'the devices line sits in the eBook row');
+	assert.equal(text(seg[1]).trim(), LINE.replace(/’/g, "'"));
+	assert.ok(fc.indexOf('data-ebook-devices') > fc.indexOf('bo-row--ebook'), 'inside the eBook row');
+	const others = fs.readdirSync(dist).filter((d) => d !== 'forever-changed' && fs.existsSync(new URL(`${d}/index.html`, dist)));
+	for (const d of others) assert.doesNotMatch(fs.readFileSync(new URL(`${d}/index.html`, dist), 'utf8'), /data-ebook-devices|sendtokindle/, `${d}: no devices line`);
+});

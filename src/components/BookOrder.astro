@@ -36,6 +36,8 @@ interface Props {
 	/** PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): the release date as text ("January 7, 2027") when a
 	 *  format here sells as a pre-order; the box then says when it ships and the button reads "Preorder Now". English only. */
 	preorder?: string;
+	/** the eBook row's reading-devices line (src/data/books/ebook-devices.json; Forever Changed only, Kevin 2026-11-28) */
+	ebookDevices?: string;
 }
 const {
 	slug,
@@ -50,6 +52,7 @@ const {
 	lang = 'en',
 	ebook,
 	preorder,
+	ebookDevices,
 } = Astro.props;
 const ebookOnly = formats.length === 0 && Boolean(ebook);
 // THE BOX'S WORDS per language (Kevin 2026-11-15 "2A": "from the wording those pages already use"). es/fr come from the
@@ -279,6 +282,11 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 						<b class="bo-row__list">{money(ebook.list_cents)}</b>
 						{firstOrderPct > 0 && <span class="bo-row__first">{fill(L.first, { p: money(firstUnit(ebook.list_cents)) })}</span>}
 						<span class="bo-row__note">{L.ebookRow}</span>
+						{ebookDevices && (
+							<span class="bo-row__note bo-row__devices" data-ebook-devices>
+								{ebookDevices}
+							</span>
+						)}
 					</div>
 					<div class="bo-qty">
 						<button type="button" class="bo-step" data-step="-1" data-sku={ebook.sku} aria-label={fill(L.fewer, { f: L.ebook })}>−</button>
@@ -361,6 +369,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	.bo-row__first { color: #9d174d; font-size: 0.8rem; font-weight: 600; }
 	.bo-row__first[hidden] { display: none; }
 	.bo-row__note { color: #57534e; font-size: 0.78rem; }
+	.bo-row__devices { margin-top: 0.2rem; }
 	[data-ship][hidden] { display: none; }
 	.bo-qty { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; }
 	.bo-step { width: 44px; height: 44px; border: 1.5px solid #d9d0c4; border-radius: 999px; background: #fff; color: var(--color-ink); font-size: 1.2rem; line-height: 1; cursor: pointer; }
