@@ -5,6 +5,9 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { loadEnv } from "vite";
+// Amazon Associates tag on every Amazon link (Kevin 2026-11-29 L3395 + L3397). Vendored copy of the master in
+// /home/deploy/bin/smp-amazon-link — refresh with `smp-amazon-link install .`, never edit it here.
+import smpAmazonAssociates from "./scripts/smp-amazon-link/astro.mjs";
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
@@ -101,7 +104,7 @@ export default defineConfig({
     // the-kohler-group (TW v4, same utility profile as SMP).
     inlineStylesheets: 'auto',
   },
-  integrations: [
+  integrations: [smpAmazonAssociates(), 
     smpWorldwideRetire,
     sitemap({
       // Assign crawl priority by page type
