@@ -139,6 +139,8 @@ const CARTS = [
 	{ id: 'far-band-bulk-refused', counts: { 'moms-hb': 10 }, email: 'new@y.co', country: 'PH' },
 	{ id: 'intl-gb-mixed-handling', counts: { 'moms-hb': 2, 'moms-pb': 3 }, email: 'new@y.co', country: 'GB', returnPath: '/print/order/' },
 	{ id: 'intl-gb-volume-repeat', counts: { 'moms-pb': 30 }, email: 'x@y.co', country: 'GB', repeat: true },
+	// book-abroad golden UPDATED 2026-11-28 (never above list): 8.49 + 7.99 fee = 16.48 > list 9.99 + 5.99 = 15.98, so the first
+	// order is now charged list + list fee, offer none. The only change to the golden: those amounts + net_usd.
 	{ id: 'book-abroad', counts: { 'beloved-identity-pb': 1 }, email: 'new@y.co', country: 'DE' },
 	{ id: 'empty', counts: {}, email: 'new@y.co', country: 'US' },
 	{ id: 'no-email', counts: { 'moms-pb': 5 }, email: '', country: 'US', returnPath: '/bibles/spanish-bible/' },

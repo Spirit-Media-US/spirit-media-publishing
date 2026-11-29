@@ -1,0 +1,135 @@
+// node --test scripts/store-never-above-list.test.mjs — SMP store engine fixes of 2026-11-28 (pmprint brief, Kevin L803
+// accuracy): (1) a first-order discount never raises the total above list, and the order box shows the first-order fee
+// Stripe charges; (3) AX (Ingram: no ship method) is off sale; (4) the Forever Changed eBook devices line.
+// Engine-only: storeEngine.checkoutForm with stubbed deps (no network, no Stripe, no session). Build-gating (package.json).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+
+// NEVER ABOVE LIST (pmprint 2026-11-28, defects found by a read-only research worker, Kevin L803 accuracy). The handling fee
+// is sized on the PAID price, so the first-order 15% could RAISE the total: Forever Changed PB to ES/ZA (and 116 more
+// countries) was $16.14 + $2.99 "Import & handling" = $19.13 > $18.99 list, while the order box said -$2.85 and no fee.
+// The engine now charges the lower of the two per line (marginGuard.chargedUnit), and the box shows the first-order fee.
+const stubDeps = (first) => ({ enabled: true, isFirstOrder: async () => first, firstOrderPromo: async () => (first ? 'promo_stub' : null) });
+async function engineTotal(E, sku, country, first) {
+	const r = await E.checkoutForm({ counts: { [sku]: 1 }, country, email: 'buyer@example.com', returnPath: '/books/forever-changed/' }, 'https://engine.invalid/', stubDeps(first));
+	assert.ok(r.form, `${sku} ${country}: ${JSON.stringify(r.body ?? '')}`);
+	const f = r.form;
+	let item = 0;
+	let fee = 0;
+	for (let i = 0; f[`line_items[${i}][quantity]`]; i++) {
+		const amt = Number(f[`line_items[${i}][price_data][unit_amount]`]) * Number(f[`line_items[${i}][quantity]`]);
+		if (/handling/i.test(f[`line_items[${i}][price_data][product_data][name]`])) fee += amt;
+		else item += amt;
+	}
+	const coupon = f['discounts[0][promotion_code]'] ? Math.round(item * 0.15) : 0;
+	return { item, fee, total: item - coupon + fee, offer: f['metadata[offer]'] };
+}
+
+test('never above list: a first order never costs more than a repeat order (FC PB ES/ZA, every live country, both FC formats)', async () => {
+	const E = await import('../src/store-engine/lib/storeEngine.ts');
+	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
+	// the reported case, exact figures
+	for (const code of ['ES', 'ZA']) {
+		const first = await engineTotal(E, 'forever-changed-pb', code, true);
+		assert.deepEqual(first, { item: 1899, fee: 0, total: 1899, offer: 'none' }, `FC PB first order to ${code} = list, no fee (was 1614 + 299 = 1913)`);
+	}
+	// a discount that still saves is kept (HB to ZA: 24.64 + 0.99 < 28.99)
+	assert.deepEqual(await engineTotal(E, 'forever-changed-hb', 'ZA', true), { item: 2464, fee: 99, total: 2563, offer: 'first_order' });
+	assert.equal((await engineTotal(E, 'forever-changed-pb', 'US', true)).total, 1614, 'US first order unchanged (coupon)');
+	let n = 0;
+	for (const c of LIVE_COUNTRIES)
+		for (const sku of ['forever-changed-pb', 'forever-changed-hb']) {
+			const r = await E.checkoutForm({ counts: { [sku]: 1 }, country: c.code, email: 'buyer@example.com' }, 'https://engine.invalid/', stubDeps(true));
+			if (!r.form) continue; // a refused country is not a price
+			const a = await engineTotal(E, sku, c.code, true);
+			const b = await engineTotal(E, sku, c.code, false);
+			assert.ok(a.total <= b.total, `${sku} ${c.code}: first ${a.total} <= repeat ${b.total}`);
+			n++;
+		}
+	assert.ok(n > 400, `${n} country x format pairs checked`);
+});
+
+test('never above list, the rule itself: chargedUnit is the lower of discounted+fee and list+fee for every book x country', async () => {
+	const mg = await import('../src/store-engine/lib/marginGuard.ts');
+	const { BOOK_SKUS, FIRST_ORDER_PCT } = await import('../src/store-engine/lib/order-pricing.ts');
+	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
+	const reg = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	let capped = 0;
+	for (const sku of Object.keys(BOOK_SKUS)) {
+		const list = reg[sku]?.list_cents;
+		if (!Number.isInteger(list)) continue;
+		for (const c of LIVE_COUNTRIES) {
+			if (c.code === 'US' || !c.landed_cost_usd) continue;
+			const u = mg.chargedUnit(sku, list, FIRST_ORDER_PCT, true, c);
+			const paid = u + mg.handlingFeeCents(sku, u, c);
+			const atList = list + mg.handlingFeeCents(sku, list, c);
+			assert.ok(paid <= atList, `${sku} ${c.code}: ${paid} <= ${atList}`);
+			if (u === list) capped++;
+		}
+	}
+	assert.ok(capped > 100, `the cap is exercised (${capped} book x country pairs charged list)`);
+});
+
+test('the FC order box shows the first-order price AND fee Stripe charges, per country (page = charge)', async () => {
+	const E = await import('../src/store-engine/lib/storeEngine.ts');
+	const f = new URL('../dist/books/forever-changed/index.html', import.meta.url);
+	if (!fs.existsSync(f)) return; // runs after astro build
+	const html = fs.readFileSync(f, 'utf8');
+	const m = html.match(/<form id="order" class="bo-wrap" data-box[^>]*data-fees="([^"]+)"/);
+	assert.ok(m, 'the order box carries its fee table');
+	const cfg = JSON.parse(m[1].replace(/&#34;/g, '"').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+	assert.ok(cfg.first, 'a first-order table is on the page');
+	assert.deepEqual(cfg.first.ES['forever-changed-pb'], [1899, 0], 'ES PB first order: list, no fee');
+	assert.deepEqual(cfg.first.ZA['forever-changed-hb'], [2464, 99], 'ZA HB first order: 24.64 + 0.99 fee');
+	for (const code of ['ZA', 'ES', 'IE', 'GB', 'US', 'FR', 'IN', 'NZ'])
+		for (const sku of ['forever-changed-pb', 'forever-changed-hb']) {
+			const [u, fee] = cfg.first[code][sku];
+			const first = await engineTotal(E, sku, code, true);
+			assert.equal(u + fee, first.total, `${sku} ${code}: page first-order ${u}+${fee} = charge ${first.total}`);
+			assert.equal(fee, first.fee, `${sku} ${code}: page first-order fee = Stripe fee line`);
+			const repeat = await engineTotal(E, sku, code, false);
+			assert.equal(cfg.list[sku] + (cfg.fee[code]?.[sku] ?? 0), repeat.total, `${sku} ${code}: page repeat = charge`);
+		}
+	const msgs = html.match(/data-msgs="([^"]+)"/);
+	assert.ok(msgs, 'the box carries its messages');
+	assert.equal(JSON.parse(msgs[1].replace(/&#34;|&quot;/g, '"').replace(/&amp;/g, '&')).saveFee, 'First order? At checkout: -{a}, {handling} {h}, total {t}', 'the box names the first-order fee');
+});
+
+// AX (Åland Islands): in the dropdown, but Ingram offers NO ship method (shipper desk rate-table no_method on every print
+// site) so every order parked NO_METHOD. Removed from sale; buildLive refuses a no_method country without a forwarder.
+test('AX is not sold: no_method countries never go live without a forwarder; ship-count copy follows the live list', async () => {
+	const sc = await import('../src/store-engine/lib/shipCountries.ts');
+	assert.ok(!sc.SHIP_CODES.includes('AX'), 'AX is not in the live list');
+	const ax = sc.PENDING_COUNTRIES.find((p) => p.code === 'AX');
+	assert.equal(ax?.no_method, true, 'the AX row records Ingram has no ship method');
+	// FAILURE PATH: putting AX back on sale fails the build
+	assert.throws(() => sc.buildLive([], sc.PENDING_COUNTRIES, [], sc.DELIVERY_ROUTES, ['AX']), /AX has no Ingram ship method/);
+	assert.ok(sc.buildLive([], sc.PENDING_COUNTRIES, [], sc.DELIVERY_ROUTES, ['FI']).some((c) => c.code === 'FI'));
+	for (const c of sc.LIVE_COUNTRIES) {
+		const p = sc.PENDING_COUNTRIES.find((r) => r.code === c.code);
+		assert.ok(!p?.no_method || p.forwarder, `${c.code}: no_method only with a forwarder route`);
+	}
+	// the hand-written llms files carry the live count
+	for (const f of ['llms.txt', 'llms-full.txt']) {
+		const t = fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
+		assert.match(t, new RegExp(`free to ${sc.LIVE_COUNTRIES.length} countries`), `${f}: ${sc.LIVE_COUNTRIES.length} countries`);
+	}
+	const page = new URL('../dist/books/forever-changed/index.html', import.meta.url);
+	if (fs.existsSync(page)) assert.doesNotMatch(fs.readFileSync(page, 'utf8'), /<option value="AX"/, 'AX not in the FC dropdown');
+});
+
+// FC eBook devices line (Kevin 2026-11-28 "2 yes"): Forever Changed's eBook row ONLY, exact words.
+test('FC eBook row carries the Send to Kindle line, exactly, and no other book page does', async () => {
+	const dist = new URL('../dist/books/', import.meta.url);
+	if (!fs.existsSync(new URL('forever-changed/index.html', dist))) return; // runs after astro build
+	const LINE = 'Reads on any device: open the EPUB in Apple Books (iPhone, iPad, Mac), upload it to Google Play Books (Android), copy it to a Kobo, Nook or other e-reader, or send it to your Kindle with Amazon’s free Send to Kindle (amazon.com/sendtokindle) — including in countries with no Kindle store.';
+	const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;/g, "'").replace(/’/g, "'");
+	const fc = fs.readFileSync(new URL('forever-changed/index.html', dist), 'utf8');
+	const seg = fc.match(/<span class="bo-row__note bo-row__devices"[^>]*data-ebook-devices[^>]*>([\s\S]*?)<\/span>/);
+	assert.ok(seg, 'the devices line sits in the eBook row');
+	assert.equal(text(seg[1]).trim(), LINE.replace(/’/g, "'"));
+	assert.ok(fc.indexOf('data-ebook-devices') > fc.indexOf('bo-row--ebook'), 'inside the eBook row');
+	const others = fs.readdirSync(dist).filter((d) => d !== 'forever-changed' && fs.existsSync(new URL(`${d}/index.html`, dist)));
+	for (const d of others) assert.doesNotMatch(fs.readFileSync(new URL(`${d}/index.html`, dist), 'utf8'), /data-ebook-devices|sendtokindle/, `${d}: no devices line`);
+});

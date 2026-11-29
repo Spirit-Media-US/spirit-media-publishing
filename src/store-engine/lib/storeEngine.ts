@@ -16,6 +16,7 @@ import isbnList from '../data/isbn-list.json' with { type: 'json' };
 
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {
+	chargedUnit,
 	forwarderFor,
 	forwarderLandedUsd,
 	handlingFeeCents,
@@ -35,7 +36,6 @@ import {
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
-	paidUnit,
 	preorderShipAfter,
 	releaseDateText,
 	type Tier,
@@ -1275,7 +1275,7 @@ export function bookSaleMetadata(
 		if (!b || qty <= 0) continue;
 		const unit = bookPct[slug]
 			? unitAfter(EDITIONS[slug].retail, bookPct[slug])
-			: paidUnit(slug, EDITIONS[slug].retail, pct, firstOrder);
+			: chargedUnit(slug, EDITIONS[slug].retail, pct, firstOrder, dest);
 		const fee = dest ? handlingFeeCents(slug, unit, dest) : 0;
 		// US: no country-list cost row, so the book's own MEASURED US cost (book-skus.json us_cost_usd) and
 		// Stripe's standard US card fee (2.9% + 30c); unmeasured stays 'unmeasured', never a guess.
@@ -1372,7 +1372,7 @@ export function bibleSaleMetadata(
 	const lines: string[] = [];
 	for (const [slug, qty] of Object.entries(counts)) {
 		if (qty <= 0 || BOOK_SKUS[slug] || !EDITIONS[slug]) continue;
-		const unit = paidUnit(slug, EDITIONS[slug].retail, pct);
+		const unit = chargedUnit(slug, EDITIONS[slug].retail, pct, false, dest);
 		const fee = dest ? handlingFeeCents(slug, unit, dest) : 0;
 		const per = dest ? netPerItemUsd(slug, unit, dest, fee) : null;
 		const id = bibleSkuIsbn(slug);
@@ -1846,6 +1846,21 @@ export async function checkoutForm(
 			pct = 0;
 		}
 	}
+	// NEVER ABOVE LIST (marginGuard.chargedUnit): a line whose discount would cost the buyer more once its handling fee is
+	// added is charged at list. An offer that lowers NO line is no offer: the order records none (metadata, line text).
+	if (intl && (promo || pct > 0)) {
+		const p0 = promo ? FIRST_ORDER_PCT : pct;
+		const gains = lines.some(
+			(l) => !bookPct[l.slug] && chargedUnit(l.slug, l.retail, p0, Boolean(promo), dest) < l.retail,
+		);
+		if (!gains) {
+			console.log(
+				`never-above-list: ${promo ? FIRST_ORDER_CODE : `${pct}% tier`} saves nothing to ${destCode}: list price`,
+			);
+			promo = null;
+			pct = 0;
+		}
+	}
 	const unitPctFinal = perUnitPromo && promo ? FIRST_ORDER_PCT : pct;
 	const useCode = Boolean(promo) && !perUnitPromo;
 	// The forwarder credit must exist in Stripe with the route's amount, or the order is refused (fail closed): the buyer
@@ -1877,7 +1892,7 @@ export async function checkoutForm(
 			if (qty <= 0) continue;
 			const fee = handlingFeeCents(
 				slug,
-				paidUnit(slug, EDITIONS[slug].retail, unitPctFinal, Boolean(promo)),
+				chargedUnit(slug, EDITIONS[slug].retail, unitPctFinal, Boolean(promo), dest),
 				dest,
 			);
 			if (fee <= 0) continue;
@@ -2034,7 +2049,7 @@ export async function checkoutForm(
 		const e = EDITIONS[slug];
 		const unit = bookPct[slug]
 			? unitAfter(e.retail, bookPct[slug])
-			: paidUnit(slug, e.retail, unitPctFinal, Boolean(promo));
+			: chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null);
 		form[`line_items[${li}][quantity]`] = qty;
 		form[`line_items[${li}][price_data][currency]`] = 'usd';
 		form[`line_items[${li}][price_data][unit_amount]`] = unit;
@@ -2047,9 +2062,9 @@ export async function checkoutForm(
 				: e.desc && bookPct[slug]
 					? `${e.desc} · ${bookPct[slug]}% bulk discount`
 					: e.desc) ??
-			(perUnitPromo && promo
+			(perUnitPromo && promo && unit < e.retail
 				? `Divine Voice Color · Complete Bible · ${FIRST_ORDER_PCT}% off your first order · free shipping`
-				: pct > 0
+				: pct > 0 && unit < e.retail
 					? `Divine Voice Color · Complete Bible · ${pct}% volume discount · free shipping`
 					: 'Divine Voice Color · Complete Bible · free shipping');
 		form[`line_items[${li}][price_data][product_data][images][0]`] = e.img;
