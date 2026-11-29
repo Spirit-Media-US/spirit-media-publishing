@@ -1,0 +1,13 @@
+{
+	"_note": "SMP books whose AUDIOBOOK is sold and delivered by The Believer's Library (TBL library_items row, kind audiobook, sale_allowed). The SMP book page shows one audiobook box linking to the TBL book page's order area. Kevin 2026-11-28 (kevin seat 12:09Z): RIAB audiobook purchasable via TBL on SMP + raisedinabarn.org. square = pmprint's audiobook square cover base (R2, -360/-600/-1200.webp).",
+	"books": {
+		"raised-in-a-barn": {
+			"href": "https://thebelieverslibrary.com/books/raised-in-a-barn#order",
+			"tbl_sku": "raised-in-a-barn-audiobook",
+			"list_cents": 1799,
+			"narrator": "Van Eure",
+			"runtime": "4 hr 50 min",
+			"square": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/raised-in-a-barn-audiobook-square"
+		}
+	}
+}

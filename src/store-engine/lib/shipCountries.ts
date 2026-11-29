@@ -83,6 +83,8 @@ export interface PendingCountry {
 	transitDays?: null;
 	/** Zone for pricing: Europe+UK | Middle East | Americas (non-US) | Asia-Pacific | Africa. */
 	zone?: string;
+	/** Ingram offers NO ship method here (shipper desk rate-table no_method): never live without a forwarder route. */
+	no_method?: boolean;
 	printSiteBasis?: 'MEASURED' | 'INFERRED';
 	/** Measured IngramSpark qty-1 cost at the chosen site (hardcover EN / paperback ES), null = UNMEASURED. */
 	ingram_cost_hc?: Record<string, unknown> | null;
@@ -128,6 +130,12 @@ export function buildLive(
 		const r = p.route ? routes[p.route] : undefined;
 		if (!r || !p.printSite) throw new Error(`liveWave: ${code} has no route/printSite`);
 		const fw = p.forwarder;
+		// AX (2026-11-28): sold in the dropdown, every order parked NO_METHOD at the shipper desk. A country Ingram cannot
+		// ship to is never on sale unless a forwarder route carries it (UA, Nova Poshta).
+		if (p.no_method && !fw)
+			throw new Error(
+				`liveWave: ${code} has no Ingram ship method (no_method) and no forwarder route`,
+			);
 		if (
 			fw &&
 			!(

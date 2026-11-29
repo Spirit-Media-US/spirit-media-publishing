@@ -5,8 +5,21 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { loadEnv } from "vite";
+// Amazon Associates tag on every Amazon link (Kevin 2026-11-29 L3395 + L3397). Vendored copy of the master in
+// /home/deploy/bin/smp-amazon-link — refresh with `smp-amazon-link install .`, never edit it here.
+import smpAmazonAssociates from "./scripts/smp-amazon-link/astro.mjs";
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
+
+// REFUSE A BUILD WITHOUT PUBLIC_SITE_URL (pmbuilder 2026-11-27): a worktree has no copy of the gitignored .env, and
+// the localhost fallback below silently built every canonical, og:url and sitemap URL as http://localhost:4321.
+// `astro dev` keeps the fallback; `astro build` stops here.
+if (process.argv.includes("build") && !PUBLIC_SITE_URL) {
+  throw new Error(
+    "PUBLIC_SITE_URL is unset: this build would emit http://localhost:4321 canonicals. " +
+      "Copy .env from /srv/sites/spirit-media-publishing (a worktree has none) or export PUBLIC_SITE_URL.",
+  );
+}
 
 // ── Sitemap <lastmod> (2tp, 2026-11-11) ────────────────────────────────────────
 // lastmod USED to be `new Date()` for every URL: each deploy told Google all 43 pages changed
@@ -91,7 +104,7 @@ export default defineConfig({
     // the-kohler-group (TW v4, same utility profile as SMP).
     inlineStylesheets: 'auto',
   },
-  integrations: [
+  integrations: [smpAmazonAssociates(), 
     smpWorldwideRetire,
     sitemap({
       // Assign crawl priority by page type

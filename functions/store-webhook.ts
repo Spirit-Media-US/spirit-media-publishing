@@ -47,23 +47,23 @@ export const TBL_DELIVERED_KINDS: readonly string[] = [
 	'tbl_ebook',
 	'ebook_bundle',
 ];
-// ...and "add our address to the bottom signature of each email": every BUYER order email (print, both windows, and the
-// eBook email) ends with this, verbatim, below the item-8 window line. Mirrored in bin/fhb-order-reconcile.py.
-// Kevin 2026-11-24 ~14:4xZ (pmshipping, kevin-decisions): EVERY email carries the identity statement + this footer
-// "at the bottom to avoid any confusion" (supersedes the 11-16 address-only signature). Mirrored in
-// bin/fhb-order-reconcile.py + bin/fhb-order-ship.py. Never edit one without the others.
+// Every BUYER order email (print, both windows, and the eBook email) ends with this, verbatim, below the item-8
+// window line. = Kevin's CORPORATE signature, verbatim: claude-config/templates/kevin-signature-corporate.txt
+// (2026-11-28, kevin-decisions L3286). Kevin L3292 2026-11-28 ~15:3xZ: "Corporate is when I am corresponding with
+// logistics like magic link, etc" -> order/receipt mail = CORPORATE (no name/mobile). Supersedes the 11-24 identity
+// block (Phone:/Email: hello@/street address). scripts/store-webhook.test.mjs pins it to the template file.
+// Mirrored in community src/lib/email-templates.ts SMP_IDENTITY_LINES + bin/fhb-order-reconcile.py +
+// bin/fhb-order-ship.py. Never edit one without the others.
 export const SIGNATURE = [
-	"Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.",
-	'',
 	'Spirit Media Publishing',
-	'Phone: 1-888-800-3744',
-	'Email: hello@spiritmediapublishing.com',
+	'Tel. 1-888-800-3744',
+	'kevin@spiritmediapublishing.com',
+	'',
+	"Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.",
 	'',
 	'spiritmediapublishing.com',
 	'fathersheartbible.com',
 	'thebelieverslibrary.com',
-	'',
-	'205 S Academy St, Unit 3251, Cary, NC 27519, USA',
 ].join('\n');
 const NOTIFY_TO_DEFAULT = 'kevin@spiritmediapublishing.com';
 // Contact us = hello@ at every step (Kevin 2026-11-16): the BUYER's emails reply there. Kevin's internal notification

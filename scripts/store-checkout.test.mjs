@@ -139,6 +139,8 @@ const CARTS = [
 	{ id: 'far-band-bulk-refused', counts: { 'moms-hb': 10 }, email: 'new@y.co', country: 'PH' },
 	{ id: 'intl-gb-mixed-handling', counts: { 'moms-hb': 2, 'moms-pb': 3 }, email: 'new@y.co', country: 'GB', returnPath: '/print/order/' },
 	{ id: 'intl-gb-volume-repeat', counts: { 'moms-pb': 30 }, email: 'x@y.co', country: 'GB', repeat: true },
+	// book-abroad golden UPDATED 2026-11-28 (never above list): 8.49 + 7.99 fee = 16.48 > list 9.99 + 5.99 = 15.98, so the first
+	// order is now charged list + list fee, offer none. The only change to the golden: those amounts + net_usd.
 	{ id: 'book-abroad', counts: { 'beloved-identity-pb': 1 }, email: 'new@y.co', country: 'DE' },
 	{ id: 'empty', counts: {}, email: 'new@y.co', country: 'US' },
 	{ id: 'no-email', counts: { 'moms-pb': 5 }, email: '', country: 'US', returnPath: '/bibles/spanish-bible/' },
@@ -506,8 +508,10 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		const fhb = `https://fathersheartbible.com/books/${b.slug}/`;
 		assert.ok(!LIVE.includes(b.slug), `${b.slug}: an FH book is not in pages-live.json`);
 		assert.ok(!fs.existsSync(new URL(`${b.slug}/index.html`, dist)), `${b.slug}: no SMP page (FHB is its window)`);
+		// 2026-11-26 (kevin seat 23:19Z, L3147): the old SMP URL 301s in ONE hop to the TBL book page (TBL = the one store)
+		const tbl = `https://thebelieverslibrary.com/books/${b.slug}`;
 		for (const from of [`/books/${b.slug}/`, `/books/${b.slug}`])
-			assert.ok(redirects.split('\n').includes(`${from} ${fhb} 301`), `${from} 301 -> ${fhb}`);
+			assert.ok(redirects.split('\n').includes(`${from} ${tbl} 301`), `${from} 301 -> ${tbl}`);
 		assert.ok(storeHtml.includes(`href="${fhb}"`), `bookstore card -> ${fhb}`);
 		assert.ok(!storeHtml.includes(`href="/books/${b.slug}/"`), `bookstore: no link to the SMP /books/${b.slug}/`);
 	}
@@ -556,6 +560,35 @@ test('SMP book SKU: US at list with measured net; abroad at break-even handling;
 	const zz = await post({ counts: { 'the-forgotten-witness-pb': 1 }, country: 'ZZ', returnPath: '/books/the-forgotten-witness/' });
 	assert.equal(zz.status, 400);
 	assert.equal(zz.calls.filter((u) => u.includes('checkout/sessions')).length, 0);
+});
+
+// pmbuilder ce459806 (2026-11-28, found by pmprint on a live Singapore checkout): 28 book rows said "free US shipping"
+// on the Stripe line although every book sells abroad on the one engine and standard shipping is free to every live
+// country (checkoutShippingForm option 0). The line is the same text for every ship-to, so it may not name a country.
+const COUNTRY_SCOPED_SHIPPING = /\b(US|U\.S\.|USA|domestic)\s+shipping\b|shipping\s+(in|to|within)\s+the\s+(US|U\.S\.|United States)|EE\.\s*UU\./i;
+export function countryScopedShippingDescs(skus) {
+	return Object.entries(skus)
+		.filter(([, f]) => typeof f.checkout_desc === 'string' && COUNTRY_SCOPED_SHIPPING.test(f.checkout_desc))
+		.map(([sku, f]) => `${sku}: ${f.checkout_desc}`);
+}
+test('Stripe line text is true for every ship-to: no SKU desc names a country for its free shipping (+ FAILS on an injected one)', async () => {
+	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
+	const skus = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	// the unqualified "free shipping" claim holds only while standard shipping is free to EVERY live country
+	assert.deepEqual(LIVE_COUNTRIES.filter((c) => Number(c.shippingRate.value) !== 0).map((c) => c.code), []);
+	assert.deepEqual(countryScopedShippingDescs(skus), []);
+	// FAILURE PATH: the check rejects the exact old line, and its Spanish twin
+	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Hardback · by Mary Mowoe · free US shipping' } }).length, 1);
+	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Tapa blanda · de K · envío gratis en EE. UU.' } }).length, 1);
+	// end to end: the hardback line a Singapore buyer and a US buyer read is the paperback's "free shipping"
+	for (const country of ['SG', 'US']) {
+		for (const sku of ['forever-changed-hb', 'forever-changed-pb']) {
+			const r = await post({ counts: { [sku]: 1 }, country, returnPath: '/books/forever-changed/' });
+			assert.equal(r.status, 200, `${country} ${sku}`);
+			const d = r.form.get('line_items[0][price_data][product_data][description]');
+			assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+		}
+	}
 });
 
 // pmseoaeo QA 3fx (2026-11-14): SMP orders return under SMP's OWN promise page, never FHB's (which names fathersheartbible.com).

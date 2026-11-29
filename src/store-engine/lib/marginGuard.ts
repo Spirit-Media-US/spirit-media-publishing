@@ -385,6 +385,26 @@ export function handlingFeeCents(
 }
 
 /**
+ * NEVER ABOVE LIST (pmprint 2026-11-28, Kevin L803 accuracy): the unit price ONE copy of `slug` is charged at after `pct`
+ * off, shipped to `country`. The handling fee is sized on the PAID price, so a discount can raise the fee by more than it
+ * saves (Forever Changed PB to ES/ZA: $18.99 x 0.85 = $16.14 + $2.99 Import & handling = $19.13 > $18.99 list, no fee).
+ * The engine charges the LOWER of the two per line: the discounted unit + its fee, or list + list's fee. A tie goes to
+ * list (no "15% off" that saves nothing). US / no country: the discounted unit (no fee there).
+ */
+export function chargedUnit(
+	slug: string,
+	listCents: number,
+	pct: number,
+	firstOrder: boolean,
+	country?: Parameters<typeof handlingFeeCents>[2] | null,
+): number {
+	const paid = paidUnit(slug, listCents, pct, firstOrder);
+	if (paid >= listCents || !country || country.code?.toUpperCase() === 'US') return paid;
+	const atList = listCents + handlingFeeCents(slug, listCents, country);
+	return paid + handlingFeeCents(slug, paid, country) >= atList ? listCents : paid;
+}
+
+/**
  * The fee table the order forms embed so the fee shows BEFORE checkout. For each live non-US
  * country: feeKey (binding, volumes, paid unit price) -> fee cents, for every SKU price at every
  * discount level a buyer can reach (none, the first-order 15%, each volume tier). Costs stay on
@@ -437,7 +457,7 @@ export function marginCheck(
 	let need = floor ?? floorFor(c);
 	for (const l of lines) {
 		const lineNeed = floor ?? floorForSku(l.slug, c);
-		const paid = paidUnit(l.slug, l.retail, pct, firstOrder);
+		const paid = chargedUnit(l.slug, l.retail, pct, firstOrder, c);
 		const net = netPerItemUsd(l.slug, paid, c, handlingFeeCents(l.slug, paid, c));
 		if (net == null)
 			return { ok: false, reason: `no landed cost for ${l.slug} to ${code}`, worst: null };

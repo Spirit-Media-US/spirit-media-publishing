@@ -563,8 +563,7 @@
 		"EH",
 		"YE",
 		"ZM",
-		"ZW",
-		"AX"
+		"ZW"
 	],
 	"farBand": {
 		"_readme": "Kevin 2026-11-08 (1A): the first-order 15% (WELCOME15) is offered to EVERYONE, everywhere. The far band now only sets the net floor: $10 per copy here (MIN_NET_FAR_USD) against $20 everywhere else (MIN_NET_USD). Flag = zone in [Africa, Middle East] or (zone Asia-Pacific and code != AU); it covers South and Southeast Asia. Row field: far_band. Used by src/lib/marginGuard.ts (floorFor).",
@@ -7850,6 +7849,8 @@
 			"status": "PENDING",
 			"code": "AX",
 			"name": "Åland Islands",
+			"no_method": true,
+			"no_method_note": "NOT SOLD (pmbuilder 2026-11-28, pmprint brief item 3): IngramSpark's calculator offers NO shipping method to AX on every print site, both test books (2026-11-14, shipper desk rate-table.json no_method), so every AX order parked NO_METHOD. Not routed as FI: Åland is outside the EU VAT/excise area, so a Finland duty-paid method does not cover it, and no FI-addressed route was ever measured. Removed from liveWave2; buildLive refuses a no_method code without a forwarder route.",
 			"zone": "Europe+UK",
 			"far_band": false,
 			"route": "EU_ZONE",
