@@ -87,6 +87,7 @@ const L = {
 		contact: 'Contact us',
 		keep: 'Keep shopping',
 		save: 'First order? -{a} ({pct}%) comes off at checkout',
+		saveFee: 'First order? At checkout: -{a}, {handling} {h}, total {t}',
 		choose: 'Choose at least one copy.',
 		ebook: 'eBook',
 		ebookRow: 'Instant download · DRM-free EPUB',
@@ -124,6 +125,7 @@ const L = {
 		contact: 'Contáctanos',
 		keep: 'Seguir comprando',
 		save: '¿Primer pedido? -{a} ({pct} %) se descuenta al pagar',
+		saveFee: '¿Primer pedido? Al pagar: -{a}, {handling} {h}, total {t}', // DRAFT (native review)
 		choose: 'Elige al menos un ejemplar para continuar.',
 		ebook: 'eBook',
 		ebookRow: 'Descarga inmediata · EPUB sin DRM',
@@ -161,6 +163,7 @@ const L = {
 		contact: 'Nous contacter',
 		keep: 'Continuer vos achats',
 		save: 'Première commande ? -{a} ({pct} %) déduits au paiement',
+		saveFee: 'Première commande ? Au paiement : -{a}, {handling} {h}, total {t}', // DRAFT (native review)
 		choose: 'Choisissez au moins un exemplaire pour continuer.',
 		ebook: 'Livre numérique',
 		ebookRow: 'Téléchargement immédiat · EPUB sans DRM',
@@ -222,7 +225,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	)}
 </div>
 )}
-<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, choose: L.choose, closed: L.closed, error: L.error })}>
+<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
 	<div class="bo-acc">
 		{!ebookOnly && (
 		<details class="bo-acc__item">
@@ -260,7 +263,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 					<div class="bo-row__info">
 						<span class="bo-row__binding">{fmtName(f.format)}</span>
 						<b class="bo-row__list">{money(f.list_cents)}</b>
-						{firstOrder && <span class="bo-row__first">{fill(L.first, { p: money(firstUnit(f.list_cents)) })}</span>}
+						{firstOrder && <span class="bo-row__first" data-first-row={f.sku}>{fill(L.first, { p: money(firstUnit(f.list_cents)) })}</span>}
 					</div>
 					<div class="bo-qty">
 						<button type="button" class="bo-step" data-step="-1" data-sku={f.sku} aria-label={fill(L.fewer, { f: fmtName(f.format) })}>−</button>
@@ -356,6 +359,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	.bo-row__binding { font-size: 0.95rem; font-weight: 600; }
 	.bo-row__list { font-size: 1.05rem; font-weight: 800; color: var(--color-ink); }
 	.bo-row__first { color: #9d174d; font-size: 0.8rem; font-weight: 600; }
+	.bo-row__first[hidden] { display: none; }
 	.bo-row__note { color: #57534e; font-size: 0.78rem; }
 	[data-ship][hidden] { display: none; }
 	.bo-qty { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; }
@@ -405,6 +409,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 		const cfg = JSON.parse(form.dataset.fees || '{"list":{},"fee":{}}') as {
 			list: Record<string, number>;
 			fee: Record<string, Record<string, number>>;
+			/** country -> sku -> [unit, fee] a FIRST order is charged (engine chargedUnit: never above list) */
+			first?: Record<string, Record<string, [number, number]>>;
 		};
 		// an eBook row counts the first-order 15% too (the engine applies it to eBooks)
 		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? 15 : 0);
@@ -482,11 +488,45 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			if (ship) ship.hidden = eb;
 			const note = form.querySelector<HTMLElement>('[data-note]');
 			if (note && ebookIn) note.textContent = (eb ? note.dataset.ebookNote : note.dataset.printNote) ?? '';
+			// FIRST ORDER as the engine charges it (never above list): per line the first-order unit + ITS handling fee, which
+			// can differ from the repeat fee shown above. A country where 15% off saves nothing shows no first-order line.
+			const code = sel?.value ?? 'US';
+			const firstOf = (i: HTMLInputElement): [number, number] => {
+				const list = cfg.list[i.name] ?? 0;
+				const row = i === ebookIn ? undefined : cfg.first?.[code]?.[i.name];
+				return row ?? [Math.round((list * (100 - pct)) / 100), i === ebookIn ? 0 : (cfg.fee[code]?.[i.name] ?? 0)];
+			};
+			for (const el of form.querySelectorAll<HTMLElement>('[data-first-row]')) {
+				const i = inputs.find((x) => x.name === el.dataset.firstRow);
+				const [u] = i ? firstOf(i) : [0];
+				const list = cfg.list[el.dataset.firstRow ?? ''] ?? 0;
+				el.hidden = !(pct > 0 && u < list);
+				el.textContent = (msgs.first ?? '{p}').replace('{p}', cents(u));
+			}
 			const save = form.querySelector<HTMLElement>('[data-first-save]');
 			if (save) {
-				const off = sub - Math.round((sub * (100 - pct)) / 100);
-				save.hidden = !(pct > 0 && off > 0) || Boolean(cr);
-				save.textContent = msgs.save.replace('{a}', cents(off)).replace('{pct}', String(pct));
+				let firstSub = 0;
+				let firstFees = 0;
+				let allOff = true;
+				for (const i of inputs) {
+					const q = qty(i);
+					if (!q) continue;
+					const [u, f] = firstOf(i);
+					firstSub += q * u;
+					firstFees += q * f;
+					if (u >= (cfg.list[i.name] ?? 0)) allOff = false;
+				}
+				const firstTotal = firstSub + firstFees;
+				const off = sub - firstSub;
+				save.hidden = !(pct > 0 && firstTotal < sub + fees) || Boolean(cr);
+				save.textContent =
+					firstFees === fees && allOff
+						? msgs.save.replace('{a}', cents(off)).replace('{pct}', String(pct))
+						: (msgs.saveFee ?? msgs.save)
+								.replace('{a}', cents(off))
+								.replace('{handling}', msgs.handling ?? '')
+								.replace('{h}', cents(firstFees))
+								.replace('{t}', cents(firstTotal));
 			}
 		};
 		for (const b of form.querySelectorAll<HTMLButtonElement>('[data-step]')) {

@@ -48,7 +48,11 @@ import { dnpMatcher } from '../../../lib/do-not-publish.mjs';
 import { seoTitles } from '../../../lib/seo-title.mjs';
 import bookSkus from '../../../store-engine/data/book-skus.json';
 import engineBooks from '../../../store-engine/data/books.json';
-import { handlingFeeCents, shippingDetailsFor } from '../../../store-engine/lib/marginGuard.ts';
+import {
+	chargedUnit,
+	handlingFeeCents,
+	shippingDetailsFor,
+} from '../../../store-engine/lib/marginGuard.ts';
 import {
 	BOOK_BULK_TIERS,
 	BOOK_SKUS,
@@ -529,6 +533,23 @@ const feeCfg = JSON.stringify({
 					),
 				];
 			}),
+	),
+	// FIRST ORDER, per country: [unit, fee] cents exactly as the engine charges a first order (marginGuard.chargedUnit:
+	// never above list, so a country where 15% off would add a bigger handling fee is charged list, no fee). The box
+	// shows these, so the first-order line and fee on the page are the ones Stripe charges (pmprint 2026-11-28).
+	first: Object.fromEntries(
+		countries.map((c) => {
+			const row = c.code === 'US' ? null : LIVE_COUNTRIES.find((x) => x.code === c.code);
+			return [
+				c.code,
+				Object.fromEntries(
+					sellFormats.map((f) => {
+						const u = chargedUnit(f.sku, f.list_cents as number, FIRST_ORDER_PCT, true, row);
+						return [f.sku, [u, row ? handlingFeeCents(f.sku, u, row) : 0]];
+					}),
+				),
+			];
+		}),
 	),
 });
 
