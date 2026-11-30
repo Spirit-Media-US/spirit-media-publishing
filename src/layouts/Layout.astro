@@ -309,13 +309,16 @@ const ogImageType =
 
     <!-- Google Analytics GA4 — loaded on first user interaction to protect LCP/TBT.
          Kohler/TMCG pattern: scroll/mousemove/touchstart/keydown/click triggers load
-         with an 8s fallback timeout. Keeps ~130ms of gtag JS off the LCP main thread. -->
+         with an 8s fallback timeout. Keeps ~130ms of gtag JS off the LCP main thread.
+         Automated browsers (navigator.webdriver: Playwright/Puppeteer/Selenium) never load GA:
+         our own headless QA sweep of every book page on 2026-11-16 15:00 ET counted as 178 of
+         SMP's 580 W48 sessions (0 engaged). Real visitors never have webdriver set. -->
     <script is:inline define:vars={{ gaId }}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       window.gtag = gtag;
       function loadGA() {
-        if (window.__gaLoaded) return;
+        if (window.__gaLoaded || navigator.webdriver) return;
         window.__gaLoaded = true;
         var s = document.createElement('script');
         s.async = true;
