@@ -429,8 +429,12 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		// Offers only where the store sells (Book+Product per format, riab-pilot 2026-11-14), each at the registry's list
 		// price; a page that sells nothing declares none.
 		const offers = [...html.matchAll(/"@type":"Offer","price":"([\d.]+)".*?"sku":"([^"]+)"/g)];
-		if (!(t.skus && Object.keys(t.skus).some((k) => REG[k]))) assert.equal(offers.length, 0, `${t.slug}: no Offer while no SKU sells`);
-		for (const [, price, sku] of offers) assert.equal(Math.round(Number(price) * 100), REG[sku]?.list_cents, `${t.slug}: Offer ${sku} = list price`);
+		// S15 (2026-12-01): an eBook-only page (own-store eBook on sale, no print SKU) declares ONE Offer, the eBook's, at its list price.
+		const EBK = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).ebooks ?? {};
+		const ebookOnlyPage = !(t.skus && Object.keys(t.skus).some((k) => REG[k])) && ebookOnSale(t.slug);
+		if (!(t.skus && Object.keys(t.skus).some((k) => REG[k])) && !ebookOnlyPage) assert.equal(offers.length, 0, `${t.slug}: no Offer while no SKU sells`);
+		if (ebookOnlyPage) assert.equal(offers.length, 1, `${t.slug}: eBook-only page carries exactly one Offer`);
+		for (const [, price, sku] of offers) assert.equal(Math.round(Number(price) * 100), (REG[sku] ?? EBK[sku])?.list_cents, `${t.slug}: Offer ${sku} = list price`);
 		// pmseoaeo #4 "B": a title whose SKUs are in the store registry carries the US-only order form at #order
 		if (t.skus && Object.keys(t.skus).some((k) => REG[k])) {
 			assert.match(main, /<form id="order"[^>]*data-status="live"/, `${t.slug}: order form ON the page`);
