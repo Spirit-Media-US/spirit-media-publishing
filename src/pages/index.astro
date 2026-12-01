@@ -87,14 +87,15 @@ const FALLBACK_TESTIMONIALS = [
 	},
 ];
 const testimonials = FALLBACK_TESTIMONIALS;
-// Meta + OG + Twitter description (Layout feeds all three from this). Taken from the
-// short description on the FHB General Edition metadata sheet (Google Doc
-// 11UaTB4cKiy2BTWc8tpTlaXLnn6UDQM2CO5nFpa900g4), so it matches the back-cover copy
-// on the page. 154 chars — keep under ~160 so it is not truncated.
+// Meta + OG + Twitter description (Layout feeds all three from this; the WebPage schema below too).
+// S6 (pmseoaeo 2026-12-01): says what SMP does, from this page's OWN copy — sentence 1 is the
+// audio-message section verbatim, sentence 2 the Write / Publish / Market cards and the
+// "Publish My Book" format list. 153 chars — keep under ~160 so it is not truncated.
+// Was (2026-09-24, af9a90a): the FHB General Edition short description, which described the Bible, not SMP.
 // 3af (pmseoaeo, metadata-keyword-reach): lead with the searched term; GSC 619 impr/90d at pos 7.9, 0 clicks.
 const pageTitle = 'Christian Publishing Company | Spirit Media Publishing';
 const pageDescription =
-	"Father's Heart Bible™ is the first Bible in print where you can see who is speaking: our Father's words in blue, the Son's in red, the Spirit's in purple.";
+	'Spirit Media is a Christian publishing and marketing family. We help you write, publish and market your book: paperback, hardback, digital and audiobook.';
 // Offer line + country marquee: FHB's own component and wording (Kevin 2026-11-16 ~15:0xZ "Add the 15% off first order +
 // free standard shipping to 223 countries and country marquee to SMP"). Count + names = the LIVE ship list from the
 // shared store engine, never retyped; A-Z as on FHB.
