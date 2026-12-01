@@ -1,11 +1,12 @@
 ---
 import BookstoreBody from '../../components/BookstoreBody.astro';
+import { BOOKS_NUM, TITLES_NUM } from '../../data/catalog-claims.ts';
 import Layout from '../../layouts/Layout.astro';
 
 // S14 (pmseoaeo 2026-12-01): ONE pair of counts for the head, rounded DOWN. "Published Titles" = every format edition
 // (Kevin 2026-08-28; the stats strip, 568 on 12-01); books = cards listed = ItemList numberOfItems (263 on 12-01).
 // BookstoreBody fails the build if either claim exceeds the data.
-const CLAIM = { titles: 550, books: 260 };
+const CLAIM = { titles: TITLES_NUM, books: BOOKS_NUM };
 ---
 
 <Layout

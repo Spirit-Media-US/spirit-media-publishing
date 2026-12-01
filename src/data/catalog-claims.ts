@@ -1,0 +1,9 @@
+// ONE source for the catalogue-size claims on spiritmediapublishing.com (pmseoaeo 2026-12-01, S14 class fix).
+// Measured 2026-12-01: 568 published titles (every paperback, hardback, ebook and audiobook edition counted,
+// Kevin 2026-08-28) across 263 books (the /bookstore/ ItemList). Claims are rounded DOWN.
+// /bookstore/ fails the build if either claim exceeds the computed data (BookstoreBody `claims`).
+// Never write "300+" (or any other literal count) for books/titles in a page: import these.
+export const TITLES_NUM = 550;
+export const BOOKS_NUM = 260;
+export const TITLES_CLAIM = `${TITLES_NUM}+`;
+export const BOOKS_CLAIM = `${BOOKS_NUM}+`;
