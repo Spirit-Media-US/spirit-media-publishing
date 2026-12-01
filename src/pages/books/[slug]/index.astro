@@ -803,10 +803,29 @@ const formatNode = (f: Fmt) => ({
 			}
 		: {}),
 });
+// EBOOK-ONLY page (own-store eBook, no print order box): the eBook is the page's product, so the Book node is a
+// Book+Product with the eBook's Offer (digital: no shipping or return block). Markup only, no visible text.
+const ebookRow = ebook ? EBOOK_SKUS[ebook.sku] : undefined;
+const ebookNode = () => ({
+	'@type': ['Book', 'Product'],
+	bookFormat: 'https://schema.org/EBook',
+	...(ebookRow?.isbn ? { isbn: ebookRow.isbn, gtin13: ebookRow.isbn } : {}),
+	sku: ebook!.sku,
+	offers: {
+		'@type': 'Offer',
+		price: (ebook!.list_cents / 100).toFixed(2),
+		priceCurrency: 'USD',
+		availability: 'https://schema.org/InStock',
+		url: `${url}#order`,
+		sku: ebook!.sku,
+		...(ebookRow?.isbn ? { gtin13: ebookRow.isbn } : {}),
+		seller: ORG,
+	},
+});
 const ld = {
 	'@context': 'https://schema.org',
 	'@id': `${url}#book`,
-	...(lead ? formatNode(lead) : { '@type': 'Book' }),
+	...(lead ? formatNode(lead) : ebookOnly && !p.canonical ? ebookNode() : { '@type': 'Book' }),
 	name: p.title,
 	...(p.subtitle ? { alternativeHeadline: p.subtitle } : {}),
 	url,
@@ -823,7 +842,9 @@ const ld = {
 		...authorLd(p.author),
 	},
 	publisher: publisherLd,
-	...(lead ? { brand: { '@type': 'Brand', name: 'Spirit Media Publishing' } } : {}),
+	...(lead || (ebookOnly && !p.canonical)
+		? { brand: { '@type': 'Brand', name: 'Spirit Media Publishing' } }
+		: {}),
 	inLanguage: p.lang ?? 'en',
 	image: p.cover.og ?? p.cover.src,
 	...(p.sameAs.length ? { sameAs: p.sameAs } : {}),
