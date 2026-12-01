@@ -1,6 +1,7 @@
 ---
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
+import { BOOKS_CLAIM, TITLES_CLAIM } from '../data/catalog-claims.ts';
 import Layout from '../layouts/Layout.astro';
 import { sanityClient } from '../lib/sanity.ts';
 
@@ -370,16 +371,15 @@ const FALLBACK_PORTFOLIO_VIDEOS = [
 const portfolioVideos =
 	rawPortfolioVideos.length > 0 ? rawPortfolioVideos : FALLBACK_PORTFOLIO_VIDEOS;
 const answerUpdated = '2026-11-10';
-const answerText =
-	'This is the Spirit Media Publishing portfolio: the publishing, branding, and marketing work behind more than 300 Kingdom authors, whose books reach readers across 195 nations. It is for Christian authors and ministry leaders deciding whether Spirit Media is the right partner for their book, and it shows client testimonials, brand design work, and reels and feature videos produced for clients.';
+const answerText = `This is the Spirit Media Publishing portfolio: the publishing, branding, and marketing work behind ${BOOKS_CLAIM} Kingdom books, which reach readers across 195 nations. It is for Christian authors and ministry leaders deciding whether Spirit Media is the right partner for their book, and it shows client testimonials, brand design work, and reels and feature videos produced for clients.`;
 const portfolioFaqs = [
 	{
 		q: 'What is the Spirit Media Publishing portfolio?',
-		a: 'It is a showcase of the work Spirit Media has done for more than 300 Kingdom authors: publishing, branding, and marketing, reaching readers across 195 nations. It includes client testimonial videos, brand design work, podcast samples, and social media reels and feature videos.',
+		a: `It is a showcase of the work Spirit Media has done on ${BOOKS_CLAIM} Kingdom books: publishing, branding, and marketing, reaching readers across 195 nations. It includes client testimonial videos, brand design work, podcast samples, and social media reels and feature videos.`,
 	},
 	{
 		q: 'What formats do Spirit Media titles come in?',
-		a: 'Spirit Media has published 300+ titles across paperback, hardback, digital, and audiobook formats.',
+		a: `Spirit Media has published ${TITLES_CLAIM} titles across paperback, hardback, digital, and audiobook formats.`,
 	},
 	{
 		q: 'What marketing and branding work does Spirit Media show here?',
@@ -397,8 +397,8 @@ const portfolioFaqs = [
 ---
 
 <Layout
-	title="Portfolio — 300+ Christian Books Published by Spirit Media"
-	description="Spirit Media Publishing has helped 300+ Christian authors publish, brand, and market their books across 195 nations. Explore our portfolio of work."
+	title={`Portfolio — ${TITLES_CLAIM} Christian Titles Published by Spirit Media`}
+	description={`Spirit Media Publishing has published ${TITLES_CLAIM} titles across ${BOOKS_CLAIM} Christian books, helping authors publish, brand, and market their message across 195 nations. Explore our portfolio of work.`}
 	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/e1274263f40d901cf33297ab4c8110e8ad9d9ca7-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head">
@@ -415,9 +415,9 @@ const portfolioFaqs = [
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "CollectionPage",
-			"name": "Portfolio — 300+ Christian Books Published by Spirit Media",
+			"name": `Portfolio — ${TITLES_CLAIM} Christian Titles Published by Spirit Media`,
 			"url": "https://spiritmediapublishing.com/portfolio/",
-			"description": "Spirit Media Publishing has helped 300+ Christian authors publish, brand, and market their books across 195 nations.",
+			"description": `Spirit Media Publishing has published ${TITLES_CLAIM} titles across ${BOOKS_CLAIM} Christian books, helping authors publish, brand, and market their message across 195 nations.`,
 			"publisher": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" }
 		})}></script>
 	</Fragment>
@@ -430,7 +430,7 @@ const portfolioFaqs = [
 					<div class="hero-stagger">
 						<p class="eyebrow eyebrow-red mb-4">Portfolio</p>
 						<h1 class="type-hero text-ink-soft">Discover How We've<br /><span class="text-red">Helped Others Grow</span></h1>
-						<p class="mt-6 type-body-lg text-stone-600 max-w-xl">Over 300 Kingdom authors published, branded, and launched — reaching readers across 195 nations. This is what it looks like when calling meets craft.</p>
+						<p class="mt-6 type-body-lg text-stone-600 max-w-xl">{BOOKS_CLAIM} Kingdom books published, branded, and launched — reaching readers across 195 nations. This is what it looks like when calling meets craft.</p>
 					</div>
 					<div class="hidden lg:flex items-center justify-center" data-animate="zoom-in">
 						<img src="https://cdn.sanity.io/images/pmowd8uo/production/c9ea71e94864174e83453881a1c03f3fb172bc46-1979x824.png?w=1200&fm=webp&q=80" alt="Spirit Media Publishing book portfolio" class="w-full rounded-2xl" />
@@ -441,7 +441,7 @@ const portfolioFaqs = [
 
 		<AnswerBlock
 			url="/portfolio/"
-			name="Portfolio — 300+ Christian Books Published by Spirit Media"
+			name={`Portfolio — ${TITLES_CLAIM} Christian Titles Published by Spirit Media`}
 			question="What is the Spirit Media Publishing portfolio?"
 			answer={answerText}
 			updated={answerUpdated}
@@ -462,7 +462,7 @@ const portfolioFaqs = [
 							<svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
 						</div>
 						<h3 class="font-serif text-xl font-bold text-ink-soft mb-2">Publishing</h3>
-						<p class="type-body-sm text-stone-600">300+ titles published across paperback, hardback, digital, and audiobook formats.</p>
+						<p class="type-body-sm text-stone-600">{TITLES_CLAIM} titles published across paperback, hardback, digital, and audiobook formats.</p>
 						</div>
 					</div>
 					<div class="bg-stone-50 rounded-2xl border border-stone-200 overflow-hidden text-center" data-animate="fade-up" data-delay="2">
@@ -773,7 +773,7 @@ const portfolioFaqs = [
 		<section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
 			<div class="mx-auto max-w-3xl text-center">
 				<h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4" data-animate="fade-up">Ready to Write Your Next Chapter?</h2>
-				<p class="text-stone-200 text-lg leading-relaxed mb-8" data-animate="fade-up" data-delay="1">Join 300+ Kingdom authors who've trusted Spirit Media to publish, brand, and market their message to the nations. Let's talk about your book.</p>
+				<p class="text-stone-200 text-lg leading-relaxed mb-8" data-animate="fade-up" data-delay="1">Join the Kingdom authors behind {BOOKS_CLAIM} books who've trusted Spirit Media to publish, brand, and market their message to the nations. Let's talk about your book.</p>
 				<a href="/contact/" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors" data-animate="fade-up" data-delay="2">Request a Free Consultation →</a>
 			</div>
 		</section>
