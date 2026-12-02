@@ -9,10 +9,11 @@
 // NOT-REUSED-BECAUSE: ebookCheckoutForm sells registry book eBooks (ebook_sku, author metadata, first-order 15%); the
 //   Bible eBook is a fixed-price product ($9.99 since Kevin 2026-11-23 D95) with no SKU row; FHB's file is retired once this sells it.
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
-import { storeTags } from '../store-engine/lib/storeEngine.ts';
+import { EBOOK_TAX_CODE, storeTags } from '../store-engine/lib/storeEngine.ts';
 
 export const BIBLE_EBOOK_PRICE = 999; // $9.99 in cents — every FHB eBook $9.99 everywhere (Kevin 2026-11-23 "d95 a yes"; was $7.49)
-export const EBOOK_TAX_CODE = 'txcd_10202001'; // electronically supplied books
+// Stripe "Digital Books - downloaded - permanent rights" (Kevin 2026-12-02 tax fix #1; was Downloadable Software): ONE constant, the engine's.
+export { EBOOK_TAX_CODE };
 
 /** The Stripe Checkout form for one Bible eBook, returning the buyer to `origin` (the FHB window that sold it). */
 export function bibleEbookForm(origin: string): Record<string, string | number> {

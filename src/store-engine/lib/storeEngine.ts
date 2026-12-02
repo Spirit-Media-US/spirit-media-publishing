@@ -1494,9 +1494,17 @@ const TIERS: { min: number; pct: number }[] = [
 ];
 const tierFor = (total: number) => TIERS.find((t) => total >= t.min) ?? null;
 
-// Physical books have no book-specific Stripe tax code; General – Tangible Goods lets
-// Stripe Tax apply each state's rules.
-const TAX_CODE = 'txcd_99999999';
+// STRIPE TAX CODES (Kevin 2026-12-02 "1 impliment 1-5 above", sales-tax-nexus-stripe-20261202.md Part 3 #1/#2/#4;
+// every id + name verified against GET /v1/tax_codes 2026-12-02). Stripe HAS book-specific codes; states treat
+// Bibles, books, e-books and handling differently, so each line says exactly what it is.
+export const BOOK_TAX_CODE = 'txcd_35010000'; // "Books" (printed)
+export const BIBLE_TAX_CODE = 'txcd_35010410'; // "Bibles" (printed)
+export const HANDLING_TAX_CODE = 'txcd_92010004'; // "Handling Charge" (the per-copy international handling line)
+export const EBOOK_TAX_CODE = 'txcd_10302000'; // "Digital Books - downloaded - non subscription - with permanent rights"
+/** The printed-goods tax code for one engine SKU: Bibles -> Bibles, every other book -> Books. */
+export function printTaxCode(sku: string): string {
+	return BOOK_SKUS[sku] ? BOOK_TAX_CODE : BIBLE_TAX_CODE;
+}
 
 export const EMAIL_RE = /^[^\s@'"\\]+@[^\s@'"\\]+\.[^\s@'"\\]+$/;
 export function encodeForm(obj: Record<string, string | number>): string {
@@ -2068,7 +2076,7 @@ export async function checkoutForm(
 					? `Divine Voice Color · Complete Bible · ${pct}% volume discount · free shipping`
 					: 'Divine Voice Color · Complete Bible · free shipping');
 		form[`line_items[${li}][price_data][product_data][images][0]`] = e.img;
-		form[`line_items[${li}][price_data][product_data][tax_code]`] = TAX_CODE;
+		form[`line_items[${li}][price_data][product_data][tax_code]`] = printTaxCode(slug);
 		li++;
 	}
 	// Handling lines come after the books and are never discounted (see the first-order note above).
@@ -2080,7 +2088,7 @@ export async function checkoutForm(
 		form[`line_items[${li}][price_data][product_data][name]`] = handlingLabel(destCode);
 		form[`line_items[${li}][price_data][product_data][description]`] =
 			`Per ${h.binding} copy · ${dest?.name ?? destCode}`;
-		form[`line_items[${li}][price_data][product_data][tax_code]`] = 'txcd_92010001';
+		form[`line_items[${li}][price_data][product_data][tax_code]`] = HANDLING_TAX_CODE;
 		li++;
 	}
 
@@ -2195,8 +2203,7 @@ export function ebookForBook(bookSlug: string, now = new Date()): string | null 
 		if (e.bookSlug === bookSlug && ebookOnSale(sku, now)) return sku;
 	return null;
 }
-// Stripe tax code for electronically supplied books (the same code FHB /ebook-checkout uses for the Bible eBook).
-const EBOOK_TAX_CODE = 'txcd_10202001';
+// eBook lines use EBOOK_TAX_CODE (top of the Stripe tax codes block; the Bible eBook in bibleEbook.ts uses the same).
 
 /** One eBook order -> the Stripe Checkout Session form, or the refusal. Exactly one eBook per checkout (a download is
  *  one copy); a cart mixing an eBook with print is refused (`ebook_separate`): print needs shipping, an eBook never. */

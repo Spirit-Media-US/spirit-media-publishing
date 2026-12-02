@@ -393,7 +393,7 @@ test('EBOOK ENGINE: no shipping, carries the tags, takes the first-order 15%', a
 	assert.equal(f['metadata[offer]'], 'first_order');
 	assert.match(f['metadata[book_1]'], /unit_cents=509\|/, '15% off 5.99 recorded for author reporting');
 	assert.ok(!Object.keys(f).some((k) => /shipping|phone_number/.test(k)), 'no shipping, no phone: nothing ships');
-	assert.equal(f['line_items[0][price_data][product_data][tax_code]'], 'txcd_10202001', 'e-book tax code');
+	assert.equal(f['line_items[0][price_data][product_data][tax_code]'], 'txcd_10302000', 'e-book tax code: Digital Books, permanent rights');
 	assert.equal(f.billing_address_collection, 'required');
 	const rep = await ebookCheckoutForm({ counts: { [SKU]: 1 }, email: 'old@example.com' }, 'https://x.pages.dev/store-checkout', deps(false));
 	assert.equal(rep.form['discounts[0][promotion_code]'], undefined, 'repeat buyer: list price');
