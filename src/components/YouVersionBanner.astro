@@ -16,6 +16,13 @@
 // unstyled list reflowed everything below it (CLS 0.21 desktop / 0.12 mobile, 2026-11-09, unit 2mw).
 import stats from '../data/youversion-stats.json';
 
+// November 2026 readers line (Kevin, deploy #1 2026-12-02 20:08Z): EXACT ledger text, static (never computed from the
+// stats JSON). Opt-in per page via <YouVersionBanner announce />; renders as one line directly above the strip.
+interface Props {
+	announce?: boolean;
+}
+const { announce = false } = Astro.props;
+
 const YOUVERSION_URL = 'https://www.bible.com/organizations/89162c01-3892-4c7b-a462-239df0931522';
 // Full numbers with commas (Kevin 2026-11-09: "7,302 users 51 languages 157 countries 84,700 chapters");
 // Highlights removed (same ruling). Chapters show the EXACT count (Kevin 2026-11-16 ~15:0xZ: "16,682 users 51 languages
@@ -39,6 +46,7 @@ const asOf = (d: string) =>
 ---
 
 <div class="fhb-yv-wrap" data-yv-counters>
+	{announce && <p class="fhb-yv-announce">ANNOUNCEMENT: In November 2026, 80,000+ readers in 198 countries read 900,000+ chapters of the Father's Heart Bible in 78 languages.</p>}
 	<a class="fhb-yv-banner" href={YOUVERSION_URL} target="_blank" rel="noopener">
 		<img src="https://assets.spiritmediapublishing.com/FHB/partners/youversion-icon-96.webp" alt="" width="20" height="20" decoding="async" loading="lazy" />
 		<span>FHB+DVC on YouVersion <span aria-hidden="true">&rarr;</span></span><span class="xsite-sr"> (opens in a new tab)</span>
@@ -92,6 +100,7 @@ const asOf = (d: string) =>
 
 <style is:inline>
 	.fhb-yv-wrap { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 1.5rem; background: #1a1714; color: #f5f5f4; font-family: var(--font-body); font-size: 1rem; line-height: 1.4rem; font-weight: 600; } /* Kevin 2026-11-14: a little thicker and bigger */
+	.fhb-yv-announce { flex-basis: 100%; margin: 0; padding: 0.5rem 1rem 0; text-align: center; }
 	.fhb-yv-banner { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; text-align: center; text-decoration: none; color: inherit; }
 	.fhb-yv-banner:hover { color: #fff; }
 	.fhb-yv-banner img { width: 22px; height: 22px; border-radius: 0.25rem; flex-shrink: 0; }

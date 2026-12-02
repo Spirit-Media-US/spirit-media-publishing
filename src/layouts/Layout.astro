@@ -341,7 +341,8 @@ const ogImageType =
     <Navbar />
     <!-- FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
          ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy. -->
-    <YouVersionBanner />
+    <!-- November 2026 readers line above the strip on the home page and /fathers-heart-bible only (deploy #1 2026-12-02 20:08Z). -->
+    <YouVersionBanner announce={['/', '/fathers-heart-bible', '/fathers-heart-bible/'].includes(Astro.url.pathname)} />
     <slot />
     <Footer />
 
