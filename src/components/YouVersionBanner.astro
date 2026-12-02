@@ -28,6 +28,14 @@ const items = [
 	{ n: stats.countries, label: 'countries', key: 'countries' },
 	{ n: stats.chapters, label: 'chapters', key: 'chapters' },
 ];
+// "as of <date>" label (Kevin 2026-12-02 L3724: "add as of Nov 30, 2026"), from the same JSON's `updated`.
+const asOf = (d: string) =>
+	new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {
+		month: 'short',
+		day: 'numeric',
+		year: 'numeric',
+		timeZone: 'UTC',
+	});
 ---
 
 <div class="fhb-yv-wrap" data-yv-counters>
@@ -39,6 +47,7 @@ const items = [
 		{items.map((i) => (
 			<li><b data-to={i.n} data-key={i.key}>{fmt(i.n)}</b> {i.label}</li>
 		))}
+		<li class="fhb-yv-asof">as of {asOf(stats.updated)}</li>
 	</ul>
 </div>
 
@@ -92,6 +101,7 @@ const items = [
 	.fhb-yv-stats li:nth-child(2) b { min-width: 2ch; }
 	.fhb-yv-stats li:nth-child(3) b { min-width: 3ch; }
 	.fhb-yv-stats li:nth-child(4) b { min-width: 7ch; } /* 84,700; room for 100,000 */
+	.fhb-yv-stats .fhb-yv-asof { font-weight: 500; font-size: 0.875em; color: #a8a29e; }
 	/* Under 1100px the one-row layout would crowd: stack the stats under the link, then one per line on phones. */
 	@media (max-width: 1100px) { .fhb-yv-wrap { flex-direction: column; } .fhb-yv-banner { padding-bottom: 0; } }
 	@media (max-width: 640px) {
@@ -99,6 +109,7 @@ const items = [
 		.fhb-yv-stats { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0.125rem 1.75rem; padding: 0.375rem 0.5rem 0.5rem; }
 		.fhb-yv-stats li { text-align: right; }
 		.fhb-yv-stats li b { min-width: 0 !important; }
+		.fhb-yv-stats .fhb-yv-asof { grid-column: 1 / -1; text-align: center; }
 	}
 	/* Stay one thin line on phones: at 14px it wrapped to two lines at 390px. */
 	@media (max-width: 480px) {
