@@ -39,6 +39,7 @@
 //      account has 0 connected accounts, so both stay closed. Turn-on = bind SMC_CONNECTED_ACCOUNT + flip the constant.
 import bookSkus from '../store-engine/data/book-skus.json' with { type: 'json' };
 import { packBreakdown, unitAfter } from '../store-engine/lib/order-pricing.ts';
+import { BOOK_TAX_CODE } from '../store-engine/lib/storeEngine.ts';
 
 export const RIAB_SLUG = 'raised-in-a-barn';
 export const RIAB_BRAND = 'riab';
@@ -343,7 +344,7 @@ export function brandRiabForm(form: Form, counts: Record<string, number>, countr
 				.filter(Boolean)
 				.join(' · '),
 			'[price_data][product_data][images][0]': SKUS[l.sku].checkout_img,
-			'[price_data][product_data][tax_code]': 'txcd_99999999',
+			'[price_data][product_data][tax_code]': BOOK_TAX_CODE, // Stripe "Books" (Kevin 2026-12-02 tax fix #2)
 		});
 	}
 	for (const h of handling) put(h);

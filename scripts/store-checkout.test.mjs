@@ -141,6 +141,8 @@ const CARTS = [
 	{ id: 'intl-gb-volume-repeat', counts: { 'moms-pb': 30 }, email: 'x@y.co', country: 'GB', repeat: true },
 	// book-abroad golden UPDATED 2026-11-28 (never above list): 8.49 + 7.99 fee = 16.48 > list 9.99 + 5.99 = 15.98, so the first
 	// order is now charged list + list fee, offer none. The only change to the golden: those amounts + net_usd.
+	// TAX CODES golden UPDATED 2026-12-02 (Kevin "1 impliment 1-5 above"): line-item tax codes ONLY — Bible lines txcd_99999999 ->
+	// txcd_35010410, book lines -> txcd_35010000, handling lines txcd_92010001 -> txcd_92010004. Mapping those back reproduces the old golden byte for byte.
 	{ id: 'book-abroad', counts: { 'beloved-identity-pb': 1 }, email: 'new@y.co', country: 'DE' },
 	{ id: 'empty', counts: {}, email: 'new@y.co', country: 'US' },
 	{ id: 'no-email', counts: { 'moms-pb': 5 }, email: '', country: 'US', returnPath: '/bibles/spanish-bible/' },
@@ -1505,7 +1507,7 @@ test('Bible eBook: FHB window only; the Stripe form is FHB /ebook-checkout’s b
 		'line_items[0][price_data][tax_behavior]': 'exclusive',
 		'line_items[0][price_data][product_data][name]': "Father's Heart Bible — eBook",
 		'line_items[0][price_data][product_data][description]': 'Instant download · DRM-free EPUB · An Intimate Translation',
-		'line_items[0][price_data][product_data][tax_code]': 'txcd_10202001',
+		'line_items[0][price_data][product_data][tax_code]': 'txcd_10302000', // Digital Books - permanent rights (Kevin 2026-12-02 tax fix #1; was txcd_10202001 Downloadable Software)
 		'metadata[site]': 'fhb',
 		'metadata[window]': 'fhb',
 		'metadata[family]': 'bible_ebook',
@@ -1969,4 +1971,34 @@ test('old-code alias lang-ak-* = lang-tw-*: same ISBN, same price, one product, 
 	// a bad alias count is refused like any other
 	const bad = await E.checkoutForm({ counts: { 'lang-ak-hb': -1 }, country: 'US' }, 'https://fathersheartbible.com/x', deps);
 	assert.equal(bad.status, 400);
+});
+
+// STRIPE TAX CODES (Kevin 2026-12-02 "1 impliment 1-5 above"; projects/shipper-desk/research/sales-tax-nexus-stripe-20261202.md
+// Part 3 #1 #2 #4). Ids + names verified against GET /v1/tax_codes 2026-12-02. Every path that builds a Stripe line says what it sells.
+test('TAX CODES: Bibles, books, eBooks, handling and shipping each carry their own Stripe tax code', async () => {
+	const eng = await import('../src/store-engine/lib/storeEngine.ts');
+	assert.equal(eng.BIBLE_TAX_CODE, 'txcd_35010410', 'Bibles');
+	assert.equal(eng.BOOK_TAX_CODE, 'txcd_35010000', 'Books');
+	assert.equal(eng.EBOOK_TAX_CODE, 'txcd_10302000', 'Digital Books - downloaded - permanent rights');
+	assert.equal(eng.HANDLING_TAX_CODE, 'txcd_92010004', 'Handling Charge');
+	// a mixed US cart through the real endpoint (Stripe mocked; Bibles sell from the FHB window): the Bible line is Bibles, the book line is Books
+	const us = await post({ counts: { 'moms-hb': 1, 'who-am-i-pb': 1 }, email: 'tax@example.com', country: 'US' }, { origin: 'https://fathersheartbible.com' });
+	assert.equal(us.status, 200, JSON.stringify(us.json));
+	const lines = [0, 1].map((i) => [us.form.get(`line_items[${i}][price_data][product_data][name]`), us.form.get(`line_items[${i}][price_data][product_data][tax_code]`)]);
+	assert.deepEqual(lines.map(([, c]) => c).sort(), ['txcd_35010000', 'txcd_35010410']);
+	for (const [name, code] of lines) assert.equal(code, /Bible/.test(name) ? 'txcd_35010410' : 'txcd_35010000', name);
+	// abroad (DE book, the golden book-abroad cart): the per-copy handling line is Handling; shipping options stay Shipping
+	const gb = await post({ counts: { 'beloved-identity-pb': 1 }, email: 'tax@example.com', country: 'DE' });
+	const codes = [...gb.form.entries()].filter(([k]) => k.endsWith('[tax_code]'));
+	assert.ok(codes.some(([k, v]) => k.startsWith('line_items') && v === 'txcd_92010004'), 'handling line = Handling Charge');
+	assert.ok(!codes.some(([k, v]) => k.startsWith('line_items') && v === 'txcd_92010001'), 'no line item coded as Shipping');
+	const ship = codes.filter(([k]) => k.startsWith('shipping_options'));
+	assert.ok(ship.length > 0 && ship.every(([, v]) => v === 'txcd_92010001'), 'shipping options = Shipping');
+	assert.ok(!codes.some(([, v]) => v === 'txcd_99999999' || v === 'txcd_10202001'), 'no General Tangible Goods / Downloadable Software');
+	// the FHB Bible eBook and the RIAB print lines
+	const { bibleEbookForm } = await import('../src/lib/bibleEbook.ts');
+	assert.equal(bibleEbookForm('https://fathersheartbible.com')['line_items[0][price_data][product_data][tax_code]'], 'txcd_10302000');
+	const riab = await post({ counts: { 'raised-in-a-barn-hb': 1 }, email: 'tax@example.com', country: 'US' });
+	const riabCodes = [...riab.form.entries()].filter(([k]) => /^line_items\[\d+\]\[price_data\]\[product_data\]\[tax_code\]$/.test(k)).map(([, v]) => v);
+	assert.ok(riabCodes.length > 0 && riabCodes.every((v) => v === 'txcd_35010000' || v === 'txcd_00000000'), `RIAB print = Books (${riabCodes})`);
 });
