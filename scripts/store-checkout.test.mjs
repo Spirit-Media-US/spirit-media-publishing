@@ -135,8 +135,11 @@ const CARTS = [
 	{ id: 'bible-us-first-order', counts: { 'moms-hb': 1 }, email: 'new@y.co', country: 'US' },
 	{ id: 'book-us', counts: { 'who-am-i-pb': 2 }, email: 'new@y.co', country: 'US' },
 	{ id: 'mixed-us-first-order', counts: { 'moms-pb': 1, 'beloved-identity-pb': 1, 'who-am-i-hb': 1 }, email: 'new@y.co', country: 'US', returnPath: '/books/who-am-i/' },
-	{ id: 'far-band-first-order', counts: { 'moms-hb': 3 }, email: 'new@y.co', country: 'PH' },
-	{ id: 'far-band-bulk-refused', counts: { 'moms-hb': 10 }, email: 'new@y.co', country: 'PH' },
+	// far-band carts MOVED PH -> ID 2026-12-03 (PH now ships by the Buyandship forwarder route, Kevin 2026-12-03): the only
+	// change to the golden = allowed_countries PH->ID, bible_1 country=PH->ID, handling description Philippines->Indonesia
+	// (ID is far band, FAR route, ZONE_MAX 73.34 = PH's old cost; mapping those back reproduces the old golden byte for byte).
+	{ id: 'far-band-first-order', counts: { 'moms-hb': 3 }, email: 'new@y.co', country: 'ID' },
+	{ id: 'far-band-bulk-refused', counts: { 'moms-hb': 10 }, email: 'new@y.co', country: 'ID' },
 	{ id: 'intl-gb-mixed-handling', counts: { 'moms-hb': 2, 'moms-pb': 3 }, email: 'new@y.co', country: 'GB', returnPath: '/print/order/' },
 	{ id: 'intl-gb-volume-repeat', counts: { 'moms-pb': 30 }, email: 'x@y.co', country: 'GB', repeat: true },
 	// book-abroad golden UPDATED 2026-11-28 (never above list): 8.49 + 7.99 fee = 16.48 > list 9.99 + 5.99 = 15.98, so the first
@@ -1883,6 +1886,106 @@ test('scope SETTING bibles: a book to UA rides no route (no credit, own costs); 
 	assert.throws(() => buildLive([], PENDING_COUNTRIES.map((p) => (p.code === 'UA' ? { ...p, forwarder: { ...p.forwarder, scope: 'books' } } : p)), ['UA']), /malformed forwarder/);
 });
 
+// ── PHILIPPINES / BUYANDSHIP FORWARDER ROUTE (Kevin 2026-12-03 ~21:15Z "Need this for barbara and all PH orders." + ~21:25Z
+// Barbara's books to Edz = scope all) — the SAME machinery as UA: Ingram LS US Standard Ground to the receiver's Buyandship
+// Portland address, NO first-order 15%, ONE per-order credit, no expedited, no direct DDP option, desk metadata. The text
+// says who pays each leg (feedback_say_who_pays_every_leg) and works when the RECEIVER (not the buyer) registers.
+const basDeps = (first = true, coupon = 'BUYANDSHIP_30') => ({ ...engineDeps(first), forwarderCoupon: async () => coupon });
+
+test('PH forwarder: a Bible cart gets the ONE -$30 Buyandship credit, NO WELCOME15, list price, no expedited, receiver wording', async () => {
+	const { checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	const ph = countryFor('PH');
+	assert.deepEqual([ph.forwarder.id, ph.forwarder.scope, ph.forwarder.credit_cents, ph.forwarder.sales_tax_rate, ph.forwarder.first_order], ['BAS_US', 'all', 3000, 0, false]);
+	let looked = 0;
+	const deps = { ...basDeps(true), isFirstOrder: async () => (looked++, true) };
+	const f = (await checkoutForm({ counts: { 'moms-pb': 1, 'moms-hb': 2 }, country: 'PH', email: 'barbara@y.co' }, A_SMP, deps)).form;
+	assert.ok(f);
+	assert.equal(looked, 0, 'no first-order lookup on the forwarder route');
+	assert.equal(f['discounts[0][coupon]'], 'BUYANDSHIP_30');
+	assert.equal(f['discounts[0][promotion_code]'], undefined, 'no WELCOME15');
+	assert.equal(Object.keys(f).filter((k) => k.startsWith('discounts[')).length, 1, 'ONE credit per order, not per book');
+	assert.equal(f['metadata[pct_off]'], 0);
+	assert.deepEqual([f['line_items[0][price_data][unit_amount]'], f['line_items[1][price_data][unit_amount]']], [9999, 7999], 'list prices');
+	assert.equal(f['line_items[2][quantity]'], undefined, 'no handling line on a Bible');
+	assert.ok(!Object.keys(f).some((k) => k.startsWith('shipping_options[1]')), 'no expedited (DDP) option');
+	assert.equal(f['shipping_address_collection[allowed_countries][0]'], 'PH');
+	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]']], ['BAS_US', 3000]);
+	const addr = f['custom_text[shipping_address][message]'];
+	const submit = f['custom_text[submit][message]'];
+	assert.equal(addr, ph.forwarder.address_message);
+	assert.match(addr, /the person receiving the order registers free at buyandship\.ph/);
+	assert.match(addr, /their Buyandship US address \(with their Buyandship member code\)/);
+	assert.match(submit, /^Buyandship delivery credit: -\$30\.00 \(about the Buyandship fee for one Bible from the US to the Philippines\)\. /);
+	// who pays each leg, plainly: us (print + US leg), the receiver (Buyandship leg, billed at the warehouse), the credit
+	assert.match(submit, /We pay the printing and the shipping to Buyandship's US warehouse\./);
+	assert.match(submit, /The person receiving the order pays Buyandship's fee from the US to the Philippines/);
+	assert.match(submit, /Sold and shipped by Spirit Media Publishing\.$/);
+	assert.doesNotMatch(addr + submit, /Nova Poshta|npshopping|branch|collect your parcel/i, 'no Ukraine wording leaks');
+	for (const t of [addr, submit]) assert.ok(t.length <= 1200, 'Stripe custom_text cap');
+});
+
+test('PH forwarder: every one of the 150 Bible SKUs nets >= $0 after the credit (measured US print + ground, Oregon tax 0), no fee', async () => {
+	const { netPerItemUsd, handlingFeeCents, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	const ph = countryFor('PH');
+	const rows = fs.readFileSync(NP_CSV, 'utf8').trim().split('\n').slice(1).map((l) => l.split(',')).filter((r) => r[1] === 'full');
+	assert.equal(rows.length, 150);
+	for (const [sku, , price, unit, ship, , exempt] of rows) {
+		assert.ok(Math.abs(ph.forwarder.landed_usd[sku] - Number(exempt)) < 0.006, `${sku}: landed = unit + ground, no tax`);
+		assert.ok(Math.abs(Number(unit) + Number(ship) - Number(exempt)) < 0.006, sku);
+		const c = Math.round(Number(price) * 100);
+		const net = netPerItemUsd(sku, c, ph);
+		const want = Number(price) - (Number(price) * 0.044 + 0.3) - Number(exempt) - 30;
+		assert.ok(Math.abs(net - want) < 0.011, `${sku}: ${net} vs ${want}`);
+		assert.ok(net >= 0, `${sku} nets below $0`);
+		assert.equal(handlingFeeCents(sku, c, ph), 0, `${sku}: no fee`);
+		assert.ok(marginCheck([{ slug: sku, retail: c }], 0, 'PH', [ph]).ok, sku);
+	}
+});
+
+test('PH ship-to: books ride the route too (scope all): ONE credit with a Bible + books; each book nets >= its floor after it', async () => {
+	const { checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const { netPerItemUsd, handlingFeeCents, forwarderLandedUsd, floorForSku } = await import('../src/store-engine/lib/marginGuard.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	const ph = countryFor('PH');
+	const f = (await checkoutForm({ counts: { 'moms-hb': 1, 'soar-to-success-pb': 3 }, country: 'PH', email: 'barbara@y.co' }, A_SMP, basDeps(true))).form;
+	assert.ok(f);
+	assert.equal(f['discounts[0][coupon]'], 'BUYANDSHIP_30');
+	assert.equal(Object.keys(f).filter((k) => k.startsWith('discounts[')).length, 1, 'ONE credit per order');
+	assert.equal(f['metadata[ship_via]'], 'BAS_US');
+	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	let n = 0;
+	for (const [sku, b] of Object.entries(bs)) {
+		const landed = forwarderLandedUsd(sku, ph.forwarder);
+		if (landed == null) continue;
+		n++;
+		const fee = handlingFeeCents(sku, b.list_cents, ph);
+		assert.ok(netPerItemUsd(sku, b.list_cents, ph, fee) >= floorForSku(sku, ph) - 1e-9, sku);
+	}
+	assert.ok(n >= 50, `books priced to PH: ${n}`);
+});
+
+test('PH forwarder FAILURE PATHS: no coupon = no session; a Bible below $0 is refused; no other country names Buyandship', async () => {
+	const { checkoutForm, shipToCredit } = await import('../src/store-engine/lib/storeEngine.ts');
+	const { marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	for (const deps of [basDeps(true, null), engineDeps(true)]) {
+		const r = await checkoutForm({ counts: { 'moms-hb': 1 }, country: 'PH', email: 'new@y.co' }, A_SMP, deps);
+		assert.deepEqual([r.status, r.body?.error], [503, 'credit_unavailable'], 'never the direct DDP route as a fallback');
+	}
+	const ph = countryFor('PH');
+	const bad = { ...ph, forwarder: { ...ph.forwarder, landed_usd: { ...ph.forwarder.landed_usd, 'moms-hb': 80 } } };
+	assert.equal(marginCheck([{ slug: 'moms-hb', retail: 9999 }], 0, 'PH', [bad]).ok, false);
+	assert.deepEqual(shipToCredit('ph', ['moms-hb']), { country: 'PH', cents: 3000, label: 'Buyandship delivery credit: -$30.00 (about the Buyandship fee for one Bible from the US to the Philippines)', eligible: ['moms-hb'] });
+	assert.match(shipToCredit('UA', ['moms-hb']).label, /^Nova Poshta/, 'UA keeps its own route');
+	for (const c of ['US', 'GB', 'ID', 'IN']) {
+		assert.equal(shipToCredit(c, ['moms-hb']), null, c);
+		const f = (await checkoutForm({ counts: { 'moms-hb': 1 }, country: c, email: 'new@y.co' }, A_SMP, basDeps(true))).form;
+		assert.doesNotMatch(JSON.stringify(f), /Buyandship|buyandship/, `${c}: the route is never named`);
+	}
+});
+
 test('no built SMP page or bundle names the Nova Poshta route (it reaches a page only from the server)', () => {
 	const dist = new URL('../dist/', import.meta.url);
 	if (!fs.existsSync(dist)) return;
@@ -1891,7 +1994,7 @@ test('no built SMP page or bundle names the Nova Poshta route (it reaches a page
 		for (const e of fs.readdirSync(d, { withFileTypes: true })) {
 			const p = new URL(e.name + (e.isDirectory() ? '/' : ''), d);
 			if (e.isDirectory()) walk(p);
-			else if (/\.(html|js|json|xml|txt)$/.test(e.name) && /Nova Poshta|npshopping/i.test(fs.readFileSync(p, 'utf8'))) hits.push(p.pathname);
+			else if (/\.(html|js|json|xml|txt)$/.test(e.name) && /Nova Poshta|npshopping|Buyandship/i.test(fs.readFileSync(p, 'utf8'))) hits.push(p.pathname);
 		}
 	};
 	walk(dist);
