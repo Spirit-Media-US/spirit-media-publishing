@@ -311,6 +311,9 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			<select id={`bo-${slug}-country`} name="country" class="bo-select" autocomplete="country">
 				{[...countries].sort((a, b) => (a.code === 'US' ? -1 : b.code === 'US' ? 1 : 0)).map((c) => <option value={c.code} selected={c.code === 'US'}>{cname(c)}</option>)}
 			</select>
+			{/* a forwarder country (PH Buyandship / UA Nova Poshta, Kevin 2026-12-03): EMPTY in the page; the server's notice
+			    says the buyer needs the receiver's forwarder US address to continue */}
+			<p class="bo-hint" data-fwd-notice role="status" hidden></p>
 			</div>
 			)}
 			{/* a first order can only be recognised by its email (the engine's isFirstOrder): the FHB edition box asks the same way */}
@@ -439,7 +442,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			(i.closest('.bo-row')?.querySelector('.bo-row__binding')?.textContent ?? i.name).trim();
 		// SHIP-TO CREDIT (Kevin 2026-11-26 L3025): asked of the server when the ship-to changes; null for every country but
 		// a forwarder country, so this page never carries the credit's text. The server applies it again at checkout.
-		let credit: { country: string; cents: number; label: string; eligible: string[] } | null = null;
+		let credit: { country: string; cents: number; label: string; notice?: string; eligible: string[] } | null = null;
 		let creditAsk = 0;
 		const askCredit = async () => {
 			const id = ++creditAsk;
@@ -491,6 +494,13 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			if (crLine) crLine.hidden = creditOff <= 0;
 			const crText = form.querySelector<HTMLElement>('[data-credit]');
 			if (crText) crText.textContent = cr ? cr.label : '';
+			// the forwarder notice shows for the ship-to country itself (any physical cart), before checkout
+			const fwd = form.querySelector<HTMLElement>('[data-fwd-notice]');
+			if (fwd) {
+				const n = credit && credit.country === (sel?.value ?? 'US') ? (credit.notice ?? '') : '';
+				fwd.textContent = n;
+				fwd.hidden = !n;
+			}
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees - creditOff);
 			const eb = Boolean(ebookIn && qty(ebookIn) > 0);
 			const ship = form.querySelector<HTMLElement>('[data-ship]');

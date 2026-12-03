@@ -41,7 +41,13 @@ import {
 	type Tier,
 	unitAfter,
 } from './order-pricing.ts';
-import { checkoutShippingForm, countryFor, type Forwarder } from './shipCountries.ts';
+import {
+	checkoutShippingForm,
+	countryFor,
+	type Forwarder,
+	forwarderAddressMessage,
+	forwarderNotice,
+} from './shipCountries.ts';
 
 const ASSETS = 'https://assets.spiritmediapublishing.com/FHB/print';
 // Re-rendered 3-D cards live under NEW keys rather than over the live ones, so the edge
@@ -1938,11 +1944,17 @@ export async function checkoutForm(
 		for (const k of Object.keys(shipForm))
 			if (k.startsWith('shipping_options[1]')) delete shipForm[k];
 		const credit$ = `$${(fw.credit_cents / 100).toFixed(2)}`;
-		// a route may carry its own wording (PH / Buyandship: the RECEIVER registers and is billed, Kevin 2026-12-03 +
+		// THE ADDRESS AT CHECKOUT (Kevin 2026-12-03 "Can't the order form for PH show You will need buyandship address to
+		// continue?" + "Did you redo Ukraine?"): the shipping address IS the receiver's forwarder US address, so Stripe
+		// allows the US only, and the box says which address (warehouse + code on line 2). The true destination travels
+		// as metadata[ship_country]; the shipper desk validates the address at intake (wrong = parked, never placed).
+		shipForm['shipping_address_collection[allowed_countries][0]'] = 'US';
+		shipForm['custom_text[shipping_address][message]'] = forwarderAddressMessage(
+			fw,
+			dest?.name ?? destCode,
+		);
+		// a route may carry its own fee wording (PH / Buyandship: the RECEIVER is billed, Kevin 2026-12-03 +
 		// feedback_say_who_pays_every_leg); absent = the Nova Poshta wording (UA, unchanged)
-		shipForm['custom_text[shipping_address][message]'] =
-			fw.address_message ??
-			`Enter your address in ${dest?.name ?? destCode}. We ship through ${fw.name}: after payment, register free at ${fw.register_url} and reply to your order confirmation email with your ${fw.name} US address (with your ${fw.name} account code). We send your order there and ${fw.name} delivers it to your branch.`;
 		shipForm['custom_text[submit][message]'] =
 			`${fw.credit_name}: -${credit$} (${fw.credit_note}). ${fw.fee_message ?? `You pay ${fw.name}'s fee when you collect your parcel.`} Sold and shipped by Spirit Media Publishing.`;
 	}
@@ -2001,8 +2013,15 @@ export async function checkoutForm(
 		'metadata[ladder_total]': total,
 		'metadata[pct_off]': promo ? FIRST_ORDER_PCT : pct,
 		'metadata[handling_cents]': handling.reduce((t, h) => t + h.fee * h.qty, 0),
-		// the shipper desk parks a forwarder order until the buyer's forwarder address arrives (desk.py NEED_NP_ADDRESS)
-		...(fw ? { 'metadata[ship_via]': fw.id, 'metadata[credit_cents]': fw.credit_cents } : {}),
+		// a forwarder order: the route, its credit and the TRUE destination (the Stripe address is the forwarder's US
+		// warehouse); the shipper desk checks that address at intake and parks only a wrong one (desk.py NEED_*_ADDRESS)
+		...(fw
+			? {
+					'metadata[ship_via]': fw.id,
+					'metadata[credit_cents]': fw.credit_cents,
+					'metadata[ship_country]': destCode,
+				}
+			: {}),
 		'metadata[offer]': promo
 			? 'first_order'
 			: pct > 0
@@ -2121,7 +2140,7 @@ export function shipToCredit(
 	skus: readonly unknown[] = [],
 	/** test seam: the country row to answer from (default: the live list) */
 	row?: Parameters<typeof forwarderFor>[1] & { code?: string },
-): { country: string; cents: number; label: string; eligible: string[] } | null {
+): { country: string; cents: number; label: string; notice: string; eligible: string[] } | null {
 	const code = String(country ?? '').toUpperCase();
 	if (!code || code === 'US') return null;
 	const c = row ?? countryFor(code);
@@ -2134,6 +2153,8 @@ export function shipToCredit(
 		country: code,
 		cents: fw.credit_cents,
 		label: `${fw.credit_name}: -$${(fw.credit_cents / 100).toFixed(2)} (${fw.credit_note})`,
+		// the order form shows this BEFORE checkout: the buyer needs the receiver's forwarder US address to continue
+		notice: forwarderNotice(fw, (c as { name?: string }).name ?? code),
 		eligible,
 	};
 }

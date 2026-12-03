@@ -1714,10 +1714,16 @@ test('UA forwarder: a Bible cart gets the -$30 Nova Poshta credit once, NO WELCO
 	assert.deepEqual([f['line_items[0][price_data][unit_amount]'], f['line_items[1][price_data][unit_amount]']], [9999, 7999], 'list prices (hb x2, pb x1)');
 	assert.equal(f['line_items[2][quantity]'], undefined, 'no handling line');
 	assert.ok(!Object.keys(f).some((k) => k.startsWith('shipping_options[1]')), 'no expedited option on this route');
-	assert.equal(f['shipping_address_collection[allowed_countries][0]'], 'UA', 'Stripe collects the Ukraine address');
+	// Kevin 2026-12-03 "Did you redo Ukraine?": the receiver's Nova Poshta US address is taken AT CHECKOUT (US only)
+	assert.equal(f['shipping_address_collection[allowed_countries][0]'], 'US', 'Stripe collects the Nova Poshta US address');
+	assert.equal(f['shipping_address_collection[allowed_countries][1]'], undefined, 'US only');
 	assert.match(f['custom_text[submit][message]'], /^Nova Poshta delivery credit: -\$30\.00 \(covers your Nova Poshta fee from the US to Ukraine\)/);
-	assert.match(f['custom_text[shipping_address][message]'], /npshopping\.com/);
-	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]']], ['NP_US', 3000]);
+	assert.equal(
+		f['custom_text[shipping_address][message]'],
+		"Orders to Ukraine ship through Nova Poshta. You will need the receiver's Nova Poshta US address and Nova Poshta account code to continue. The receiver registers free at npshopping.com. Enter that address here: the receiver's name, 27 Merry Lane, East Hanover, NJ 07936, United States, with their Nova Poshta account code on address line 2. Nova Poshta delivers it on to Ukraine.",
+	);
+	assert.doesNotMatch(JSON.stringify(f), /after payment|reply to your order/i, 'no post-payment address step');
+	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]'], f['metadata[ship_country]']], ['NP_US', 3000, 'UA']);
 });
 
 test('UA forwarder: every one of the 150 CSV SKUs nets exactly the measured CSV figure (>= $0) and carries no handling fee', async () => {
@@ -1841,6 +1847,7 @@ test('UA ship-to credit text comes from the SERVER only: shipToCredit answers UA
 		country: 'UA',
 		cents: 3000,
 		label: 'Nova Poshta delivery credit: -$30.00 (covers your Nova Poshta fee from the US to Ukraine)',
+		notice: "Orders to Ukraine ship through Nova Poshta. You will need the receiver's Nova Poshta US address and Nova Poshta account code to continue. The receiver registers free at npshopping.com.",
 		eligible: ['the-pyramid-principle-hb', 'moms-hb'],
 	});
 	for (const c of ['US', 'GB', 'DE', '', undefined]) assert.equal(shipToCredit(c, skus), null, String(c));
@@ -1909,13 +1916,18 @@ test('PH forwarder: a Bible cart gets the ONE -$30 Buyandship credit, NO WELCOME
 	assert.deepEqual([f['line_items[0][price_data][unit_amount]'], f['line_items[1][price_data][unit_amount]']], [9999, 7999], 'list prices');
 	assert.equal(f['line_items[2][quantity]'], undefined, 'no handling line on a Bible');
 	assert.ok(!Object.keys(f).some((k) => k.startsWith('shipping_options[1]')), 'no expedited (DDP) option');
-	assert.equal(f['shipping_address_collection[allowed_countries][0]'], 'PH');
-	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]']], ['BAS_US', 3000]);
+	// Kevin 2026-12-03 "Can't the order form for PH show You will need buyandship address to continue?": the receiver's
+	// Buyandship US address is the Stripe shipping address (US only); the true destination rides in metadata
+	assert.equal(f['shipping_address_collection[allowed_countries][0]'], 'US');
+	assert.equal(f['shipping_address_collection[allowed_countries][1]'], undefined, 'US only');
+	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]'], f['metadata[ship_country]']], ['BAS_US', 3000, 'PH']);
 	const addr = f['custom_text[shipping_address][message]'];
 	const submit = f['custom_text[submit][message]'];
-	assert.equal(addr, ph.forwarder.address_message);
-	assert.match(addr, /the person receiving the order registers free at buyandship\.ph/);
-	assert.match(addr, /their Buyandship US address \(with their Buyandship member code\)/);
+	assert.equal(
+		addr,
+		"Orders to the Philippines ship through Buyandship. You will need the receiver's Buyandship US address and Buyandship member code to continue. The receiver registers free at buyandship.ph. Enter that address here: the receiver's name, 13822 NE Airport Way, Portland, OR 97251-9614, United States, with their Buyandship member code on address line 2. Buyandship delivers it on to the Philippines.",
+	);
+	assert.doesNotMatch(addr + submit, /after payment|reply to your order/i, 'no post-payment address step');
 	assert.match(submit, /^Buyandship delivery credit: -\$30\.00 \(about the Buyandship fee for one Bible from the US to the Philippines\)\. /);
 	// who pays each leg, plainly: us (print + US leg), the receiver (Buyandship leg, billed at the warehouse), the credit
 	assert.match(submit, /We pay the printing and the shipping to Buyandship's US warehouse\./);
@@ -1977,7 +1989,17 @@ test('PH forwarder FAILURE PATHS: no coupon = no session; a Bible below $0 is re
 	const ph = countryFor('PH');
 	const bad = { ...ph, forwarder: { ...ph.forwarder, landed_usd: { ...ph.forwarder.landed_usd, 'moms-hb': 80 } } };
 	assert.equal(marginCheck([{ slug: 'moms-hb', retail: 9999 }], 0, 'PH', [bad]).ok, false);
-	assert.deepEqual(shipToCredit('ph', ['moms-hb']), { country: 'PH', cents: 3000, label: 'Buyandship delivery credit: -$30.00 (about the Buyandship fee for one Bible from the US to the Philippines)', eligible: ['moms-hb'] });
+	assert.deepEqual(shipToCredit('ph', ['moms-hb']), {
+		country: 'PH',
+		cents: 3000,
+		label: 'Buyandship delivery credit: -$30.00 (about the Buyandship fee for one Bible from the US to the Philippines)',
+		notice: "Orders to the Philippines ship through Buyandship. You will need the receiver's Buyandship US address and Buyandship member code to continue. The receiver registers free at buyandship.ph.",
+		eligible: ['moms-hb'],
+	});
+	// a route without its warehouse or code label cannot tell the buyer which address: the build fails closed
+	const { buildLive, PENDING_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
+	for (const broke of [{ warehouse: undefined }, { code_label: '' }, { warehouse: { ...ph.forwarder.warehouse, postal_code: '9725' } }])
+		assert.throws(() => buildLive([], PENDING_COUNTRIES.map((p) => (p.code === 'PH' ? { ...p, forwarder: { ...p.forwarder, ...broke } } : p)), ['PH']), /malformed forwarder/, JSON.stringify(broke));
 	assert.match(shipToCredit('UA', ['moms-hb']).label, /^Nova Poshta/, 'UA keeps its own route');
 	for (const c of ['US', 'GB', 'ID', 'IN']) {
 		assert.equal(shipToCredit(c, ['moms-hb']), null, c);
