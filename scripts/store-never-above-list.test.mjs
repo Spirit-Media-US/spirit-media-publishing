@@ -133,3 +133,43 @@ test('FC eBook row carries the Send to Kindle line, exactly, and no other book p
 	const others = fs.readdirSync(dist).filter((d) => d !== 'forever-changed' && fs.existsSync(new URL(`${d}/index.html`, dist)));
 	for (const d of others) assert.doesNotMatch(fs.readFileSync(new URL(`${d}/index.html`, dist), 'utf8'), /data-ebook-devices|sendtokindle/, `${d}: no devices line`);
 });
+
+// ── FORWARDER ROUTES NEVER SAY "FREE STANDARD SHIPPING" (deploy-1 directive 2026-12-03 19:28Z) ──────────────────────
+// The SMP box on PH said "Free standard shipping" above "Shipping & handling $30.99" and "-$30.00 Buyandship delivery
+// credit". On a forwarder ship-to the server hands the form a `via` line (how it ships) and the box swaps its note and
+// shipping choice for it; the Stripe shipping option is named from it too. The US keeps "Free standard shipping".
+// Engine-only (stubbed deps, no network): checkoutForm only BUILDS the form.
+test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipping"; the US still does', async () => {
+	const { shipToCredit, checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const FREE = /free (standard )?shipping/i;
+	const skus = ['audacious-generosity-pb', 'audacious-generosity-hb', 'moms-hb'];
+	const form = async (code, deps) =>
+		(await checkoutForm({ counts: { 'audacious-generosity-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
+	for (const [code, name, credit, coupon] of [
+		['PH', 'Buyandship', 'Buyandship delivery credit', 'BUYANDSHIP_30'],
+		['UA', 'Nova Poshta', 'Nova Poshta delivery credit', 'NOVA_POSHTA_30'],
+	]) {
+		const c = shipToCredit(code, skus);
+		assert.equal(c.via, `Shipped through ${name} to the receiver's US address`, code);
+		assert.equal(c.name, credit, code);
+		for (const k of ['via', 'label', 'notice']) assert.doesNotMatch(c[k], FREE, `${code} ${k}`);
+		// Stripe: the shipping option is named for the route, never "Free standard shipping"
+		const f = await form(code, { ...stubDeps(false), forwarderCoupon: async () => coupon });
+		assert.ok(f, code);
+		assert.equal(f['shipping_options[0][shipping_rate_data][display_name]'], c.via, code);
+		for (const [k, v] of Object.entries(f)) assert.doesNotMatch(String(v), FREE, `${code} Stripe ${k}`);
+	}
+	// the US (and a non-forwarder country) has no forwarder answer, so the box keeps its own "Free standard shipping"
+	for (const code of ['US', 'GB']) assert.equal(shipToCredit(code, skus), null, code);
+	assert.equal((await form('US', stubDeps(false)))['shipping_options[0][shipping_rate_data][display_name]'], 'Free shipping');
+	assert.equal((await form('GB', stubDeps(false)))['shipping_options[0][shipping_rate_data][display_name]'], 'Free standard shipping');
+	// the box: its page note is "Free standard shipping" (US and every other country) and its script swaps the note and
+	// the shipping choice for the server's `via` only on a forwarder ship-to, and puts the page's own words back otherwise
+	const box = fs.readFileSync(new URL('../src/components/BookOrder.astro', import.meta.url), 'utf8');
+	assert.match(box, /note: 'Free standard shipping · tax calculated at checkout'/);
+	assert.match(box, /<summary data-choice data-ship-choice>\{shipLine\}<\/summary>/);
+	assert.match(box, /const fwdNow = !eb && credit && credit\.country === \(sel\?\.value \?\? 'US'\) && credit\.via \? credit : null;/);
+	assert.match(box, /fwdNow\.via,\s*fees > 0 \? `\$\{msgs\.handling/);
+	assert.match(box, /: note\.dataset\.printNote;/);
+	assert.match(box, /s\.textContent = fwdNow \? fwdNow\.via : s\.dataset\.orig;/);
+});

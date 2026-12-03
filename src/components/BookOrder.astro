@@ -232,7 +232,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	<div class="bo-acc">
 		{!ebookOnly && (
 		<details class="bo-acc__item">
-			<summary data-choice>{shipLine}</summary>
+			<summary data-choice data-ship-choice>{shipLine}</summary>
 			<div class="bo-acc__body">
 				<p>{shipLine}.</p>
 				<ul class="bo-bubbles" aria-label={shipLine}>
@@ -442,7 +442,15 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			(i.closest('.bo-row')?.querySelector('.bo-row__binding')?.textContent ?? i.name).trim();
 		// SHIP-TO CREDIT (Kevin 2026-11-26 L3025): asked of the server when the ship-to changes; null for every country but
 		// a forwarder country, so this page never carries the credit's text. The server applies it again at checkout.
-		let credit: { country: string; cents: number; label: string; notice?: string; eligible: string[] } | null = null;
+		let credit: {
+			country: string;
+			cents: number;
+			label: string;
+			notice?: string;
+			via?: string;
+			name?: string;
+			eligible: string[];
+		} | null = null;
 		let creditAsk = 0;
 		const askCredit = async () => {
 			const id = ++creditAsk;
@@ -506,7 +514,30 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const ship = form.querySelector<HTMLElement>('[data-ship]');
 			if (ship) ship.hidden = eb;
 			const note = form.querySelector<HTMLElement>('[data-note]');
-			if (note && ebookIn) note.textContent = (eb ? note.dataset.ebookNote : note.dataset.printNote) ?? '';
+			// FORWARDER SHIP-TO (deploy-1 2026-12-03 19:28Z): never "Free standard shipping" beside a handling fee and a
+			// delivery credit. The server's `via` line says how it ships, with the handling and credit the summary shows;
+			// every other country keeps the page's own note. The route's words come only from the server.
+			const fwdNow = !eb && credit && credit.country === (sel?.value ?? 'US') && credit.via ? credit : null;
+			if (note && note.dataset.printNote) {
+				const tax = note.dataset.printNote.split(' · ').pop() ?? '';
+				note.textContent = eb
+					? (note.dataset.ebookNote ?? '')
+					: fwdNow
+						? [
+								fwdNow.via,
+								fees > 0 ? `${msgs.handling ?? 'Shipping & handling'} ${cents(fees)}` : '',
+								creditOff > 0 && fwdNow.name ? `${fwdNow.name} -${cents(creditOff)}` : '',
+								tax,
+							]
+								.filter(Boolean)
+								.join(' · ')
+						: note.dataset.printNote;
+			}
+			// the shipping choice above the box names the free-shipping countries: on a forwarder ship-to it says the route
+			for (const s of form.querySelectorAll<HTMLElement>('[data-ship-choice]')) {
+				s.dataset.orig ??= s.textContent ?? '';
+				s.textContent = fwdNow ? fwdNow.via : s.dataset.orig;
+			}
 			// FIRST ORDER as the engine charges it (never above list): per line the first-order unit + ITS handling fee, which
 			// can differ from the repeat fee shown above. A country where 15% off saves nothing shows no first-order line.
 			const code = sel?.value ?? 'US';

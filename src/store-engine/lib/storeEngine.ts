@@ -47,6 +47,7 @@ import {
 	type Forwarder,
 	forwarderAddressMessage,
 	forwarderNotice,
+	forwarderShipVia,
 } from './shipCountries.ts';
 
 const ASSETS = 'https://assets.spiritmediapublishing.com/FHB/print';
@@ -1949,6 +1950,8 @@ export async function checkoutForm(
 		// allows the US only, and the box says which address (warehouse + code on line 2). The true destination travels
 		// as metadata[ship_country]; the shipper desk validates the address at intake (wrong = parked, never placed).
 		shipForm['shipping_address_collection[allowed_countries][0]'] = 'US';
+		// never "Free standard shipping" on this route (deploy-1 2026-12-03 19:28Z): the option says how it ships
+		shipForm['shipping_options[0][shipping_rate_data][display_name]'] = forwarderShipVia(fw);
 		shipForm['custom_text[shipping_address][message]'] = forwarderAddressMessage(
 			fw,
 			dest?.name ?? destCode,
@@ -2098,6 +2101,11 @@ export async function checkoutForm(
 				: pct > 0 && unit < e.retail
 					? `Divine Voice Color · Complete Bible · ${pct}% volume discount · free shipping`
 					: 'Divine Voice Color · Complete Bible · free shipping');
+		// a forwarder order is not "free shipping" (deploy-1 2026-12-03 19:28Z): the line says how it ships instead
+		if (fw) {
+			const k = `line_items[${li}][price_data][product_data][description]`;
+			form[k] = String(form[k]).replace(/ · free shipping/gi, ` · ${forwarderShipVia(fw)}`);
+		}
 		form[`line_items[${li}][price_data][product_data][images][0]`] = e.img;
 		form[`line_items[${li}][price_data][product_data][tax_code]`] = printTaxCode(slug);
 		li++;
@@ -2140,7 +2148,17 @@ export function shipToCredit(
 	skus: readonly unknown[] = [],
 	/** test seam: the country row to answer from (default: the live list) */
 	row?: Parameters<typeof forwarderFor>[1] & { code?: string },
-): { country: string; cents: number; label: string; notice: string; eligible: string[] } | null {
+): {
+	country: string;
+	cents: number;
+	label: string;
+	notice: string;
+	/** replaces the form's "Free standard shipping" line on this route (deploy-1 2026-12-03 19:28Z) */
+	via: string;
+	/** the credit's short name, for that line */
+	name: string;
+	eligible: string[];
+} | null {
 	const code = String(country ?? '').toUpperCase();
 	if (!code || code === 'US') return null;
 	const c = row ?? countryFor(code);
@@ -2155,6 +2173,8 @@ export function shipToCredit(
 		label: `${fw.credit_name}: -$${(fw.credit_cents / 100).toFixed(2)} (${fw.credit_note})`,
 		// the order form shows this BEFORE checkout: the buyer needs the receiver's forwarder US address to continue
 		notice: forwarderNotice(fw, (c as { name?: string }).name ?? code),
+		via: forwarderShipVia(fw),
+		name: fw.credit_name,
 		eligible,
 	};
 }
