@@ -19,7 +19,7 @@ export interface ShipCountry {
 	bulkQuote?: boolean;
 	/** Optional buyer-paid "Expedited delivery"; absent/null = not offered for this country. */
 	fast?: FastOption | null;
-	/** A forwarder route for Bibles where Ingram cannot ship (Ukraine: Nova Poshta via a US address, Kevin 2026-11-25). */
+	/** A forwarder route via a US address (Ukraine: Nova Poshta, Kevin 2026-11-25; Philippines: Buyandship, Kevin 2026-12-03). */
 	forwarder?: Forwarder;
 }
 /**
@@ -45,6 +45,10 @@ export interface Forwarder {
 	credit_name: string;
 	credit_note: string;
 	register_url: string;
+	/** Optional route wording (PH / Buyandship, Kevin 2026-12-03): the Stripe address-box message in full, and the sentence
+	 *  after the credit on the submit line. Absent = the engine's Nova Poshta-shaped defaults (UA text unchanged). */
+	address_message?: string;
+	fee_message?: string;
 	/** net floor per copy AFTER the credit and Stripe's fee; a SKU below it is refused, never given a fee */
 	floor_usd: number;
 	first_order: boolean;

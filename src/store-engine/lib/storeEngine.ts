@@ -1764,7 +1764,8 @@ export async function checkoutForm(
 	// A cart holding an exempt book takes the first-order 15% per Bible unit instead of Stripe's
 	// order-wide coupon, exactly like international carts, because the coupon would discount the book.
 	const perUnitPromo = intl;
-	// FORWARDER ROUTE (Ukraine / Nova Poshta, Kevin 2026-11-25, ship-countries.json UA `forwarder`): a cart holding a
+	// FORWARDER ROUTE (Ukraine / Nova Poshta, Kevin 2026-11-25; Philippines / Buyandship, Kevin 2026-12-03; ship-countries.json
+	// UA + PH `forwarder`): a cart holding a
 	// SKU in the route's scope, SHIPPED TO the forwarder country (whoever the buyer is: the ship-to decides, Kevin 2026-11-26
 	// L3025), ships to the buyer's forwarder address in the US. Decision 1: NO first-order 15% (the per-order credit
 	// replaces it); decision 2: the credit is a Stripe amount_off coupon named on the Stripe page, with the explanation in
@@ -1937,10 +1938,13 @@ export async function checkoutForm(
 		for (const k of Object.keys(shipForm))
 			if (k.startsWith('shipping_options[1]')) delete shipForm[k];
 		const credit$ = `$${(fw.credit_cents / 100).toFixed(2)}`;
+		// a route may carry its own wording (PH / Buyandship: the RECEIVER registers and is billed, Kevin 2026-12-03 +
+		// feedback_say_who_pays_every_leg); absent = the Nova Poshta wording (UA, unchanged)
 		shipForm['custom_text[shipping_address][message]'] =
+			fw.address_message ??
 			`Enter your address in ${dest?.name ?? destCode}. We ship through ${fw.name}: after payment, register free at ${fw.register_url} and reply to your order confirmation email with your ${fw.name} US address (with your ${fw.name} account code). We send your order there and ${fw.name} delivers it to your branch.`;
 		shipForm['custom_text[submit][message]'] =
-			`${fw.credit_name}: -${credit$} (${fw.credit_note}). You pay ${fw.name}'s fee when you collect your parcel. Sold and shipped by Spirit Media Publishing.`;
+			`${fw.credit_name}: -${credit$} (${fw.credit_note}). ${fw.fee_message ?? `You pay ${fw.name}'s fee when you collect your parcel.`} Sold and shipped by Spirit Media Publishing.`;
 	}
 	if (shipAfter)
 		for (const k of Object.keys(shipForm)) {
