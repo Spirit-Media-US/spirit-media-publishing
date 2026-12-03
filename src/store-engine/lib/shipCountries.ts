@@ -45,9 +45,16 @@ export interface Forwarder {
 	credit_name: string;
 	credit_note: string;
 	register_url: string;
-	/** Optional route wording (PH / Buyandship, Kevin 2026-12-03): the Stripe address-box message in full, and the sentence
-	 *  after the credit on the submit line. Absent = the engine's Nova Poshta-shaped defaults (UA text unchanged). */
-	address_message?: string;
+	/** THE ADDRESS AT CHECKOUT (Kevin 2026-12-03 "Can't the order form for PH show You will need buyandship address to
+	 *  continue?"): the buyer enters the RECEIVER's forwarder US address as the Stripe shipping address (Stripe allows US
+	 *  only on this route), the forwarder code on address line 2. `warehouse` = the forwarder's US warehouse the address
+	 *  must be (the shipper desk validates it at intake); `code_label` = what the route calls the line-2 code. */
+	warehouse: { line1: string; city: string; state: string; postal_code: string };
+	code_label: string;
+	/** the destination as a sentence names it ("the Philippines"); absent = the country's name */
+	country_text?: string;
+	/** Optional sentence after the credit on the submit line (PH / Buyandship: the RECEIVER is billed). Absent = the
+	 *  Nova Poshta wording (UA text unchanged). */
 	fee_message?: string;
 	/** net floor per copy AFTER the credit and Stripe's fee; a SKU below it is refused, never given a fee */
 	floor_usd: number;
@@ -147,6 +154,11 @@ export function buildLive(
 				fw.credit_cents > 0 &&
 				fw.coupon &&
 				fw.credit_name &&
+				fw.code_label &&
+				fw.warehouse?.line1 &&
+				fw.warehouse.city &&
+				/^[A-Z]{2}$/.test(fw.warehouse.state) &&
+				/^\d{5}(-\d{4})?$/.test(fw.warehouse.postal_code) &&
 				FORWARDER_SCOPES.includes(fw.scope) &&
 				typeof fw.floor_usd === 'number' &&
 				fw.landed_usd &&
@@ -203,6 +215,20 @@ export function validateRow(c: Partial<ShipCountry>): string[] {
 
 export const countryFor = (code: unknown): ShipCountry | undefined =>
 	typeof code === 'string' ? LIVE_COUNTRIES.find((c) => c.code === code.toUpperCase()) : undefined;
+
+/**
+ * FORWARDER ADDRESS AT CHECKOUT (Kevin 2026-12-03: "Can't the order form for PH show You will need buyandship address to
+ * continue?" + "Did you redo Ukraine?"). The order form shows `forwarderNotice` the moment the ship-to is a forwarder
+ * country (from the server: storeEngine.shipToCredit); the Stripe address box repeats it with the warehouse address
+ * (`forwarderAddressMessage`), where the buyer enters the receiver's forwarder US address. No post-payment address email.
+ */
+export function forwarderNotice(fw: Forwarder, countryName: string): string {
+	return `Orders to ${fw.country_text ?? countryName} ship through ${fw.name}. You will need the receiver's ${fw.name} US address and ${fw.code_label} to continue. The receiver registers free at ${fw.register_url}.`;
+}
+export function forwarderAddressMessage(fw: Forwarder, countryName: string): string {
+	const w = fw.warehouse;
+	return `${forwarderNotice(fw, countryName)} Enter that address here: the receiver's name, ${w.line1}, ${w.city}, ${w.state} ${w.postal_code}, United States, with their ${fw.code_label} on address line 2. ${fw.name} delivers it on to ${fw.country_text ?? countryName}.`;
+}
 
 const cents = (v: string) => Math.round(Number(v) * 100);
 
