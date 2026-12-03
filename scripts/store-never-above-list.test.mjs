@@ -171,5 +171,55 @@ test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipp
 	assert.match(box, /const fwdNow = !eb && credit && credit\.country === \(sel\?\.value \?\? 'US'\) && credit\.via \? credit : null;/);
 	assert.match(box, /fwdNow\.via,\s*fees > 0 \? `\$\{msgs\.handling/);
 	assert.match(box, /: note\.dataset\.printNote;/);
-	assert.match(box, /s\.textContent = fwdNow \? fwdNow\.via : s\.dataset\.orig;/);
+	// follow-up (deploy-1 2026-12-03): the offer line above the box and the sentence inside the opened shipping choice go too
+	assert.match(box, /<p class="bo-offer" data-ship-offer=\{slug\}>\{offerLine\}<\/p>/);
+	assert.match(box, /<p data-ship-choice data-ship-stop>\{shipLine\}\.<\/p>/);
+	assert.match(box, /\.\.\.form\.querySelectorAll<HTMLElement>\('\[data-ship-choice\]'\), \.\.\.offerEls\]/);
+	assert.match(box, /\? `\$\{fwdNow\.via\}\$\{s\.hasAttribute\('data-ship-stop'\) \? '\.' : ''\}`\s*: s\.dataset\.orig;/);
+	// no expedited option on the route (Stripe), and the SMP box carries no expedited note to hide
+	assert.doesNotMatch(box, /expedit/i);
+	for (const code of ['PH', 'UA']) {
+		const f = await form(code, { ...stubDeps(false), forwarderCoupon: async () => 'C' });
+		assert.ok(f && !Object.keys(f).some((k) => k.startsWith('shipping_options[1]')), `${code}: no expedited option`);
+	}
+});
+
+// The box's script, run for real (no browser): BookOrder's inline <script> on the built page, in jsdom, with the store's
+// answer stubbed. PH/UA: nothing near the box says "free standard shipping"; US and GB keep the page's own words.
+test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near the box; US/GB unchanged', async (t) => {
+	const page = new URL('../dist/books/audacious-generosity/index.html', import.meta.url);
+	if (!fs.existsSync(page)) return t.skip('dist missing: run the build first');
+	let JSDOM, build;
+	try { ({ JSDOM } = await import('jsdom')); ({ build } = await import('esbuild')); } catch { return t.skip('jsdom/esbuild not installed'); }
+	const html = fs.readFileSync(page, 'utf8');
+	// the box's own script, from the component source (Astro bundles it to a hashed module the page loads)
+	const src = fs.readFileSync(new URL('../src/components/BookOrder.astro', import.meta.url), 'utf8');
+	const script = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));
+	const js = (await build({ stdin: { contents: script, loader: 'ts' }, write: false, format: 'iife', platform: 'browser' })).outputFiles[0].text;
+	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/audacious-generosity/' });
+	const w = dom.window, d = w.document;
+	const VIA = { PH: "Shipped through Buyandship to the receiver's US address", UA: "Shipped through Nova Poshta to the receiver's US address" };
+	const NAME = { PH: 'Buyandship delivery credit', UA: 'Nova Poshta delivery credit' };
+	w.fetch = async (u, init) => {
+		const b = JSON.parse(init.body);
+		return { ok: true, json: async () => (b.shipToCredit ? { credit: VIA[b.country] ? { country: b.country, cents: 3000, label: `${NAME[b.country]}: -$30.00 (x)`, notice: 'n', via: VIA[b.country], name: NAME[b.country], eligible: b.skus } : null } : {}) };
+	};
+	w.eval(js);
+	const form = d.querySelector('form[data-box]');
+	const sel = form.querySelector('select[name=country]');
+	const pick = async (c) => { sel.value = c; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); };
+	const shown = (el) => { for (let e = el; e; e = e.parentElement) if (e.hidden) return false; return true; };
+	const near = () => [form, ...d.querySelectorAll('[data-ship-offer]')].map((e) => [...e.querySelectorAll('*'), e].filter((x) => !x.children.length && shown(x)).map((x) => x.textContent).join(' | ')).join(' | ');
+	for (const code of ['PH', 'UA']) {
+		await pick(code);
+		assert.doesNotMatch(near(), /free (standard )?shipping/i, `${code}: no free shipping near the box`);
+		assert.match(form.querySelector('[data-note]').textContent, new RegExp(`^${VIA[code]} · Shipping & handling \\$\\d+\\.\\d\\d · ${NAME[code]} -\\$30\\.00 · tax calculated at checkout$`), code);
+		assert.equal(d.querySelector('[data-ship-offer]').textContent, VIA[code], `${code}: offer line`);
+	}
+	for (const code of ['US', 'GB']) {
+		await pick(code);
+		assert.equal(form.querySelector('[data-note]').textContent, 'Free standard shipping · tax calculated at checkout', code);
+		assert.match(d.querySelector('[data-ship-offer]').textContent, /free standard shipping to \d+ countries/i, `${code}: offer line unchanged`);
+		assert.doesNotMatch(near(), /Buyandship|Nova Poshta/, `${code}: no route words`);
+	}
 });

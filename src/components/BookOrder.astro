@@ -209,7 +209,7 @@ const feeTable = (JSON.parse(feeCfg).fee ?? {}) as Record<string, Record<string,
 const anyFee = Object.values(feeTable).some((row) => Object.values(row).some((c) => c > 0));
 const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 ---
-<p class="bo-offer">{offerLine}</p>
+<p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>
 {!ebookOnly && (
 <div class="bo-marquee" role="region" aria-label={shipLine}>
 	<p class="bo-sr">{names.join(', ')}</p>
@@ -234,7 +234,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 		<details class="bo-acc__item">
 			<summary data-choice data-ship-choice>{shipLine}</summary>
 			<div class="bo-acc__body">
-				<p>{shipLine}.</p>
+				<p data-ship-choice data-ship-stop>{shipLine}.</p>
 				<ul class="bo-bubbles" aria-label={shipLine}>
 					{names.map((x) => <li class="bo-bubble">{x}</li>)}
 				</ul>
@@ -534,9 +534,14 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 						: note.dataset.printNote;
 			}
 			// the shipping choice above the box names the free-shipping countries: on a forwarder ship-to it says the route
-			for (const s of form.querySelectorAll<HTMLElement>('[data-ship-choice]')) {
+			// (+ the sentence inside the opened choice, and the offer line above the box: no "free standard shipping" near the
+			// box on a forwarder ship-to; that route has no first-order 15% either, so the offer line says the route alone)
+			const offerEls = document.querySelectorAll<HTMLElement>(`[data-ship-offer="${form.dataset.slug ?? ''}"]`);
+			for (const s of [...form.querySelectorAll<HTMLElement>('[data-ship-choice]'), ...offerEls]) {
 				s.dataset.orig ??= s.textContent ?? '';
-				s.textContent = fwdNow ? fwdNow.via : s.dataset.orig;
+				s.textContent = fwdNow
+					? `${fwdNow.via}${s.hasAttribute('data-ship-stop') ? '.' : ''}`
+					: s.dataset.orig;
 			}
 			// FIRST ORDER as the engine charges it (never above list): per line the first-order unit + ITS handling fee, which
 			// can differ from the repeat fee shown above. A country where 15% off saves nothing shows no first-order line.
