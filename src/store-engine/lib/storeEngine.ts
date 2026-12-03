@@ -46,6 +46,7 @@ import {
 	countryFor,
 	type Forwarder,
 	forwarderAddressMessage,
+	forwarderCreditCents,
 	forwarderNotice,
 	forwarderShipVia,
 } from './shipCountries.ts';
@@ -1776,7 +1777,9 @@ export async function checkoutForm(
 	// SKU in the route's scope, SHIPPED TO the forwarder country (whoever the buyer is: the ship-to decides, Kevin 2026-11-26
 	// L3025), ships to the buyer's forwarder address in the US. Decision 1: NO first-order 15% (the per-order credit
 	// replaces it); decision 2: the credit is a Stripe amount_off coupon named on the Stripe page, with the explanation in
-	// custom_text; scope = the route's ONE setting ('all' physical products, L3025 | 'bibles').
+	// custom_text; scope = the route's ONE setting ('all' physical products, L3025 | 'bibles'). PH has NO credit since
+	// 2026-12-03 ("Ukhraine is in a war. PH is not") and still takes no first-order 15% here: that block is per ROUTE
+	// (`!fw` below), left as it was pending Kevin.
 	const fw = intl
 		? (Object.entries(counts)
 				.filter(([, n]) => n > 0)
@@ -1880,9 +1883,11 @@ export async function checkoutForm(
 	const unitPctFinal = perUnitPromo && promo ? FIRST_ORDER_PCT : pct;
 	const useCode = Boolean(promo) && !perUnitPromo;
 	// The forwarder credit must exist in Stripe with the route's amount, or the order is refused (fail closed): the buyer
-	// was promised the credit on the order form, so a session without it is never created.
-	const credit = fw ? ((await deps.forwarderCoupon?.(fw)) ?? null) : null;
-	if (fw && !credit) {
+	// was promised the credit on the order form, so a session without it is never created. A route with NO credit (PH,
+	// Kevin 2026-12-03 "Ukhraine is in a war. PH is not") never looks a coupon up and never applies one.
+	const fwCredit = fw ? forwarderCreditCents(fw) : 0;
+	const credit = fw && fwCredit > 0 ? ((await deps.forwarderCoupon?.(fw)) ?? null) : null;
+	if (fw && fwCredit > 0 && !credit) {
 		console.log(`forwarder: ${fw.id} coupon ${fw.coupon} unavailable: order refused`);
 		return reply(
 			{
@@ -1944,7 +1949,6 @@ export async function checkoutForm(
 	if (fw) {
 		for (const k of Object.keys(shipForm))
 			if (k.startsWith('shipping_options[1]')) delete shipForm[k];
-		const credit$ = `$${(fw.credit_cents / 100).toFixed(2)}`;
 		// THE ADDRESS AT CHECKOUT (Kevin 2026-12-03 "Can't the order form for PH show You will need buyandship address to
 		// continue?" + "Did you redo Ukraine?"): the shipping address IS the receiver's forwarder US address, so Stripe
 		// allows the US only, and the box says which address (warehouse + code on line 2). The true destination travels
@@ -1957,9 +1961,17 @@ export async function checkoutForm(
 			dest?.name ?? destCode,
 		);
 		// a route may carry its own fee wording (PH / Buyandship: the RECEIVER is billed, Kevin 2026-12-03 +
-		// feedback_say_who_pays_every_leg); absent = the Nova Poshta wording (UA, unchanged)
-		shipForm['custom_text[submit][message]'] =
-			`${fw.credit_name}: -${credit$} (${fw.credit_note}). ${fw.fee_message ?? `You pay ${fw.name}'s fee when you collect your parcel.`} Sold and shipped by Spirit Media Publishing.`;
+		// feedback_say_who_pays_every_leg); absent = the Nova Poshta wording (UA, unchanged). The credit sentence leads only
+		// on a route that has a credit (UA); PH says who pays each leg and nothing about a credit.
+		shipForm['custom_text[submit][message]'] = [
+			fwCredit > 0
+				? `${fw.credit_name}: -$${(fwCredit / 100).toFixed(2)} (${fw.credit_note}).`
+				: '',
+			fw.fee_message ?? `You pay ${fw.name}'s fee when you collect your parcel.`,
+			'Sold and shipped by Spirit Media Publishing.',
+		]
+			.filter(Boolean)
+			.join(' ');
 	}
 	if (shipAfter)
 		for (const k of Object.keys(shipForm)) {
@@ -2021,7 +2033,8 @@ export async function checkoutForm(
 		...(fw
 			? {
 					'metadata[ship_via]': fw.id,
-					'metadata[credit_cents]': fw.credit_cents,
+					// only a route with a credit records one (UA); PH carries no credit key at all
+					...(fwCredit > 0 ? { 'metadata[credit_cents]': fwCredit } : {}),
 					'metadata[ship_country]': destCode,
 				}
 			: {}),
@@ -2167,20 +2180,25 @@ export function shipToCredit(
 	const eligible = skus
 		.map((k) => String(k))
 		.filter((k) => !isEbookSku(k) && EDITIONS[canonicalSku(k)] && forwarderFor(canonicalSku(k), c));
+	// a route with no credit (PH, Kevin 2026-12-03) answers cents 0 and an EMPTY label/name: the order forms then show no
+	// credit line and take nothing off (they hide the line at 0), while the notice and `via` still say how it ships
+	const cr = forwarderCreditCents(fw);
 	return {
 		country: code,
-		cents: fw.credit_cents,
-		label: `${fw.credit_name}: -$${(fw.credit_cents / 100).toFixed(2)} (${fw.credit_note})`,
+		cents: cr,
+		label: cr > 0 ? `${fw.credit_name}: -$${(cr / 100).toFixed(2)} (${fw.credit_note})` : '',
 		// the order form shows this BEFORE checkout: the buyer needs the receiver's forwarder US address to continue
 		notice: forwarderNotice(fw, (c as { name?: string }).name ?? code),
 		via: forwarderShipVia(fw),
-		name: fw.credit_name,
+		name: cr > 0 ? (fw.credit_name ?? '') : '',
 		eligible,
 	};
 }
 
 /** The live Stripe coupon for a forwarder route's credit, only if it is valid and still says the route's amount in USD. */
 export async function forwarderCoupon(key: string, f: Forwarder): Promise<string | null> {
+	// a route with no credit has no coupon to look up (PH): never a Stripe call for it
+	if (!f.coupon || forwarderCreditCents(f) <= 0) return null;
 	try {
 		const r = await fetch(`https://api.stripe.com/v1/coupons/${encodeURIComponent(f.coupon)}`, {
 			headers: { authorization: `Bearer ${key}` },

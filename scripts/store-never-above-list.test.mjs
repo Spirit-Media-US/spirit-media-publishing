@@ -145,8 +145,9 @@ test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipp
 	const skus = ['audacious-generosity-pb', 'audacious-generosity-hb', 'moms-hb'];
 	const form = async (code, deps) =>
 		(await checkoutForm({ counts: { 'audacious-generosity-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
+	// PH has NO credit (Kevin 2026-12-03 "Ukhraine is in a war. PH is not"): empty name, no coupon
 	for (const [code, name, credit, coupon] of [
-		['PH', 'Buyandship', 'Buyandship delivery credit', 'BUYANDSHIP_30'],
+		['PH', 'Buyandship', '', null],
 		['UA', 'Nova Poshta', 'Nova Poshta delivery credit', 'NOVA_POSHTA_30'],
 	]) {
 		const c = shipToCredit(code, skus);
@@ -199,10 +200,12 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/audacious-generosity/' });
 	const w = dom.window, d = w.document;
 	const VIA = { PH: "Shipped through Buyandship to the receiver's US address", UA: "Shipped through Nova Poshta to the receiver's US address" };
-	const NAME = { PH: 'Buyandship delivery credit', UA: 'Nova Poshta delivery credit' };
+	// the server's answers: UA with its $30 credit; PH with NONE (cents 0, empty label + name: Kevin 2026-12-03)
+	const NAME = { PH: '', UA: 'Nova Poshta delivery credit' };
+	const CENTS = { PH: 0, UA: 3000 };
 	w.fetch = async (u, init) => {
 		const b = JSON.parse(init.body);
-		return { ok: true, json: async () => (b.shipToCredit ? { credit: VIA[b.country] ? { country: b.country, cents: 3000, label: `${NAME[b.country]}: -$30.00 (x)`, notice: 'n', via: VIA[b.country], name: NAME[b.country], eligible: b.skus } : null } : {}) };
+		return { ok: true, json: async () => (b.shipToCredit ? { credit: VIA[b.country] ? { country: b.country, cents: CENTS[b.country], label: CENTS[b.country] ? `${NAME[b.country]}: -$30.00 (x)` : '', notice: 'n', via: VIA[b.country], name: NAME[b.country], eligible: b.skus } : null } : {}) };
 	};
 	w.eval(js);
 	const form = d.querySelector('form[data-box]');
@@ -213,7 +216,14 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	for (const code of ['PH', 'UA']) {
 		await pick(code);
 		assert.doesNotMatch(near(), /free (standard )?shipping/i, `${code}: no free shipping near the box`);
-		assert.match(form.querySelector('[data-note]').textContent, new RegExp(`^${VIA[code]} · Shipping & handling \\$\\d+\\.\\d\\d · ${NAME[code]} -\\$30\\.00 · tax calculated at checkout$`), code);
+		const note = form.querySelector('[data-note]').textContent;
+		if (code === 'UA') assert.match(note, new RegExp(`^${VIA[code]} · Shipping & handling \\$\\d+\\.\\d\\d · ${NAME[code]} -\\$30\\.00 · tax calculated at checkout$`), code);
+		else {
+			// PH: how it ships, its (small) handling if any, tax: no credit line, nothing taken off, the word never shown
+			assert.match(note, new RegExp(`^${VIA[code]}( · Shipping & handling \\$\\d+\\.\\d\\d)? · tax calculated at checkout$`), note);
+			assert.doesNotMatch(near(), /credit/i, 'PH: no credit near the box');
+			assert.equal(form.querySelector('[data-credit-line]')?.hidden ?? true, true, 'PH: credit line hidden');
+		}
 		assert.equal(d.querySelector('[data-ship-offer]').textContent, VIA[code], `${code}: offer line`);
 	}
 	for (const code of ['US', 'GB']) {

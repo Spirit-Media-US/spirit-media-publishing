@@ -35,6 +35,7 @@ import {
 } from './order-pricing.ts';
 import {
 	type Forwarder,
+	forwarderCreditCents,
 	LIVE_COUNTRIES,
 	offerShippingDetails,
 	type ShipCountry,
@@ -337,13 +338,16 @@ export function netPerItemUsd(
 ): number | null {
 	// FORWARDER ROUTE: the SKU's own MEASURED landed cost to the forwarder (tax included), Stripe's fee on the list price
 	// and the WHOLE per-order credit, exactly the method of the route's source CSV (conservative for a multi-copy order:
-	// each copy carries the full credit). A Bible with no measured route cost has no net: the sale is refused.
+	// each copy carries the full credit). A route with no credit (PH, Kevin 2026-12-03) deducts nothing for it.
+	// A Bible with no measured route cost has no net: the sale is refused.
 	const fw = forwarderFor(slug, country);
 	if (fw) {
 		const landed = forwarderLandedUsd(slug, fw);
 		if (landed == null) return null;
 		const list = (priceCents + feeCents) / 100;
-		return list - (list * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - landed - fw.credit_cents / 100;
+		return (
+			list - (list * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - landed - forwarderCreditCents(fw) / 100
+		);
 	}
 	const lc = country.landed_cost_usd;
 	if (!lc) return null;
@@ -373,7 +377,7 @@ export function handlingFeeCents(
 ): number {
 	if (country.code?.toUpperCase() === 'US' || !country.landed_cost_usd) return 0;
 	// a forwarder-route Bible never carries a handling fee: below its floor it is refused (marginCheck), not priced up.
-	// A forwarder-route BOOK (scope 'all') keeps the books' handling fee, sized on its net AFTER the credit (PENDING RULING
+	// A forwarder-route BOOK (scope 'all') keeps the books' handling fee, sized on its net AFTER the credit, if any (PENDING RULING
 	// pmshipping 2026-11-26: without it 59 of 60 book SKUs net < $0 to Ukraine and would be refused).
 	if (forwarderFor(slug, country) && !BOOK_SKUS[slug]) return 0;
 	const noFee = netPerItemUsd(slug, paidCents, country, 0);
