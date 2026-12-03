@@ -1848,6 +1848,8 @@ test('UA ship-to credit text comes from the SERVER only: shipToCredit answers UA
 		cents: 3000,
 		label: 'Nova Poshta delivery credit: -$30.00 (covers your Nova Poshta fee from the US to Ukraine)',
 		notice: "Orders to Ukraine ship through Nova Poshta. You will need the receiver's Nova Poshta US address and Nova Poshta account code to continue. The receiver registers free at npshopping.com.",
+		via: "Shipped through Nova Poshta to the receiver's US address",
+		name: 'Nova Poshta delivery credit',
 		eligible: ['the-pyramid-principle-hb', 'moms-hb'],
 	});
 	for (const c of ['US', 'GB', 'DE', '', undefined]) assert.equal(shipToCredit(c, skus), null, String(c));
@@ -1994,6 +1996,8 @@ test('PH forwarder FAILURE PATHS: no coupon = no session; a Bible below $0 is re
 		cents: 3000,
 		label: 'Buyandship delivery credit: -$30.00 (about the Buyandship fee for one Bible from the US to the Philippines)',
 		notice: "Orders to the Philippines ship through Buyandship. You will need the receiver's Buyandship US address and Buyandship member code to continue. The receiver registers free at buyandship.ph.",
+		via: "Shipped through Buyandship to the receiver's US address",
+		name: 'Buyandship delivery credit',
 		eligible: ['moms-hb'],
 	});
 	// a route without its warehouse or code label cannot tell the buyer which address: the build fails closed

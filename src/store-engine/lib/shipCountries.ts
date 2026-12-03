@@ -229,6 +229,15 @@ export function forwarderAddressMessage(fw: Forwarder, countryName: string): str
 	const w = fw.warehouse;
 	return `${forwarderNotice(fw, countryName)} Enter that address here: the receiver's name, ${w.line1}, ${w.city}, ${w.state} ${w.postal_code}, United States, with their ${fw.code_label} on address line 2. ${fw.name} delivers it on to ${fw.country_text ?? countryName}.`;
 }
+/**
+ * HOW A FORWARDER ORDER SHIPS, in place of "Free standard shipping" (deploy-1 directive 2026-12-03 19:28Z: the box said
+ * "Free standard shipping" above "Shipping & handling $30.99" and "-$30.00 Buyandship delivery credit", a contradiction
+ * to a buyer). The order forms show this line (from the server, via storeEngine.shipToCredit `via`) beside the handling
+ * and credit amounts; the Stripe shipping option is named from it too. Never says "free".
+ */
+export function forwarderShipVia(fw: Forwarder): string {
+	return `Shipped through ${fw.name} to the receiver's US address`;
+}
 
 const cents = (v: string) => Math.round(Number(v) * 100);
 
