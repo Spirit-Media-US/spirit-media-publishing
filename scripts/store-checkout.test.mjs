@@ -2282,20 +2282,26 @@ test('RIAB reseller: bad resale number / state refused', async () => {
 
 // RIAB RESELLER SHIPPING (riabOrder.ts (f), Kevin 2026-12-04): the shop pays Ingram Commercial Ground + 10%, per copies
 // band, as ONE paid Stripe shipping rate (tax code "Shipping"). The public form keeps free US shipping. Stripe mocked.
-test('RIAB reseller shipping: band table, top band scales per copy, never decreasing', async () => {
-	const { RIAB_RESELLER_SHIP_BANDS: B, riabResellerShipping: ship } = await import('../src/lib/riabOrder.ts');
-	assert.ok(B.length >= 5);
-	for (const b of B) assert.equal(b.cents % 100, 0, 'whole dollars');
-	for (const b of B) assert.equal(ship(b.max), b.cents);
-	assert.equal(ship(10), B[0].cents);
+// 2026-12-04 fix: LINEAR INTERPOLATION between the quote points (band-top pricing charged 11 copies $62, 101 copies $391).
+test('RIAB reseller shipping: exact at each quote point, linear in between (rounded up), never decreasing', async () => {
+	const { RIAB_RESELLER_SHIP_POINTS: P, riabResellerShipping: ship } = await import('../src/lib/riabOrder.ts');
+	const embed = await import('../src/lib/riabEmbed.ts');
+	assert.equal(ship, embed.riabResellerShipping, 'ONE function: the form (riabEmbed.ts) and the server charge the same');
+	assert.equal(P.length, 5);
+	// each point = higher ZIP quote + 10%, rounded up to the next dollar (source table in riabEmbed.ts)
+	const expected = { 10: 2900, 24: 6200, 48: 10400, 100: 19300, 250: 39100 };
+	for (const [n, c] of Object.entries(expected)) assert.equal(ship(Number(n)), c, `${n} copies`);
+	assert.ok(ship(11) > 2900 && ship(11) < 6200, `11 copies between $29 and $62 (got ${ship(11)})`);
+	assert.equal(ship(11), 3200); // 28.864 + (61.545 - 28.864) / 14 = 31.198 -> $32
+	assert.ok(ship(101) < 20000, `101 copies near the 100-copy cost (got ${ship(101)})`);
+	assert.equal(ship(300), 46900); // 390.632 / 250 x 300 = 468.76 -> $469
+	for (let n = 10; n <= 5000; n++) assert.equal(ship(n) % 100, 0, `whole dollars (n=${n})`);
 	let prev = 0;
-	for (let n = 10; n <= 5000; n++) {
+	for (let n = 10; n <= 600; n++) {
 		const c = ship(n);
 		assert.ok(c >= prev, `shipping never drops as copies rise (n=${n})`);
 		prev = c;
 	}
-	const top = B[B.length - 1];
-	assert.equal(ship(top.max * 2), Math.ceil((top.cents * 2) / 100) * 100);
 });
 
 test('RIAB reseller checkout: one paid Ground shipping rate, Shipping tax code, no free/faster option, metadata', async () => {
@@ -2322,9 +2328,11 @@ test('RIAB public checkout shipping unchanged: free US shipping, no reseller shi
 	assert.match(r.form.get('line_items[0][price_data][product_data][description]'), /free shipping/);
 });
 
-test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" + the band table; the fee lookup is null-safe', () => {
+test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shared function; the fee lookup is null-safe', () => {
 	const src = fs.readFileSync(new URL('../src/components/RiabOrderForm.astro', import.meta.url), 'utf8');
 	assert.match(src, /data-ship>/);
-	assert.match(src, /ship: RIAB_RESELLER_SHIP_BANDS/);
+	assert.match(src, /import \{[^}]*riabResellerShipping[^}]*\} from '\.\.\/lib\/riabEmbed\.ts'/);
+	assert.match(src, /rs && copies > 0 \? riabResellerShipping\(copies\)/);
+	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
 });

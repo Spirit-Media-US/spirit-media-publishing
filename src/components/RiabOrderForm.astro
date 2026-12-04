@@ -8,7 +8,6 @@ import {
 	RIAB_RESELLER_CERT_COPY,
 	RIAB_RESELLER_MIN,
 	RIAB_RESELLER_PCT,
-	RIAB_RESELLER_SHIP_BANDS,
 	RIAB_RESELLER_SHIP_LABEL,
 	RIAB_RETURN_PATH,
 	RIAB_TIERS,
@@ -46,7 +45,6 @@ const cfg = JSON.stringify({
 				reseller: {
 					pct: RIAB_RESELLER_PCT,
 					min: RIAB_RESELLER_MIN,
-					ship: RIAB_RESELLER_SHIP_BANDS,
 				},
 			}
 		: {}),
@@ -166,11 +164,11 @@ const rows = [
 </section>)}
 
 <script>
-	import { goTop, postHeight } from '../lib/riabEmbed.ts';
+	import { goTop, postHeight, riabResellerShipping } from '../lib/riabEmbed.ts';
 
 	const form = document.getElementById('riab-order') as HTMLFormElement;
 	const embed = form.dataset.embed === '1';
-	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number; reseller?: { pct: number; min: number; ship: { max: number; cents: number }[] } };
+	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number; reseller?: { pct: number; min: number } };
 	const rs = cfg.reseller;
 	const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]:not([name=donation])')];
 	// reseller mode renders no gift box: stand-ins keep the shared arithmetic below at a $0 gift
@@ -198,14 +196,6 @@ const rows = [
 	const qty = (i: HTMLInputElement) => Math.max(0, Math.floor(Number(i.value) || 0));
 	const listOf = (name: string) => cfg.list[name.replace(/-signed$/, '')];
 	// same arithmetic as src/lib/riabOrder.ts riabQuote (Math.round of list x (100 - pct) / 100); list below 25 copies
-	// same arithmetic as riabOrder.ts riabResellerShipping
-	const shipFor = (copies: number) => {
-		const bands = rs?.ship ?? [];
-		const b = bands.find((x) => copies <= x.max);
-		if (b) return b.cents;
-		const top = bands[bands.length - 1];
-		return top ? Math.ceil(((top.cents / top.max) * copies) / 100) * 100 : 0;
-	};
 	const render = () => {
 		const copies = inputs.reduce((s, i) => s + qty(i), 0);
 		// reseller: the flat percent shows at any count (the 10-copy minimum is enforced on submit and by the server)
@@ -223,8 +213,8 @@ const rows = [
 		if (giftLine) giftLine.hidden = g === 0;
 		const giftEl = form.querySelector<HTMLElement>('[data-gift]');
 		if (giftEl) giftEl.textContent = cents(g + cover);
-		// reseller: the shop pays Ground shipping (same bands as riabOrder.ts riabResellerShipping); public: free
-		const ship = rs && copies > 0 ? shipFor(copies) : 0;
+		// reseller: the shop pays Ground shipping (the SAME riabResellerShipping the server charges); public: free
+		const ship = rs && copies > 0 ? riabResellerShipping(copies) : 0;
 		const shipEl = form.querySelector<HTMLElement>('[data-ship]');
 		if (shipEl) shipEl.textContent = `${cents(ship)} (Ground)`;
 		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + ship + g + cover);
