@@ -20,6 +20,7 @@ import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
 import {
 	addRiabGift,
 	addRiabReseller,
+	addRiabResellerShipping,
 	brandRiabForm,
 	engineCounts,
 	RIAB_BRAND,
@@ -236,6 +237,8 @@ export async function riabCheckout(
 		const cust = await createExemptCustomer(resale, certKey, k.key);
 		if ('status' in cust) return cust;
 		addRiabReseller(r.form, resale, cust.id, certKey);
+		// the shop pays Ingram Ground + 10% (riabOrder.ts (f)); the public form keeps free US shipping
+		addRiabResellerShipping(r.form, q.copies);
 	}
 	return createSession(r.form, k.key);
 }

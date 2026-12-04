@@ -490,7 +490,7 @@ export function brandRiabForm(
 				l.signed ? 'signed copy' : '',
 				q.pct > 0 ? `${q.pct}% ${reseller ? 'reseller' : 'bulk'} discount` : '',
 				'sold by Spirit Media Publishing',
-				'free shipping',
+				reseller ? '' : 'free shipping',
 			]
 				.filter(Boolean)
 				.join(' · '),
@@ -559,5 +559,56 @@ export function addRiabReseller(
 	if (certKey) form['metadata[reseller_cert_key]'] = certKey.slice(0, 500);
 	form['custom_text[submit][message]'] =
 		`Raised in a Barn by Van Eure, reseller order (40% off, no sales tax). ${RIAB_RESELLER_CERT_COPY} Sold and shipped by Spirit Media Publishing.`;
+	return form;
+}
+
+// (f) RESELLER SHIPPING (Kevin 2026-12-04, pmseoaeo): the shop pays actual shipping, industry practice. Pre-Christmas rule
+//     = Ingram's Commercial Ground cost + 10% handling, rounded UP to the next dollar. PUBLIC MODE IS UNCHANGED (free US).
+//     SOURCE: IngramSpark Print and Ship Calculator (myaccount.ingramspark.com/Tools/ShippingCalculator, acct 9324744,
+//     read-only, no cart, no order), read 2026-12-04 by /home/deploy/projects/pmpublish/checks/shipcalc.mjs, print
+//     location LS US, ship method "Commercial Ground". The calculator quotes ONE ISBN at a time, so a MIXED order is
+//     bounded by the heavier of the two formats at that count (max of HB 9798893073034 and PB 9798893073027), and by
+//     the HIGHER of Raleigh NC 27615 and Seattle WA 98101.
+//       copies | HB 27615 NC | HB 98101 WA | PB 27615 NC | PB 98101 WA | highest +10% | charge
+//           10 |      $26.24 |      $26.24 |      $24.04 |      $24.04 |      $28.86  |  $29
+//           24 |      $55.95 |      $55.95 |      $33.11 |      $33.11 |      $61.55  |  $62
+//           48 |      $94.34 |      $94.34 |      $66.21 |      $66.21 |     $103.77  | $104
+//          100 |     $174.58 |     $174.58 |     $152.58 |     $152.58 |     $192.04  | $193
+//          250 |     $343.60 |     $343.60 |     $355.12 |     $355.12 |     $390.63  | $391  (PB is the heavier box here)
+//     Commercial Ground, USD, read 2026-12-04. Ingram's Ground price came back IDENTICAL for both ZIPs in every pair
+//     read (not zoned by US destination). Raw text: /home/deploy/projects/riab-reseller-shipping-quotes-20261204/
+//     Each band charges the quote at its TOP count (never under the real cost inside the band). Over 250 copies: the
+//     250-copy charge per copy x copies, rounded up to the next dollar (a 5000-copy order still pays its way).
+export const RIAB_RESELLER_SHIP_BANDS: readonly { max: number; cents: number }[] = [
+	{ max: 10, cents: 2900 },
+	{ max: 24, cents: 6200 },
+	{ max: 48, cents: 10400 },
+	{ max: 100, cents: 19300 },
+	{ max: 250, cents: 39100 },
+];
+const SHIP_TOP = RIAB_RESELLER_SHIP_BANDS[RIAB_RESELLER_SHIP_BANDS.length - 1];
+/** The reseller order's flat Ground shipping in cents for `copies` (HB + PB together). */
+export function riabResellerShipping(copies: number): number {
+	const band = RIAB_RESELLER_SHIP_BANDS.find((b) => copies <= b.max);
+	if (band) return band.cents;
+	return Math.ceil(((SHIP_TOP.cents / SHIP_TOP.max) * copies) / 100) * 100;
+}
+export const RIAB_RESELLER_SHIP_LABEL = 'Ground';
+/** Replace the engine's free-shipping options with ONE paid Ground rate (Stripe shipping line, tax code "Shipping"
+ *  txcd_92010001 as the engine's own rates use; the customer is tax-exempt, so it is recorded exempt like the books). */
+export function addRiabResellerShipping(form: Form, copies: number): Form {
+	// keep the engine's option 0 (US delivery estimate, currency, Shipping tax code); drop any faster option
+	for (const k of Object.keys(form)) if (/^shipping_options\[[1-9]\d*\]/.test(k)) delete form[k];
+	const p = 'shipping_options[0][shipping_rate_data]';
+	const amount = riabResellerShipping(copies);
+	Object.assign(form, {
+		[`${p}[type]`]: 'fixed_amount',
+		[`${p}[fixed_amount][amount]`]: amount,
+		[`${p}[fixed_amount][currency]`]: 'usd',
+		[`${p}[display_name]`]: `${RIAB_RESELLER_SHIP_LABEL} shipping`,
+		[`${p}[tax_behavior]`]: 'exclusive',
+		[`${p}[tax_code]`]: 'txcd_92010001',
+	});
+	form['metadata[reseller_shipping_cents]'] = amount;
 	return form;
 }

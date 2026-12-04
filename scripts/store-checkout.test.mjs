@@ -2279,3 +2279,52 @@ test('RIAB reseller: bad resale number / state refused', async () => {
 	const b = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 10 }, country: 'US', reseller: { ...RS, state: 'ZZ' } });
 	assert.equal(b.json.error, 'reseller_state');
 });
+
+// RIAB RESELLER SHIPPING (riabOrder.ts (f), Kevin 2026-12-04): the shop pays Ingram Commercial Ground + 10%, per copies
+// band, as ONE paid Stripe shipping rate (tax code "Shipping"). The public form keeps free US shipping. Stripe mocked.
+test('RIAB reseller shipping: band table, top band scales per copy, never decreasing', async () => {
+	const { RIAB_RESELLER_SHIP_BANDS: B, riabResellerShipping: ship } = await import('../src/lib/riabOrder.ts');
+	assert.ok(B.length >= 5);
+	for (const b of B) assert.equal(b.cents % 100, 0, 'whole dollars');
+	for (const b of B) assert.equal(ship(b.max), b.cents);
+	assert.equal(ship(10), B[0].cents);
+	let prev = 0;
+	for (let n = 10; n <= 5000; n++) {
+		const c = ship(n);
+		assert.ok(c >= prev, `shipping never drops as copies rise (n=${n})`);
+		prev = c;
+	}
+	const top = B[B.length - 1];
+	assert.equal(ship(top.max * 2), Math.ceil((top.cents * 2) / 100) * 100);
+});
+
+test('RIAB reseller checkout: one paid Ground shipping rate, Shipping tax code, no free/faster option, metadata', async () => {
+	const { riabResellerShipping } = await import('../src/lib/riabOrder.ts');
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 14, 'raised-in-a-barn-pb': 10 }, country: 'US', reseller: RS });
+	assert.equal(r.status, 200, JSON.stringify(r.json));
+	const p = 'shipping_options[0][shipping_rate_data]';
+	assert.equal(r.form.get(`${p}[fixed_amount][amount]`), String(riabResellerShipping(24)));
+	assert.ok(Number(r.form.get(`${p}[fixed_amount][amount]`)) > 0);
+	assert.equal(r.form.get(`${p}[display_name]`), 'Ground shipping');
+	assert.equal(r.form.get(`${p}[tax_code]`), 'txcd_92010001');
+	assert.equal(r.form.get(`${p}[fixed_amount][currency]`), 'usd');
+	assert.equal([...r.form.keys()].filter((k) => k.startsWith('shipping_options[1]')).length, 0, 'no second option');
+	assert.equal(r.form.get('metadata[reseller_shipping_cents]'), String(riabResellerShipping(24)));
+	assert.doesNotMatch(r.form.get('line_items[0][price_data][product_data][description]'), /free shipping/);
+});
+
+test('RIAB public checkout shipping unchanged: free US shipping, no reseller shipping metadata', async () => {
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 24 }, country: 'US' });
+	assert.equal(r.status, 200);
+	assert.equal(r.form.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'), '0');
+	assert.equal(r.form.get('shipping_options[0][shipping_rate_data][display_name]'), 'Free shipping');
+	assert.equal(r.form.get('metadata[reseller_shipping_cents]'), null);
+	assert.match(r.form.get('line_items[0][price_data][product_data][description]'), /free shipping/);
+});
+
+test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" + the band table; the fee lookup is null-safe', () => {
+	const src = fs.readFileSync(new URL('../src/components/RiabOrderForm.astro', import.meta.url), 'utf8');
+	assert.match(src, /data-ship>/);
+	assert.match(src, /ship: RIAB_RESELLER_SHIP_BANDS/);
+	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
+});

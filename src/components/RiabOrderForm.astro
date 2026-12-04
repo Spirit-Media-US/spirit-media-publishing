@@ -8,6 +8,8 @@ import {
 	RIAB_RESELLER_CERT_COPY,
 	RIAB_RESELLER_MIN,
 	RIAB_RESELLER_PCT,
+	RIAB_RESELLER_SHIP_BANDS,
+	RIAB_RESELLER_SHIP_LABEL,
 	RIAB_RETURN_PATH,
 	RIAB_TIERS,
 	riabList,
@@ -39,7 +41,15 @@ const cfg = JSON.stringify({
 	list: { [RIAB_HB]: list.hb, [RIAB_PB]: list.pb },
 	tiers: RIAB_TIERS,
 	feeBp: STRIPE_CARD_BP,
-	...(reseller ? { reseller: { pct: RIAB_RESELLER_PCT, min: RIAB_RESELLER_MIN } } : {}),
+	...(reseller
+		? {
+				reseller: {
+					pct: RIAB_RESELLER_PCT,
+					min: RIAB_RESELLER_MIN,
+					ship: RIAB_RESELLER_SHIP_BANDS,
+				},
+			}
+		: {}),
 });
 const picks = [25, 50, 100, 250];
 const rows = [
@@ -123,7 +133,11 @@ const rows = [
 	<dl class="mt-4 space-y-1 border-t border-[#e6dccd] pt-3 text-sm">
 		<div class="flex justify-between"><dt>Copies</dt><dd data-copies>0</dd></div>
 		<div class="flex justify-between" data-tier-line hidden><dt>{reseller ? 'Reseller discount' : 'Bulk discount'}</dt><dd data-tier></dd></div>
-		<div class="flex justify-between"><dt>Shipping (US)</dt><dd>Free</dd></div>
+		{reseller ? (
+			<div class="flex justify-between"><dt>Shipping</dt><dd data-ship>$0.00 ({RIAB_RESELLER_SHIP_LABEL})</dd></div>
+		) : (
+			<div class="flex justify-between"><dt>Shipping (US)</dt><dd>Free</dd></div>
+		)}
 		{reseller && <div class="flex justify-between"><dt>Sales tax</dt><dd>$0.00 (resale)</dd></div>}
 		<div class="flex justify-between" data-gift-line hidden><dt>Gift to charity</dt><dd data-gift></dd></div>
 		<div class="flex justify-between text-base font-bold"><dt>{reseller ? 'Total' : 'Total before tax'}</dt><dd data-total>$0.00</dd></div>
@@ -156,7 +170,7 @@ const rows = [
 
 	const form = document.getElementById('riab-order') as HTMLFormElement;
 	const embed = form.dataset.embed === '1';
-	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number; reseller?: { pct: number; min: number } };
+	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number; reseller?: { pct: number; min: number; ship: { max: number; cents: number }[] } };
 	const rs = cfg.reseller;
 	const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]:not([name=donation])')];
 	// reseller mode renders no gift box: stand-ins keep the shared arithmetic below at a $0 gift
@@ -184,6 +198,14 @@ const rows = [
 	const qty = (i: HTMLInputElement) => Math.max(0, Math.floor(Number(i.value) || 0));
 	const listOf = (name: string) => cfg.list[name.replace(/-signed$/, '')];
 	// same arithmetic as src/lib/riabOrder.ts riabQuote (Math.round of list x (100 - pct) / 100); list below 25 copies
+	// same arithmetic as riabOrder.ts riabResellerShipping
+	const shipFor = (copies: number) => {
+		const bands = rs?.ship ?? [];
+		const b = bands.find((x) => copies <= x.max);
+		if (b) return b.cents;
+		const top = bands[bands.length - 1];
+		return top ? Math.ceil(((top.cents / top.max) * copies) / 100) * 100 : 0;
+	};
 	const render = () => {
 		const copies = inputs.reduce((s, i) => s + qty(i), 0);
 		// reseller: the flat percent shows at any count (the 10-copy minimum is enforced on submit and by the server)
@@ -194,10 +216,18 @@ const rows = [
 		(form.querySelector('[data-tier-line]') as HTMLElement).hidden = pct === 0;
 		const g = giftDollars() * 100;
 		const cover = g > 0 && feeBox.checked ? feeCover(g) : 0;
-		(form.querySelector('[data-fee]') as HTMLElement).textContent = '+' + cents(g > 0 ? feeCover(g) : 0);
-		(form.querySelector('[data-gift-line]') as HTMLElement).hidden = g === 0;
-		(form.querySelector('[data-gift]') as HTMLElement).textContent = cents(g + cover);
-		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + g + cover);
+		// null-safe: reseller mode renders no gift box (its [data-fee] is absent; b63d03a threw here, total stuck at $0.00)
+		const feeEl = form.querySelector<HTMLElement>('[data-fee]');
+		if (feeEl) feeEl.textContent = '+' + cents(g > 0 ? feeCover(g) : 0);
+		const giftLine = form.querySelector<HTMLElement>('[data-gift-line]');
+		if (giftLine) giftLine.hidden = g === 0;
+		const giftEl = form.querySelector<HTMLElement>('[data-gift]');
+		if (giftEl) giftEl.textContent = cents(g + cover);
+		// reseller: the shop pays Ground shipping (same bands as riabOrder.ts riabResellerShipping); public: free
+		const ship = rs && copies > 0 ? shipFor(copies) : 0;
+		const shipEl = form.querySelector<HTMLElement>('[data-ship]');
+		if (shipEl) shipEl.textContent = `${cents(ship)} (Ground)`;
+		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + ship + g + cover);
 	};
 	// preselect from the raisedinabarn.org button: ?f=hb|pb [&signed=1] [&qty=N]
 	const q = new URLSearchParams(location.search);
