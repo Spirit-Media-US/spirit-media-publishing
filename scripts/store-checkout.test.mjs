@@ -1311,7 +1311,8 @@ test('RIAB embed headers: ONLY /checkout/raised-in-a-barn/embed/ may be framed (
 	assert.ok(blocks['/*'].includes('X-Frame-Options: SAMEORIGIN'));
 	assert.ok(!blocks['/*'].some((l) => /frame-ancestors/.test(l)), '/* stays unframeable');
 	const framable = Object.entries(blocks).filter(([, ls]) => ls.some((l) => /^! X-Frame-Options/.test(l) || /frame-ancestors/.test(l))).map(([p]) => p).sort();
-	assert.deepEqual(framable, ['/checkout/raised-in-a-barn/embed', '/checkout/raised-in-a-barn/embed/'], 'no other path drops SAMEORIGIN');
+	// + the RESELLER form's embed (Kevin 2026-12-04, framed on raisedinabarn.org/retailers/), same policy
+	assert.deepEqual(framable, ['/checkout/raised-in-a-barn/embed', '/checkout/raised-in-a-barn/embed/', '/checkout/raised-in-a-barn/reseller/embed', '/checkout/raised-in-a-barn/reseller/embed/'], 'no other path drops SAMEORIGIN');
 	for (const p of framable) {
 		const csp = blocks[p].find((l) => l.startsWith('Content-Security-Policy:'));
 		const fa = /frame-ancestors ([^;]+)/.exec(csp)[1].trim().split(/\s+/).sort();
@@ -1322,7 +1323,7 @@ test('RIAB embed headers: ONLY /checkout/raised-in-a-barn/embed/ may be framed (
 
 test('RIAB pages (built): no first-order offer text on the full page or the embed; embed has no SMP nav/footer', () => {
 	const read = (p) => fs.readFileSync(new URL(`../dist/checkout/raised-in-a-barn/${p}index.html`, import.meta.url), 'utf8');
-	for (const p of ['', 'embed/']) {
+	for (const p of ['', 'embed/', 'reseller/', 'reseller/embed/']) {
 		const html = read(p);
 		assert.doesNotMatch(html, /first order|first-order|WELCOME15/i, `${p || 'full'}: no first-order offer`);
 		assert.match(html, /id="riab-order"/);
@@ -2200,4 +2201,81 @@ test('TAX CODES: Bibles, books, eBooks, handling and shipping each carry their o
 	const riab = await post({ counts: { 'raised-in-a-barn-hb': 1 }, email: 'tax@example.com', country: 'US' });
 	const riabCodes = [...riab.form.entries()].filter(([k]) => /^line_items\[\d+\]\[price_data\]\[product_data\]\[tax_code\]$/.test(k)).map(([, v]) => v);
 	assert.ok(riabCodes.length > 0 && riabCodes.every((v) => v === 'txcd_35010000' || v === 'txcd_00000000'), `RIAB print = Books (${riabCodes})`);
+});
+
+// RIAB RESELLER (riabOrder.ts (e), Kevin 2026-12-04 L3918-L3921): 40% at 10+ copies, reseller mode only, tax-exempt
+// customer, optional certificate to the private bucket, missing certificate flagged (never refused). Stripe mocked.
+async function resellerPost(payload, { bucket } = {}) {
+	const calls = [];
+	globalThis.fetch = async (url, init) => {
+		calls.push({ url: String(url), body: String(init?.body ?? '') });
+		if (String(url).endsWith('/v1/customers')) return new Response(JSON.stringify({ id: 'cus_test1' }));
+		if (init?.method === 'POST') return new Response(JSON.stringify({ url: 'https://stripe.test/s' }));
+		return new Response(JSON.stringify({ data: [] }));
+	};
+	const { onRequestPost } = await import('../functions/store-checkout.ts');
+	const res = await onRequestPost({
+		request: new Request(A, { method: 'POST', body: JSON.stringify(payload) }),
+		env: { STRIPE_STORE_SECRET_KEY: 'sk_test_x', ...(bucket ? { STORE_EBOOK: bucket } : {}) },
+	});
+	const sess = calls.find((c) => c.url.endsWith('/sessions'));
+	const cust = calls.find((c) => c.url.endsWith('/v1/customers'));
+	return { status: res.status, json: await res.json(), form: new URLSearchParams(sess?.body ?? ''), cust: cust && new URLSearchParams(cust.body), calls };
+}
+const RS = { business: "Taylor's Wine Shop", state: 'NC', resale_number: '600123456' };
+
+test('RIAB reseller: under 10 copies is refused before any Stripe call', async () => {
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 5, 'raised-in-a-barn-pb': 4 }, country: 'US', reseller: RS });
+	assert.equal(r.status, 400);
+	assert.equal(r.json.error, 'reseller_minimum');
+	assert.match(r.json.message, /10 copies/);
+	assert.equal(r.calls.length, 0);
+});
+
+test('RIAB reseller: 40% off ($17.99 / $11.99), tax-exempt customer, missing certificate flagged, no coupon', async () => {
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 6, 'raised-in-a-barn-pb': 4 }, country: 'US', reseller: RS });
+	assert.equal(r.status, 200, JSON.stringify(r.json));
+	const units = {};
+	for (let i = 0; r.form.get(`line_items[${i}][quantity]`); i++)
+		units[r.form.get(`line_items[${i}][price_data][product_data][name]`)] = Number(r.form.get(`line_items[${i}][price_data][unit_amount]`));
+	assert.equal(units['Raised in a Barn — Hardback'], 1799);
+	assert.equal(units['Raised in a Barn — Paperback'], 1199);
+	assert.equal(r.cust.get('tax_exempt'), 'exempt');
+	assert.equal(r.cust.get('name'), "Taylor's Wine Shop");
+	assert.equal(r.form.get('customer'), 'cus_test1');
+	assert.equal(r.form.get('customer_email'), null);
+	assert.equal(r.form.get('automatic_tax[enabled]'), 'true');
+	assert.equal(r.form.get('metadata[offer]'), 'riab_reseller');
+	assert.equal(r.form.get('metadata[pct_off]'), '40');
+	assert.equal(r.form.get('metadata[reseller_cert]'), 'missing');
+	assert.equal(r.form.get('metadata[reseller_number]'), '600123456');
+	assert.equal(r.form.get('discounts[0][promotion_code]'), null);
+	assert.match(r.form.get('custom_text[submit][message]'), /E-595E/);
+});
+
+test('RIAB reseller: certificate upload goes to the private bucket and is marked on file', async () => {
+	const puts = [];
+	const bucket = { put: async (k, v, o) => (puts.push({ k, size: v.length, o }), {}) };
+	const data = Buffer.from('%PDF-1.4 test').toString('base64');
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-pb': 10 }, country: 'US', reseller: { ...RS, certificate: { type: 'application/pdf', data } } }, { bucket });
+	assert.equal(r.status, 200, JSON.stringify(r.json));
+	assert.equal(puts.length, 1);
+	assert.match(puts[0].k, /^resale-certificates\/riab\/\d{4}-\d{2}-\d{2}\/NC-600123456-[0-9a-f-]+\.pdf$/);
+	assert.equal(r.form.get('metadata[reseller_cert]'), 'on_file');
+	assert.equal(r.form.get('metadata[reseller_cert_key]'), puts[0].k);
+});
+
+test('RIAB public form never gets the reseller 40%: 10 copies without reseller = list price, no customer', async () => {
+	const r = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 10 }, country: 'US' });
+	assert.equal(r.status, 200);
+	assert.equal(r.form.get('line_items[0][price_data][unit_amount]'), '2999');
+	assert.equal(r.form.get('customer'), null);
+	assert.equal(r.calls.filter((c) => c.url.endsWith('/v1/customers')).length, 0);
+});
+
+test('RIAB reseller: bad resale number / state refused', async () => {
+	const a = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 10 }, country: 'US', reseller: { ...RS, resale_number: '' } });
+	assert.equal(a.json.error, 'reseller_number');
+	const b = await resellerPost({ brand: 'riab', counts: { 'raised-in-a-barn-hb': 10 }, country: 'US', reseller: { ...RS, state: 'ZZ' } });
+	assert.equal(b.json.error, 'reseller_state');
 });

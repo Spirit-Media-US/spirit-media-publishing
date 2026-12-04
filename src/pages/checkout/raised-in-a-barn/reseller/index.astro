@@ -1,0 +1,40 @@
+---
+import RiabOrderForm from '../../../../components/RiabOrderForm.astro';
+// /checkout/raised-in-a-barn/reseller/ — RESELLER (wholesale) checkout for Raised in a Barn (pmseoaeo 2026-12-04; Kevin
+// 2026-12-04 kevin-decisions L3918-L3921): shops and gift shops with a state-issued resale number, 40% off list, minimum
+// 10 copies (HB + PB mixed), card at checkout only, no sales tax (tax-exempt Stripe customer), certificate upload optional.
+// Same form component and server as the public checkout, in reseller mode (riabOrder.ts (e)). raisedinabarn.org
+// /retailers/ (indexable, footer + Buy page link) frames ./embed/. This checkout page itself is noindex like every checkout.
+import Layout from '../../../../layouts/Layout.astro';
+
+const cover =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/raised-in-a-barn-1200.jpg';
+---
+
+<Layout
+	title="Raised in a Barn: Reseller Order"
+	description="Wholesale order form for retailers and gift shops: Raised in a Barn by Van Eure at 40% off list, minimum 10 copies."
+	robots="noindex, nofollow"
+	ogImage={cover}
+	ogImageWidth={1200}
+	ogImageHeight={1855}
+	ogImageType="image/jpeg"
+>
+	<main class="riab bg-[#f7f2ea] px-4 pb-14 pt-8 text-[#2b1d14] sm:px-6">
+		<div class="mx-auto grid max-w-5xl gap-8 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
+			<div class="text-center md:sticky md:top-24">
+				<img src={cover} width="1200" height="1855" alt="Raised in a Barn by Van Eure, book cover" fetchpriority="high" decoding="async" class="mx-auto h-auto w-[220px] rounded shadow-xl md:w-full" />
+				<p class="mt-4 text-sm text-[#5b4636]">Sold and shipped by <strong>Spirit Media Publishing</strong></p>
+			</div>
+			<div>
+				<p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8a1c1c]">Retailers &amp; gift shops</p>
+				<h1 class="mt-1 text-3xl font-bold leading-tight sm:text-4xl">Raised in a Barn</h1>
+				<p class="mt-1 text-lg text-[#5b4636]">A Memoir of Family, Hospitality, and the 12 Commandments of the Angus Barn</p>
+				<p class="mt-2 text-lg font-semibold">by Van Eure</p>
+
+				<RiabOrderForm reseller />
+			</div>
+		</div>
+	</main>
+</Layout>
+

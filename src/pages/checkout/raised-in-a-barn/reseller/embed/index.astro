@@ -1,0 +1,35 @@
+---
+// /checkout/raised-in-a-barn/reseller/embed/ — the RESELLER form only, framed on raisedinabarn.org/retailers/ (pmseoaeo
+// 2026-12-04, Kevin L3918-L3921). Same as ../../embed/ (framing allowed for this PATH in public/_headers), in reseller
+// mode: 40% off at 10+ copies, resale details, optional certificate upload. noindex (a checkout).
+import '../../../../../styles/global.css';
+import RiabOrderForm from '../../../../../components/RiabOrderForm.astro';
+
+const cover =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/raised-in-a-barn-1200.jpg';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Raised in a Barn: Reseller Order</title>
+		<base target="_top" />
+		<link rel="icon" type="image/svg+xml" href="/favicon-final.svg" />
+	</head>
+	<body class="bg-[#f7f2ea] text-[#2b1d14] antialiased">
+		<main data-riab-embed class="riab mx-auto max-w-2xl px-4 pb-6 pt-4">
+			<div class="flex items-center gap-4">
+				<img src={cover} width="1200" height="1855" alt="Raised in a Barn by Van Eure, book cover" decoding="async" class="h-auto w-16 rounded shadow" />
+				<div>
+					<h1 class="text-xl font-bold leading-tight sm:text-2xl">Raised in a Barn</h1>
+					<p class="font-semibold">by Van Eure</p>
+					<p class="text-sm text-[#5b4636]">Sold and shipped by <strong>Spirit Media Publishing</strong></p>
+				</div>
+			</div>
+			<RiabOrderForm embed reseller />
+		</main>
+	</body>
+</html>

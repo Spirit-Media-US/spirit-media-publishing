@@ -19,9 +19,11 @@
 import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
 import {
 	addRiabGift,
+	addRiabReseller,
 	brandRiabForm,
 	engineCounts,
 	RIAB_BRAND,
+	RIAB_CERT_PREFIX,
 	RIAB_MAX_COPIES,
 	RIAB_SITE,
 	RIAB_SLUG,
@@ -30,6 +32,7 @@ import {
 	riabGiftPlan,
 	riabKey,
 	riabQuote,
+	riabResellerPlan,
 	riabSignedRefusal,
 } from '../src/lib/riabOrder.ts';
 import {
@@ -161,16 +164,18 @@ export async function riabCheckout(
 		designation?: unknown;
 		fee_cover?: unknown;
 		utm?: Record<string, string>;
+		reseller?: unknown;
 	},
 	requestUrl: string,
-	env: RiabGateEnv,
+	env: RiabGateEnv & { STORE_EBOOK?: R2Bucket },
 ) {
 	const counts = riabCounts(payload.counts as Record<string, unknown>);
 	if (!counts) return { status: 400, body: { error: 'invalid_selection' } } as const;
 	const noSigned = riabSignedRefusal(counts);
 	if (noSigned) return { status: 400, body: noSigned } as const;
 	const country = String(payload.country ?? 'US').toUpperCase();
-	const q = riabQuote(counts, country);
+	const isReseller = Boolean(payload.reseller);
+	const q = riabQuote(counts, country, isReseller);
 	if (q.copies < 1) return { status: 400, body: { error: 'empty' } } as const;
 	if (q.copies > RIAB_MAX_COPIES)
 		return {
@@ -180,7 +185,15 @@ export async function riabCheckout(
 				message: `For more than ${RIAB_MAX_COPIES} copies, please contact us.`,
 			},
 		} as const;
-	const gift = riabGiftPlan(payload, env);
+	// RESELLER (riabOrder.ts (e)): US only, 10+ copies, business/state/number valid; no charity gift on a wholesale order
+	const resale = isReseller ? riabResellerPlan(payload, q.copies) : null;
+	if (resale && 'error' in resale) return { status: 400, body: resale } as const;
+	if (resale && country !== 'US')
+		return {
+			status: 400,
+			body: { error: 'reseller_us_only', message: 'Reseller orders ship within the US.' },
+		} as const;
+	const gift = resale ? null : riabGiftPlan(payload, env);
 	if (gift && 'error' in gift) return { status: 400, body: gift } as const;
 	const k = riabKey(env);
 	if ('status' in k) return k;
@@ -198,9 +211,62 @@ export async function riabCheckout(
 		k.key,
 	);
 	if (!('form' in r)) return r;
-	brandRiabForm(r.form, counts, country);
+	brandRiabForm(r.form, counts, country, Boolean(resale));
 	if (gift) addRiabGift(r.form, gift);
+	if (resale) {
+		// the certificate (optional) goes to the PRIVATE store bucket, never git, never a public URL; a failed or absent
+		// upload is NOT a refusal: the order is taken and the notice flags the certificate as missing (Kevin L3921)
+		let certKey: string | null = null;
+		if (resale.cert && env.STORE_EBOOK) {
+			const key = `${RIAB_CERT_PREFIX}${new Date().toISOString().slice(0, 10)}/${resale.state}-${resale.resale_number.replace(/[^A-Za-z0-9-]/g, '')}-${crypto.randomUUID()}.${resale.cert.ext}`;
+			try {
+				await env.STORE_EBOOK.put(key, resale.cert.bytes, {
+					httpMetadata: { contentType: resale.cert.type },
+					customMetadata: {
+						business: resale.business,
+						state: resale.state,
+						resale_number: resale.resale_number,
+					},
+				});
+				certKey = key;
+			} catch (e) {
+				console.error('riab reseller certificate upload failed', e);
+			}
+		}
+		const cust = await createExemptCustomer(resale, certKey, k.key);
+		if ('status' in cust) return cust;
+		addRiabReseller(r.form, resale, cust.id, certKey);
+	}
 	return createSession(r.form, k.key);
+}
+
+/** A TAX-EXEMPT Stripe customer for a reseller order (Kevin 2026-12-02: exemption certificate process + tax-exempt
+ *  customers in Stripe): Stripe Tax then charges $0 and records the sale as exempt. Name = the business. */
+async function createExemptCustomer(
+	r: { business: string; state: string; resale_number: string },
+	certKey: string | null,
+	key: string,
+): Promise<{ id: string } | { status: number; body: Record<string, unknown> }> {
+	const body = new URLSearchParams({
+		name: r.business,
+		tax_exempt: 'exempt',
+		'metadata[reseller]': 'riab',
+		'metadata[resale_state]': r.state,
+		'metadata[resale_number]': r.resale_number,
+		'metadata[resale_cert]': certKey ? 'on_file' : 'missing',
+		...(certKey ? { 'metadata[resale_cert_key]': certKey.slice(0, 500) } : {}),
+	});
+	const res = await fetch('https://api.stripe.com/v1/customers', {
+		method: 'POST',
+		headers: {
+			authorization: `Bearer ${key}`,
+			'content-type': 'application/x-www-form-urlencoded',
+		},
+		body: body.toString(),
+	});
+	if (!res.ok) return { status: 502, body: { error: 'stripe_error', detail: await res.text() } };
+	const c = (await res.json()) as { id?: string };
+	return c.id ? { id: c.id } : { status: 502, body: { error: 'no_customer' } };
 }
 
 /** The ONE way this store creates a Checkout Session: an untagged form is refused (500 untagged) and never sent. */

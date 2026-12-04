@@ -115,6 +115,27 @@ export function preorderDate(m: Record<string, string> | null | undefined): stri
 export const preorderBuyerLine = (date: string) =>
 	`This is a pre-order. Your book ships at release. Releasing ${date}. Shipping is free.\n\n`;
 
+// RIAB RESELLER ORDER (SMP src/lib/riabOrder.ts (e); Kevin 2026-12-04 L3918-L3921): wholesale 40%, tax-exempt customer.
+// The buyer is told the certificate is required before shipment; INTERNALLY the order ships on payment and staff chase a
+// missing certificate inside the 90-day window. So Kevin's notice says SHIP NOW and flags a missing certificate loudly.
+export function resellerNotice(m: Record<string, string> | null | undefined): string {
+	if (m?.reseller !== 'true') return '';
+	const onFile = m.reseller_cert === 'on_file';
+	return (
+		`\nRESELLER ORDER (40% wholesale, NO sales tax: Stripe customer is tax-exempt)\n` +
+		`Business: ${m.reseller_business ?? '?'}\n` +
+		`Resale number: ${m.reseller_number ?? '?'} (issued by ${m.reseller_state ?? '?'})\n` +
+		(onFile
+			? `Resale certificate: ON FILE (private R2 fhb-ebook: ${m.reseller_cert_key ?? '?'})\n`
+			: `*** RESALE CERTIFICATE MISSING: chase it (NC E-595E or Streamlined/multistate). Ship now, do NOT hold; collect within 90 days. ***\n`)
+	);
+}
+export const resellerBuyerLine = (m: Record<string, string>) =>
+	`Reseller order for ${m.reseller_business ?? 'your business'}: 40% off list, no sales tax.\n` +
+	(m.reseller_cert === 'on_file'
+		? `We received your resale certificate. Thank you.\n`
+		: `A completed resale certificate (NC Form E-595E or the multistate/Streamlined certificate) is required before shipment. Please reply to this email with it attached.\n`);
+
 // GIFT TO CHARITY on a RIAB order (SMP src/lib/riabOrder.ts (c); Kevin 2026-11-20 ~16:10Z optional gift designated CF /
 // FOH / 50-50, ~16:20Z "receipted from spirit media charities with 100% going to the charities", ~16:25Z "Each order
 // with donation receives 2 emails one for purchase confirmation. One for donation confirmation to be used as tax
@@ -509,6 +530,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			? `\nPRE-ORDER: paid now, ships at release ${m.ship_after} (${preorderDate(m)}). SKUs: ${m.preorder_skus ?? '?'}\n` +
 				`Do NOT place with Ingram before ${m.ship_after} minus the print lead time.\n`
 			: '') +
+		resellerNotice(m) +
 		(gift
 			? `\nGIFT TO CHARITY (Spirit Media Charities receipts it; NOT SMP revenue)\n` +
 				`Designation: ${gift.designation} = ${gift.label}\n${giftSplit(gift)}\n` +
@@ -525,6 +547,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		`${brand.heading}Thank you for your order.\n\n` + // Kevin 2026-11-24: "orders need to say Thank you for your order"
 		`What you ordered:\n${fmtOrder(readBreakdown(m))}\n\n` +
 		`Total paid: ${amount}\n` +
+		(m.reseller === 'true' ? resellerBuyerLine(m) : '') +
 		(gift
 			? `This includes your ${usd(gift.total)} gift to charity; Spirit Media Charities is emailing you its receipt separately.\n`
 			: '') +
