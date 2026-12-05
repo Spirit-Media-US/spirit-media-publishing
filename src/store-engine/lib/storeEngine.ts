@@ -882,6 +882,26 @@ const CATALOG_LANG_EDITIONS: Record<string, { title: string; retail: number; img
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-af-600.webp`,
 	},
+	'lang-njo-hb': {
+		title: 'Ao Laishiba (Ao) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
+	'lang-njo-pb': {
+		title: 'Ao Laishiba (Ao) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
+	'lang-nbc-hb': {
+		title: 'Chang Laishiba (Chang) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
+	},
+	'lang-nbc-pb': {
+		title: 'Chang Laishiba (Chang) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
+	},
 	'lang-nri-hb': {
 		title: 'Chokri Ketholesi (Chokri Naga) — Hardback',
 		retail: 9999,
@@ -1031,6 +1051,16 @@ const CATALOG_LANG_EDITIONS: Record<string, { title: string; retail: number; img
 		title: 'Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-kmr-600.webp`,
+	},
+	'lang-ln-hb': {
+		title: 'Biblia ya Lingala (Lingala) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
+	},
+	'lang-ln-pb': {
+		title: 'Biblia ya Lingala (Lingala) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
 	},
 	'lang-mg-hb': {
 		title: 'Baiboly Malagasy (Malagasy) — Hardback',
