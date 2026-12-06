@@ -165,14 +165,15 @@ const blogPostingSchema = {
 		author === 'Kevin White'
 			? {
 					'@type': 'Person',
-					'@id': 'https://kevinwhite.us/#person',
+					'@id': 'https://kevinandshelly.com/#kevin',
 					name: author,
 					jobTitle: 'Founder & CEO, Spirit Media Publishing',
-					url: 'https://spiritmediapublishing.com/about/',
+					url: 'https://kevinandshelly.com/story/',
 					sameAs: [
 						'https://www.linkedin.com/in/kevinwhiteus/',
 						'https://www.youtube.com/@KevinWhiteus',
-						'https://kevinwhite.us',
+						'https://kevinandshelly.com/',
+						'https://kevinandshelly.com/story/',
 						'https://www.amazon.com/stores/author/B08LZYTR2B',
 					],
 				}
@@ -248,7 +249,7 @@ const jsonLd = [blogPostingSchema, breadcrumbSchema].filter(Boolean);
         {post.excerpt && <p class="mt-3 type-body-lg text-stone-600 max-w-2xl">{post.excerpt}</p>}
         <div class="flex items-center gap-3 mt-4 pb-8 text-sm text-stone-500 border-b border-stone-200 flex-wrap">
           <span>By {author === 'Kevin White' ? <a href="/about/" class="font-semibold text-ink-soft hover:text-red">{author}</a> : <span class="font-semibold text-ink-soft">{author}</span>}</span>
-          {author === 'Kevin White' && <><span>·</span><a href="/kevin/" class="hover:text-red underline">About Kevin</a></>}
+          {author === 'Kevin White' && <><span>·</span><a href="/kevin/" class="hover:text-red underline">About Kevin</a><span>·</span><a href="https://kevinandshelly.com/story/" class="hover:text-red underline">Our story</a></>}
           <span>·</span>
           <span>{publishDate}</span>
           {modifiedDate && (
