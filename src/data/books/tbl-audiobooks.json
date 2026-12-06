@@ -2,6 +2,8 @@
 	"_note": "SMP books whose AUDIOBOOK is sold and delivered by The Believer's Library (TBL library_items row, kind audiobook, sale_allowed). The SMP book page shows one audiobook box linking to the TBL book page's order area. Kevin 2026-11-28 (kevin seat 12:09Z): RIAB audiobook purchasable via TBL on SMP + raisedinabarn.org. square = pmprint's audiobook square cover base (R2, -360/-600/-1200.webp).",
 	"books": {
 		"raised-in-a-barn": {
+			"hidden": true,
+			"hidden_reason": "Kevin 2026-12-06 ~12:0xZ (kevin-decisions L4087): take the RIAB audiobook down everywhere until perfected files are available. Restore = delete these two lines.",
 			"href": "https://thebelieverslibrary.com/books/raised-in-a-barn#order",
 			"tbl_sku": "raised-in-a-barn-audiobook",
 			"list_cents": 1799,

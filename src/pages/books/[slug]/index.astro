@@ -498,12 +498,27 @@ const ebook = ebookSku ? { sku: ebookSku, list_cents: EBOOK_SKUS[ebookSku].listC
 const ebookOnly = !orderBox && Boolean(ebook);
 // TBL AUDIOBOOK (Kevin 2026-11-28): a book whose audiobook The Believer's Library sells gets one audiobook box under the
 // order area, linking to the TBL book page (src/data/books/tbl-audiobooks.json). English pages only.
+// HIDDEN (Kevin 2026-12-06 L4087, RIAB audiobook takedown): an entry with "hidden": true shows no box and its
+// "Audiobook ISBN" details row is dropped; restore = remove "hidden" from the JSON entry.
+const tblAudioRow = (tblAudiobooks.books as Record<string, any>)[p.slug];
+const tblAudioHidden = !!tblAudioRow?.hidden;
 const tblAudio =
-	(p.lang ?? 'en') === 'en'
-		? ((tblAudiobooks.books as Record<string, any>)[p.slug] as
+	(p.lang ?? 'en') === 'en' && !tblAudioHidden
+		? (tblAudioRow as
 				| { href: string; list_cents: number; narrator?: string; runtime?: string; square?: string }
 				| undefined)
 		: undefined;
+if (
+	tblAudioHidden &&
+	p.page?.details &&
+	'Audiobook ISBN' in (p.page.details as Record<string, string>)
+) {
+	const { ['Audiobook ISBN']: _hiddenAudioIsbn, ...rest } = p.page.details as Record<
+		string,
+		string
+	>;
+	p.page = { ...p.page, details: rest };
+}
 const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: string } | undefined =
 	ownAccount
 		? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
