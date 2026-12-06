@@ -72,6 +72,9 @@ const asOf = (d: string) =>
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const run = async () => {
 			const fresh = await fetchLive();
+			// Kevin 2026-12-06 03:05Z: the 'as of' date follows the live JSON too, so it can never go stale.
+			const asof = root.querySelector<HTMLElement>('.fhb-yv-asof');
+			if (fresh && asof && /^\d{4}-\d{2}-\d{2}$/.test(fresh.updated)) asof.textContent = 'as of ' + new Date(fresh.updated + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 			const to = els.map((e) => (fresh && fresh[e.dataset.key!]) || Number(e.dataset.to));
 			if (reduced) { els.forEach((el, i) => { el.textContent = fmt(to[i]); }); return; }
 			const t0 = performance.now(), D = 1200;
