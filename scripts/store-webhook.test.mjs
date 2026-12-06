@@ -554,3 +554,82 @@ test('pre-order: buyer email carries the release-date line (not 7-10 days); noti
 	const bad = await confirm({ preorder: 'true', ship_after: 'soon' });
 	assert.doesNotMatch(bad.buyer.text, /pre-order/i);
 });
+
+// ---- RIAB RESELLER -> GHL CRM (Kevin 2026-12-04, pmseoaeo): upsert + tag on a PAID reseller order, FAIL-SOFT. GHL mocked.
+const RESELLER_META = { site: 'vaneure', window: 'smp', brand: 'riab', reseller: 'true', reseller_business: "Taylor's Wine Shop", reseller_state: 'NC', reseller_number: '600123456', reseller_cert: 'missing', reseller_shipping_cents: '6200', total: '24', breakdown: 'raised-in-a-barn-hb:24' };
+async function resellerRun(meta, { ghl = 'ok', token = 'pit-test' } = {}) {
+	const stripe = fakeStripe();
+	const ghlCalls = [];
+	const handle = async (url, init = {}) => {
+		const u = String(url);
+		if (u.startsWith('https://services.leadconnectorhq.com/')) {
+			ghlCalls.push({ url: u, headers: init.headers, body: JSON.parse(init.body) });
+			if (ghl === 'throw') throw new Error('network down');
+			if (ghl === '500') return new Response('boom', { status: 500 });
+			return new Response(JSON.stringify(u.endsWith('/upsert') ? { contact: { id: 'ghl_c1' } } : { tags: [] }), { status: 200 });
+		}
+		return stripe.handle(url, init);
+	};
+	const real = globalThis.fetch;
+	globalThis.fetch = handle;
+	try {
+		const ev = printEvent({ ...RESELLER_META, ...meta }, { amount: 50376, name: 'Pat Taylor', id: 'cs_test_reseller0001' });
+		ev.data.object.customer_details.name = 'Pat Taylor';
+		const res = await webhook({ request: signed(ev), env: { ...ENV, ...(token ? { GHL_API_TOKEN: token } : {}) } });
+		return { status: res.status, ghlCalls, mail: stripe.mail, stripe };
+	} finally {
+		globalThis.fetch = real;
+	}
+}
+
+test('RIAB reseller paid -> GHL upsert in SMP main (company, name, email, phone, address) + tags incl. cert missing', async () => {
+	const r = await resellerRun({});
+	assert.equal(r.status, 200);
+	assert.equal(r.ghlCalls.length, 2);
+	const [up, tg] = r.ghlCalls;
+	assert.equal(up.url, 'https://services.leadconnectorhq.com/contacts/upsert');
+	assert.equal(up.headers.Version, '2021-07-28');
+	assert.equal(up.headers.Authorization, 'Bearer pit-test');
+	assert.equal(up.body.locationId, 'oPP9m0hKJpU6cFB7yD9w');
+	assert.equal(up.body.companyName, "Taylor's Wine Shop");
+	assert.equal(up.body.email, 'buyer@test');
+	assert.equal(up.body.firstName, 'Pat');
+	assert.equal(up.body.lastName, 'Taylor');
+	assert.equal(up.body.phone, '+15555550123');
+	assert.equal(up.body.address1, '1 Main St');
+	assert.equal(up.body.city, 'Austin');
+	assert.equal(up.body.state, 'TX');
+	assert.equal(up.body.postalCode, '78701');
+	assert.equal(up.body.tags, undefined, 'tags never ride the upsert (it would replace existing tags)');
+	assert.equal(tg.url, 'https://services.leadconnectorhq.com/contacts/ghl_c1/tags');
+	assert.deepEqual(tg.body.tags, ['RIAB Reseller', 'Resale cert missing']);
+	assert.equal(r.mail.length, 2, 'notice + buyer confirmation still sent');
+	const kevin = r.mail.find((m) => m.to === 'orders@test');
+	assert.match(kevin.text, /Shipping charged: \$62\.00 \(Ground\) \(Ingram Ground \+ 10%\)/);
+	const buyer = r.mail.find((m) => m.to === 'buyer@test');
+	assert.match(buyer.text, /Shipping: \$62\.00 \(Ground\)/);
+	assert.doesNotMatch(buyer.text, /Shipping is free/, 'a reseller is never told shipping is free');
+});
+
+test('RIAB reseller with certificate on file -> only the "RIAB Reseller" tag', async () => {
+	const r = await resellerRun({ reseller_cert: 'on_file', reseller_cert_key: 'resale-certificates/riab/x.pdf' });
+	assert.deepEqual(r.ghlCalls[1].body.tags, ['RIAB Reseller']);
+});
+
+test('GHL fail-soft: a 500 or a thrown network error never breaks the order (200, both emails, notified_at stamped)', async () => {
+	for (const ghl of ['500', 'throw']) {
+		const r = await resellerRun({}, { ghl });
+		assert.equal(r.status, 200, ghl);
+		assert.equal(r.mail.length, 2, ghl);
+		assert.ok(r.stripe.sessions.cs_test_reseller0001.notified_at, `${ghl}: order still marked notified`);
+	}
+});
+
+test('GHL: no token bound -> no GHL call, order fine; a non-reseller order never calls GHL', async () => {
+	const a = await resellerRun({}, { token: '' });
+	assert.equal(a.status, 200);
+	assert.equal(a.ghlCalls.length, 0);
+	const b = await resellerRun({ reseller: undefined, reseller_business: undefined });
+	assert.equal(b.status, 200);
+	assert.equal(b.ghlCalls.length, 0);
+});

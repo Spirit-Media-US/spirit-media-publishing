@@ -105,10 +105,18 @@ export const engineCounts = (counts: Record<string, number>): Record<string, num
 	[RIAB_PB]: (counts[RIAB_PB] ?? 0) + (counts[`${RIAB_PB}-signed`] ?? 0),
 });
 
-/** The price the buyer sees and the server charges: list x qty, less the bulk tier. Same arithmetic both sides. */
-export function riabQuote(counts: Record<string, number>, country = 'US'): RiabQuote {
+/** The price the buyer sees and the server charges: list x qty, less the bulk tier (or, in RESELLER mode only, the flat
+ *  reseller 40%). Same arithmetic both sides. The public ladder never sees the reseller percent. */
+export function riabQuote(
+	counts: Record<string, number>,
+	country = 'US',
+	reseller = false,
+): RiabQuote {
 	const copies = RIAB_INPUTS.reduce((s, k) => s + (counts[k] ?? 0), 0);
-	const pct = riabTierPct(copies, country);
+	const pct =
+		reseller && String(country).toUpperCase() === 'US' && copies >= RIAB_RESELLER_MIN
+			? RIAB_RESELLER_PCT
+			: riabTierPct(copies, country);
 	const lines: RiabLine[] = [];
 	for (const sku of [RIAB_HB, RIAB_PB]) {
 		for (const signed of [false, true]) {
@@ -117,6 +125,144 @@ export function riabQuote(counts: Record<string, number>, country = 'US'): RiabQ
 		}
 	}
 	return { copies, pct, lines, subtotal: lines.reduce((s, l) => s + l.unit_cents * l.qty, 0) };
+}
+
+// (e) RESELLER / WHOLESALE (Kevin 2026-12-04, kevin-decisions L3918-L3921, pmseoaeo): a shop or gift shop with a
+//     state-issued resale number buys at 40% off list (HB $29.99 -> $17.99, PB $19.99 -> $11.99), MINIMUM 10 copies, HB + PB
+//     mixed, no dozens pricing, card at checkout only (no invoicing / net terms / credit), NO sales tax (the Stripe customer
+//     is created tax_exempt=exempt, so Stripe Tax records the sale as exempt instead of silently skipping tax). The buyer
+//     gives business name, issuing state and resale number; the certificate UPLOAD is OPTIONAL ("or email it to us").
+//     Customer text: certificate required before shipment. INTERNALLY the order ships on payment (Kevin L3921 "privately
+//     ship ASAP. If it is issue we have 90 days"): the order notice flags a missing certificate so staff chase it.
+//     GATED: the 40% applies ONLY when the payload says reseller AND the reseller fields validate. Never the public form.
+export const RIAB_RESELLER_PCT = 40;
+export const RIAB_RESELLER_MIN = 10;
+/** Customer-facing certificate sentence (Kevin 2026-12-04 ruling, verbatim). */
+export const RIAB_RESELLER_CERT_COPY =
+	'A completed resale certificate (NC Form E-595E or the multistate/Streamlined certificate) is required before shipment.';
+/** Where a certificate is stored: the store's PRIVATE R2 bucket (binding STORE_EBOOK), under this prefix. Never public. */
+export const RIAB_CERT_PREFIX = 'resale-certificates/riab/';
+export const RIAB_CERT_MAX_BYTES = 5 * 1024 * 1024;
+export const RIAB_CERT_TYPES: Record<string, string> = {
+	'application/pdf': 'pdf',
+	'image/jpeg': 'jpg',
+	'image/png': 'png',
+};
+/** US states + DC (the issuing state of the resale number). */
+export const US_STATES: Record<string, string> = {
+	AL: 'Alabama',
+	AK: 'Alaska',
+	AZ: 'Arizona',
+	AR: 'Arkansas',
+	CA: 'California',
+	CO: 'Colorado',
+	CT: 'Connecticut',
+	DE: 'Delaware',
+	DC: 'District of Columbia',
+	FL: 'Florida',
+	GA: 'Georgia',
+	HI: 'Hawaii',
+	ID: 'Idaho',
+	IL: 'Illinois',
+	IN: 'Indiana',
+	IA: 'Iowa',
+	KS: 'Kansas',
+	KY: 'Kentucky',
+	LA: 'Louisiana',
+	ME: 'Maine',
+	MD: 'Maryland',
+	MA: 'Massachusetts',
+	MI: 'Michigan',
+	MN: 'Minnesota',
+	MS: 'Mississippi',
+	MO: 'Missouri',
+	MT: 'Montana',
+	NE: 'Nebraska',
+	NV: 'Nevada',
+	NH: 'New Hampshire',
+	NJ: 'New Jersey',
+	NM: 'New Mexico',
+	NY: 'New York',
+	NC: 'North Carolina',
+	ND: 'North Dakota',
+	OH: 'Ohio',
+	OK: 'Oklahoma',
+	OR: 'Oregon',
+	PA: 'Pennsylvania',
+	RI: 'Rhode Island',
+	SC: 'South Carolina',
+	SD: 'South Dakota',
+	TN: 'Tennessee',
+	TX: 'Texas',
+	UT: 'Utah',
+	VT: 'Vermont',
+	VA: 'Virginia',
+	WA: 'Washington',
+	WV: 'West Virginia',
+	WI: 'Wisconsin',
+	WY: 'Wyoming',
+};
+export type RiabReseller = {
+	business: string;
+	state: string;
+	resale_number: string;
+	cert: { bytes: Uint8Array; type: string; ext: string } | null;
+};
+/** The reseller block of a RIAB payload: the plan or the refusal. Runs before any Stripe call or upload. */
+export function riabResellerPlan(
+	p: { reseller?: unknown },
+	copies: number,
+): RiabReseller | { error: string; message: string } {
+	const r = (p.reseller ?? {}) as Record<string, unknown>;
+	if (copies < RIAB_RESELLER_MIN)
+		return {
+			error: 'reseller_minimum',
+			message: `Reseller orders start at ${RIAB_RESELLER_MIN} copies (hardback and paperback combined).`,
+		};
+	const business = String(r.business ?? '')
+		.trim()
+		.replace(/\s+/g, ' ');
+	if (business.length < 2 || business.length > 100)
+		return { error: 'reseller_business', message: 'Please enter your business name.' };
+	const state = String(r.state ?? '')
+		.trim()
+		.toUpperCase();
+	if (!Object.hasOwn(US_STATES, state))
+		return {
+			error: 'reseller_state',
+			message: 'Please choose the state that issued your resale number.',
+		};
+	const resale_number = String(r.resale_number ?? '').trim();
+	if (!/^[A-Za-z0-9][A-Za-z0-9 ./-]{2,39}$/.test(resale_number))
+		return {
+			error: 'reseller_number',
+			message: 'Please enter your state-issued resale (sales tax exemption) number.',
+		};
+	let cert: RiabReseller['cert'] = null;
+	const c = r.certificate as { type?: unknown; data?: unknown } | undefined;
+	if (c && c.data) {
+		const type = String(c.type ?? '');
+		const ext = RIAB_CERT_TYPES[type];
+		if (!ext)
+			return {
+				error: 'reseller_cert_type',
+				message: 'The certificate must be a PDF, JPG or PNG file.',
+			};
+		let bytes: Uint8Array;
+		try {
+			const bin = atob(String(c.data));
+			bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+		} catch {
+			return {
+				error: 'reseller_cert_bad',
+				message: 'The certificate file could not be read. Please try again or email it to us.',
+			};
+		}
+		if (bytes.length < 1 || bytes.length > RIAB_CERT_MAX_BYTES)
+			return { error: 'reseller_cert_size', message: 'The certificate file must be under 5 MB.' };
+		cert = { bytes, type, ext };
+	}
+	return { business, state, resale_number, cert };
 }
 
 const DONATION_MIN_CENTS = 100;
@@ -305,8 +451,13 @@ type Form = Record<string, string | number>;
 const LINE_RE = /^line_items\[(\d+)\](.+)$/;
 
 /** Rewrite the engine's form for a RIAB cart: tier price, signed lines, branded text, RIAB cancel URL, metadata. */
-export function brandRiabForm(form: Form, counts: Record<string, number>, country = 'US'): Form {
-	const q = riabQuote(counts, country);
+export function brandRiabForm(
+	form: Form,
+	counts: Record<string, number>,
+	country = 'US',
+	reseller = false,
+): Form {
+	const q = riabQuote(counts, country, reseller);
 	// the engine's line items: its RIAB book lines, then any per-copy handling lines (kept as they are)
 	const items: Record<string, string | number>[] = [];
 	for (const [k, v] of Object.entries(form)) {
@@ -337,9 +488,9 @@ export function brandRiabForm(form: Form, counts: Record<string, number>, countr
 			'[price_data][product_data][description]': [
 				`${fmt} · by ${RIAB_AUTHOR}`,
 				l.signed ? 'signed copy' : '',
-				q.pct > 0 ? `${q.pct}% bulk discount` : '',
+				q.pct > 0 ? `${q.pct}% ${reseller ? 'reseller' : 'bulk'} discount` : '',
 				'sold by Spirit Media Publishing',
-				'free shipping',
+				reseller ? '' : 'free shipping',
 			]
 				.filter(Boolean)
 				.join(' · '),
@@ -352,7 +503,7 @@ export function brandRiabForm(form: Form, counts: Record<string, number>, countr
 	// NO first-order coupon on RIAB (Kevin 11-20): stripped whatever the engine did; the tier (25+) or list price stands
 	delete form['discounts[0][promotion_code]'];
 	form['metadata[pct_off]'] = q.pct;
-	form['metadata[offer]'] = q.pct > 0 ? 'riab_bulk' : 'none';
+	form['metadata[offer]'] = reseller ? 'riab_reseller' : q.pct > 0 ? 'riab_bulk' : 'none';
 	for (const [k, v] of Object.entries(form)) {
 		if (!/^metadata\[book_\d+\]$/.test(k)) continue;
 		const sku = /format=Hardback/.test(String(v)) ? RIAB_HB : RIAB_PB;
@@ -381,5 +532,59 @@ export function brandRiabForm(form: Form, counts: Record<string, number>, countr
 	form.cancel_url = `${origin}${RIAB_RETURN_PATH}?order=canceled`;
 	form['custom_text[submit][message]'] =
 		'Raised in a Barn by Van Eure. Sold and shipped by Spirit Media Publishing.';
+	return form;
+}
+
+/** Add the reseller details to a branded RIAB form: the tax-exempt Stripe customer, the metadata the order notice reads
+ *  (business, state, number, certificate on file or MISSING), and the certificate sentence on the Stripe page. */
+export function addRiabReseller(
+	form: Form,
+	r: RiabReseller,
+	customerId: string,
+	certKey: string | null,
+): Form {
+	delete form.customer_email;
+	delete form.customer_creation;
+	form.customer = customerId;
+	// automatic tax with an existing customer needs Stripe to save the address it collects; the customer is
+	// tax_exempt=exempt, so the tax line is $0.00 and recorded as exempt
+	form['customer_update[shipping]'] = 'auto';
+	form['customer_update[address]'] = 'auto';
+	form['customer_update[name]'] = 'auto';
+	form['metadata[reseller]'] = 'true';
+	form['metadata[reseller_business]'] = r.business.slice(0, 100);
+	form['metadata[reseller_state]'] = r.state;
+	form['metadata[reseller_number]'] = r.resale_number;
+	form['metadata[reseller_cert]'] = certKey ? 'on_file' : 'missing';
+	if (certKey) form['metadata[reseller_cert_key]'] = certKey.slice(0, 500);
+	form['custom_text[submit][message]'] =
+		`Raised in a Barn by Van Eure, reseller order (40% off, no sales tax). ${RIAB_RESELLER_CERT_COPY} Sold and shipped by Spirit Media Publishing.`;
+	return form;
+}
+
+// (f) RESELLER SHIPPING (Kevin 2026-12-04, pmseoaeo): the shop pays Ingram Commercial Ground + 10%, LINEARLY
+//     INTERPOLATED between the measured quote points, rounded up to the next dollar. PUBLIC MODE IS UNCHANGED (free US).
+//     The ONE function + its source table (IngramSpark calculator quotes, 2026-12-04) live in riabEmbed.ts so the
+//     browser form charges the identical number without bundling this module; re-exported here for the server.
+import { riabResellerShipping } from './riabEmbed.ts';
+
+export { RIAB_RESELLER_SHIP_POINTS, riabResellerShipping } from './riabEmbed.ts';
+export const RIAB_RESELLER_SHIP_LABEL = 'Ground';
+/** Replace the engine's free-shipping options with ONE paid Ground rate (Stripe shipping line, tax code "Shipping"
+ *  txcd_92010001 as the engine's own rates use; the customer is tax-exempt, so it is recorded exempt like the books). */
+export function addRiabResellerShipping(form: Form, copies: number): Form {
+	// keep the engine's option 0 (US delivery estimate, currency, Shipping tax code); drop any faster option
+	for (const k of Object.keys(form)) if (/^shipping_options\[[1-9]\d*\]/.test(k)) delete form[k];
+	const p = 'shipping_options[0][shipping_rate_data]';
+	const amount = riabResellerShipping(copies);
+	Object.assign(form, {
+		[`${p}[type]`]: 'fixed_amount',
+		[`${p}[fixed_amount][amount]`]: amount,
+		[`${p}[fixed_amount][currency]`]: 'usd',
+		[`${p}[display_name]`]: `${RIAB_RESELLER_SHIP_LABEL} shipping`,
+		[`${p}[tax_behavior]`]: 'exclusive',
+		[`${p}[tax_code]`]: 'txcd_92010001',
+	});
+	form['metadata[reseller_shipping_cents]'] = amount;
 	return form;
 }

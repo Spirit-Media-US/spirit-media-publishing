@@ -1,4 +1,20 @@
 ---
+import {
+	RIAB_DESIGNATIONS,
+	RIAB_GIFT_COPY,
+	RIAB_GIFT_UI_OPEN,
+	RIAB_HB,
+	RIAB_PB,
+	RIAB_RESELLER_CERT_COPY,
+	RIAB_RESELLER_MIN,
+	RIAB_RESELLER_PCT,
+	RIAB_RESELLER_SHIP_LABEL,
+	RIAB_RETURN_PATH,
+	RIAB_TIERS,
+	riabList,
+	STRIPE_CARD_BP,
+	US_STATES,
+} from '../lib/riabOrder.ts';
 // The RAISED IN A BARN order form: ONE copy, used by /checkout/raised-in-a-barn/ (full SMP page) and
 // /checkout/raised-in-a-barn/embed/ (form only, iframed on raisedinabarn.org/buy, Kevin 2026-11-20 ~05:00Z "needs our SMP
 // order form without the discount"). Prices and tiers come from src/lib/riabOrder.ts, the module /store-checkout charges
@@ -6,22 +22,15 @@
 //   ?f=hb | ?f=pb [&signed=1] [&qty=N]  preselect;  ?order=canceled  shows "nothing was charged"
 // embed: links open in the TOP window, Stripe Checkout opens in the TOP window, and the frame height is posted to the
 // parent as {riabHeight: n} so raisedinabarn.org sizes the iframe with no inner scrollbar.
-import {
-	RIAB_DESIGNATIONS,
-	RIAB_GIFT_COPY,
-	RIAB_GIFT_UI_OPEN,
-	RIAB_HB,
-	RIAB_PB,
-	RIAB_RETURN_PATH,
-	RIAB_TIERS,
-	riabList,
-	STRIPE_CARD_BP,
-} from '../lib/riabOrder.ts';
+import MailtoLink from './MailtoLink.astro';
 
 interface Props {
 	embed?: boolean;
+	/** RESELLER mode (riabOrder.ts (e), Kevin 2026-12-04): flat 40% at 10+ copies, resale details, optional certificate
+	 *  upload, no gift box, no public bulk table. Absent = the public form, unchanged. */
+	reseller?: boolean;
 }
-const { embed = false } = Astro.props;
+const { embed = false, reseller = false } = Astro.props;
 const top = embed ? '_top' : undefined;
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const unit = (c: number, p: number) => Math.round((c * (100 - p)) / 100);
@@ -31,6 +40,14 @@ const cfg = JSON.stringify({
 	list: { [RIAB_HB]: list.hb, [RIAB_PB]: list.pb },
 	tiers: RIAB_TIERS,
 	feeBp: STRIPE_CARD_BP,
+	...(reseller
+		? {
+				reseller: {
+					pct: RIAB_RESELLER_PCT,
+					min: RIAB_RESELLER_MIN,
+				},
+			}
+		: {}),
 });
 const picks = [25, 50, 100, 250];
 const rows = [
@@ -45,7 +62,11 @@ const rows = [
 			<label class="flex items-center justify-between gap-4 rounded-lg border border-[#d8cbb8] p-3">
 				<span class="flex flex-col">
 					<span class="font-semibold">{r.label}</span>
-					<span class="text-lg font-bold">{money(r.sku.startsWith(RIAB_HB) ? list.hb : list.pb)}</span>
+					{reseller ? (
+						<span class="text-lg font-bold">{money(unit(r.sku.startsWith(RIAB_HB) ? list.hb : list.pb, RIAB_RESELLER_PCT))} <s class="text-sm font-normal text-[#5b4636]">{money(r.sku.startsWith(RIAB_HB) ? list.hb : list.pb)}</s></span>
+					) : (
+						<span class="text-lg font-bold">{money(r.sku.startsWith(RIAB_HB) ? list.hb : list.pb)}</span>
+					)}
 					{r.signed && <span class="text-sm text-[#5b4636]">Same price as unsigned</span>}
 				</span>
 				<input type="number" inputmode="numeric" name={r.sku} min="0" max="5000" value="0" class="h-11 w-24 rounded border border-[#bfae96] px-2 text-center text-base" aria-label={`${r.label} quantity`} />
@@ -53,9 +74,28 @@ const rows = [
 		))}
 	</div>
 
+	{reseller && (
+		<fieldset class="mt-5 space-y-3 rounded-lg border border-[#d8cbb8] p-3" data-reseller-box>
+			<legend class="px-1 font-semibold">Your business</legend>
+			<p class="text-sm text-[#5b4636]">Minimum {RIAB_RESELLER_MIN} copies, hardback and paperback combined. {RIAB_RESELLER_PCT}% off list. No sales tax on resale orders. Paid by card at checkout.</p>
+			<label class="block"><span class="text-sm font-semibold">Business name</span>
+				<input type="text" name="business" required maxlength="100" autocomplete="organization" class="mt-1 h-11 w-full rounded border border-[#bfae96] px-2 text-base" /></label>
+			<label class="block"><span class="text-sm font-semibold">State that issued your resale number</span>
+				<select name="resale_state" required class="mt-1 h-11 w-full rounded border border-[#bfae96] bg-white px-2 text-base">
+					<option value="">Choose a state</option>
+					{Object.entries(US_STATES).map(([code, name]) => <option value={code} selected={code === 'NC'}>{name}</option>)}
+				</select></label>
+			<label class="block"><span class="text-sm font-semibold">Resale (sales tax exemption) number</span>
+				<input type="text" name="resale_number" required maxlength="40" class="mt-1 h-11 w-full rounded border border-[#bfae96] px-2 text-base" /></label>
+			<label class="block"><span class="text-sm font-semibold">Resale certificate (optional: PDF, JPG or PNG, under 5 MB)</span>
+				<input type="file" name="certificate" accept="application/pdf,image/jpeg,image/png" class="mt-1 block w-full text-base" /></label>
+			<p class="text-sm text-[#5b4636]">{RIAB_RESELLER_CERT_COPY} Upload it here or <MailtoLink email="hello@spiritmediapublishing.com" class="underline" target={top}>email it to us</MailtoLink>.</p>
+		</fieldset>
+	)}
+
 	<!-- GIFT TO CHARITY (Kevin 2026-11-20, riabOrder.ts (c)): hidden until Spirit Media Charities is connected (RIAB_GIFT_UI_OPEN);
 	     a preview host or ?gift=preview shows it (the server still refuses until SMC_CONNECTED_ACCOUNT is bound). -->
-	<fieldset id="donate" class="mt-5 scroll-mt-28 rounded-lg border border-dashed border-[#bfae96] p-3" data-gift-open={RIAB_GIFT_UI_OPEN ? '1' : '0'} hidden={!RIAB_GIFT_UI_OPEN}>
+	{!reseller && (<fieldset id="donate" class="mt-5 scroll-mt-28 rounded-lg border border-dashed border-[#bfae96] p-3" data-gift-open={RIAB_GIFT_UI_OPEN ? '1' : '0'} hidden={!RIAB_GIFT_UI_OPEN}>
 		<legend class="sr-only">Gift to charity</legend>
 		<label class="flex items-center gap-3 font-semibold">
 			<input type="checkbox" name="gift_on" class="h-5 w-5" />
@@ -86,21 +126,26 @@ const rows = [
 			</label>
 			<p class="text-sm text-[#5b4636]">{RIAB_GIFT_COPY} Tax-deductible to the extent allowed by law; your receipt comes in a separate email.</p>
 		</div>
-	</fieldset>
+	</fieldset>)}
 
 	<dl class="mt-4 space-y-1 border-t border-[#e6dccd] pt-3 text-sm">
 		<div class="flex justify-between"><dt>Copies</dt><dd data-copies>0</dd></div>
-		<div class="flex justify-between" data-tier-line hidden><dt>Bulk discount</dt><dd data-tier></dd></div>
-		<div class="flex justify-between"><dt>Shipping (US)</dt><dd>Free</dd></div>
+		<div class="flex justify-between" data-tier-line hidden><dt>{reseller ? 'Reseller discount' : 'Bulk discount'}</dt><dd data-tier></dd></div>
+		{reseller ? (
+			<div class="flex justify-between"><dt>Shipping</dt><dd data-ship>$0.00 ({RIAB_RESELLER_SHIP_LABEL})</dd></div>
+		) : (
+			<div class="flex justify-between"><dt>Shipping (US)</dt><dd>Free</dd></div>
+		)}
+		{reseller && <div class="flex justify-between"><dt>Sales tax</dt><dd>$0.00 (resale)</dd></div>}
 		<div class="flex justify-between" data-gift-line hidden><dt>Gift to charity</dt><dd data-gift></dd></div>
-		<div class="flex justify-between text-base font-bold"><dt>Total before tax</dt><dd data-total>$0.00</dd></div>
+		<div class="flex justify-between text-base font-bold"><dt>{reseller ? 'Total' : 'Total before tax'}</dt><dd data-total>$0.00</dd></div>
 	</dl>
 	<button type="submit" class="mt-4 min-h-12 w-full rounded-full bg-[#8a1c1c] px-4 py-3 text-lg font-semibold text-white hover:bg-[#6f1515] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b1d14]">Continue to secure checkout</button>
 	<p id="riab-msg" role="status" class="mt-2 text-sm"></p>
 	<p class="mt-2 text-sm text-[#5b4636]">Ships within the US. Outside the US? <a class="underline" href="/books/raised-in-a-barn/#order" target={top}>Order on the book page</a>. <a class="underline" href="/returns/" target={top}>Returns</a>.</p>
 </form>
 
-<section id="bulk" class="mt-8 scroll-mt-28">
+{!reseller && (<section id="bulk" class="mt-8 scroll-mt-28">
 	<h2 class="text-xl font-bold">Bulk discounts</h2>
 	<p class="mt-1 text-sm text-[#5b4636]">Hardback and paperback count together. US orders.</p>
 	<table class="mt-3 w-full border-collapse text-left text-sm">
@@ -116,20 +161,22 @@ const rows = [
 			))}
 		</tbody>
 	</table>
-</section>
+</section>)}
 
 <script>
-	import { goTop, postHeight } from '../lib/riabEmbed.ts';
+	import { goTop, postHeight, riabResellerShipping } from '../lib/riabEmbed.ts';
 
 	const form = document.getElementById('riab-order') as HTMLFormElement;
 	const embed = form.dataset.embed === '1';
-	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number };
+	const cfg = JSON.parse(form.dataset.cfg as string) as { list: Record<string, number>; tiers: { min: number; pct: number }[]; feeBp: number; reseller?: { pct: number; min: number } };
+	const rs = cfg.reseller;
 	const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]:not([name=donation])')];
-	const giftBox = form.querySelector('#donate') as HTMLFieldSetElement;
-	const giftOn = form.querySelector('input[name=gift_on]') as HTMLInputElement;
-	const giftBody = form.querySelector('[data-gift-body]') as HTMLElement;
-	const giftAmt = form.querySelector('input[name=donation]') as HTMLInputElement;
-	const feeBox = form.querySelector('input[name=fee_cover]') as HTMLInputElement;
+	// reseller mode renders no gift box: stand-ins keep the shared arithmetic below at a $0 gift
+	const giftBox = (form.querySelector('#donate') as HTMLFieldSetElement) ?? document.createElement('fieldset');
+	const giftOn = (form.querySelector('input[name=gift_on]') as HTMLInputElement) ?? document.createElement('input');
+	const giftBody = (form.querySelector('[data-gift-body]') as HTMLElement) ?? document.createElement('div');
+	const giftAmt = (form.querySelector('input[name=donation]') as HTMLInputElement) ?? document.createElement('input');
+	const feeBox = (form.querySelector('input[name=fee_cover]') as HTMLInputElement) ?? document.createElement('input');
 	// same arithmetic as riabOrder.ts riabFeeCover
 	const feeCover = (c: number) => Math.ceil((c * cfg.feeBp) / (10000 - cfg.feeBp));
 	const giftDollars = () => (giftOn.checked ? Math.floor(Number(giftAmt.value) || 0) : 0);
@@ -151,17 +198,26 @@ const rows = [
 	// same arithmetic as src/lib/riabOrder.ts riabQuote (Math.round of list x (100 - pct) / 100); list below 25 copies
 	const render = () => {
 		const copies = inputs.reduce((s, i) => s + qty(i), 0);
-		const pct = cfg.tiers.find((t) => copies >= t.min)?.pct ?? 0;
+		// reseller: the flat percent shows at any count (the 10-copy minimum is enforced on submit and by the server)
+		const pct = rs ? rs.pct : (cfg.tiers.find((t) => copies >= t.min)?.pct ?? 0);
 		const total = inputs.reduce((s, i) => s + qty(i) * Math.round((listOf(i.name) * (100 - pct)) / 100), 0);
 		(form.querySelector('[data-copies]') as HTMLElement).textContent = String(copies);
 		(form.querySelector('[data-tier]') as HTMLElement).textContent = `${pct}% off`;
 		(form.querySelector('[data-tier-line]') as HTMLElement).hidden = pct === 0;
 		const g = giftDollars() * 100;
 		const cover = g > 0 && feeBox.checked ? feeCover(g) : 0;
-		(form.querySelector('[data-fee]') as HTMLElement).textContent = '+' + cents(g > 0 ? feeCover(g) : 0);
-		(form.querySelector('[data-gift-line]') as HTMLElement).hidden = g === 0;
-		(form.querySelector('[data-gift]') as HTMLElement).textContent = cents(g + cover);
-		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + g + cover);
+		// null-safe: reseller mode renders no gift box (its [data-fee] is absent; b63d03a threw here, total stuck at $0.00)
+		const feeEl = form.querySelector<HTMLElement>('[data-fee]');
+		if (feeEl) feeEl.textContent = '+' + cents(g > 0 ? feeCover(g) : 0);
+		const giftLine = form.querySelector<HTMLElement>('[data-gift-line]');
+		if (giftLine) giftLine.hidden = g === 0;
+		const giftEl = form.querySelector<HTMLElement>('[data-gift]');
+		if (giftEl) giftEl.textContent = cents(g + cover);
+		// reseller: the shop pays Ground shipping (the SAME riabResellerShipping the server charges); public: free
+		const ship = rs && copies > 0 ? riabResellerShipping(copies) : 0;
+		const shipEl = form.querySelector<HTMLElement>('[data-ship]');
+		if (shipEl) shipEl.textContent = `${cents(ship)} (Ground)`;
+		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + ship + g + cover);
 	};
 	// preselect from the raisedinabarn.org button: ?f=hb|pb [&signed=1] [&qty=N]
 	const q = new URLSearchParams(location.search);
@@ -183,6 +239,31 @@ const rows = [
 		if (!Object.values(counts).some((n) => n > 0)) {
 			msg.textContent = 'Choose at least one copy.';
 			return;
+		}
+		let reseller: Record<string, unknown> | undefined;
+		if (rs) {
+			const copies = Object.values(counts).reduce((s, n) => s + n, 0);
+			if (copies < rs.min) {
+				msg.textContent = `Reseller orders start at ${rs.min} copies (hardback and paperback combined). You have ${copies}.`;
+				return;
+			}
+			const val = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
+			if (!val('business') || !val('resale_state') || !val('resale_number')) {
+				msg.textContent = 'Please enter your business name, issuing state and resale number.';
+				return;
+			}
+			reseller = { business: val('business'), state: val('resale_state'), resale_number: val('resale_number') };
+			const file = (form.elements.namedItem('certificate') as HTMLInputElement | null)?.files?.[0];
+			if (file) {
+				if (file.size > 5 * 1024 * 1024) {
+					msg.textContent = 'The certificate file must be under 5 MB, or email it to us instead.';
+					return;
+				}
+				const buf = new Uint8Array(await file.arrayBuffer());
+				let bin = '';
+				for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+				reseller.certificate = { name: file.name, type: file.type, data: btoa(bin) };
+			}
 		}
 		const utm = Object.fromEntries(['source', 'medium', 'campaign', 'content'].map((k) => [k, q.get(`utm_${k}`) ?? '']).filter(([, v]) => v));
 		if (embed && !utm.source) utm.source = 'raisedinabarn.org';
@@ -210,6 +291,7 @@ const rows = [
 					country: 'US',
 					returnPath: form.dataset.return,
 					utm,
+					...(reseller ? { reseller } : {}),
 					...(donation > 0 ? { donation_cents: donation * 100, designation: designation(), fee_cover: feeBox.checked } : {}),
 				}),
 			});

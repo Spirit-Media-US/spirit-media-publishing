@@ -37,6 +37,8 @@ interface Env {
 	MAILGUN_API_KEY?: string;
 	MAILGUN_SENDING_DOMAIN?: string;
 	PRINT_ORDER_NOTIFY_TO?: string;
+	// SMP GHL location token (same var as functions/api/author-survey.js). Unbound: reseller orders skip the CRM upsert.
+	GHL_API_TOKEN?: string;
 }
 
 // Kevin 2026-11-16 (Option C item 10): "The order emails show FHB Orders. Should be SMP Orders." Every order email.
@@ -114,6 +116,126 @@ export function preorderDate(m: Record<string, string> | null | undefined): stri
 }
 export const preorderBuyerLine = (date: string) =>
 	`This is a pre-order. Your book ships at release. Releasing ${date}. Shipping is free.\n\n`;
+
+// RIAB RESELLER ORDER (SMP src/lib/riabOrder.ts (e); Kevin 2026-12-04 L3918-L3921): wholesale 40%, tax-exempt customer.
+// The buyer is told the certificate is required before shipment; INTERNALLY the order ships on payment and staff chase a
+// missing certificate inside the 90-day window. So Kevin's notice says SHIP NOW and flags a missing certificate loudly.
+export function resellerNotice(m: Record<string, string> | null | undefined): string {
+	if (m?.reseller !== 'true') return '';
+	const onFile = m.reseller_cert === 'on_file';
+	return (
+		`\nRESELLER ORDER (40% wholesale, NO sales tax: Stripe customer is tax-exempt)\n` +
+		`Business: ${m.reseller_business ?? '?'}\n` +
+		`Resale number: ${m.reseller_number ?? '?'} (issued by ${m.reseller_state ?? '?'})\n` +
+		(resellerShipText(m)
+			? `Shipping charged: ${resellerShipText(m)} (Ingram Ground + 10%)\n`
+			: '') +
+		(onFile
+			? `Resale certificate: ON FILE (private R2 fhb-ebook: ${m.reseller_cert_key ?? '?'})\n`
+			: `*** RESALE CERTIFICATE MISSING: chase it (NC E-595E or Streamlined/multistate). Ship now, do NOT hold; collect within 90 days. ***\n`)
+	);
+}
+/** The reseller's paid Ground shipping (riabOrder.ts (f)), as text; '' when the session carries none. */
+export const resellerShipText = (m: Record<string, string> | null | undefined): string => {
+	const c = Number(m?.reseller_shipping_cents);
+	return Number.isFinite(c) && c > 0 ? `$${(c / 100).toFixed(2)} (Ground)` : '';
+};
+
+// GHL CRM (Kevin 2026-12-04, pmseoaeo): a PAID reseller order upserts the buyer as a contact in the SMP main location
+// with company, name, email, phone and address, tagged "RIAB Reseller" (+ "Resale cert missing" when none was uploaded).
+// FAIL-SOFT: any GHL error (no token, network, 4xx/5xx, timeout) is logged and swallowed; it never touches the order,
+// its emails or the webhook's answer to Stripe. Tags go through POST /contacts/{id}/tags (ADDITIVE) so an existing
+// contact's other tags are never replaced by the upsert.
+export const GHL_LOCATION_ID = 'oPP9m0hKJpU6cFB7yD9w';
+export const GHL_BASE = 'https://services.leadconnectorhq.com';
+export const GHL_RESELLER_TAG = 'RIAB Reseller';
+export const GHL_CERT_MISSING_TAG = 'Resale cert missing';
+type Addr = {
+	line1?: string;
+	line2?: string;
+	city?: string;
+	state?: string;
+	postal_code?: string;
+	country?: string;
+};
+export function ghlResellerContact(
+	m: Record<string, string>,
+	d: { email?: string; name?: string; phone?: string; address?: Addr },
+): { contact: Record<string, unknown>; tags: string[] } | null {
+	if (m?.reseller !== 'true' || !d.email) return null;
+	const name = String(d.name ?? '').trim();
+	const [firstName, ...rest] = name.split(/\s+/);
+	const a = d.address ?? {};
+	const contact: Record<string, unknown> = {
+		locationId: GHL_LOCATION_ID,
+		email: d.email,
+		...(name ? { name, firstName, lastName: rest.join(' ') } : {}),
+		...(d.phone ? { phone: d.phone } : {}),
+		companyName: m.reseller_business ?? '',
+		...(a.line1 ? { address1: [a.line1, a.line2].filter(Boolean).join(', ') } : {}),
+		...(a.city ? { city: a.city } : {}),
+		...(a.state ? { state: a.state } : {}),
+		...(a.postal_code ? { postalCode: a.postal_code } : {}),
+		...(a.country ? { country: a.country } : {}),
+		source: 'RIAB reseller order (spiritmediapublishing.com)',
+	};
+	const tags = [GHL_RESELLER_TAG, ...(m.reseller_cert === 'on_file' ? [] : [GHL_CERT_MISSING_TAG])];
+	return { contact, tags };
+}
+/** Upsert + tag. Returns 'skipped' | 'ok' | 'failed'; never throws. */
+export async function ghlResellerUpsert(
+	token: string | undefined,
+	m: Record<string, string>,
+	d: { email?: string; name?: string; phone?: string; address?: Addr },
+	f: typeof fetch = fetch,
+): Promise<'skipped' | 'ok' | 'failed'> {
+	try {
+		const c = ghlResellerContact(m, d);
+		if (!c) return 'skipped';
+		if (!token) {
+			console.error('ghl reseller upsert skipped: GHL_API_TOKEN not bound');
+			return 'skipped';
+		}
+		const headers = {
+			Authorization: `Bearer ${token}`,
+			Version: '2021-07-28',
+			'Content-Type': 'application/json',
+		};
+		const signal = AbortSignal.timeout(8000);
+		const up = await f(`${GHL_BASE}/contacts/upsert`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify(c.contact),
+			signal,
+		});
+		if (!up.ok) {
+			console.error('ghl reseller upsert failed', up.status, (await up.text()).slice(0, 300));
+			return 'failed';
+		}
+		const id = ((await up.json()) as { contact?: { id?: string } })?.contact?.id;
+		if (!id) return 'failed';
+		const tg = await f(`${GHL_BASE}/contacts/${encodeURIComponent(id)}/tags`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ tags: c.tags }),
+			signal,
+		});
+		if (!tg.ok) {
+			console.error('ghl reseller tag failed', tg.status, (await tg.text()).slice(0, 300));
+			return 'failed';
+		}
+		return 'ok';
+	} catch (e) {
+		console.error('ghl reseller upsert threw', e);
+		return 'failed';
+	}
+}
+
+export const resellerBuyerLine = (m: Record<string, string>) =>
+	`Reseller order for ${m.reseller_business ?? 'your business'}: 40% off list, no sales tax.\n` +
+	(m.reseller_cert === 'on_file'
+		? `We received your resale certificate. Thank you.\n`
+		: `A completed resale certificate (NC Form E-595E or the multistate/Streamlined certificate) is required before shipment. Please reply to this email with it attached.\n`);
 
 // GIFT TO CHARITY on a RIAB order (SMP src/lib/riabOrder.ts (c); Kevin 2026-11-20 ~16:10Z optional gift designated CF /
 // FOH / 50-50, ~16:20Z "receipted from spirit media charities with 100% going to the charities", ~16:25Z "Each order
@@ -509,6 +631,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			? `\nPRE-ORDER: paid now, ships at release ${m.ship_after} (${preorderDate(m)}). SKUs: ${m.preorder_skus ?? '?'}\n` +
 				`Do NOT place with Ingram before ${m.ship_after} minus the print lead time.\n`
 			: '') +
+		resellerNotice(m) +
 		(gift
 			? `\nGIFT TO CHARITY (Spirit Media Charities receipts it; NOT SMP revenue)\n` +
 				`Designation: ${gift.designation} = ${gift.label}\n${giftSplit(gift)}\n` +
@@ -525,6 +648,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		`${brand.heading}Thank you for your order.\n\n` + // Kevin 2026-11-24: "orders need to say Thank you for your order"
 		`What you ordered:\n${fmtOrder(readBreakdown(m))}\n\n` +
 		`Total paid: ${amount}\n` +
+		(m.reseller === 'true' ? resellerBuyerLine(m) : '') +
 		(gift
 			? `This includes your ${usd(gift.total)} gift to charity; Spirit Media Charities is emailing you its receipt separately.\n`
 			: '') +
@@ -533,9 +657,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		`Phone for the delivery carrier: ${phone ?? '(none on file, please reply with one)'}\n\n` +
 		(preorderDate(m)
 			? preorderBuyerLine(preorderDate(m) as string)
-			: Number(m.total) > 9
-				? `Shipping is free. Larger bulk orders take about 3–4 weeks to reach you.\n\n`
-				: `Shipping is free, and most orders arrive within 7–10 days.\n\n`) +
+			: m.reseller === 'true' && resellerShipText(m)
+				? `Shipping: ${resellerShipText(m)}. Larger orders take about 3–4 weeks to reach you.\n\n`
+				: Number(m.total) > 9
+					? `Shipping is free. Larger bulk orders take about 3–4 weeks to reach you.\n\n`
+					: `Shipping is free, and most orders arrive within 7–10 days.\n\n`) +
 		`Need to change or ask about this order? Just reply to this email and it comes\n` +
 		`straight to us — please include your order reference above.\n\n` +
 		`${signoffBlock(brand.signoff)}${SIGNATURE}\n`;
@@ -576,6 +702,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 						bcc: env.PRINT_ORDER_NOTIFY_TO || NOTIFY_TO_DEFAULT,
 					});
 	}
+
+	// GHL CRM for a paid reseller order: fail-soft, never changes the outcome below
+	if (m.reseller === 'true')
+		await ghlResellerUpsert(env.GHL_API_TOKEN, m, {
+			email: email !== '(no email)' ? email : undefined,
+			name: s.customer_details?.name || (name !== '(no name)' ? name : undefined),
+			phone,
+			address: ship.address ?? s.customer_details?.address,
+		});
 
 	if (okKevin && okCust && okGift) {
 		await markNotified();
