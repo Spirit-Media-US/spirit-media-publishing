@@ -164,7 +164,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 			"url": "https://spiritmediapublishing.com/about/",
 			"description": "Spirit Media Publishing is a global Christian publishing and marketing company empowering Kingdom Messengers to share their message in all 195 nations.",
 			"publisher": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
-			"mainEntity": { "@id": "https://kevinwhite.us/#person" }
+			"mainEntity": { "@id": "https://kevinandshelly.com/#person" }
 		})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
@@ -177,18 +177,35 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "Person",
-			"@id": "https://kevinwhite.us/#person",
+			"@id": "https://kevinandshelly.com/#person",
 			"name": "Kevin White",
 			"jobTitle": "Founder & CEO, Spirit Media Publishing",
 			"description": "Kevin White is the founder of Spirit Media Publishing, a global Christian publishing and marketing company. He has helped Kingdom Messengers across 195 nations bring their books, podcasts, and ministries to market.",
 			"image": "https://cdn.sanity.io/images/pmowd8uo/production/3dc19194b19b5c804633ad324a893237ab692da5-1583x2048.png?w=400&h=400&fit=crop&fm=webp&q=85",
 			"worksFor": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
-			"url": "https://spiritmediapublishing.com/about/",
+			"url": "https://kevinandshelly.com/story/",
+			"spouse": { "@id": "https://kevinandshelly.com/#shelly" },
 			"sameAs": [
 				"https://www.linkedin.com/in/kevinwhiteus/",
 				"https://www.youtube.com/@KevinWhiteus",
-				"https://kevinwhite.us",
+				"https://kevinandshelly.com/",
+				"https://kevinandshelly.com/story/",
 				"https://www.amazon.com/stores/author/B08LZYTR2B"
+			]
+		})}></script>
+		<script type="application/ld+json" set:html={JSON.stringify({
+			"@context": "https://schema.org",
+			"@type": "Person",
+			"@id": "https://kevinandshelly.com/#shelly",
+			"name": "Shelly White",
+			"jobTitle": "Co-founder, Spirit Media Publishing",
+			"worksFor": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
+			"spouse": { "@id": "https://kevinandshelly.com/#person" },
+			"url": "https://kevinandshelly.com/story/",
+			"sameAs": [
+				"https://kevinandshelly.com/",
+				"https://www.facebook.com/shelly.m.white.98",
+				"https://www.instagram.com/shellyluvskevin/"
 			]
 		})}></script>
 	</Fragment>
@@ -268,6 +285,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 							<p class="type-body-lg text-stone-700 mb-8">
 								As partners in both marriage and mission for nearly forty years, they are committed to
 								empowering Kingdom Messengers. They live in North Carolina with their family.
+								<a href="https://kevinandshelly.com/story/" class="text-red underline">Read our story</a>.
 							</p>
 							<div class="flex gap-3 flex-wrap">
 								<a href="/contact/" class="inline-block bg-red text-white text-sm font-semibold px-5 py-2.5 rounded-md hover:bg-red-deep transition-colors">Partner with Us →</a>
@@ -305,7 +323,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 						<a href="https://www.linkedin.com/in/kevinwhiteus/" rel="me noopener" class="text-red underline">LinkedIn</a> ·
 						<a href="https://www.youtube.com/@KevinWhiteus" rel="me noopener" class="text-red underline">YouTube</a> ·
 						<a href="https://www.amazon.com/stores/author/B08LZYTR2B" rel="me noopener" class="text-red underline">Amazon author page</a> ·
-						<a href="https://kevinwhite.us" rel="me noopener" class="text-red underline">kevinwhite.us</a>
+						<a href="https://kevinandshelly.com/" rel="me noopener" class="text-red underline">kevinandshelly.com</a>
 					</dd>
 				</dl>
 			</div>
