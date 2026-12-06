@@ -17,14 +17,14 @@ import Layout from '../layouts/Layout.astro';
 			"name": "Schedule a Call with Kevin White",
 			"description": "Book a free consultation with Kevin White, CEO of Spirit Media Publishing.",
 			"url": "https://spiritmediapublishing.com/kevin/",
-			"about": { "@id": "https://kevinandshelly.com/#kevin" },
+			"about": { "@id": "https://kevinandshelly.com/#person" },
 			"publisher": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" }
 		})}></script>
 		{/* 3by: the same Kevin White node as the homepage founder (one @id across both sites). */}
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "Person",
-			"@id": "https://kevinandshelly.com/#kevin",
+			"@id": "https://kevinandshelly.com/#person",
 			"name": "Kevin White",
 			"url": "https://kevinandshelly.com/story/",
 			"jobTitle": "Founder & CEO, Spirit Media Publishing",
