@@ -1421,12 +1421,14 @@ test('per-book tier in the ENGINE (ladder injected on a sold SKU): own quantity 
 		const gb = await checkoutForm({ counts: { [S]: 100 }, country: 'GB' }, A_SMP, engineDeps());
 		assert.equal(gb.form['metadata[book_bulk]'], undefined, 'no tier abroad');
 		// MARGIN FLOOR: a cost the 40% unit cannot carry steps the order down to the deepest rung that nets >= floor (0)
-		costs[S] = usBookNet(1329, 0) - 0.01; // 30% still nets > 0, 40% does not
+		costs[S] = (usBookNet(1329, 0) - 0.01) / 1.0825; // 30% still nets > 0 after the US tax load (cost guard 2026-12-07), 40% does not
 		assert.equal(bookTierFor(S, 100).pct, 30, 'stepped down to 30%');
 		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1329);
 		// FAILURE PATH: no rung holds -> list price; no measured cost -> list price (fail closed, never a guess)
 		costs[S] = 100;
-		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1899);
+		// cost guard (Kevin 2026-12-07 L4139): a cost even list price cannot cover is REFUSED, never sold at a loss
+		const refused = await checkoutForm({ counts: { [S]: 100 }, country: 'US', returnPath: '/books/the-pyramid-principle/' }, A_SMP, engineDeps());
+		assert.equal(refused.body.error, 'country_not_served');
 		delete costs[S];
 		assert.equal(bookTierFor(S, 100).reason, `${S} has no measured US cost`);
 		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1899);

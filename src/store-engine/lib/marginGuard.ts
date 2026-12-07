@@ -50,6 +50,13 @@ export const MIN_NET_FAR_USD = 10.0;
 export const STRIPE_INTL_PCT = 0.044;
 export const STRIPE_FIXED_USD = 0.3;
 
+/** FULFILMENT-COST TAX LOAD (Kevin 2026-12-07 L4139/L4168, Gregson AU): the tax Ingram adds to OUR order, per ship country,
+ *  from the SAME table the shipper uses (projects/shipper-desk/rate-table.json tax_factor: AU 10% GST, US sales tax). The
+ *  measured landed costs here exclude tax, so without this the break-even book floor sold every AU book ~10% under cost. */
+export const COST_TAX_FACTOR: Readonly<Record<string, number>> = { US: 1.0825, AU: 1.1 };
+export const costTaxFactor = (code?: string): number =>
+	COST_TAX_FACTOR[String(code ?? '').toUpperCase()] ?? 1;
+
 /** EU member states (the EUR 3 per-item customs duty applies to books shipped to them). NO, CH, GB are not. */
 export const EU_CODES: readonly string[] = [
 	'AT',
@@ -359,7 +366,12 @@ export function netPerItemUsd(
 	// capped at the country's Bible cost for the same binding.
 	const unitCost = landedUnitCost(slug, lc, country.code);
 	if (unitCost == null) return null;
-	return charged - (charged * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - unitCost * v - duty;
+	return (
+		charged -
+		(charged * STRIPE_INTL_PCT + STRIPE_FIXED_USD) -
+		unitCost * v * costTaxFactor(country.code) -
+		duty
+	);
 }
 
 /**

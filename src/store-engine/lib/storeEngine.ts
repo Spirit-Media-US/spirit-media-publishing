@@ -17,6 +17,7 @@ import isbnList from '../data/isbn-list.json' with { type: 'json' };
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {
 	chargedUnit,
+	costTaxFactor,
 	forwarderFor,
 	forwarderLandedUsd,
 	handlingFeeCents,
@@ -36,6 +37,7 @@ import {
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
+	paidUnit,
 	preorderShipAfter,
 	releaseDateText,
 	type Tier,
@@ -1262,6 +1264,10 @@ export const canonicalSku = (sku: string): string => SKU_ALIASES[sku] ?? sku;
 // line is unchanged. A book whose status is not "live" is not sellable here.
 const US_CARD_PCT = 0.029;
 const US_CARD_FIXED_USD = 0.3;
+/** PENDING KEVIN (2026-12-07): refuse a US book with no MEASURED US fulfilment cost (book-us-costs.json)? true = fail closed,
+ *  which today stops ~84 book SKUs (incl. RIAB, Beloved Identity) selling in the US until their cost is measured. false = such
+ *  a book sells as before, outside the US cost guard. Measured books are guarded either way. */
+export const US_REFUSE_UNMEASURED_BOOKS = false;
 /** US net per copy of a book at `unitCents` with a measured US landed cost: Stripe's US card fee (2.9% + 30c) off. */
 export const usBookNet = (unitCents: number, costUsd: number): number =>
 	unitCents / 100 - (unitCents / 100) * US_CARD_PCT - US_CARD_FIXED_USD - costUsd;
@@ -1286,7 +1292,7 @@ export function bookTierFor(
 	if (cost == null) return { pct: 0, reason: `${slug} has no measured US cost` };
 	for (const t of (BOOK_BULK_TIERS[slug] ?? []) as Tier[]) {
 		if (t.pct > want) continue;
-		const net = usBookNet(unitAfter(retail, t.pct), cost);
+		const net = usBookNet(unitAfter(retail, t.pct), cost * costTaxFactor('US'));
 		if (net >= book.floorUsd) return { pct: t.pct, reason: `net ${net.toFixed(2)}` };
 	}
 	return { pct: 0, reason: `${slug} under its floor at every tier` };
@@ -1893,6 +1899,47 @@ export async function checkoutForm(
 			console.log(`margin-guard: backstop dropped discount: ${last.reason}`);
 			promo = null;
 			pct = 0;
+		}
+	}
+	// US FULFILMENT-COST GUARD (Kevin 2026-12-07 L4139/L4168: "We can not allow this to happen - EVER"). The US was outside
+	// every guard: a book sold at 15% off below its Ingram cost (Maggio 2026-11-30, paid $13.59, Ingram $13.78). Each US book
+	// line must clear its floor on its MEASURED US landed cost (book-us-costs.json) x the US tax load, after Stripe's US card
+	// fee, at the price it is charged. Below it at the discount: the discount is dropped; below it at list, or no measured
+	// cost at all: the order is refused (fail closed, never a guess).
+	if (!intl) {
+		const usCosts = bookUsCosts.usd as Record<string, number>;
+		const usShort = (first: boolean, p: number) =>
+			lines.find((l) => {
+				const book = BOOK_SKUS[l.slug];
+				if (!book) return false;
+				const cost = usCosts[l.slug];
+				if (cost == null) return false; // unmeasured: refused above when US_REFUSE_UNMEASURED_BOOKS, else unguarded
+				const unit = bookPct[l.slug]
+					? unitAfter(l.retail, bookPct[l.slug])
+					: paidUnit(l.slug, l.retail, p, first);
+				return usBookNet(unit, cost * costTaxFactor('US')) < book.floorUsd - 1e-9;
+			});
+		const unmeasured = lines.find((l) => BOOK_SKUS[l.slug] && usCosts[l.slug] == null);
+		if (unmeasured && US_REFUSE_UNMEASURED_BOOKS) {
+			console.log(`cost-guard: refused ${unmeasured.slug} to US: no measured US fulfilment cost`);
+			return reply(
+				{ error: 'country_not_served', message: 'We cannot ship that order right now.' },
+				400,
+			);
+		}
+		if (usShort(Boolean(promo), promo ? FIRST_ORDER_PCT : pct)) {
+			for (const k of Object.keys(bookPct)) delete bookPct[k];
+			promo = null;
+			pct = 0;
+			const still = usShort(false, 0);
+			if (still) {
+				console.log(`cost-guard: refused ${still.slug} to US: list price is below fulfilment cost`);
+				return reply(
+					{ error: 'country_not_served', message: 'We cannot ship that order right now.' },
+					400,
+				);
+			}
+			console.log('cost-guard: US discount dropped: a book line would sell below fulfilment cost');
 		}
 	}
 	// NEVER ABOVE LIST (marginGuard.chargedUnit): a line whose discount would cost the buyer more once its handling fee is
