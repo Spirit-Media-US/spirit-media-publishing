@@ -147,6 +147,9 @@ const CARTS = [
 	// TAX CODES golden UPDATED 2026-12-02 (Kevin "1 impliment 1-5 above"): line-item tax codes ONLY — Bible lines txcd_99999999 ->
 	// txcd_35010410, book lines -> txcd_35010000, handling lines txcd_92010001 -> txcd_92010004. Mapping those back reproduces the old golden byte for byte.
 	{ id: 'book-abroad', counts: { 'beloved-identity-pb': 1 }, email: 'new@y.co', country: 'DE' },
+	// US delivery golden UPDATED 2026-12-07 (pmshipping, accuracy): US economy handlingDays [2,3] -> [3,5], MEASURED on 11 RIAB
+	// Standard Ground orders (Ingram dispatch 2-7 business days, typical 3-4). The only change to the golden: the five US bodies'
+	// shipping_options[0] delivery_estimate 7-10 -> 8-12. Mapping those back reproduces the old golden byte for byte.
 	{ id: 'empty', counts: {}, email: 'new@y.co', country: 'US' },
 	{ id: 'no-email', counts: { 'moms-pb': 5 }, email: '', country: 'US', returnPath: '/bibles/spanish-bible/' },
 ];
