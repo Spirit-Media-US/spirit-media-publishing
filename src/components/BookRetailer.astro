@@ -12,11 +12,51 @@ interface Props {
 	title: string;
 	/** the title's cover colour style (src/data/books/cover-colors.json), or undefined = ink */
 	titleStyle?: string;
-	kind: 'ebook' | 'audiobook' | 'print';
+	kind: 'ebook' | 'audiobook' | 'print' | 'amazon';
 	href: string;
 	store: string;
+	/** amazon: one button per format, each to that format's live Amazon page (order-pricing AMAZON_BUY) */
+	links?: { format: string; href: string }[];
+	/** embedded = sits above our own eBook order box (BookOrder): that box owns #order and Keep shopping */
+	embedded?: boolean;
+	/** amazon box wording follows the page language (es/fr pages carry their chrome in their language) */
+	lang?: 'en' | 'es' | 'fr';
 }
-const { title, titleStyle, kind, href, store } = Astro.props;
+const {
+	title,
+	titleStyle,
+	kind,
+	href,
+	store,
+	links = [],
+	embedded = false,
+	lang = 'en',
+} = Astro.props;
+const AZ = {
+	en: {
+		buy: 'Buy on Amazon',
+		line: (t: string) => `${t} is available on Amazon.`,
+		note: 'Sold and shipped by Amazon · opens in a new tab',
+		fmt: {} as Record<string, string>,
+		and: ' & ',
+	},
+	es: {
+		buy: 'Comprar en Amazon',
+		line: (t: string) => `${t} está disponible en Amazon.`,
+		note: 'Vendido y enviado por Amazon · se abre en una pestaña nueva',
+		fmt: { Paperback: 'Tapa blanda', Hardback: 'Tapa dura' } as Record<string, string>,
+		and: ' y ',
+	},
+	fr: {
+		buy: 'Acheter sur Amazon',
+		line: (t: string) => `${t} est disponible sur Amazon.`,
+		note: 'Vendu et expédié par Amazon · s’ouvre dans un nouvel onglet',
+		fmt: { Paperback: 'Broché', Hardback: 'Relié' } as Record<string, string>,
+		and: ' et ',
+	},
+}[lang];
+const azFmt = (f: string) => AZ.fmt[f] ?? f;
+// amazon = an author title not on Ingram (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): same look as print
 // print = an OWN-ACCOUNT author's book (src/data/books/author-accounts.json, Kevin 2026-11-18): their own Amazon listing
 const label =
 	kind === 'audiobook'
@@ -24,14 +64,29 @@ const label =
 		: kind === 'print'
 			? `Buy on ${store}`
 			: 'Buy the eBook';
-const what = kind === 'audiobook' ? 'Audiobook' : kind === 'print' ? 'Paperback & eBook' : 'eBook';
+const what =
+	kind === 'audiobook'
+		? 'Audiobook'
+		: kind === 'print'
+			? 'Paperback & eBook'
+			: kind === 'amazon'
+				? links.map((l) => azFmt(l.format)).join(AZ.and)
+				: 'eBook';
 ---
-<div id="order" class="br-wrap" data-status="digital" data-kind={kind}>
+<div id={embedded ? undefined : 'order'} class="br-wrap" data-status={embedded ? 'amazon' : 'digital'} data-kind={kind}>
 	<div class="br-box">
 		<p class="br-eyebrow">{what}</p>
 		<h2 class="br-title" style={titleStyle}>{title}</h2>
-		<p class="br-line">{kind === 'audiobook' ? `${title} is available as an audiobook.` : kind === 'print' ? `The author publishes ${title} in paperback and eBook.` : `${title} is available as an eBook.`}</p>
-		{kind === 'print' ? (
+		<p class="br-line">{kind === 'amazon' ? AZ.line(title) : kind === 'audiobook' ? `${title} is available as an audiobook.` : kind === 'print' ? `The author publishes ${title} in paperback and eBook.` : `${title} is available as an eBook.`}</p>
+		{kind === 'amazon' ? (
+			<>
+				<p class="br-note br-note--above">{AZ.note}</p>
+				{links.map((l) => (
+					<a class="br-btn" href={l.href} rel="noopener" target="_blank" data-retailer="amazon" data-format={l.format}>{AZ.buy}{links.length > 1 ? ` · ${azFmt(l.format)}` : ''} →<Fragment set:html={newTabHtml} /></a>
+				))}
+				<p class="br-help"><MailtoLink email="hello@spiritmediapublishing.com" class="br-help-btn">Contact us</MailtoLink></p>
+			</>
+		) : kind === 'print' ? (
 			<>
 				{/* own-account author: same look as the order box (BookOrder.astro) note -> filled Checkout button -> Contact us (Kevin 2026-11-18 "amazon button needs to follow style of other pages") */}
 				<p class="br-note br-note--above">Sold and shipped by {store} · opens in a new tab</p>
@@ -46,12 +101,12 @@ const what = kind === 'audiobook' ? 'Audiobook' : kind === 'print' ? 'Paperback 
 		)}
 	</div>
 </div>
-<nav class="br-shop" aria-label="Keep shopping">
+{!embedded && <nav class="br-shop" aria-label="Keep shopping">
 	<span class="br-shop__label">Keep shopping</span>
 	<a href="https://fathersheartbible.com/print/">FH Bibles <Fragment set:html={destHtml(SISTER_HOST)} /></a>
 	<a href="https://fathersheartbible.com/books/">FH Books <Fragment set:html={destHtml(SISTER_HOST)} /></a>
 	<a href="/bookstore/smp-worldwide/">All SMP Books</a>
-</nav>
+</nav>}
 <style>
 	.br-wrap { max-width: 34rem; margin: 2.2rem auto 0; padding: 0 1rem; scroll-margin-top: 110px; color: var(--color-ink); box-sizing: content-box; }
 	.br-box { padding: 1.1rem 1rem 1rem; background: #fff; border: 1px solid var(--color-border, #ddd7cf); border-radius: 1rem; text-align: center; }
@@ -65,8 +120,8 @@ const what = kind === 'audiobook' ? 'Audiobook' : kind === 'print' ? 'Paperback 
 	.br-note { margin: 0.5rem 0 0; color: #57534e; font-size: 0.8rem; }
 	/* print (own-account author) = BookOrder.astro's .bo-note / .bo-checkout / .bo-help-btn, value for value */
 	.br-note--above { margin: 0.9rem 0 0; font-size: 0.78rem; }
-	.br-btn[data-retailer="print"] { margin-top: 0.75rem; background: var(--color-red, #c0392b); color: var(--color-surface, #fff); }
-	.br-btn[data-retailer="print"]:hover { background: var(--color-red-deep, #9b2d20); border-color: var(--color-red-deep, #9b2d20); color: var(--color-surface, #fff); }
+	.br-btn[data-retailer="print"], .br-btn[data-retailer="amazon"] { margin-top: 0.75rem; background: var(--color-red, #c0392b); color: var(--color-surface, #fff); }
+	.br-btn[data-retailer="print"]:hover, .br-btn[data-retailer="amazon"]:hover { background: var(--color-red-deep, #9b2d20); border-color: var(--color-red-deep, #9b2d20); color: var(--color-surface, #fff); }
 	.br-help { margin: 0.6rem 0 0; text-align: center; }
 	.br-help :global(.br-help-btn) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.2rem; border: 2px solid var(--color-red, #c0392b); border-radius: 999px; background: transparent; color: var(--color-red, #c0392b); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
 	.br-shop { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; max-width: 34rem; margin: 1rem auto 0; padding: 0 1rem; }

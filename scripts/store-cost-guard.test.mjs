@@ -99,8 +99,8 @@ test('unknown fulfilment cost for a product+country is refused (fail closed): Go
 test('US book with no measured US cost: refused only when Kevin turns US_REFUSE_UNMEASURED_BOOKS on (pending decision)', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
 	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
-	assert.equal(costs['get-out-of-the-fast-pb'], undefined, 'fixture: still unmeasured');
-	const r = await form(E, { 'get-out-of-the-fast-pb': 1 }, 'US');
+	assert.equal(costs['sms-ultimate-book-marketing-guide-pb'], undefined, 'fixture: still unmeasured');
+	const r = await form(E, { 'sms-ultimate-book-marketing-guide-pb': 1 }, 'US');
 	if (E.US_REFUSE_UNMEASURED_BOOKS) assert.equal(r.body?.error, 'country_not_served');
 	else assert.ok(r.form, 'flag off: sells as before');
 });

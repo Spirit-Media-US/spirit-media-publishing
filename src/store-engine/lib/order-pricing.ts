@@ -154,6 +154,35 @@ const PENDING_ROWS = ((bookSkus as { pending?: Record<string, RegistryRow> }).pe
 	{}) as Record<string, RegistryRow>;
 /** SKUs whose book has a page but is not sold yet (book-skus.json `pending`). */
 export const PENDING_SKUS: readonly string[] = Object.keys(PENDING_ROWS);
+// BUY ON AMAZON (Kevin 2026-12-08 14:12Z, deploy ledger #3 "Swap our buy for their Amazon."): a `pending` row with
+// sku_status "amazon" is an author title not on Ingram (we cannot fulfil it). Being pending, nothing sells, feeds or
+// gives it an Offer; its book page shows one "Buy on Amazon" button per format to amazon_url (null = no live listing).
+export interface AmazonBuyRow {
+	bookSlug: string;
+	format: string;
+	href: string | null;
+}
+export const AMAZON_BUY: Record<string, AmazonBuyRow> = Object.fromEntries(
+	Object.entries(
+		PENDING_ROWS as Record<
+			string,
+			{ sku_status?: string; book?: string; format?: string; amazon_url?: string | null }
+		>,
+	)
+		.filter(([, r]) => r.sku_status === 'amazon')
+		.map(([sku, r]) => [
+			sku,
+			{
+				bookSlug: r.book as string,
+				format: r.format as string,
+				href:
+					typeof r.amazon_url === 'string' &&
+					/^https:\/\/www\.amazon\.com\/dp\/\w{10}$/.test(r.amazon_url)
+						? r.amazon_url
+						: null,
+			},
+		]),
+);
 // PRE-ORDER (Kevin 2026-11-24 MMFI, book-skus.json `_about_preorder`): a SOLD row (`skus`) may carry `ship_after`
 // (YYYY-MM-DD). Before that date it sells as a pre-order (charged now, ships at release); from that date on it is an
 // ordinary sale. Unlike `pending`, a pre-order row IS sold, fed and given an Offer (availability PreOrder).
