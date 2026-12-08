@@ -147,6 +147,9 @@ const CARTS = [
 	// TAX CODES golden UPDATED 2026-12-02 (Kevin "1 impliment 1-5 above"): line-item tax codes ONLY — Bible lines txcd_99999999 ->
 	// txcd_35010410, book lines -> txcd_35010000, handling lines txcd_92010001 -> txcd_92010004. Mapping those back reproduces the old golden byte for byte.
 	{ id: 'book-abroad', counts: { 'beloved-identity-pb': 1 }, email: 'new@y.co', country: 'DE' },
+	// US delivery golden UPDATED 2026-12-07 (pmshipping, accuracy): US economy handlingDays [2,3] -> [3,5], MEASURED on 11 RIAB
+	// Standard Ground orders (Ingram dispatch 2-7 business days, typical 3-4). The only change to the golden: the five US bodies'
+	// shipping_options[0] delivery_estimate 7-10 -> 8-12. Mapping those back reproduces the old golden byte for byte.
 	{ id: 'empty', counts: {}, email: 'new@y.co', country: 'US' },
 	{ id: 'no-email', counts: { 'moms-pb': 5 }, email: '', country: 'US', returnPath: '/bibles/spanish-bible/' },
 ];
@@ -355,7 +358,11 @@ const ebookOnlyErrs = (slug, main, row) => {
 	if (!new RegExp(`name="${slug}-ebook"[^>]*max="1"`).test(main)) errs.push(`${slug}: no eBook row`);
 	if (!main.includes(`$${(row.list_cents / 100).toFixed(2)}`)) errs.push(`${slug}: eBook price $${(row.list_cents / 100).toFixed(2)} not shown`);
 	if (!/<input[^>]+type="email"/.test(main)) errs.push(`${slug}: no email field`);
-	if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
+	// FHB-only 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): an SMP book's eBook shows NO first-order
+	// offer at all; an FHB eBook keeps the offer line (was: every eBook-only box carried it)
+	if (row.owner_site === 'smp') {
+		if (/first order|first-order|15% off/i.test(main.replace(/data-msgs="[^"]*"/g, ''))) errs.push(`${slug}: first-order 15% shown on an SMP eBook`);
+	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
 	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
 	if (/class="br-btn"/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
@@ -376,6 +383,11 @@ test('ebook-only check FAILS on a page with a marquee, a shipping line, no email
 		['wrong price', good.replace('$6.99', '$9.99')],
 		['no eBook row', good.replace('name="x-ebook"', 'name="x-pb"')],
 	]) assert.ok(ebookOnlyErrs('x', bad, row).length, `${why} must fail`);
+	// an SMP eBook (owner_site smp): no offer line passes, the 15% offer line FAILS
+	const smpRow = { list_cents: 699, owner_site: 'smp' };
+	const smpGood = good.replace('<p class="bo-offer">15% off first order</p>', '');
+	assert.deepEqual(ebookOnlyErrs('x', smpGood, smpRow), []);
+	assert.ok(ebookOnlyErrs('x', good, smpRow).length, 'a 15% offer on an SMP eBook must fail');
 });
 test('store-checkout routes an eBook cart to the engine eBook form (no shipping) and refuses a mixed cart', async () => {
 	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
@@ -454,6 +466,10 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 				assert.doesNotMatch(main, />(Look inside|Questions|Product details|Checkout →)</, `${t.slug}: no English chrome`);
 			}
 			for (const k of Object.keys(t.skus)) if (REG[k]) assert.match(main, new RegExp(`name="${k}"`), `${t.slug}: ${k} quantity`);
+			// FHB-only 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): an SMP book's box never offers it
+			if (Object.keys(t.skus).every((k) => !REG[k] || REG[k].owner_site === 'smp'))
+				// (the box's message templates in data-msgs are not shown while its first-order pct is 0)
+				assert.doesNotMatch(main.replace(/data-msgs="[^"]*"/g, ''), /first order|first-order|15% off/i, `${t.slug}: no first-order 15% on an SMP book`);
 			const eb = ebookOnSale(t.slug);
 			if (eb) {
 				assert.match(main, new RegExp(`name="${t.slug}-ebook"[^>]*max="1"`), `${t.slug}: eBook row beside print`);
@@ -589,13 +605,19 @@ test('Stripe line text is true for every ship-to: no SKU desc names a country fo
 	// FAILURE PATH: the check rejects the exact old line, and its Spanish twin
 	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Hardback · by Mary Mowoe · free US shipping' } }).length, 1);
 	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Tapa blanda · de K · envío gratis en EE. UU.' } }).length, 1);
-	// end to end: the hardback line a Singapore buyer and a US buyer read is the paperback's "free shipping"
+	// end to end: the hardback line a US buyer reads is the paperback's "free shipping"; a Singapore buyer of an SMP book
+	// pays the order's shipping line (1A, Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."), so
+	// the book line there never says "free shipping"
 	for (const country of ['SG', 'US']) {
 		for (const sku of ['forever-changed-hb', 'forever-changed-pb']) {
 			const r = await post({ counts: { [sku]: 1 }, country, returnPath: '/books/forever-changed/' });
 			assert.equal(r.status, 200, `${country} ${sku}`);
 			const d = r.form.get('line_items[0][price_data][product_data][description]');
-			assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+			if (country === 'US') assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+			else {
+				assert.doesNotMatch(d, /free shipping/i, `${country} ${sku}: ${d}`);
+				assert.equal(r.form.get('line_items[1][price_data][product_data][name]'), 'Shipping & handling');
+			}
 		}
 	}
 });
@@ -817,7 +839,9 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	const tag = html.indexOf('Over 550 titles by Kingdom Messengers. New books added every week.');
 	assert.ok(tag > 0, 'tagline');
 	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
-	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>15% off first order \+ free standard shipping to \d+ countries<\/p>/);
+	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
+	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to \d+ countries · free standard shipping in the US<\/p>/);
+	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
 	const band = html.search(/<div class="eo-marquee[^"]*" role="region"/);
 	const cta = html.indexOf('>Publish Your Book →</a>');
 	const heroEnd = html.indexOf('</section>', tag);
@@ -829,7 +853,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
 	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
-	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`free standard shipping to ${LIVE_COUNTRIES.length} countries</p>`));
+	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US</p>`));
 	assert.doesNotMatch(storePage('smp'), /data-ship-band/, 'the hero band is on /bookstore/ only');
 	// the YouVersion bar: exactly ONE, at the top under the global nav, from the Layout (Kevin 2026-11-16 ~16:40Z "should be at
 	// the top under global nav", superseding the 16:0xZ no-banner-on-bookstore), so it never sits on the country marquee
@@ -1409,21 +1433,27 @@ test('per-book tier in the ENGINE (ladder injected on a sold SKU): own quantity 
 		assert.equal(t.form['discounts[0][promotion_code]'], undefined, 'no first-order coupon on top of the tier');
 		assert.equal(t.form['line_items[0][price_data][unit_amount]'], 1519);
 		assert.equal(looked, false, 'the tier wins outright: no first-order lookup');
-		// below the ladder a first order still gets its 15% coupon and the book stays at list (the coupon discounts it)
-		const nine = await checkoutForm({ counts: { [S]: 9 }, country: 'US', email: 'new@buyer.co' }, A_SMP, engineDeps(true));
-		assert.equal(nine.form['discounts[0][promotion_code]'], 'promo_1');
+		// below the ladder a first order of an SMP book gets NO 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP
+		// books."; was: the 15% coupon): list price, no coupon, no first-order lookup
+		let looked9 = false;
+		const nine = await checkoutForm({ counts: { [S]: 9 }, country: 'US', email: 'new@buyer.co' }, A_SMP, { enabled: true, isFirstOrder: async () => ((looked9 = true), true), firstOrderPromo: async () => 'promo_1' });
+		assert.equal(nine.form['discounts[0][promotion_code]'], undefined);
 		assert.equal(nine.form['line_items[0][price_data][unit_amount]'], 1899);
 		assert.equal(nine.form['metadata[book_bulk]'], undefined);
+		assert.equal(nine.form['metadata[offer]'], 'none');
+		assert.equal(looked9, false, 'an SMP-only cart never looks the first order up');
 		// abroad: no US tier
 		const gb = await checkoutForm({ counts: { [S]: 100 }, country: 'GB' }, A_SMP, engineDeps());
 		assert.equal(gb.form['metadata[book_bulk]'], undefined, 'no tier abroad');
 		// MARGIN FLOOR: a cost the 40% unit cannot carry steps the order down to the deepest rung that nets >= floor (0)
-		costs[S] = usBookNet(1329, 0) - 0.01; // 30% still nets > 0, 40% does not
+		costs[S] = (usBookNet(1329, 0) - 0.01) / 1.0825; // 30% still nets > 0 after the US tax load (cost guard 2026-12-07), 40% does not
 		assert.equal(bookTierFor(S, 100).pct, 30, 'stepped down to 30%');
 		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1329);
 		// FAILURE PATH: no rung holds -> list price; no measured cost -> list price (fail closed, never a guess)
 		costs[S] = 100;
-		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1899);
+		// cost guard (Kevin 2026-12-07 L4139): a cost even list price cannot cover is REFUSED, never sold at a loss
+		const refused = await checkoutForm({ counts: { [S]: 100 }, country: 'US', returnPath: '/books/the-pyramid-principle/' }, A_SMP, engineDeps());
+		assert.equal(refused.body.error, 'country_not_served');
 		delete costs[S];
 		assert.equal(bookTierFor(S, 100).reason, `${S} has no measured US cost`);
 		assert.equal((await unit(100))['line_items[0][price_data][unit_amount]'], 1899);
@@ -1629,13 +1659,16 @@ test('cost model 3 guard: never above the Bible, Bibles untouched, unreadable bo
 	console.log(`unreadable by the cost model (Bible bound kept): ${unreadable.join(', ') || 'none'}`);
 	// FAILURE PATH: a country with no landed cost row stays unsized (checkout refuses it)
 	assert.equal(mg.landedUnitCost('forever-changed-pb', undefined, 'GB'), null);
-	// the margin floor holds on the modelled cost
+	// the floor holds on the modelled cost. These are SMP books: since 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for
+	// shipping. - except on FHB.") they carry no per-copy fee abroad; the ORDER's shipping line keeps net >= 30% of total
 	for (const code of ['GB', 'FR', 'PL', 'KE', 'BR', 'JP'])
 		for (const sku of ['forever-changed-pb', 'forever-changed-hb', 'raised-in-a-barn-hb', 'get-out-of-the-fast-pb'])
 			for (const price of [999, 1899, 2899]) {
-				const fee = mg.handlingFeeCents(sku, price, live(code));
-				const net = mg.netPerItemUsd(sku, price, live(code), fee);
-				assert.ok(net >= mg.floorForSku(sku, live(code)) - 1e-9, `${sku} ${code} @${price}: net ${net} >= floor`);
+				assert.equal(mg.handlingFeeCents(sku, price, live(code)), 0, `${sku} ${code}: no per-copy fee`);
+				const items = [{ slug: sku, qty: 1, unitCents: price }];
+				const ship = mg.orderShippingCents(items, live(code));
+				const o = mg.orderNetUsd(items, live(code), ship);
+				assert.ok(o.net >= mg.MIN_PROFIT_PCT * o.total - 1e-9, `${sku} ${code} @${price}: net ${o.net} >= 30% of ${o.total}`);
 			}
 });
 
@@ -1644,18 +1677,19 @@ test('cost model 4 fee keys: an unmeasured book has its OWN fee key; FC PB to UK
 	assert.equal(feeKey('forever-changed-pb', 1899), 'forever-changed-pb1:1899');
 	assert.equal(feeKey('beloved-identity-pb', 999), 'bi1:999'); // a measured book keeps its key
 	assert.equal(feeKey('moms-pb', 3999), 'pb1:3999'); // Bibles keep theirs
+	// 1A (Kevin 2026-12-08): SMP books abroad carry NO per-copy fee; their order's shipping is sized on each book's own
+	// specs, so a 214 pp and a 319 pp 8.25x11 book still differ (in the order shipping line now)
 	const f = mg.handlingTable({ 'forever-changed-pb': 1899, 'get-out-of-the-fast-pb': 1899 }, [15], [live('FR')]).FR.fees;
-	assert.equal(f['forever-changed-pb1:1899'], mg.handlingFeeCents('forever-changed-pb', 1899, live('FR')));
-	assert.equal(f['get-out-of-the-fast-pb1:1899'], mg.handlingFeeCents('get-out-of-the-fast-pb', 1899, live('FR')));
-	assert.notEqual(f['forever-changed-pb1:1899'], f['get-out-of-the-fast-pb1:1899'], 'a 214 pp and a 319 pp 8.25x11 book differ');
-	for (const [code, oldFee] of [['GB', 1999], ['FR', 3699]]) {
-		const fee = mg.handlingFeeCents('forever-changed-pb', 1899, live(code));
-		assert.ok(fee < oldFee && fee <= 99, `${code}: FC PB fee ${fee}c (was ${oldFee}c)`);
-	}
-	// checkout charges the same fee the page shows
+	assert.equal(f['forever-changed-pb1:1899'], 0);
+	assert.equal(f['get-out-of-the-fast-pb1:1899'], 0);
+	const shipFR = (sku) => mg.orderShippingCents([{ slug: sku, qty: 1, unitCents: 1899 }], live('FR'));
+	assert.notEqual(shipFR('forever-changed-pb'), shipFR('get-out-of-the-fast-pb'), 'a 214 pp and a 319 pp 8.25x11 book differ');
+	// checkout charges the same shipping the page's server quote shows, and no per-copy handling
+	const { shipQuote } = await import('../src/store-engine/lib/storeEngine.ts');
 	const r = await post({ counts: { 'forever-changed-pb': 1 }, country: 'FR', returnPath: '/books/forever-changed/' });
 	assert.equal(r.status, 200);
-	assert.equal(Number(r.form.get('metadata[handling_cents]') ?? 0), mg.handlingFeeCents('forever-changed-pb', 1899, live('FR')));
+	assert.equal(Number(r.form.get('metadata[handling_cents]') ?? 0), 0);
+	assert.equal(Number(r.form.get('metadata[shipping_cents]')), shipQuote('FR', { 'forever-changed-pb': 1 }).repeat.cents);
 });
 
 // PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI "Payment captured now ... note of delivery in January")
@@ -2021,7 +2055,8 @@ test('PH ship-to: books ride the route too (scope all), NO credit; each book net
 	assert.equal(handlingFeeCents('soar-to-success-pb', 999, ua), 3599, 'UA keeps its credit-sized fee, unchanged');
 	const soarLine = Object.entries(f).find(([k, v]) => /\[product_data\]\[name\]$/.test(k) && /handling/i.test(String(v)));
 	assert.ok(soarLine, 'the book line still carries its (small) handling fee');
-	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 399);
+	// checkout charges SOAR PB at its raised list $10.99 (US 30% list raise, Kevin 2026-12-08 "1B"): its PH fee is $2.99
+	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 299);
 	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {

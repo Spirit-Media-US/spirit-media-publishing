@@ -9,7 +9,7 @@
 				"value": "0",
 				"currency": "USD"
 			},
-			"handlingDays": [2, 3],
+			"handlingDays": [3, 5],
 			"transitDays": [5, 7],
 			"fast": {
 				"label": "Expedited delivery",

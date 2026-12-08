@@ -17,6 +17,7 @@ import isbnList from '../data/isbn-list.json' with { type: 'json' };
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {
 	chargedUnit,
+	costTaxFactor,
 	forwarderFor,
 	forwarderLandedUsd,
 	handlingFeeCents,
@@ -24,6 +25,9 @@ import {
 	landedUnitCost,
 	marginCheck,
 	netPerItemUsd,
+	orderNetUsd,
+	paysOrderShipping,
+	smpOrderPlan,
 	volumesFor,
 } from './marginGuard.ts';
 import {
@@ -33,9 +37,11 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
+	paidUnit,
 	preorderShipAfter,
 	releaseDateText,
 	type Tier,
@@ -1262,6 +1268,10 @@ export const canonicalSku = (sku: string): string => SKU_ALIASES[sku] ?? sku;
 // line is unchanged. A book whose status is not "live" is not sellable here.
 const US_CARD_PCT = 0.029;
 const US_CARD_FIXED_USD = 0.3;
+/** PENDING KEVIN (2026-12-07): refuse a US book with no MEASURED US fulfilment cost (book-us-costs.json)? true = fail closed,
+ *  which today stops ~84 book SKUs (incl. RIAB, Beloved Identity) selling in the US until their cost is measured. false = such
+ *  a book sells as before, outside the US cost guard. Measured books are guarded either way. */
+export const US_REFUSE_UNMEASURED_BOOKS = false;
 /** US net per copy of a book at `unitCents` with a measured US landed cost: Stripe's US card fee (2.9% + 30c) off. */
 export const usBookNet = (unitCents: number, costUsd: number): number =>
 	unitCents / 100 - (unitCents / 100) * US_CARD_PCT - US_CARD_FIXED_USD - costUsd;
@@ -1286,7 +1296,7 @@ export function bookTierFor(
 	if (cost == null) return { pct: 0, reason: `${slug} has no measured US cost` };
 	for (const t of (BOOK_BULK_TIERS[slug] ?? []) as Tier[]) {
 		if (t.pct > want) continue;
-		const net = usBookNet(unitAfter(retail, t.pct), cost);
+		const net = usBookNet(unitAfter(retail, t.pct), cost * costTaxFactor('US'));
 		if (net >= book.floorUsd) return { pct: t.pct, reason: `net ${net.toFixed(2)}` };
 	}
 	return { pct: 0, reason: `${slug} under its floor at every tier` };
@@ -1305,15 +1315,26 @@ export function bookSaleMetadata(
 	firstOrder = false,
 	/** sku -> the per-book bulk percent the line is charged at (bookTierFor); absent = the order's own offer */
 	bookPct: Record<string, number> = {},
+	/** the SMP books' order plan abroad (marginGuard.smpOrderPlan, 1A 2026-12-08): their units + the ONE shipping line */
+	smp?: { units: Record<string, number>; shippingCents: number },
 ): Record<string, string> {
 	const out: Record<string, string> = {};
 	let k = 0;
+	// the SMP books abroad net as ONE order (their shipping line pays the parcel): each line takes its share by value
+	const smpItems = Object.entries(smp?.units ?? {}).map(([s, u]) => ({
+		slug: s,
+		qty: counts[s] ?? 0,
+		unitCents: u,
+	}));
+	const smpNet =
+		dest && smpItems.length ? orderNetUsd(smpItems, dest, smp?.shippingCents ?? 0) : null;
+	const smpGoods = smpItems.reduce((t, it) => t + it.qty * it.unitCents, 0);
 	for (const [slug, qty] of Object.entries(counts)) {
 		const b = BOOK_SKUS[slug];
 		if (!b || qty <= 0) continue;
 		const unit = bookPct[slug]
 			? unitAfter(EDITIONS[slug].retail, bookPct[slug])
-			: chargedUnit(slug, EDITIONS[slug].retail, pct, firstOrder, dest);
+			: (smp?.units[slug] ?? chargedUnit(slug, EDITIONS[slug].retail, pct, firstOrder, dest));
 		const fee = dest ? handlingFeeCents(slug, unit, dest) : 0;
 		// US: no country-list cost row, so the book's own MEASURED US cost (book-skus.json us_cost_usd) and
 		// Stripe's standard US card fee (2.9% + 30c); unmeasured stays 'unmeasured', never a guess.
@@ -1324,7 +1345,11 @@ export function bookSaleMetadata(
 			(dest?.landed_cost_usd as Record<string, unknown> | undefined)?.[b.costKey] != null;
 		const per = dest
 			? ownCost
-				? netPerItemUsd(slug, unit, dest, fee)
+				? smp?.units[slug] != null
+					? smpNet && smpGoods > 0
+						? (smpNet.net * unit) / smpGoods
+						: null
+					: netPerItemUsd(slug, unit, dest, fee)
 				: null
 			: destCode === 'US' && us != null
 				? unit / 100 - (unit / 100) * US_CARD_PCT - US_CARD_FIXED_USD - us
@@ -1538,6 +1563,8 @@ const tierFor = (total: number) => TIERS.find((t) => total >= t.min) ?? null;
 export const BOOK_TAX_CODE = 'txcd_35010000'; // "Books" (printed)
 export const BIBLE_TAX_CODE = 'txcd_35010410'; // "Bibles" (printed)
 export const HANDLING_TAX_CODE = 'txcd_92010004'; // "Handling Charge" (the per-copy international handling line)
+export const SHIPPING_TAX_CODE = 'txcd_92010001'; // "Shipping" (the SMP books' one order shipping line, 1A 2026-12-08)
+export const SHIPPING_LINE_NAME = 'Shipping & handling';
 export const EBOOK_TAX_CODE = 'txcd_10302000'; // "Digital Books - downloaded - non subscription - with permanent rights"
 /** The printed-goods tax code for one engine SKU: Bibles -> Bibles, every other book -> Books. */
 export function printTaxCode(sku: string): string {
@@ -1799,9 +1826,14 @@ export async function checkoutForm(
 	// Only Bibles can take a discount; a cart of nothing else has none to apply.
 	// Every line takes the first-order 15% (Bibles and books alike, Kevin 2026-11-14).
 	const discountable = Object.entries(counts).some(([, n]) => n > 0);
-	// A cart holding an exempt book takes the first-order 15% per Bible unit instead of Stripe's
-	// order-wide coupon, exactly like international carts, because the coupon would discount the book.
-	const perUnitPromo = intl;
+	// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): only an FHB
+	// product (a Bible, or a book with no owner_site) can take it; a cart of SMP books alone never looks it up. paidUnit
+	// keeps every SMP book line at list.
+	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && isSmpBook(slug));
+	const firstOrderEligible = Object.entries(counts).some(([slug, n]) => n > 0 && !isSmpBook(slug));
+	// A cart holding an SMP book takes the first-order 15% per FHB unit instead of Stripe's order-wide coupon, exactly like
+	// international carts, because the coupon would discount the SMP book too. An FHB-only US cart keeps the coupon.
+	const perUnitPromo = intl || smpLines;
 	// FORWARDER ROUTE (Ukraine / Nova Poshta, Kevin 2026-11-25; Philippines / Buyandship, Kevin 2026-12-03; ship-countries.json
 	// UA + PH `forwarder`): a cart holding a
 	// SKU in the route's scope, SHIPPED TO the forwarder country (whoever the buyer is: the ship-to decides, Kevin 2026-11-26
@@ -1847,11 +1879,15 @@ export async function checkoutForm(
 				0,
 			) >=
 			Math.round(
-				(Object.entries(counts).reduce((s, [slug, n]) => s + EDITIONS[slug].retail * n, 0) *
+				(Object.entries(counts).reduce(
+					// the first-order 15% saves only on FHB units (an SMP book takes none, Kevin 2026-12-08)
+					(s, [slug, n]) => s + (isSmpBook(slug) ? 0 : EDITIONS[slug].retail * n),
+					0,
+				) *
 					FIRST_ORDER_PCT) /
 					100,
 			);
-	if (discountable && validEmail && FIRST_ORDER_PCT > tierPctNow && !bookTiersWin && !fw) {
+	if (firstOrderEligible && validEmail && FIRST_ORDER_PCT > tierPctNow && !bookTiersWin && !fw) {
 		const m = marginCheck(lines, FIRST_ORDER_PCT, destCode, undefined, undefined, true);
 		if (!m.ok) {
 			console.log(`margin-guard: dropped ${FIRST_ORDER_CODE}: ${m.reason}`);
@@ -1895,13 +1931,63 @@ export async function checkoutForm(
 			pct = 0;
 		}
 	}
+	// US FULFILMENT-COST GUARD (Kevin 2026-12-07 L4139/L4168: "We can not allow this to happen - EVER"). The US was outside
+	// every guard: a book sold at 15% off below its Ingram cost (Maggio 2026-11-30, paid $13.59, Ingram $13.78). Each US book
+	// line must clear its floor on its MEASURED US landed cost (book-us-costs.json) x the US tax load, after Stripe's US card
+	// fee, at the price it is charged. Below it at the discount: the discount is dropped; below it at list, or no measured
+	// cost at all: the order is refused (fail closed, never a guess).
+	if (!intl) {
+		const usCosts = bookUsCosts.usd as Record<string, number>;
+		const usShort = (first: boolean, p: number) =>
+			lines.find((l) => {
+				const book = BOOK_SKUS[l.slug];
+				if (!book) return false;
+				const cost = usCosts[l.slug];
+				if (cost == null) return false; // unmeasured: refused above when US_REFUSE_UNMEASURED_BOOKS, else unguarded
+				const unit = bookPct[l.slug]
+					? unitAfter(l.retail, bookPct[l.slug])
+					: paidUnit(l.slug, l.retail, p, first);
+				return usBookNet(unit, cost * costTaxFactor('US')) < book.floorUsd - 1e-9;
+			});
+		const unmeasured = lines.find((l) => BOOK_SKUS[l.slug] && usCosts[l.slug] == null);
+		if (unmeasured && US_REFUSE_UNMEASURED_BOOKS) {
+			console.log(`cost-guard: refused ${unmeasured.slug} to US: no measured US fulfilment cost`);
+			return reply(
+				{ error: 'country_not_served', message: 'We cannot ship that order right now.' },
+				400,
+			);
+		}
+		if (usShort(Boolean(promo), promo ? FIRST_ORDER_PCT : pct)) {
+			for (const k of Object.keys(bookPct)) delete bookPct[k];
+			promo = null;
+			pct = 0;
+			const still = usShort(false, 0);
+			if (still) {
+				console.log(`cost-guard: refused ${still.slug} to US: list price is below fulfilment cost`);
+				return reply(
+					{ error: 'country_not_served', message: 'We cannot ship that order right now.' },
+					400,
+				);
+			}
+			console.log('cost-guard: US discount dropped: a book line would sell below fulfilment cost');
+		}
+	}
 	// NEVER ABOVE LIST (marginGuard.chargedUnit): a line whose discount would cost the buyer more once its handling fee is
 	// added is charged at list. An offer that lowers NO line is no offer: the order records none (metadata, line text).
 	if (intl && (promo || pct > 0)) {
 		const p0 = promo ? FIRST_ORDER_PCT : pct;
-		const gains = lines.some(
-			(l) => !bookPct[l.slug] && chargedUnit(l.slug, l.retail, p0, Boolean(promo), dest) < l.retail,
-		);
+		// an SMP book abroad is judged per ORDER (smpOrderPlan: discounted units + shipping < list units + shipping)
+		const gains =
+			lines.some(
+				(l) =>
+					!bookPct[l.slug] &&
+					!paysOrderShipping(l.slug, dest) &&
+					chargedUnit(l.slug, l.retail, p0, Boolean(promo), dest) < l.retail,
+			) ||
+			Boolean(
+				dest &&
+					smpOrderPlan(counts, (k) => EDITIONS[k].retail, p0, Boolean(promo), dest)?.discounted,
+			);
 		if (!gains) {
 			console.log(
 				`never-above-list: ${promo ? FIRST_ORDER_CODE : `${pct}% tier`} saves nothing to ${destCode}: list price`,
@@ -1912,6 +1998,20 @@ export async function checkoutForm(
 	}
 	const unitPctFinal = perUnitPromo && promo ? FIRST_ORDER_PCT : pct;
 	const useCode = Boolean(promo) && !perUnitPromo;
+	// 1A FOR SMP BOOKS ABROAD (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): the SMP books
+	// of an order ship on ONE "Shipping & handling" line sized on the order's real cost (marginGuard.smpOrderPlan); their
+	// units come from the same plan. FHB SKUs, the US and forwarder routes never enter it. Nothing prices it: refused.
+	const smp =
+		intl && dest
+			? smpOrderPlan(counts, (k) => EDITIONS[k].retail, unitPctFinal, Boolean(promo), dest)
+			: null;
+	if (intl && !smp) {
+		return reply(
+			{ error: 'country_not_served', message: 'We do not ship that book to that country yet.' },
+			400,
+		);
+	}
+	const smpShipping = smp?.shippingCents ?? 0;
 	// The forwarder credit must exist in Stripe with the route's amount, or the order is refused (fail closed): the buyer
 	// was promised the credit on the order form, so a session without it is never created. A route with NO credit (PH,
 	// Kevin 2026-12-03 "Ukhraine is in a war. PH is not") never looks a coupon up and never applies one.
@@ -1953,7 +2053,12 @@ export async function checkoutForm(
 			else handling.push({ binding, fee, qty });
 		}
 	}
-	if (Object.values(counts).filter((n) => n > 0).length + handling.length > MAX_LINE_ITEMS) {
+	if (
+		Object.values(counts).filter((n) => n > 0).length +
+			handling.length +
+			(smpShipping > 0 ? 1 : 0) >
+		MAX_LINE_ITEMS
+	) {
 		return reply(
 			{
 				error: 'too_many_items',
@@ -2058,6 +2163,8 @@ export async function checkoutForm(
 		'metadata[ladder_total]': total,
 		'metadata[pct_off]': promo ? FIRST_ORDER_PCT : pct,
 		'metadata[handling_cents]': handling.reduce((t, h) => t + h.fee * h.qty, 0),
+		// the SMP books' ONE order shipping line (1A 2026-12-08); absent on every order without one (FHB, US: unchanged)
+		...(smpShipping > 0 ? { 'metadata[shipping_cents]': smpShipping } : {}),
 		// a forwarder order: the route, its credit and the TRUE destination (the Stripe address is the forwarder's US
 		// warehouse); the shipper desk checks that address at intake and parks only a wrong one (desk.py NEED_*_ADDRESS)
 		...(fw
@@ -2103,6 +2210,7 @@ export async function checkoutForm(
 			undefined,
 			Boolean(promo),
 			bookPct,
+			smp ?? undefined,
 		),
 	};
 	// 3ee-1: Bible lines carry the same sale fields, packed into whatever keys Stripe's 50-key limit leaves.
@@ -2126,7 +2234,8 @@ export async function checkoutForm(
 		const e = EDITIONS[slug];
 		const unit = bookPct[slug]
 			? unitAfter(e.retail, bookPct[slug])
-			: chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null);
+			: (smp?.units[slug] ??
+				chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null));
 		form[`line_items[${li}][quantity]`] = qty;
 		form[`line_items[${li}][price_data][currency]`] = 'usd';
 		form[`line_items[${li}][price_data][unit_amount]`] = unit;
@@ -2144,6 +2253,11 @@ export async function checkoutForm(
 				: pct > 0 && unit < e.retail
 					? `Divine Voice Color · Complete Bible · ${pct}% volume discount · free shipping`
 					: 'Divine Voice Color · Complete Bible · free shipping');
+		// an SMP book abroad pays its shipping on the order's shipping line: never "free shipping" on its own line
+		if (smp?.units[slug] != null) {
+			const k = `line_items[${li}][price_data][product_data][description]`;
+			form[k] = String(form[k]).replace(/ · free shipping/gi, '');
+		}
 		// a forwarder order is not "free shipping" (deploy-1 2026-12-03 19:28Z): the line says how it ships instead
 		if (fw) {
 			const k = `line_items[${li}][price_data][product_data][description]`;
@@ -2164,6 +2278,24 @@ export async function checkoutForm(
 			`Per ${h.binding} copy · ${dest?.name ?? destCode}`;
 		form[`line_items[${li}][price_data][product_data][tax_code]`] = HANDLING_TAX_CODE;
 		li++;
+	}
+	// The SMP books' ONE order shipping line (1A 2026-12-08). Never discounted: abroad the first-order 15% is taken off the
+	// units (perUnitPromo), never by a coupon, so nothing reaches this line.
+	if (smpShipping > 0) {
+		const smpCopies = Object.keys(smp?.units ?? {}).reduce((t, k) => t + counts[k], 0);
+		form[`line_items[${li}][quantity]`] = 1;
+		form[`line_items[${li}][price_data][currency]`] = 'usd';
+		form[`line_items[${li}][price_data][unit_amount]`] = smpShipping;
+		form[`line_items[${li}][price_data][tax_behavior]`] = 'exclusive';
+		form[`line_items[${li}][price_data][product_data][name]`] = SHIPPING_LINE_NAME;
+		form[`line_items[${li}][price_data][product_data][description]`] =
+			`${smpCopies} ${smpCopies === 1 ? 'book' : 'books'} · ${dest?.name ?? destCode}`;
+		form[`line_items[${li}][price_data][product_data][tax_code]`] = SHIPPING_TAX_CODE;
+		li++;
+		// the Stripe shipping option no longer says "Free" when the order pays shipping on its own line
+		const k0 = 'shipping_options[0][shipping_rate_data][display_name]';
+		if (typeof form[k0] === 'string' && /^Free standard shipping/.test(form[k0] as string))
+			form[k0] = (form[k0] as string).replace(/^Free standard shipping/, 'Standard shipping');
 	}
 
 	if (validEmail) form.customer_email = email;
@@ -2225,6 +2357,44 @@ export function shipToCredit(
 	};
 }
 
+/**
+ * THE SHIPPING QUOTE an SMP book page shows BEFORE checkout (1A, Kevin 2026-12-08 "1A 30% min and buyer pays for
+ * shipping. - except on FHB."): the ONE order shipping line checkoutForm charges the SMP books in `counts` to `country`,
+ * for a repeat buyer and a first order (with the units each is charged at: per order, never above list). Answered by the
+ * SERVER only, so no cost ever reaches a page. null = US, a country not served, or no SMP book abroad in the cart (the
+ * page then shows its build-time per-copy fees exactly as before). Read-only: no Stripe call.
+ */
+export function shipQuote(
+	country: unknown,
+	counts: unknown,
+): {
+	country: string;
+	repeat: { units: Record<string, number>; cents: number };
+	first: { units: Record<string, number>; cents: number };
+} | null {
+	const code = String(country ?? '').toUpperCase();
+	if (!code || code === 'US' || !counts || typeof counts !== 'object') return null;
+	const dest = countryFor(code);
+	if (!dest?.landed_cost_usd) return null;
+	const c: Record<string, number> = {};
+	for (const [k, v] of Object.entries(counts as Record<string, unknown>).slice(0, 400)) {
+		const n = Math.floor(Number(v));
+		if (EDITIONS[k] && Number.isFinite(n) && n > 0) c[k] = Math.min(n, 999);
+	}
+	if (!Object.keys(c).some((k) => paysOrderShipping(k, dest))) return null;
+	const retail = (k: string) => EDITIONS[k].retail;
+	const repeat = smpOrderPlan(c, retail, 0, false, dest);
+	// an SMP book never takes the first-order 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): a
+	// first order is quoted exactly like a repeat one
+	const first = repeat;
+	if (!repeat || !first) return null;
+	return {
+		country: code,
+		repeat: { units: repeat.units, cents: repeat.shippingCents },
+		first: { units: first.units, cents: first.shippingCents },
+	};
+}
+
 /** The live Stripe coupon for a forwarder route's credit, only if it is valid and still says the route's amount in USD. */
 export async function forwarderCoupon(key: string, f: Forwarder): Promise<string | null> {
 	// a route with no credit has no coupon to look up (PH): never a Stripe call for it
@@ -2249,7 +2419,8 @@ export async function forwarderCoupon(key: string, f: Forwarder): Promise<string
 }
 
 // ── EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales") ────────────────────────────────────────────────────
-// A book's eBook sells from the ONE store like every product: same Stripe account, same first-order 15% (WELCOME15),
+// A book's eBook sells from the ONE store like every product: same Stripe account, same first-order 15% (WELCOME15; FHB
+// eBooks only since Kevin 2026-12-08, an SMP book's eBook is list price),
 // same Option C tags, no shipping and no country limit beyond Stripe's. Its rows live in book-skus.json under `ebooks`
 // (never `skus`: every print path, the merchant feed and the book pages read `skus`, so an eBook can never be sized,
 // shipped or fed as print). A row exists only for a title with a CURRENT EPUB on R2 (where it is: the server-only
@@ -2264,6 +2435,8 @@ export interface EbookRow {
 	img: string | null;
 	/** YYYY-MM-DD the KDP Select term ends; null = not enrolled */
 	selectUntil: string | null;
+	/** book-skus.json ebooks `owner_site`: 'smp' = an SMP book's eBook (no first-order 15%, Kevin 2026-12-08); else FHB */
+	ownerSite: string | null;
 }
 export const EBOOK_SKUS: Record<string, EbookRow> = Object.fromEntries(
 	Object.entries(
@@ -2280,6 +2453,7 @@ export const EBOOK_SKUS: Record<string, EbookRow> = Object.fromEntries(
 			bookSlug: f.book as string,
 			img: (f.checkout_img as string) ?? null,
 			selectUntil: (f.select_until as string) ?? null,
+			ownerSite: (f.owner_site as string) ?? null,
 		},
 	]),
 );
@@ -2328,9 +2502,12 @@ export async function ebookCheckoutForm(
 
 	const email = String(payload.email ?? '').trim();
 	const validEmail = email.length <= 254 && EMAIL_RE.test(email);
-	// the first-order 15% applies like every product (no shipping, so no margin floor to size against)
+	// the first-order 15% applies to an FHB eBook only (no shipping, so no margin floor to size against); an SMP book's
+	// eBook is always list price and never looks the offer up (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
 	const promo =
-		validEmail && (await deps.isFirstOrder(email)) ? await deps.firstOrderPromo() : null;
+		e.ownerSite !== 'smp' && validEmail && (await deps.isFirstOrder(email))
+			? await deps.firstOrderPromo()
+			: null;
 	const unit = promo ? unitAfter(e.listCents, FIRST_ORDER_PCT) : e.listCents;
 	const reqUrl = new URL(requestUrl);
 	const origin =

@@ -61,7 +61,7 @@ const ebookOnly = formats.length === 0 && Boolean(ebook);
 // native reviewer. Country names come from the standard CLDR data (Intl.DisplayNames), never translated by hand.
 const L = {
 	en: {
-		ship: 'Free standard shipping to {n} countries',
+		ship: 'Ships to {n} countries · free standard shipping in the US',
 		ship1: 'Free standard shipping in the {c}',
 		offer: '{pct}% off first order + {ship}',
 		soon: 'Ships to more countries soon.',
@@ -100,7 +100,7 @@ const L = {
 		error: 'Something went wrong. Please try again.',
 	},
 	es: {
-		ship: 'Envío estándar gratis a {n} países',
+		ship: 'Envíos a {n} países · envío estándar gratis en EE. UU.',
 		ship1: 'Envío estándar gratis',
 		offer: '{pct} % de descuento en tu primer pedido + {ship}',
 		soon: 'Pronto enviaremos a más países.',
@@ -138,7 +138,7 @@ const L = {
 		error: 'Lo sentimos, algo salió mal. Inténtalo de nuevo.',
 	},
 	fr: {
-		ship: 'Livraison standard gratuite dans {n} pays',
+		ship: 'Livraison dans {n} pays · livraison standard gratuite aux États-Unis',
 		ship1: 'Livraison standard gratuite',
 		offer: '{pct} % de réduction sur votre première commande + {ship}',
 		soon: 'Livraison bientôt dans d’autres pays.',
@@ -197,8 +197,13 @@ const shipLine =
 			: L.ship1;
 // ONE-LINE SWITCH (15% wording): it follows the engine. When the engine lets books take the first-order discount,
 // firstOrder is true and the offer line, the per-row first-order price and the summary line appear by themselves.
+// an eBook with no first-order offer (an SMP book's eBook, Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
+// takes firstOrderPct 0 from the page: no offer line, no first-order price, no saving line
+const ebookFirst = Boolean(ebook) && firstOrderPct > 0;
 const offerLine = ebookOnly
-	? fill(L.ebookOffer, { pct: firstOrderPct })
+	? ebookFirst
+		? fill(L.ebookOffer, { pct: firstOrderPct })
+		: ''
 	: firstOrder
 		? fill(L.offer, {
 				pct: firstOrderPct,
@@ -209,7 +214,7 @@ const feeTable = (JSON.parse(feeCfg).fee ?? {}) as Record<string, Record<string,
 const anyFee = Object.values(feeTable).some((row) => Object.values(row).some((c) => c > 0));
 const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 ---
-<p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>
+{offerLine && <p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>}
 {!ebookOnly && (
 <div class="bo-marquee" role="region" aria-label={shipLine}>
 	<p class="bo-sr">{names.join(', ')}</p>
@@ -228,7 +233,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	)}
 </div>
 )}
-<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
+<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-ebook-first={ebookFirst ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
 	<div class="bo-acc">
 		{!ebookOnly && (
 		<details class="bo-acc__item">
@@ -304,7 +309,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 				<div class="bo-credit" data-credit-line hidden><dt data-credit></dt></div>
 				<div class="bo-total"><dt>{L.total}</dt><dd data-total aria-live="polite">{money(formats[0]?.list_cents ?? ebook?.list_cents ?? 0)}</dd></div>
 			</dl>
-			{(firstOrder || ebook) && <p class="bo-first" data-first-save hidden></p>}
+			{(firstOrder || ebookFirst) && <p class="bo-first" data-first-save hidden></p>}
 			{!ebookOnly && (
 			<div data-ship>
 			<label class="bo-label" for={`bo-${slug}-country`}>{L.shipTo}</label>
@@ -318,8 +323,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			)}
 			{/* a first order can only be recognised by its email (the engine's isFirstOrder): the FHB edition box asks the same way */}
 			<label class="bo-label" for={`bo-${slug}-email`}>{L.email}</label>
-			{(firstOrder || ebook) && <p class="bo-hint" id={`bo-${slug}-email-hint`}>{L.hint}</p>}
-			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebook ? `bo-${slug}-email-hint` : undefined} data-email />
+			{(firstOrder || ebookFirst) && <p class="bo-hint" id={`bo-${slug}-email-hint`}>{L.hint}</p>}
+			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebookFirst ? `bo-${slug}-email-hint` : undefined} data-email />
 		</div>
 		<p class="bo-note" data-note data-print-note={ebookOnly ? undefined : L.note} data-ebook-note={L.ebookNote}>{ebookOnly ? L.ebookNote : L.note}</p>
 		{preorder && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
@@ -423,9 +428,11 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			fee: Record<string, Record<string, number>>;
 			/** country -> sku -> [unit, fee] a FIRST order is charged (engine chargedUnit: never above list) */
 			first?: Record<string, Record<string, [number, number]>>;
+			/** SKUs whose order pays ONE shipping line outside the US (1A 2026-12-08), quoted by the server */
+			order?: string[];
 		};
-		// an eBook row counts the first-order 15% too (the engine applies it to eBooks)
-		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? 15 : 0);
+		// an eBook row counts the first-order 15% too where the engine applies it (FHB eBooks only, Kevin 2026-12-08)
+		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? Number(form.dataset.ebookFirst || 0) : 0);
 		const ebookIn = form.querySelector<HTMLInputElement>('[data-ebook-in]');
 		const msgs = JSON.parse(form.dataset.msgs || '{}') as Record<string, string>;
 		const cents = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -471,9 +478,47 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			}
 			if (id === creditAsk) render();
 		};
+		// 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): outside the US an SMP book's
+		// order pays ONE shipping line for the whole quantity. The SERVER quotes it (storeEngine.shipQuote: cents + units
+		// only, never a cost) for this cart and ship-to; checkout charges exactly that.
+		type ShipQ = {
+			country: string;
+			repeat: { units: Record<string, number>; cents: number };
+			first: { units: Record<string, number>; cents: number };
+		};
+		let quote: { key: string; q: ShipQ } | null = null;
+		let quoteKey = '';
+		let quoteTimer: ReturnType<typeof setTimeout> | undefined;
+		const cartKey = () => JSON.stringify([sel?.value ?? 'US', inputs.map((i) => (i === ebookIn ? 0 : qty(i)))]);
+		const askQuote = () => {
+			const key = cartKey();
+			if (key === quoteKey) return;
+			quoteKey = key;
+			clearTimeout(quoteTimer);
+			const code = sel?.value ?? 'US';
+			const counts: Record<string, number> = {};
+			for (const i of inputs) if (i !== ebookIn && qty(i) > 0) counts[i.name] = qty(i);
+			if (code === 'US' || !(cfg.order ?? []).some((k) => counts[k] > 0)) return;
+			quoteTimer = setTimeout(async () => {
+				try {
+					const r = await fetch(`${form.dataset.store ?? ''}/store-checkout`, {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ shipQuote: true, country: code, counts }),
+					});
+					const d = (await r.json()) as { quote?: ShipQ | null };
+					if (key === quoteKey && d.quote && d.quote.country === code) quote = { key, q: d.quote };
+				} catch {
+					// no answer = no shipping line shown yet; checkout still charges it (the total can only read higher)
+				}
+				if (key === quoteKey) render();
+			}, 250);
+		};
 		const render = () => {
+			askQuote();
+			const sq = quote && quote.key === quoteKey ? quote.q : null;
 			let sub = 0;
-			let fees = 0;
+			let fees = sq ? sq.repeat.cents : 0;
 			const items = form.querySelector('[data-items]') as HTMLElement;
 			items.replaceChildren();
 			for (const i of inputs) {
@@ -548,6 +593,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const code = sel?.value ?? 'US';
 			const firstOf = (i: HTMLInputElement): [number, number] => {
 				const list = cfg.list[i.name] ?? 0;
+				const own = i === ebookIn ? undefined : sq?.first.units[i.name];
+				if (own != null) return [own, 0];
 				const row = i === ebookIn ? undefined : cfg.first?.[code]?.[i.name];
 				return row ?? [Math.round((list * (100 - pct)) / 100), i === ebookIn ? 0 : (cfg.fee[code]?.[i.name] ?? 0)];
 			};
@@ -561,7 +608,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const save = form.querySelector<HTMLElement>('[data-first-save]');
 			if (save) {
 				let firstSub = 0;
-				let firstFees = 0;
+				let firstFees = sq ? sq.first.cents : 0;
 				let allOff = true;
 				for (const i of inputs) {
 					const q = qty(i);

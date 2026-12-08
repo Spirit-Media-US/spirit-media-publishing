@@ -29,14 +29,18 @@ async function engineTotal(E, sku, country, first) {
 test('never above list: a first order never costs more than a repeat order (FC PB ES/ZA, every live country, both FC formats)', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
 	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts');
-	// the reported case, exact figures
-	for (const code of ['ES', 'ZA']) {
-		const first = await engineTotal(E, 'forever-changed-pb', code, true);
-		assert.deepEqual(first, { item: 1899, fee: 0, total: 1899, offer: 'none' }, `FC PB first order to ${code} = list, no fee (was 1614 + 299 = 1913)`);
+	// the reported case. Since 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB.") FC, an
+	// SMP book, ships abroad on ONE order shipping line sized to the 30% minimum; where that minimum binds the 15% would
+	// only move money from the book line to the shipping line, so the order is charged list (never above list, per ORDER)
+	for (const [sku, code] of [['forever-changed-pb', 'ES'], ['forever-changed-pb', 'ZA'], ['forever-changed-hb', 'ZA']]) {
+		const first = await engineTotal(E, sku, code, true);
+		const q = E.shipQuote(code, { [sku]: 1 });
+		assert.deepEqual(first, { item: q.first.units[sku], fee: q.first.cents, total: q.first.units[sku] + q.first.cents, offer: 'none' }, `${sku} first order to ${code}`);
+		assert.equal(q.first.units[sku], q.repeat.units[sku], `${sku} ${code}: 15% saves nothing at the 30% minimum: list`);
 	}
-	// a discount that still saves is kept (HB to ZA: 24.64 + 0.99 < 28.99)
-	assert.deepEqual(await engineTotal(E, 'forever-changed-hb', 'ZA', true), { item: 2464, fee: 99, total: 2563, offer: 'first_order' });
-	assert.equal((await engineTotal(E, 'forever-changed-pb', 'US', true)).total, 1614, 'US first order unchanged (coupon)');
+	// FC is an SMP book: no first-order 15% anywhere (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was 1614
+	// with the coupon), so a US first order is list
+	assert.deepEqual(await engineTotal(E, 'forever-changed-pb', 'US', true), { item: 1899, fee: 0, total: 1899, offer: 'none' }, 'US first order: list, no coupon');
 	let n = 0;
 	for (const c of LIVE_COUNTRIES)
 		for (const sku of ['forever-changed-pb', 'forever-changed-hb']) {
@@ -80,16 +84,21 @@ test('the FC order box shows the first-order price AND fee Stripe charges, per c
 	assert.ok(m, 'the order box carries its fee table');
 	const cfg = JSON.parse(m[1].replace(/&#34;/g, '"').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 	assert.ok(cfg.first, 'a first-order table is on the page');
-	assert.deepEqual(cfg.first.ES['forever-changed-pb'], [1899, 0], 'ES PB first order: list, no fee');
-	assert.deepEqual(cfg.first.ZA['forever-changed-hb'], [2464, 99], 'ZA HB first order: 24.64 + 0.99 fee');
+	// 1A (Kevin 2026-12-08): FC is an SMP book, so abroad the page carries NO fee for it (0) and lists it under `order`;
+	// the box adds the SERVER's shipping quote (storeEngine.shipQuote), and page unit + quote = what Stripe charges
+	assert.deepEqual(cfg.order, ['forever-changed-pb', 'forever-changed-hb'].filter((k) => k in cfg.list));
+	assert.deepEqual(cfg.first.ES['forever-changed-pb'], [1899, 0], 'ES PB first order: list (15% saves nothing at the 30% minimum)');
 	for (const code of ['ZA', 'ES', 'IE', 'GB', 'US', 'FR', 'IN', 'NZ'])
 		for (const sku of ['forever-changed-pb', 'forever-changed-hb']) {
 			const [u, fee] = cfg.first[code][sku];
+			const q = E.shipQuote(code, { [sku]: 1 });
+			if (code === 'US') assert.equal(q, null, 'US: no quote, nothing changes');
+			else assert.equal(fee, 0, `${sku} ${code}: no per-copy fee on the page`);
 			const first = await engineTotal(E, sku, code, true);
-			assert.equal(u + fee, first.total, `${sku} ${code}: page first-order ${u}+${fee} = charge ${first.total}`);
-			assert.equal(fee, first.fee, `${sku} ${code}: page first-order fee = Stripe fee line`);
+			assert.equal(u + fee + (q?.first.cents ?? 0), first.total, `${sku} ${code}: page first-order ${u}+${fee}+quote = charge ${first.total}`);
+			assert.equal(fee + (q?.first.cents ?? 0), first.fee, `${sku} ${code}: page first-order shipping = Stripe line`);
 			const repeat = await engineTotal(E, sku, code, false);
-			assert.equal(cfg.list[sku] + (cfg.fee[code]?.[sku] ?? 0), repeat.total, `${sku} ${code}: page repeat = charge`);
+			assert.equal(cfg.list[sku] + (cfg.fee[code]?.[sku] ?? 0) + (q?.repeat.cents ?? 0), repeat.total, `${sku} ${code}: page repeat = charge`);
 		}
 	const msgs = html.match(/data-msgs="([^"]+)"/);
 	assert.ok(msgs, 'the box carries its messages');
@@ -163,7 +172,9 @@ test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipp
 	// the US (and a non-forwarder country) has no forwarder answer, so the box keeps its own "Free standard shipping"
 	for (const code of ['US', 'GB']) assert.equal(shipToCredit(code, skus), null, code);
 	assert.equal((await form('US', stubDeps(false)))['shipping_options[0][shipping_rate_data][display_name]'], 'Free shipping');
-	assert.equal((await form('GB', stubDeps(false)))['shipping_options[0][shipping_rate_data][display_name]'], 'Free standard shipping');
+	// an SMP book to GB pays its order's "Shipping & handling" line since 1A (Kevin 2026-12-08), so its Stripe shipping
+	// option no longer says "Free"; the US keeps "Free shipping"
+	assert.equal((await form('GB', stubDeps(false)))['shipping_options[0][shipping_rate_data][display_name]'], 'Standard shipping');
 	// the box: its page note is "Free standard shipping" (US and every other country) and its script swaps the note and
 	// the shipping choice for the server's `via` only on a forwarder ship-to, and puts the page's own words back otherwise
 	const box = fs.readFileSync(new URL('../src/components/BookOrder.astro', import.meta.url), 'utf8');
@@ -229,7 +240,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	for (const code of ['US', 'GB']) {
 		await pick(code);
 		assert.equal(form.querySelector('[data-note]').textContent, 'Free standard shipping · tax calculated at checkout', code);
-		assert.match(d.querySelector('[data-ship-offer]').textContent, /free standard shipping to \d+ countries/i, `${code}: offer line unchanged`);
+		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to \d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
 		assert.doesNotMatch(near(), /Buyandship|Nova Poshta/, `${code}: no route words`);
 	}
 });
