@@ -52,7 +52,9 @@ import engineBooks from '../../../store-engine/data/books.json';
 import {
 	chargedUnit,
 	handlingFeeCents,
+	paysOrderShipping,
 	shippingDetailsFor,
+	smpOrderPlan,
 } from '../../../store-engine/lib/marginGuard.ts';
 import {
 	BOOK_BULK_TIERS,
@@ -530,6 +532,10 @@ const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: stri
 // The per-copy handling fee each country pays, sized at BUILD time by the same marginGuard the checkout charges
 // with (break-even, floor 0). Only the resulting fees reach the page, never a cost (pmseoaeo 3gh #5: total line).
 const feeCfg = JSON.stringify({
+	// 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): the SKUs whose order, outside the US,
+	// pays ONE shipping line sized on the whole quantity. The box asks the SERVER for it (storeEngine.shipQuote): no cost
+	// is on this page, and their per-copy fee below is 0. FHB books are not listed and keep their per-copy fee.
+	order: sellFormats.filter((f) => BOOK_SKUS[f.sku]?.ownerSite === 'smp').map((f) => f.sku),
 	list: Object.fromEntries([
 		...sellFormats.map((f) => [f.sku, f.list_cents]),
 		...(ebook ? [[ebook.sku, ebook.list_cents]] : []),
@@ -560,6 +566,18 @@ const feeCfg = JSON.stringify({
 				c.code,
 				Object.fromEntries(
 					sellFormats.map((f) => {
+						// an SMP book abroad: the first-order unit of ONE copy as its order plan charges it (per order, never
+						// above list; 1A 2026-12-08). Its shipping is the server's quote, so no fee here.
+						if (row && paysOrderShipping(f.sku, row)) {
+							const plan = smpOrderPlan(
+								{ [f.sku]: 1 },
+								() => f.list_cents as number,
+								FIRST_ORDER_PCT,
+								true,
+								row,
+							);
+							return [f.sku, [plan?.units[f.sku] ?? (f.list_cents as number), 0]];
+						}
 						const u = chargedUnit(f.sku, f.list_cents as number, FIRST_ORDER_PCT, true, row);
 						return [f.sku, [u, row ? handlingFeeCents(f.sku, u, row) : 0]];
 					}),
@@ -1099,9 +1117,34 @@ const crumbs = {
 	// the es/fr form only: the English order box (BookOrder, form[data-box]) runs its own script
 	if (form?.tagName === 'FORM' && !form.hasAttribute('data-box')) {
 		// the same arithmetic the server charges: list x qty + the country's per-copy handling fee x qty
-		const cfg = JSON.parse(form.dataset.fees || '{"list":{},"fee":{}}') as { list: Record<string, number>; fee: Record<string, Record<string, number>> };
+		const cfg = JSON.parse(form.dataset.fees || '{"list":{},"fee":{}}') as { list: Record<string, number>; fee: Record<string, Record<string, number>>; order?: string[] };
 		const cents = (c: number) => '$' + (c / 100).toFixed(2);
 		const sel = form.querySelector('select[name=country]') as HTMLSelectElement;
+		const countsNow = () => {
+			const c: Record<string, number> = {};
+			for (const i of form.querySelectorAll<HTMLInputElement>('input[type=number]')) c[i.name] = Math.max(0, Math.floor(Number(i.value) || 0));
+			return c;
+		};
+		// 1A (Kevin 2026-12-08): outside the US an SMP book's order pays ONE shipping line, quoted by the SERVER for the
+		// whole quantity (storeEngine.shipQuote); checkout charges exactly that. No cost is on this page.
+		let quote: { key: string; cents: number } | null = null;
+		let asked = '';
+		const askQuote = async () => {
+			const c = countsNow();
+			const key = JSON.stringify([sel.value, c]);
+			if (key === asked) return;
+			asked = key;
+			quote = null;
+			if (sel.value === 'US' || !(cfg.order ?? []).some((k) => (c[k] ?? 0) > 0)) return render();
+			try {
+				const r = await fetch('/store-checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shipQuote: true, country: sel.value, counts: c }) });
+				const d = (await r.json()) as { quote?: { repeat: { cents: number } } | null };
+				if (asked === key && d.quote) quote = { key, cents: d.quote.repeat.cents };
+			} catch {
+				// no answer = no shipping shown yet; checkout still charges it
+			}
+			if (asked === key) render();
+		};
 		const render = () => {
 			let sub = 0;
 			let fees = 0;
@@ -1110,14 +1153,22 @@ const crumbs = {
 				sub += q * (cfg.list[i.name] ?? 0);
 				fees += q * (cfg.fee[sel.value]?.[i.name] ?? 0);
 			}
+			if (quote && quote.key === asked) fees += quote.cents;
 			(form.querySelector('[data-sub]') as HTMLElement).textContent = cents(sub);
 			(form.querySelector('[data-fee]') as HTMLElement).textContent = cents(fees);
 			(form.querySelector('[data-fee-line]') as HTMLElement).hidden = fees <= 0;
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees);
 		};
-		form.addEventListener('input', render);
-		sel.addEventListener('change', render);
+		form.addEventListener('input', () => {
+			render();
+			askQuote();
+		});
+		sel.addEventListener('change', () => {
+			render();
+			askQuote();
+		});
 		render();
+		askQuote();
 		form.addEventListener('submit', async (ev) => {
 			ev.preventDefault();
 			const msg = document.getElementById('buy-msg') as HTMLElement;

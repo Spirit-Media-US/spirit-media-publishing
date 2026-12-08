@@ -592,13 +592,19 @@ test('Stripe line text is true for every ship-to: no SKU desc names a country fo
 	// FAILURE PATH: the check rejects the exact old line, and its Spanish twin
 	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Hardback · by Mary Mowoe · free US shipping' } }).length, 1);
 	assert.equal(countryScopedShippingDescs({ x: { checkout_desc: 'Tapa blanda · de K · envío gratis en EE. UU.' } }).length, 1);
-	// end to end: the hardback line a Singapore buyer and a US buyer read is the paperback's "free shipping"
+	// end to end: the hardback line a US buyer reads is the paperback's "free shipping"; a Singapore buyer of an SMP book
+	// pays the order's shipping line (1A, Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."), so
+	// the book line there never says "free shipping"
 	for (const country of ['SG', 'US']) {
 		for (const sku of ['forever-changed-hb', 'forever-changed-pb']) {
 			const r = await post({ counts: { [sku]: 1 }, country, returnPath: '/books/forever-changed/' });
 			assert.equal(r.status, 200, `${country} ${sku}`);
 			const d = r.form.get('line_items[0][price_data][product_data][description]');
-			assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+			if (country === 'US') assert.match(d, / · free shipping$/, `${country} ${sku}: ${d}`);
+			else {
+				assert.doesNotMatch(d, /free shipping/i, `${country} ${sku}: ${d}`);
+				assert.equal(r.form.get('line_items[1][price_data][product_data][name]'), 'Shipping & handling');
+			}
 		}
 	}
 });
@@ -1634,13 +1640,16 @@ test('cost model 3 guard: never above the Bible, Bibles untouched, unreadable bo
 	console.log(`unreadable by the cost model (Bible bound kept): ${unreadable.join(', ') || 'none'}`);
 	// FAILURE PATH: a country with no landed cost row stays unsized (checkout refuses it)
 	assert.equal(mg.landedUnitCost('forever-changed-pb', undefined, 'GB'), null);
-	// the margin floor holds on the modelled cost
+	// the floor holds on the modelled cost. These are SMP books: since 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for
+	// shipping. - except on FHB.") they carry no per-copy fee abroad; the ORDER's shipping line keeps net >= 30% of total
 	for (const code of ['GB', 'FR', 'PL', 'KE', 'BR', 'JP'])
 		for (const sku of ['forever-changed-pb', 'forever-changed-hb', 'raised-in-a-barn-hb', 'get-out-of-the-fast-pb'])
 			for (const price of [999, 1899, 2899]) {
-				const fee = mg.handlingFeeCents(sku, price, live(code));
-				const net = mg.netPerItemUsd(sku, price, live(code), fee);
-				assert.ok(net >= mg.floorForSku(sku, live(code)) - 1e-9, `${sku} ${code} @${price}: net ${net} >= floor`);
+				assert.equal(mg.handlingFeeCents(sku, price, live(code)), 0, `${sku} ${code}: no per-copy fee`);
+				const items = [{ slug: sku, qty: 1, unitCents: price }];
+				const ship = mg.orderShippingCents(items, live(code));
+				const o = mg.orderNetUsd(items, live(code), ship);
+				assert.ok(o.net >= mg.MIN_PROFIT_PCT * o.total - 1e-9, `${sku} ${code} @${price}: net ${o.net} >= 30% of ${o.total}`);
 			}
 });
 
@@ -1649,18 +1658,19 @@ test('cost model 4 fee keys: an unmeasured book has its OWN fee key; FC PB to UK
 	assert.equal(feeKey('forever-changed-pb', 1899), 'forever-changed-pb1:1899');
 	assert.equal(feeKey('beloved-identity-pb', 999), 'bi1:999'); // a measured book keeps its key
 	assert.equal(feeKey('moms-pb', 3999), 'pb1:3999'); // Bibles keep theirs
+	// 1A (Kevin 2026-12-08): SMP books abroad carry NO per-copy fee; their order's shipping is sized on each book's own
+	// specs, so a 214 pp and a 319 pp 8.25x11 book still differ (in the order shipping line now)
 	const f = mg.handlingTable({ 'forever-changed-pb': 1899, 'get-out-of-the-fast-pb': 1899 }, [15], [live('FR')]).FR.fees;
-	assert.equal(f['forever-changed-pb1:1899'], mg.handlingFeeCents('forever-changed-pb', 1899, live('FR')));
-	assert.equal(f['get-out-of-the-fast-pb1:1899'], mg.handlingFeeCents('get-out-of-the-fast-pb', 1899, live('FR')));
-	assert.notEqual(f['forever-changed-pb1:1899'], f['get-out-of-the-fast-pb1:1899'], 'a 214 pp and a 319 pp 8.25x11 book differ');
-	for (const [code, oldFee] of [['GB', 1999], ['FR', 3699]]) {
-		const fee = mg.handlingFeeCents('forever-changed-pb', 1899, live(code));
-		assert.ok(fee < oldFee && fee <= 99, `${code}: FC PB fee ${fee}c (was ${oldFee}c)`);
-	}
-	// checkout charges the same fee the page shows
+	assert.equal(f['forever-changed-pb1:1899'], 0);
+	assert.equal(f['get-out-of-the-fast-pb1:1899'], 0);
+	const shipFR = (sku) => mg.orderShippingCents([{ slug: sku, qty: 1, unitCents: 1899 }], live('FR'));
+	assert.notEqual(shipFR('forever-changed-pb'), shipFR('get-out-of-the-fast-pb'), 'a 214 pp and a 319 pp 8.25x11 book differ');
+	// checkout charges the same shipping the page's server quote shows, and no per-copy handling
+	const { shipQuote } = await import('../src/store-engine/lib/storeEngine.ts');
 	const r = await post({ counts: { 'forever-changed-pb': 1 }, country: 'FR', returnPath: '/books/forever-changed/' });
 	assert.equal(r.status, 200);
-	assert.equal(Number(r.form.get('metadata[handling_cents]') ?? 0), mg.handlingFeeCents('forever-changed-pb', 1899, live('FR')));
+	assert.equal(Number(r.form.get('metadata[handling_cents]') ?? 0), 0);
+	assert.equal(Number(r.form.get('metadata[shipping_cents]')), shipQuote('FR', { 'forever-changed-pb': 1 }).repeat.cents);
 });
 
 // PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI "Payment captured now ... note of delivery in January")

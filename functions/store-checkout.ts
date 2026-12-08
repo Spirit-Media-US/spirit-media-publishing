@@ -57,6 +57,7 @@ import {
 	isEbookSku,
 	isFirstOrder,
 	type OrderPayload,
+	shipQuote,
 	shipToCredit,
 	storeTagErrors,
 	storeTags,
@@ -361,7 +362,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 	const origin = context.request.headers.get('origin');
 	if (typeof context.waitUntil === 'function' && siteForOrigin(origin) === 'fhb') {
 		const body = (await copy.json().catch(() => null)) as Record<string, unknown> | null;
-		if (!body?.firstOrderCheck && !body?.shipToCredit) {
+		if (!body?.firstOrderCheck && !body?.shipToCredit && !body?.shipQuote) {
 			const j =
 				res.status >= 400
 					? ((await res
@@ -415,6 +416,11 @@ const handlePost: PagesFunction<Env> = async ({ request, env }) => {
 		return json({
 			credit: shipToCredit(payload.country, Array.isArray(skus) ? skus.slice(0, 400) : []),
 		});
+	}
+	// SHIPPING QUOTE (1A, Kevin 2026-12-08): an SMP book page asks for its order's ONE shipping line before checkout; the
+	// engine answers from the country + counts alone (only cents + units, never a cost). Read-only: no Stripe call.
+	if ((payload as { shipQuote?: unknown }).shipQuote === true) {
+		return json({ quote: shipQuote(payload.country, payload.counts) });
 	}
 	// The first-order 15% is for Bibles only (Kevin 11-10): the FHB Bible box asks; an SMP book page gets 'unknown'.
 	if (payload.firstOrderCheck) {

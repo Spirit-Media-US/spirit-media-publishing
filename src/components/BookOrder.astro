@@ -423,6 +423,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			fee: Record<string, Record<string, number>>;
 			/** country -> sku -> [unit, fee] a FIRST order is charged (engine chargedUnit: never above list) */
 			first?: Record<string, Record<string, [number, number]>>;
+			/** SKUs whose order pays ONE shipping line outside the US (1A 2026-12-08), quoted by the server */
+			order?: string[];
 		};
 		// an eBook row counts the first-order 15% too (the engine applies it to eBooks)
 		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? 15 : 0);
@@ -471,9 +473,47 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			}
 			if (id === creditAsk) render();
 		};
+		// 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): outside the US an SMP book's
+		// order pays ONE shipping line for the whole quantity. The SERVER quotes it (storeEngine.shipQuote: cents + units
+		// only, never a cost) for this cart and ship-to; checkout charges exactly that.
+		type ShipQ = {
+			country: string;
+			repeat: { units: Record<string, number>; cents: number };
+			first: { units: Record<string, number>; cents: number };
+		};
+		let quote: { key: string; q: ShipQ } | null = null;
+		let quoteKey = '';
+		let quoteTimer: ReturnType<typeof setTimeout> | undefined;
+		const cartKey = () => JSON.stringify([sel?.value ?? 'US', inputs.map((i) => (i === ebookIn ? 0 : qty(i)))]);
+		const askQuote = () => {
+			const key = cartKey();
+			if (key === quoteKey) return;
+			quoteKey = key;
+			clearTimeout(quoteTimer);
+			const code = sel?.value ?? 'US';
+			const counts: Record<string, number> = {};
+			for (const i of inputs) if (i !== ebookIn && qty(i) > 0) counts[i.name] = qty(i);
+			if (code === 'US' || !(cfg.order ?? []).some((k) => counts[k] > 0)) return;
+			quoteTimer = setTimeout(async () => {
+				try {
+					const r = await fetch(`${form.dataset.store ?? ''}/store-checkout`, {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ shipQuote: true, country: code, counts }),
+					});
+					const d = (await r.json()) as { quote?: ShipQ | null };
+					if (key === quoteKey && d.quote && d.quote.country === code) quote = { key, q: d.quote };
+				} catch {
+					// no answer = no shipping line shown yet; checkout still charges it (the total can only read higher)
+				}
+				if (key === quoteKey) render();
+			}, 250);
+		};
 		const render = () => {
+			askQuote();
+			const sq = quote && quote.key === quoteKey ? quote.q : null;
 			let sub = 0;
-			let fees = 0;
+			let fees = sq ? sq.repeat.cents : 0;
 			const items = form.querySelector('[data-items]') as HTMLElement;
 			items.replaceChildren();
 			for (const i of inputs) {
@@ -548,6 +588,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const code = sel?.value ?? 'US';
 			const firstOf = (i: HTMLInputElement): [number, number] => {
 				const list = cfg.list[i.name] ?? 0;
+				const own = i === ebookIn ? undefined : sq?.first.units[i.name];
+				if (own != null) return [own, 0];
 				const row = i === ebookIn ? undefined : cfg.first?.[code]?.[i.name];
 				return row ?? [Math.round((list * (100 - pct)) / 100), i === ebookIn ? 0 : (cfg.fee[code]?.[i.name] ?? 0)];
 			};
@@ -561,7 +603,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const save = form.querySelector<HTMLElement>('[data-first-save]');
 			if (save) {
 				let firstSub = 0;
-				let firstFees = 0;
+				let firstFees = sq ? sq.first.cents : 0;
 				let allOff = true;
 				for (const i of inputs) {
 					const q = qty(i);

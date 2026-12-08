@@ -25,6 +25,9 @@ import {
 	landedUnitCost,
 	marginCheck,
 	netPerItemUsd,
+	orderNetUsd,
+	paysOrderShipping,
+	smpOrderPlan,
 	volumesFor,
 } from './marginGuard.ts';
 import {
@@ -1311,15 +1314,26 @@ export function bookSaleMetadata(
 	firstOrder = false,
 	/** sku -> the per-book bulk percent the line is charged at (bookTierFor); absent = the order's own offer */
 	bookPct: Record<string, number> = {},
+	/** the SMP books' order plan abroad (marginGuard.smpOrderPlan, 1A 2026-12-08): their units + the ONE shipping line */
+	smp?: { units: Record<string, number>; shippingCents: number },
 ): Record<string, string> {
 	const out: Record<string, string> = {};
 	let k = 0;
+	// the SMP books abroad net as ONE order (their shipping line pays the parcel): each line takes its share by value
+	const smpItems = Object.entries(smp?.units ?? {}).map(([s, u]) => ({
+		slug: s,
+		qty: counts[s] ?? 0,
+		unitCents: u,
+	}));
+	const smpNet =
+		dest && smpItems.length ? orderNetUsd(smpItems, dest, smp?.shippingCents ?? 0) : null;
+	const smpGoods = smpItems.reduce((t, it) => t + it.qty * it.unitCents, 0);
 	for (const [slug, qty] of Object.entries(counts)) {
 		const b = BOOK_SKUS[slug];
 		if (!b || qty <= 0) continue;
 		const unit = bookPct[slug]
 			? unitAfter(EDITIONS[slug].retail, bookPct[slug])
-			: chargedUnit(slug, EDITIONS[slug].retail, pct, firstOrder, dest);
+			: (smp?.units[slug] ?? chargedUnit(slug, EDITIONS[slug].retail, pct, firstOrder, dest));
 		const fee = dest ? handlingFeeCents(slug, unit, dest) : 0;
 		// US: no country-list cost row, so the book's own MEASURED US cost (book-skus.json us_cost_usd) and
 		// Stripe's standard US card fee (2.9% + 30c); unmeasured stays 'unmeasured', never a guess.
@@ -1330,7 +1344,11 @@ export function bookSaleMetadata(
 			(dest?.landed_cost_usd as Record<string, unknown> | undefined)?.[b.costKey] != null;
 		const per = dest
 			? ownCost
-				? netPerItemUsd(slug, unit, dest, fee)
+				? smp?.units[slug] != null
+					? smpNet && smpGoods > 0
+						? (smpNet.net * unit) / smpGoods
+						: null
+					: netPerItemUsd(slug, unit, dest, fee)
 				: null
 			: destCode === 'US' && us != null
 				? unit / 100 - (unit / 100) * US_CARD_PCT - US_CARD_FIXED_USD - us
@@ -1544,6 +1562,8 @@ const tierFor = (total: number) => TIERS.find((t) => total >= t.min) ?? null;
 export const BOOK_TAX_CODE = 'txcd_35010000'; // "Books" (printed)
 export const BIBLE_TAX_CODE = 'txcd_35010410'; // "Bibles" (printed)
 export const HANDLING_TAX_CODE = 'txcd_92010004'; // "Handling Charge" (the per-copy international handling line)
+export const SHIPPING_TAX_CODE = 'txcd_92010001'; // "Shipping" (the SMP books' one order shipping line, 1A 2026-12-08)
+export const SHIPPING_LINE_NAME = 'Shipping & handling';
 export const EBOOK_TAX_CODE = 'txcd_10302000'; // "Digital Books - downloaded - non subscription - with permanent rights"
 /** The printed-goods tax code for one engine SKU: Bibles -> Bibles, every other book -> Books. */
 export function printTaxCode(sku: string): string {
@@ -1946,9 +1966,18 @@ export async function checkoutForm(
 	// added is charged at list. An offer that lowers NO line is no offer: the order records none (metadata, line text).
 	if (intl && (promo || pct > 0)) {
 		const p0 = promo ? FIRST_ORDER_PCT : pct;
-		const gains = lines.some(
-			(l) => !bookPct[l.slug] && chargedUnit(l.slug, l.retail, p0, Boolean(promo), dest) < l.retail,
-		);
+		// an SMP book abroad is judged per ORDER (smpOrderPlan: discounted units + shipping < list units + shipping)
+		const gains =
+			lines.some(
+				(l) =>
+					!bookPct[l.slug] &&
+					!paysOrderShipping(l.slug, dest) &&
+					chargedUnit(l.slug, l.retail, p0, Boolean(promo), dest) < l.retail,
+			) ||
+			Boolean(
+				dest &&
+					smpOrderPlan(counts, (k) => EDITIONS[k].retail, p0, Boolean(promo), dest)?.discounted,
+			);
 		if (!gains) {
 			console.log(
 				`never-above-list: ${promo ? FIRST_ORDER_CODE : `${pct}% tier`} saves nothing to ${destCode}: list price`,
@@ -1959,6 +1988,20 @@ export async function checkoutForm(
 	}
 	const unitPctFinal = perUnitPromo && promo ? FIRST_ORDER_PCT : pct;
 	const useCode = Boolean(promo) && !perUnitPromo;
+	// 1A FOR SMP BOOKS ABROAD (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): the SMP books
+	// of an order ship on ONE "Shipping & handling" line sized on the order's real cost (marginGuard.smpOrderPlan); their
+	// units come from the same plan. FHB SKUs, the US and forwarder routes never enter it. Nothing prices it: refused.
+	const smp =
+		intl && dest
+			? smpOrderPlan(counts, (k) => EDITIONS[k].retail, unitPctFinal, Boolean(promo), dest)
+			: null;
+	if (intl && !smp) {
+		return reply(
+			{ error: 'country_not_served', message: 'We do not ship that book to that country yet.' },
+			400,
+		);
+	}
+	const smpShipping = smp?.shippingCents ?? 0;
 	// The forwarder credit must exist in Stripe with the route's amount, or the order is refused (fail closed): the buyer
 	// was promised the credit on the order form, so a session without it is never created. A route with NO credit (PH,
 	// Kevin 2026-12-03 "Ukhraine is in a war. PH is not") never looks a coupon up and never applies one.
@@ -2000,7 +2043,12 @@ export async function checkoutForm(
 			else handling.push({ binding, fee, qty });
 		}
 	}
-	if (Object.values(counts).filter((n) => n > 0).length + handling.length > MAX_LINE_ITEMS) {
+	if (
+		Object.values(counts).filter((n) => n > 0).length +
+			handling.length +
+			(smpShipping > 0 ? 1 : 0) >
+		MAX_LINE_ITEMS
+	) {
 		return reply(
 			{
 				error: 'too_many_items',
@@ -2105,6 +2153,8 @@ export async function checkoutForm(
 		'metadata[ladder_total]': total,
 		'metadata[pct_off]': promo ? FIRST_ORDER_PCT : pct,
 		'metadata[handling_cents]': handling.reduce((t, h) => t + h.fee * h.qty, 0),
+		// the SMP books' ONE order shipping line (1A 2026-12-08); absent on every order without one (FHB, US: unchanged)
+		...(smpShipping > 0 ? { 'metadata[shipping_cents]': smpShipping } : {}),
 		// a forwarder order: the route, its credit and the TRUE destination (the Stripe address is the forwarder's US
 		// warehouse); the shipper desk checks that address at intake and parks only a wrong one (desk.py NEED_*_ADDRESS)
 		...(fw
@@ -2150,6 +2200,7 @@ export async function checkoutForm(
 			undefined,
 			Boolean(promo),
 			bookPct,
+			smp ?? undefined,
 		),
 	};
 	// 3ee-1: Bible lines carry the same sale fields, packed into whatever keys Stripe's 50-key limit leaves.
@@ -2173,7 +2224,8 @@ export async function checkoutForm(
 		const e = EDITIONS[slug];
 		const unit = bookPct[slug]
 			? unitAfter(e.retail, bookPct[slug])
-			: chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null);
+			: (smp?.units[slug] ??
+				chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null));
 		form[`line_items[${li}][quantity]`] = qty;
 		form[`line_items[${li}][price_data][currency]`] = 'usd';
 		form[`line_items[${li}][price_data][unit_amount]`] = unit;
@@ -2191,6 +2243,11 @@ export async function checkoutForm(
 				: pct > 0 && unit < e.retail
 					? `Divine Voice Color · Complete Bible · ${pct}% volume discount · free shipping`
 					: 'Divine Voice Color · Complete Bible · free shipping');
+		// an SMP book abroad pays its shipping on the order's shipping line: never "free shipping" on its own line
+		if (smp?.units[slug] != null) {
+			const k = `line_items[${li}][price_data][product_data][description]`;
+			form[k] = String(form[k]).replace(/ · free shipping/gi, '');
+		}
 		// a forwarder order is not "free shipping" (deploy-1 2026-12-03 19:28Z): the line says how it ships instead
 		if (fw) {
 			const k = `line_items[${li}][price_data][product_data][description]`;
@@ -2211,6 +2268,24 @@ export async function checkoutForm(
 			`Per ${h.binding} copy · ${dest?.name ?? destCode}`;
 		form[`line_items[${li}][price_data][product_data][tax_code]`] = HANDLING_TAX_CODE;
 		li++;
+	}
+	// The SMP books' ONE order shipping line (1A 2026-12-08). Never discounted: abroad the first-order 15% is taken off the
+	// units (perUnitPromo), never by a coupon, so nothing reaches this line.
+	if (smpShipping > 0) {
+		const smpCopies = Object.keys(smp?.units ?? {}).reduce((t, k) => t + counts[k], 0);
+		form[`line_items[${li}][quantity]`] = 1;
+		form[`line_items[${li}][price_data][currency]`] = 'usd';
+		form[`line_items[${li}][price_data][unit_amount]`] = smpShipping;
+		form[`line_items[${li}][price_data][tax_behavior]`] = 'exclusive';
+		form[`line_items[${li}][price_data][product_data][name]`] = SHIPPING_LINE_NAME;
+		form[`line_items[${li}][price_data][product_data][description]`] =
+			`${smpCopies} ${smpCopies === 1 ? 'book' : 'books'} · ${dest?.name ?? destCode}`;
+		form[`line_items[${li}][price_data][product_data][tax_code]`] = SHIPPING_TAX_CODE;
+		li++;
+		// the Stripe shipping option no longer says "Free" when the order pays shipping on its own line
+		const k0 = 'shipping_options[0][shipping_rate_data][display_name]';
+		if (typeof form[k0] === 'string' && /^Free standard shipping/.test(form[k0] as string))
+			form[k0] = (form[k0] as string).replace(/^Free standard shipping/, 'Standard shipping');
 	}
 
 	if (validEmail) form.customer_email = email;
@@ -2269,6 +2344,42 @@ export function shipToCredit(
 		via: forwarderShipVia(fw),
 		name: cr > 0 ? (fw.credit_name ?? '') : '',
 		eligible,
+	};
+}
+
+/**
+ * THE SHIPPING QUOTE an SMP book page shows BEFORE checkout (1A, Kevin 2026-12-08 "1A 30% min and buyer pays for
+ * shipping. - except on FHB."): the ONE order shipping line checkoutForm charges the SMP books in `counts` to `country`,
+ * for a repeat buyer and a first order (with the units each is charged at: per order, never above list). Answered by the
+ * SERVER only, so no cost ever reaches a page. null = US, a country not served, or no SMP book abroad in the cart (the
+ * page then shows its build-time per-copy fees exactly as before). Read-only: no Stripe call.
+ */
+export function shipQuote(
+	country: unknown,
+	counts: unknown,
+): {
+	country: string;
+	repeat: { units: Record<string, number>; cents: number };
+	first: { units: Record<string, number>; cents: number };
+} | null {
+	const code = String(country ?? '').toUpperCase();
+	if (!code || code === 'US' || !counts || typeof counts !== 'object') return null;
+	const dest = countryFor(code);
+	if (!dest?.landed_cost_usd) return null;
+	const c: Record<string, number> = {};
+	for (const [k, v] of Object.entries(counts as Record<string, unknown>).slice(0, 400)) {
+		const n = Math.floor(Number(v));
+		if (EDITIONS[k] && Number.isFinite(n) && n > 0) c[k] = Math.min(n, 999);
+	}
+	if (!Object.keys(c).some((k) => paysOrderShipping(k, dest))) return null;
+	const retail = (k: string) => EDITIONS[k].retail;
+	const repeat = smpOrderPlan(c, retail, 0, false, dest);
+	const first = smpOrderPlan(c, retail, FIRST_ORDER_PCT, true, dest);
+	if (!repeat || !first) return null;
+	return {
+		country: code,
+		repeat: { units: repeat.units, cents: repeat.shippingCents },
+		first: { units: first.units, cents: first.shippingCents },
 	};
 }
 

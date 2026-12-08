@@ -114,6 +114,9 @@ export interface BookFormatRow {
 	pages: number | null;
 	trim: string | null;
 	interior: string | null;
+	/** book-skus.json `owner_site`: 'smp' = an SMP book (1A 2026-12-08: abroad the buyer pays the order's real shipping,
+	 *  30% minimum profit, marginGuard.paysOrderShipping); null = an FHB book (Beloved Identity, Who Am I), unchanged. */
+	ownerSite: string | null;
 	/** Measured US per-copy print + ship cost (the US has no country-list cost row); null = unmeasured. */
 }
 export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
@@ -131,6 +134,7 @@ export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
 			pages: typeof f.pages === 'number' ? (f.pages as number) : null,
 			trim: (f.trim as string) ?? null,
 			interior: (f.interior as string) ?? null,
+			ownerSite: (f.owner_site as string) ?? null,
 		},
 	]),
 );
