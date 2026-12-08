@@ -2036,7 +2036,8 @@ test('PH ship-to: books ride the route too (scope all), NO credit; each book net
 	assert.equal(handlingFeeCents('soar-to-success-pb', 999, ua), 3599, 'UA keeps its credit-sized fee, unchanged');
 	const soarLine = Object.entries(f).find(([k, v]) => /\[product_data\]\[name\]$/.test(k) && /handling/i.test(String(v)));
 	assert.ok(soarLine, 'the book line still carries its (small) handling fee');
-	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 399);
+	// checkout charges SOAR PB at its raised list $10.99 (US 30% list raise, Kevin 2026-12-08 "1B"): its PH fee is $2.99
+	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 299);
 	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {

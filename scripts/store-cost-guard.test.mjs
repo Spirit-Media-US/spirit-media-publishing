@@ -204,13 +204,17 @@ const netShare1A = (M, S, sku, qty, unitCents, shipCents, code) => {
 
 test("1A: God's Dream PB to AU, 1/3/10 copies: units + ONE shipping line pinned, net >= 30% of the total", async () => {
 	const [E, M, S] = await engine();
-	// [qty, unit, shipping]: first and repeat orders charge the same (the 15% cannot clear 30% on this book to AU)
-	for (const [qty, unit, ship] of [
-		[1, 1299, 1699],
-		[3, 1299, 1699],
-		[10, 1299, 5799],
+	// [qty, first, unit, shipping] at list $13.99 (US 30% list raise, Kevin 2026-12-08 "1B"): shipping is the same for first
+	// and repeat orders; the first-order 15% applies only where the order still clears 30% (3 copies), else list
+	for (const [qty, first, unit, ship] of [
+		[1, false, 1399, 1599],
+		[1, true, 1399, 1599],
+		[3, false, 1399, 1599],
+		[3, true, 1189, 1599],
+		[10, false, 1399, 5699],
+		[10, true, 1399, 5699],
 	])
-		for (const first of [false, true]) {
+		{
 			const f = await form1A(E, { [GODS]: qty }, 'AU', first);
 			const l = lines1A(f);
 			assert.deepEqual(l[0].slice(1), [unit, qty], `${qty} ${first}`);
@@ -275,7 +279,7 @@ test('1A: server quote == checkout shipping line (first and repeat, single and m
 test("1A: US cart unchanged: God's Dream PB x3 first order (15% promo code, free shipping)", async () => {
 	const [E] = await engine();
 	const f = await form1A(E, { [GODS]: 3 }, 'US', true);
-	assert.deepEqual(lines1A(f).map((l) => l.slice(1)), [[1299, 3]]);
+	assert.deepEqual(lines1A(f).map((l) => l.slice(1)), [[1399, 3]]);
 	assert.equal(f['discounts[0][promotion_code]'], 'promo_1');
 	assert.deepEqual(options1A(f), [
 		['Free shipping', 0],
