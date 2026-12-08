@@ -1,25 +1,107 @@
 ---
-// Thin black reach-stat banner under the hero on every FHB page and on SMP (Kevin 2026-11-06: "we need announcement
-// banner like SMP to grab people's attention. Add this black banner under the hero on every page."). Layout renders it
-// under the top bar; a page whose first section is a hero sets youversionBanner={false} on Layout and places this right
-// after that hero. The component keeps its old name so the ~45 pages that place it need no edit.
+// Thin black "FHB+DVC on YouVersion" announcement under the hero on every FHB page (Kevin 2026-11-06
+// ~22:0xZ: "we need announcement banner like SMP to grab people's attention. Add this black banner
+// under the hero on every page."). Same look as SMP's live one (spirit-media-publishing
+// CoverMarquee .fhbm-yv). Layout renders it under the top bar; a page whose first section is a hero
+// sets youversionBanner={false} on Layout and places this right after that hero.
 //
-// TEXT (Kevin 2026-12-08 L4440, verbatim, EXACT): "Update FHB and SMP with this stat removing the YV icon: 120,000+
-// readers and listeners in 202 countries have read or heard 1.1 million+ chapters of the Father's Heart Bible in 80
-// languages as of Dec 6, 2026." This REPLACES the YouVersion counters (users/languages/countries/chapters, live R2
-// count-up) and the YouVersion icon + link. Change the sentence only on Kevin's word.
-// SMP carries a byte-identical copy of this file (src/components/).
-// CSS is is:inline ON PURPOSE: site CSS loads async, so scoped CSS arrived late and reflowed the page (CLS, 2026-11-09).
-const STAT =
-	"120,000+ readers and listeners in 202 countries have read or heard 1.1 million+ chapters of the Father's Heart Bible in 80 languages as of Dec 6, 2026.";
+// Counters (Kevin 2026-11-09: "The counters need to move but land on the current number. ALL need to
+// fit on 1 row on desktop, stack on mobile. As concise as possible."). Numbers come from
+// src/data/youversion-stats.json (YouVersion Connect, all-time, bible.com app excluded), are
+// server-rendered (build-time copy of the ONE live source, refreshed by scripts/sync-youversion-stats.mjs).
+// LIVE source: https://assets.spiritmediapublishing.com/FHB/youversion/stats.json (R2). The script fetches it
+// once the banner is near view and counts up to the FRESH numbers; fetch fails -> the build-time numbers.
+// Refresh = replace that one R2 file (see evidence file); no deploy.
+// CSS is is:inline ON PURPOSE: site CSS loads async (media=print swap), so scoped banner CSS arrived late and the
+// unstyled list reflowed everything below it (CLS 0.21 desktop / 0.12 mobile, 2026-11-09, unit 2mw).
+// NUMBERS (Kevin 2026-12-08 L4440 + 22:53Z, verbatim): "120,000+ readers and listeners in 202 countries have read or heard
+// 1.1 million+ chapters of the Father's Heart Bible in 80 languages as of Dec 6, 2026" — remove the YV icon; keep the
+// design: "The numbers were in pink and counters". These REPLACE the YouVersion-only counters; they are fixed here (the
+// R2 youversion/stats.json carries YouVersion-only numbers, so the live fetch is gone). Change only on Kevin's word.
+// Kevin 22:54Z: "the banner must show 'FHB + DVC' where the YV icon was"; order readers & listeners | languages |
+// countries | chapters | as of. The label is no longer a YouVersion link.
+
+// Full numbers with commas (Kevin 2026-11-09: "7,302 users 51 languages 157 countries 84,700 chapters");
+// Highlights removed (same ruling). Chapters show the EXACT count (Kevin 2026-11-16 ~15:0xZ: "16,682 users 51 languages
+// 176 Countries, 233,326 chapters"), replacing the 11-09 round-to-hundred.
+// Label (same ruling): "FHB+DVC on YouVersion". SMP carries a byte-identical copy of this file (src/components/).
+const fmt = (n: number) => n.toLocaleString('en-US');
+const items = [
+	{ n: 120000, dec: 0, suffix: '+', label: 'readers & listeners', min: '8ch' },
+	{ n: 80, dec: 0, suffix: '', label: 'languages', min: '2ch' },
+	{ n: 202, dec: 0, suffix: '', label: 'countries', min: '3ch' },
+	{ n: 1.1, dec: 1, suffix: ' million+', label: 'chapters', min: '9ch' },
+];
+const show = (i: { n: number; dec: number; suffix: string }) =>
+	i.n.toLocaleString('en-US', { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec }) +
+	i.suffix;
+const AS_OF = 'Dec 6, 2026';
 ---
 
-<div class="fhb-yv-wrap">
-	<p class="fhb-yv-stat">{STAT}</p>
+<div class="fhb-yv-wrap" data-yv-counters>
+	<span class="fhb-yv-banner">FHB + DVC</span>
+	<ul class="fhb-yv-stats" aria-label="Father's Heart Bible reach">
+		{items.map((i) => (
+			<li><b data-to={i.n} data-dec={i.dec} data-suffix={i.suffix} style={`min-width:${i.min}`}>{show(i)}</b> {i.label}</li>
+		))}
+		<li class="fhb-yv-asof">as of {AS_OF}</li>
+	</ul>
 </div>
 
+<script>
+	// Count-up (Kevin 2026-11-09 "The counters need to move but land on the current number"). Server-rendered text is the
+	// final number; once the banner is mostly visible each counter runs 0 -> its number. No fetch.
+	document.querySelectorAll<HTMLElement>('[data-yv-counters]').forEach((root) => {
+		const els = [...root.querySelectorAll<HTMLElement>('b[data-to]')];
+		if (!els.length || !('IntersectionObserver' in window)) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const fmt = (el: HTMLElement, v: number) => {
+			const d = Number(el.dataset.dec) || 0;
+			el.textContent = v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + (el.dataset.suffix || '');
+		};
+		const run = () => {
+			const to = els.map((e) => Number(e.dataset.to));
+			const t0 = performance.now(), D = 1200;
+			const tick = (now: number) => {
+				const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+				els.forEach((el, i) => {
+					const d = Number(el.dataset.dec) || 0, f = Math.pow(10, d);
+					fmt(el, p >= 1 ? to[i] : Math.round(to[i] * e * f) / f);
+				});
+				if (p < 1) requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
+		};
+		const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); run(); } }, { threshold: 0.6 });
+		io.observe(root);
+	});
+</script>
+
 <style is:inline>
-	.fhb-yv-wrap { display: flex; align-items: center; justify-content: center; background: #1a1714; color: #f5f5f4; font-family: var(--font-body); font-size: 1rem; line-height: 1.4rem; font-weight: 600; }
-	.fhb-yv-stat { margin: 0; padding: 0.5rem 1rem; text-align: center; text-wrap: balance; }
-	@media (max-width: 640px) { .fhb-yv-stat { font-size: 0.9375rem; padding: 0.5rem 0.75rem; } }
+	.fhb-yv-wrap { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 1.5rem; background: #1a1714; color: #f5f5f4; font-family: var(--font-body); font-size: 1rem; line-height: 1.4rem; font-weight: 600; } /* Kevin 2026-11-14: a little thicker and bigger */
+	.fhb-yv-banner { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; text-align: center; text-decoration: none; color: inherit; }
+	.fhb-yv-banner:hover { color: #fff; }
+	.fhb-yv-banner img { width: 22px; height: 22px; border-radius: 0.25rem; flex-shrink: 0; }
+	.fhb-yv-stats { display: flex; flex-wrap: nowrap; gap: 1.25rem; margin: 0; padding: 0.5rem 1rem; list-style: none; white-space: nowrap; color: #e7e5e4; }
+	.fhb-yv-stats b { font-weight: 800; color: var(--color-primary-container, #e4006f); font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; }
+	.fhb-yv-stats .fhb-yv-asof { font-weight: 500; font-size: 0.875em; color: #a8a29e; }
+	/* Under 1100px the one-row layout would crowd: stack the stats under the link, then one per line on phones. */
+	@media (max-width: 1100px) { .fhb-yv-wrap { flex-direction: column; } .fhb-yv-banner { padding-bottom: 0; } }
+	@media (max-width: 640px) {
+		/* Kevin 2026-11-14: two columns, each right-aligned so the labels end in a line. */
+		.fhb-yv-stats { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0.125rem 1.75rem; padding: 0.375rem 0.5rem 0.5rem; }
+		.fhb-yv-stats li { text-align: right; }
+		.fhb-yv-stats li b { min-width: 0 !important; }
+		.fhb-yv-stats .fhb-yv-asof { grid-column: 1 / -1; text-align: center; }
+	}
+	/* Stay one thin line on phones: at 14px it wrapped to two lines at 390px. */
+	@media (max-width: 480px) {
+		/* nowrap alone overflowed the page by 6px at 360/390px; clip the text instead. */
+		.fhb-yv-banner { gap: 0.375rem; padding: 0.5rem 0.5rem 0; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; max-width: 100%; }
+		.fhb-yv-banner > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+		.fhb-yv-banner img { width: 20px; height: 20px; }
+		.fhb-yv-stats { font-size: 0.8125rem; column-gap: 1rem; } /* 12-08: "readers & listeners" is longer than "users"; keeps 2 columns inside 360px */
+	}
+	/* the smallest phones (360px): keep the whole line visible */
+	@media (max-width: 370px) { .fhb-yv-banner { font-size: 0.75rem; } }
 </style>
