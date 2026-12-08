@@ -310,6 +310,35 @@ const RETAIL = JSON.parse(fs.readFileSync(new URL('../src/data/books/retailer-li
 // so the page sells nothing and its ONE retailer button is "Buy on <store>" -> the author's own listing (same digitalErrs check).
 const OWN = JSON.parse(fs.readFileSync(new URL('../src/data/books/author-accounts.json', import.meta.url), 'utf8')).books;
 const retailOf = (slug) => (OWN[slug] ? { kind: 'print', href: OWN[slug].href, store: OWN[slug].store } : RETAIL[slug]);
+// BUY ON AMAZON (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): book-skus.json pending rows with sku_status "amazon"
+// (author titles not on Ingram). Their page sells no print of ours: one "Buy on Amazon" button per format with a live listing.
+const AMAZON = Object.entries(JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).pending ?? {})
+	.filter(([, r]) => r.sku_status === 'amazon')
+	.reduce((m, [sku, r]) => ((m[r.book] ??= []).push({ sku, format: r.format, href: r.amazon_url }), m), {});
+const AZ_FMT_FR_ES = { Paperback: ['Broché', 'Tapa blanda'], Hardback: ['Relié', 'Tapa dura'] };
+const AMAZON_BTN = /<a class="br-btn"[^>]*data-retailer="amazon"[^>]*>[\s\S]*?<\/a>/g;
+const amazonErrs = (slug, main, rows) => {
+	const errs = [];
+	const want = rows.filter((r) => r.href);
+	const btns = [...main.matchAll(/<a class="br-btn" href="([^"]+)"[^>]*data-retailer="amazon"[^>]*>([^<]*)/g)].map((m) => ({ href: m[1], label: m[2].trim() }));
+	if (btns.length !== want.length) errs.push(`${slug}: ${btns.length} Amazon buttons, want ${want.length}`);
+	for (const r of want) {
+		const b = btns.find((x) => x.href === r.href);
+		if (!b) errs.push(`${slug}: no Amazon button to ${r.href} (${r.format})`);
+		else if (!/^(Buy on Amazon|Comprar en Amazon|Acheter sur Amazon)/.test(b.label) || (want.length > 1 && ![r.format, ...(AZ_FMT_FR_ES[r.format] ?? [])].some((f) => b.label.includes(f)))) errs.push(`${slug}: Amazon label "${b.label}" for ${r.format}`);
+	}
+	for (const r of rows) if (new RegExp(`name="${r.sku}"`).test(main)) errs.push(`${slug}: ${r.sku} still orderable from us`);
+	return errs;
+};
+test('amazon check FAILS on a missing, misdirected or unlabelled button and on a print row still sold here (proof the gate can reject)', () => {
+	const rows = [{ sku: 'x-pb', format: 'Paperback', href: 'https://www.amazon.com/dp/1111111111' }, { sku: 'x-hb', format: 'Hardback', href: 'https://www.amazon.com/dp/2222222222' }, { sku: 'x-hc', format: 'Large', href: null }];
+	const good = rows.filter((r) => r.href).map((r) => `<a class="br-btn" href="${r.href}" rel="noopener" target="_blank" data-retailer="amazon" data-format="${r.format}">Buy on Amazon · ${r.format} →</a>`).join('');
+	assert.deepEqual(amazonErrs('x', good, rows), []);
+	assert.ok(amazonErrs('x', good.replace(/<a[^>]*2222222222[\s\S]*?<\/a>/, ''), rows).length, 'a missing button must fail');
+	assert.ok(amazonErrs('x', good.replace('1111111111', '9999999999'), rows).length, 'a wrong listing must fail');
+	assert.ok(amazonErrs('x', good.replace('Buy on Amazon · Paperback', 'Buy now'), rows).length, 'a wrong label must fail');
+	assert.ok(amazonErrs('x', good + '<input name="x-pb">', rows).length, 'a print row still sold here must fail');
+});
 const RETAIL_LABEL = { ebook: 'Buy the eBook', audiobook: 'Listen on Audible', print: 'Buy on Amazon →' };
 // the button's visible label; its new-tab notice (.xsite-sr "(opens in a new tab)", src/lib/xsite.ts) is read separately
 const RETAIL_BTN = /<a class="br-btn"[^>]*href="([^"]+)"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>|<a[^>]*href="([^"]+)"[^>]*class="br-btn"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>/g;
@@ -365,8 +394,9 @@ const ebookOnlyErrs = (slug, main, row) => {
 	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
 	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
-	if (/class="br-btn"/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
-	if (!/aria-label="Keep shopping"/.test(main)) errs.push(`${slug}: no Keep shopping`);
+	// a Buy-on-Amazon PRINT button (AMAZON) may sit beside our eBook; any other retailer button may not
+	if (/<a class="br-btn"(?![^>]*data-retailer="amazon")/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
+	if (!/aria-label="(Keep shopping|Seguir comprando|Continuer vos achats)"/.test(main)) errs.push(`${slug}: no Keep shopping`);
 	return errs;
 };
 test('ebook-only check FAILS on a page with a marquee, a shipping line, no email, no offer, a retailer button (proof the gate can reject)', () => {
@@ -477,6 +507,7 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 			} else assert.doesNotMatch(main, new RegExp(`name="${t.slug}-ebook"|<input[^>]*data-ebook-in`), `${t.slug}: no eBook row while not on sale`);
 		} else if (ebookOnSale(t.slug)) {
 			assert.deepEqual(ebookOnlyErrs(t.slug, main, ebookOnSale(t.slug)), [], `${t.slug}: eBook-only order box`);
+			if (AMAZON[t.slug]) assert.deepEqual(amazonErrs(t.slug, main, AMAZON[t.slug]), [], `${t.slug}: Buy on Amazon per format`);
 		} else if (retailOf(t.slug)) {
 			assert.deepEqual(digitalErrs(t.slug, main, retailOf(t.slug)), [], `${t.slug}: digital-only retailer box`);
 		} else {
@@ -485,7 +516,9 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		}
 		// digital-only: the ONE retailer button is Kevin's 2026-11-16 17:15Z exception to "Amazon is never a buy option";
 		// everything else on the page still obeys it
-		const body = retailOf(t.slug) && !ebookOnSale(t.slug) && !(t.skus && Object.keys(t.skus).some((k) => REG[k])) ? main.replace(RETAIL_BTN, '') : main;
+		const body0 = retailOf(t.slug) && !ebookOnSale(t.slug) && !(t.skus && Object.keys(t.skus).some((k) => REG[k])) ? main.replace(RETAIL_BTN, '') : main;
+		// Buy on Amazon (Kevin 2026-12-08 14:12Z) is the second exception, on its titles only
+		const body = AMAZON[t.slug] ? body0.replace(AMAZON_BTN, '') : body0;
 		assert.doesNotMatch(body, />[^<]*Buy on Amazon/i, `${t.slug}: no Amazon button`);
 		assert.doesNotMatch(main, /class="[^"]*\b(bg|text)-red/, `${t.slug}: no red in the page body`);
 		if (OWN[t.slug]) {
@@ -503,7 +536,9 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		// Amazon is never a buy option on our page (Kevin 11-13 L1973): no link to it, no 'buy/order/available on Amazon'.
 		// A book's own words may name it (SM's Guide contents: "Chapter 9: Respect King Amazon"), so the bare word is allowed.
 		assert.doesNotMatch(body, /href="[^"]*amazon\./i, `${t.slug}: no Amazon link in the page body`);
-		assert.doesNotMatch(textOf(OWN[t.slug] ? body : main), /\b(buy|order|purchase|available|find it|get it)\b[^.]{0,40}\bamazon\b/i, `${t.slug}: Amazon offered as a place to buy`);
+		// second exception (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): an AMAZON title's own Amazon box, and only it
+		const amazonBox = /<div[^>]*data-status="amazon"[^>]*>\s*<div class="br-box"[^>]*>[\s\S]*?<\/div>\s*<\/div>/;
+		assert.doesNotMatch(textOf(OWN[t.slug] ? body : AMAZON[t.slug] ? main.replace(amazonBox, '') : main), /\b(buy|order|purchase|available|find it|get it)\b[^.]{0,40}\bamazon\b/i, `${t.slug}: Amazon offered as a place to buy`);
 		// the order box's choices are <summary data-choice>, not questions
 		assert.equal([...html.matchAll(/"@type":"Question"/g)].length, [...main.matchAll(/<summary(?![^>]*data-choice)[^>]*>/g)].length, `${t.slug}: FAQPage == visible`);
 		// support is a Contact us BUTTON, never a printed address (Kevin 2026-11-15)
@@ -1662,7 +1697,7 @@ test('cost model 3 guard: never above the Bible, Bibles untouched, unreadable bo
 	// the floor holds on the modelled cost. These are SMP books: since 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for
 	// shipping. - except on FHB.") they carry no per-copy fee abroad; the ORDER's shipping line keeps net >= 30% of total
 	for (const code of ['GB', 'FR', 'PL', 'KE', 'BR', 'JP'])
-		for (const sku of ['forever-changed-pb', 'forever-changed-hb', 'raised-in-a-barn-hb', 'get-out-of-the-fast-pb'])
+		for (const sku of ['forever-changed-pb', 'forever-changed-hb', 'raised-in-a-barn-hb', 'sms-ultimate-book-marketing-guide-pb'])
 			for (const price of [999, 1899, 2899]) {
 				assert.equal(mg.handlingFeeCents(sku, price, live(code)), 0, `${sku} ${code}: no per-copy fee`);
 				const items = [{ slug: sku, qty: 1, unitCents: price }];
@@ -1679,11 +1714,12 @@ test('cost model 4 fee keys: an unmeasured book has its OWN fee key; FC PB to UK
 	assert.equal(feeKey('moms-pb', 3999), 'pb1:3999'); // Bibles keep theirs
 	// 1A (Kevin 2026-12-08): SMP books abroad carry NO per-copy fee; their order's shipping is sized on each book's own
 	// specs, so a 214 pp and a 319 pp 8.25x11 book still differ (in the order shipping line now)
-	const f = mg.handlingTable({ 'forever-changed-pb': 1899, 'get-out-of-the-fast-pb': 1899 }, [15], [live('FR')]).FR.fees;
+	// (fixture was get-out-of-the-fast-pb, 319 pp 8.25x11, until it went Buy on Amazon 2026-12-08: now a 120 pp 8.5x11)
+	const f = mg.handlingTable({ 'forever-changed-pb': 1899, 'sms-ultimate-book-marketing-guide-pb': 1899 }, [15], [live('FR')]).FR.fees;
 	assert.equal(f['forever-changed-pb1:1899'], 0);
-	assert.equal(f['get-out-of-the-fast-pb1:1899'], 0);
+	assert.equal(f['sms-ultimate-book-marketing-guide-pb1:1899'], 0);
 	const shipFR = (sku) => mg.orderShippingCents([{ slug: sku, qty: 1, unitCents: 1899 }], live('FR'));
-	assert.notEqual(shipFR('forever-changed-pb'), shipFR('get-out-of-the-fast-pb'), 'a 214 pp and a 319 pp 8.25x11 book differ');
+	assert.notEqual(shipFR('forever-changed-pb'), shipFR('sms-ultimate-book-marketing-guide-pb'), 'a 212 pp 5.5x8.5 and a 120 pp 8.5x11 book differ');
 	// checkout charges the same shipping the page's server quote shows, and no per-copy handling
 	const { shipQuote } = await import('../src/store-engine/lib/storeEngine.ts');
 	const r = await post({ counts: { 'forever-changed-pb': 1 }, country: 'FR', returnPath: '/books/forever-changed/' });

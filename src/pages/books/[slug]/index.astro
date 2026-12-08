@@ -57,6 +57,7 @@ import {
 	smpOrderPlan,
 } from '../../../store-engine/lib/marginGuard.ts';
 import {
+	AMAZON_BUY,
 	BOOK_BULK_TIERS,
 	BOOK_SKUS,
 	FIRST_ORDER_PCT,
@@ -301,11 +302,14 @@ export async function getStaticPaths() {
 					isbn_display: x.isbn_display,
 					// ONE price per SKU: a format the store engine sells is priced from its registry row (what the checkout
 					// charges); the ship set's own copy is the fallback for a format the engine does not sell
-					list_cents: Number.isInteger(SKUS[x.sku]?.list_cents)
-						? SKUS[x.sku].list_cents
-						: Number.isInteger(x.list_cents)
-							? x.list_cents
-							: null,
+					// a Buy-on-Amazon format (order-pricing AMAZON_BUY) shows no price of ours: Amazon sets it
+					list_cents: AMAZON_BUY[x.sku]
+						? null
+						: Number.isInteger(SKUS[x.sku]?.list_cents)
+							? SKUS[x.sku].list_cents
+							: Number.isInteger(x.list_cents)
+								? x.list_cents
+								: null,
 					pages: Number.isInteger(x.pages) ? x.pages : null,
 					trim: trimOf(x.trim),
 				})),
@@ -522,9 +526,24 @@ if (
 	>;
 	p.page = { ...p.page, details: rest };
 }
-const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: string } | undefined =
-	ownAccount
-		? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
+// BUY ON AMAZON (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): an author title not on Ingram (book-skus.json
+// pending, sku_status "amazon") gets one "Buy on Amazon" button per format, each to that format's live Amazon page.
+const amazonLinks = p.orderable
+	? []
+	: p.formats
+			.filter((f) => AMAZON_BUY[f.sku]?.href)
+			.map((f) => ({ format: f.format as string, href: AMAZON_BUY[f.sku].href as string }));
+const retail:
+	| {
+			kind: 'ebook' | 'audiobook' | 'print' | 'amazon';
+			href: string;
+			store: string;
+			links?: { format: string; href: string }[];
+	  }
+	| undefined = ownAccount
+	? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
+	: amazonLinks.length > 0
+		? { kind: 'amazon', href: amazonLinks[0].href, store: 'Amazon', links: amazonLinks }
 		: p.orderable || ebookOnly
 			? undefined
 			: ((retailerLinks.links as Record<string, any>)[p.slug] as
@@ -974,7 +993,7 @@ const crumbs = {
 					</div>
 				</div>
 			</div>
-			{!orderBox && retail && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} />}
+			{!orderBox && retail && !(retail.kind === 'amazon' && ebookOnly) && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} links={retail.links} lang={p.lang ?? 'en'} />}
 			{!orderBox && !retail && !ebookOnly && (
 				<div class="mx-auto mt-10 max-w-xl">
 {p.orderable ? (
@@ -1037,6 +1056,8 @@ const crumbs = {
 		{/* The order area in its own unpadded band, so the black country marquee runs edge to edge (FHB standard). */}
 		{(orderBox || ebookOnly) && (
 			<section class="bg-stone-50 pb-10" aria-label={`${T.order} ${p.title}`}>
+				{/* Buy on Amazon (print, not on Ingram) above our own eBook sale: Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon." */}
+				{ebookOnly && retail?.kind === 'amazon' && <BookRetailer title={p.title} titleStyle={titleStyle} kind="amazon" href={retail.href} store="Amazon" links={retail.links} embedded lang={p.lang ?? 'en'} />}
 				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || (ebookOnly && ebookFirst)} firstOrderPct={firstOrder || ebookFirst ? FIRST_ORDER_PCT : 0} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
 				{tblAudio && <BookAudiobookTbl title={p.title} titleStyle={titleStyle} href={tblAudio.href} listCents={tblAudio.list_cents} narrator={tblAudio.narrator} runtime={tblAudio.runtime} square={tblAudio.square} />}
 			</section>
