@@ -61,6 +61,7 @@ import {
 	BOOK_SKUS,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isSmpBook,
 	preorderShipAfter,
 	releaseDateText,
 	unitAfter,
@@ -767,7 +768,10 @@ const ogH = card ? card.h : 0;
 const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 165;
 const metaDesc = fit(p.meta) ? p.meta : fit(p.short) ? p.short : p.meta;
 // The first-order 15% follows the engine: books are DISCOUNT_EXEMPT today (Kevin 2026-11-10, Bibles only).
-const firstOrder = sellFormats.some((f) => !isDiscountExempt(f.sku));
+// FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book (owner_site 'smp') and
+// its eBook never show the first-order 15%; an FHB book (Beloved Identity, Who Am I) keeps it.
+const firstOrder = sellFormats.some((f) => !isDiscountExempt(f.sku) && !isSmpBook(f.sku));
+const ebookFirst = Boolean(ebookSku) && EBOOK_SKUS[ebookSku as string].ownerSite !== 'smp';
 const RETURN_DAYS = 30; // = src/pages/returns.astro (the SMP store promise page)
 const ORG = {
 	'@type': 'Organization',
@@ -1033,7 +1037,7 @@ const crumbs = {
 		{/* The order area in its own unpadded band, so the black country marquee runs edge to edge (FHB standard). */}
 		{(orderBox || ebookOnly) && (
 			<section class="bg-stone-50 pb-10" aria-label={`${T.order} ${p.title}`}>
-				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || ebookOnly} firstOrderPct={FIRST_ORDER_PCT} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
+				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || (ebookOnly && ebookFirst)} firstOrderPct={firstOrder || ebookFirst ? FIRST_ORDER_PCT : 0} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
 				{tblAudio && <BookAudiobookTbl title={p.title} titleStyle={titleStyle} href={tblAudio.href} listCents={tblAudio.list_cents} narrator={tblAudio.narrator} runtime={tblAudio.runtime} square={tblAudio.square} />}
 			</section>
 		)}

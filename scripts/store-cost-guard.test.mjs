@@ -205,12 +205,13 @@ const netShare1A = (M, S, sku, qty, unitCents, shipCents, code) => {
 test("1A: God's Dream PB to AU, 1/3/10 copies: units + ONE shipping line pinned, net >= 30% of the total", async () => {
 	const [E, M, S] = await engine();
 	// [qty, first, unit, shipping] at list $13.99 (US 30% list raise, Kevin 2026-12-08 "1B"): shipping is the same for first
-	// and repeat orders; the first-order 15% applies only where the order still clears 30% (3 copies), else list
+	// and repeat orders; an SMP book never takes the first-order 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP
+	// books."; was: 3 copies first order at $11.89), so a first order is list like a repeat one
 	for (const [qty, first, unit, ship] of [
 		[1, false, 1399, 1599],
 		[1, true, 1399, 1599],
 		[3, false, 1399, 1599],
-		[3, true, 1189, 1599],
+		[3, true, 1399, 1599],
 		[10, false, 1399, 5699],
 		[10, true, 1399, 5699],
 	])
@@ -276,11 +277,13 @@ test('1A: server quote == checkout shipping line (first and repeat, single and m
 	assert.equal(E.shipQuote('AU', { 'athletes-hb': 1 }), null, 'no quote for an FHB Bible');
 });
 
-test("1A: US cart unchanged: God's Dream PB x3 first order (15% promo code, free shipping)", async () => {
+test("1A: US cart: God's Dream PB x3 first order (NO 15% on an SMP book, free shipping)", async () => {
 	const [E] = await engine();
 	const f = await form1A(E, { [GODS]: 3 }, 'US', true);
 	assert.deepEqual(lines1A(f).map((l) => l.slice(1)), [[1399, 3]]);
-	assert.equal(f['discounts[0][promotion_code]'], 'promo_1');
+	// Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books." (was: the 15% promo code)
+	assert.equal(f['discounts[0][promotion_code]'], undefined);
+	assert.equal(f['metadata[offer]'], 'none');
 	assert.deepEqual(options1A(f), [
 		['Free shipping', 0],
 		['Expedited delivery', 3499],
@@ -334,4 +337,91 @@ test('1A: mixed FHB Bible + SMP book: the Bible keeps its own lines, the SMP boo
 		[['Import & handling', 999, 1]],
 	);
 	assert.deepEqual(shipLine1A(de), [['Shipping & handling', E.shipQuote('DE', { [GODS]: 2 }).first.cents, 1]]);
+});
+
+// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book
+// (book-skus.json owner_site 'smp') never takes it, any country, print or eBook; FHB products keep it exactly as before.
+test('FHB-only 15%: SMP-only cart, first-order email, US and abroad: no promo, list units, offer none, no lookup', async () => {
+	const [E] = await engine();
+	for (const code of ['US', 'AU', 'GB', 'DE']) {
+		let looked = false;
+		const log = console.log;
+		console.log = () => {};
+		let r;
+		try {
+			r = await E.checkoutForm(
+				{ counts: { [GODS]: 3, [PYR]: 1 }, country: code, email: 'new@buyer.co', returnPath: '/print/' },
+				'https://example.test/x',
+				{ ...deps1A(true), isFirstOrder: async () => ((looked = true), true) },
+			);
+		} finally {
+			console.log = log;
+		}
+		assert.ok(r.form, `${code}: ${JSON.stringify(r.body ?? r)}`);
+		const f = r.form;
+		assert.equal(f['discounts[0][promotion_code]'], undefined, `${code}: no coupon`);
+		assert.equal(f['metadata[offer]'], 'none', `${code}: offer none`);
+		assert.equal(Number(f['metadata[pct_off]']), 0, `${code}: pct_off 0`);
+		assert.equal(looked, false, `${code}: an SMP-only cart never looks the first order up`);
+		const units = lines1A(f).filter(([n]) => n !== 'Shipping & handling');
+		assert.deepEqual(units.map((l) => l.slice(1)).sort((x, y) => x[0] - y[0]), [[1399, 3], [1899, 1]], `${code}: list units`);
+		if (code !== 'US') {
+			const q = E.shipQuote(code, { [GODS]: 3, [PYR]: 1 });
+			assert.deepEqual(q.first, q.repeat, `${code}: the first-order quote is the repeat quote`);
+		}
+	}
+});
+
+test('FHB-only 15%: mixed Bible + SMP book, first order: 15% on the Bible units only, SMP book at list, no coupon', async () => {
+	const [E] = await engine();
+	const bibleList = 7999; // athletes-pb list (the repeat order below proves it)
+	const bibleFirst = 6799; // its first-order unit, as the 1A mixed-cart test pins it
+	for (const code of ['US', 'GB']) {
+		const f = await form1A(E, { 'athletes-pb': 1, [GODS]: 2 }, code, true);
+		const l = lines1A(f);
+		assert.deepEqual(l[0].slice(1), [bibleFirst, 1], `${code}: Bible at the first-order unit`);
+		assert.deepEqual(l[1].slice(1), [1399, 2], `${code}: SMP book at list`);
+		assert.equal(f['discounts[0][promotion_code]'], undefined, `${code}: no order-wide coupon (it would discount the book)`);
+		assert.equal(f['metadata[offer]'], 'first_order');
+		assert.match(f['line_items[0][price_data][product_data][description]'], /15% off your first order/);
+	}
+	// FAILURE PATH of the check: the same cart for a repeat buyer is list on both lines
+	const rep = await form1A(E, { 'athletes-pb': 1, [GODS]: 2 }, 'US', false);
+	assert.deepEqual(lines1A(rep).map((l) => l.slice(1)), [[bibleList, 1], [1399, 2]]);
+	assert.equal(rep['metadata[offer]'], 'none');
+});
+
+test('FHB-only 15%: FHB-only carts unchanged (US coupon; Who Am I / Beloved Identity still take it)', async () => {
+	const [E] = await engine();
+	const us = await form1A(E, { 'athletes-hb': 2 }, 'US', true);
+	assert.equal(us['discounts[0][promotion_code]'], 'promo_1', 'US Bible: the order-wide coupon as before');
+	assert.deepEqual(lines1A(us).map((l) => l.slice(1)), [[9999, 2]]);
+	assert.equal(us['metadata[offer]'], 'first_order');
+	const who = await form1A(E, { 'who-am-i-pb': 1 }, 'US', true);
+	assert.equal(who['discounts[0][promotion_code]'], 'promo_1', 'an FHB book (no owner_site) keeps the 15%');
+	const bi = await form1A(E, { 'beloved-identity-pb': 3 }, 'US', true);
+	assert.equal(bi['discounts[0][promotion_code]'], 'promo_1', 'Beloved Identity (no owner_site) keeps the 15%');
+});
+
+test('FHB-only 15%: an SMP eBook first order is list price; an FHB eBook keeps the 15%', async () => {
+	const [E] = await engine();
+	const now = new Date('2030-01-01T00:00:00Z');
+	const smp = Object.keys(E.EBOOK_SKUS).find((k) => E.EBOOK_SKUS[k].ownerSite === 'smp' && E.ebookOnSale(k, now));
+	const fhb = Object.keys(E.EBOOK_SKUS).find((k) => E.EBOOK_SKUS[k].ownerSite !== 'smp' && E.ebookOnSale(k, now));
+	assert.ok(smp && fhb, 'one SMP and one FHB eBook on sale');
+	let looked = false;
+	const a = await E.ebookCheckoutForm(
+		{ counts: { [smp]: 1 }, email: 'new@buyer.co' },
+		'https://example.test/x',
+		{ ...deps1A(true), isFirstOrder: async () => ((looked = true), true) },
+		now,
+	);
+	assert.equal(a.form['discounts[0][promotion_code]'], undefined, `${smp}: no coupon`);
+	assert.equal(a.form['metadata[offer]'], 'none');
+	assert.equal(a.form['metadata[pct_off]'], 0);
+	assert.match(a.form['metadata[book_1]'], new RegExp(`unit_cents=${E.EBOOK_SKUS[smp].listCents}\\|`));
+	assert.equal(looked, false, 'an SMP eBook never looks the first order up');
+	const b = await E.ebookCheckoutForm({ counts: { [fhb]: 1 }, email: 'new@buyer.co' }, 'https://example.test/x', deps1A(true), now);
+	assert.equal(b.form['discounts[0][promotion_code]'], 'promo_1', `${fhb}: FHB eBook keeps the 15%`);
+	assert.equal(b.form['metadata[offer]'], 'first_order');
 });

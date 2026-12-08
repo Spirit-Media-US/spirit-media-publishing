@@ -197,8 +197,13 @@ const shipLine =
 			: L.ship1;
 // ONE-LINE SWITCH (15% wording): it follows the engine. When the engine lets books take the first-order discount,
 // firstOrder is true and the offer line, the per-row first-order price and the summary line appear by themselves.
+// an eBook with no first-order offer (an SMP book's eBook, Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
+// takes firstOrderPct 0 from the page: no offer line, no first-order price, no saving line
+const ebookFirst = Boolean(ebook) && firstOrderPct > 0;
 const offerLine = ebookOnly
-	? fill(L.ebookOffer, { pct: firstOrderPct })
+	? ebookFirst
+		? fill(L.ebookOffer, { pct: firstOrderPct })
+		: ''
 	: firstOrder
 		? fill(L.offer, {
 				pct: firstOrderPct,
@@ -209,7 +214,7 @@ const feeTable = (JSON.parse(feeCfg).fee ?? {}) as Record<string, Record<string,
 const anyFee = Object.values(feeTable).some((row) => Object.values(row).some((c) => c > 0));
 const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 ---
-<p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>
+{offerLine && <p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>}
 {!ebookOnly && (
 <div class="bo-marquee" role="region" aria-label={shipLine}>
 	<p class="bo-sr">{names.join(', ')}</p>
@@ -228,7 +233,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	)}
 </div>
 )}
-<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
+<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-ebook-first={ebookFirst ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
 	<div class="bo-acc">
 		{!ebookOnly && (
 		<details class="bo-acc__item">
@@ -304,7 +309,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 				<div class="bo-credit" data-credit-line hidden><dt data-credit></dt></div>
 				<div class="bo-total"><dt>{L.total}</dt><dd data-total aria-live="polite">{money(formats[0]?.list_cents ?? ebook?.list_cents ?? 0)}</dd></div>
 			</dl>
-			{(firstOrder || ebook) && <p class="bo-first" data-first-save hidden></p>}
+			{(firstOrder || ebookFirst) && <p class="bo-first" data-first-save hidden></p>}
 			{!ebookOnly && (
 			<div data-ship>
 			<label class="bo-label" for={`bo-${slug}-country`}>{L.shipTo}</label>
@@ -318,8 +323,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			)}
 			{/* a first order can only be recognised by its email (the engine's isFirstOrder): the FHB edition box asks the same way */}
 			<label class="bo-label" for={`bo-${slug}-email`}>{L.email}</label>
-			{(firstOrder || ebook) && <p class="bo-hint" id={`bo-${slug}-email-hint`}>{L.hint}</p>}
-			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebook ? `bo-${slug}-email-hint` : undefined} data-email />
+			{(firstOrder || ebookFirst) && <p class="bo-hint" id={`bo-${slug}-email-hint`}>{L.hint}</p>}
+			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebookFirst ? `bo-${slug}-email-hint` : undefined} data-email />
 		</div>
 		<p class="bo-note" data-note data-print-note={ebookOnly ? undefined : L.note} data-ebook-note={L.ebookNote}>{ebookOnly ? L.ebookNote : L.note}</p>
 		{preorder && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
@@ -426,8 +431,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			/** SKUs whose order pays ONE shipping line outside the US (1A 2026-12-08), quoted by the server */
 			order?: string[];
 		};
-		// an eBook row counts the first-order 15% too (the engine applies it to eBooks)
-		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? 15 : 0);
+		// an eBook row counts the first-order 15% too where the engine applies it (FHB eBooks only, Kevin 2026-12-08)
+		const pct = Number(form.dataset.first || 0) || (form.dataset.ebook ? Number(form.dataset.ebookFirst || 0) : 0);
 		const ebookIn = form.querySelector<HTMLInputElement>('[data-ebook-in]');
 		const msgs = JSON.parse(form.dataset.msgs || '{}') as Record<string, string>;
 		const cents = (c: number) => `$${(c / 100).toFixed(2)}`;

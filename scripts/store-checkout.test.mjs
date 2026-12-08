@@ -358,7 +358,11 @@ const ebookOnlyErrs = (slug, main, row) => {
 	if (!new RegExp(`name="${slug}-ebook"[^>]*max="1"`).test(main)) errs.push(`${slug}: no eBook row`);
 	if (!main.includes(`$${(row.list_cents / 100).toFixed(2)}`)) errs.push(`${slug}: eBook price $${(row.list_cents / 100).toFixed(2)} not shown`);
 	if (!/<input[^>]+type="email"/.test(main)) errs.push(`${slug}: no email field`);
-	if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
+	// FHB-only 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): an SMP book's eBook shows NO first-order
+	// offer at all; an FHB eBook keeps the offer line (was: every eBook-only box carried it)
+	if (row.owner_site === 'smp') {
+		if (/first order|first-order|15% off/i.test(main.replace(/data-msgs="[^"]*"/g, ''))) errs.push(`${slug}: first-order 15% shown on an SMP eBook`);
+	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
 	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
 	if (/class="br-btn"/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
@@ -379,6 +383,11 @@ test('ebook-only check FAILS on a page with a marquee, a shipping line, no email
 		['wrong price', good.replace('$6.99', '$9.99')],
 		['no eBook row', good.replace('name="x-ebook"', 'name="x-pb"')],
 	]) assert.ok(ebookOnlyErrs('x', bad, row).length, `${why} must fail`);
+	// an SMP eBook (owner_site smp): no offer line passes, the 15% offer line FAILS
+	const smpRow = { list_cents: 699, owner_site: 'smp' };
+	const smpGood = good.replace('<p class="bo-offer">15% off first order</p>', '');
+	assert.deepEqual(ebookOnlyErrs('x', smpGood, smpRow), []);
+	assert.ok(ebookOnlyErrs('x', good, smpRow).length, 'a 15% offer on an SMP eBook must fail');
 });
 test('store-checkout routes an eBook cart to the engine eBook form (no shipping) and refuses a mixed cart', async () => {
 	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
@@ -457,6 +466,10 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 				assert.doesNotMatch(main, />(Look inside|Questions|Product details|Checkout →)</, `${t.slug}: no English chrome`);
 			}
 			for (const k of Object.keys(t.skus)) if (REG[k]) assert.match(main, new RegExp(`name="${k}"`), `${t.slug}: ${k} quantity`);
+			// FHB-only 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): an SMP book's box never offers it
+			if (Object.keys(t.skus).every((k) => !REG[k] || REG[k].owner_site === 'smp'))
+				// (the box's message templates in data-msgs are not shown while its first-order pct is 0)
+				assert.doesNotMatch(main.replace(/data-msgs="[^"]*"/g, ''), /first order|first-order|15% off/i, `${t.slug}: no first-order 15% on an SMP book`);
 			const eb = ebookOnSale(t.slug);
 			if (eb) {
 				assert.match(main, new RegExp(`name="${t.slug}-ebook"[^>]*max="1"`), `${t.slug}: eBook row beside print`);
@@ -826,7 +839,9 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	const tag = html.indexOf('Over 550 titles by Kingdom Messengers. New books added every week.');
 	assert.ok(tag > 0, 'tagline');
 	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
-	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>15% off first order \+ free standard shipping to \d+ countries<\/p>/);
+	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
+	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Free standard shipping to \d+ countries<\/p>/);
+	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
 	const band = html.search(/<div class="eo-marquee[^"]*" role="region"/);
 	const cta = html.indexOf('>Publish Your Book →</a>');
 	const heroEnd = html.indexOf('</section>', tag);
@@ -838,7 +853,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
 	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
-	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`free standard shipping to ${LIVE_COUNTRIES.length} countries</p>`));
+	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`Free standard shipping to ${LIVE_COUNTRIES.length} countries</p>`));
 	assert.doesNotMatch(storePage('smp'), /data-ship-band/, 'the hero band is on /bookstore/ only');
 	// the YouVersion bar: exactly ONE, at the top under the global nav, from the Layout (Kevin 2026-11-16 ~16:40Z "should be at
 	// the top under global nav", superseding the 16:0xZ no-banner-on-bookstore), so it never sits on the country marquee
@@ -1418,11 +1433,15 @@ test('per-book tier in the ENGINE (ladder injected on a sold SKU): own quantity 
 		assert.equal(t.form['discounts[0][promotion_code]'], undefined, 'no first-order coupon on top of the tier');
 		assert.equal(t.form['line_items[0][price_data][unit_amount]'], 1519);
 		assert.equal(looked, false, 'the tier wins outright: no first-order lookup');
-		// below the ladder a first order still gets its 15% coupon and the book stays at list (the coupon discounts it)
-		const nine = await checkoutForm({ counts: { [S]: 9 }, country: 'US', email: 'new@buyer.co' }, A_SMP, engineDeps(true));
-		assert.equal(nine.form['discounts[0][promotion_code]'], 'promo_1');
+		// below the ladder a first order of an SMP book gets NO 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP
+		// books."; was: the 15% coupon): list price, no coupon, no first-order lookup
+		let looked9 = false;
+		const nine = await checkoutForm({ counts: { [S]: 9 }, country: 'US', email: 'new@buyer.co' }, A_SMP, { enabled: true, isFirstOrder: async () => ((looked9 = true), true), firstOrderPromo: async () => 'promo_1' });
+		assert.equal(nine.form['discounts[0][promotion_code]'], undefined);
 		assert.equal(nine.form['line_items[0][price_data][unit_amount]'], 1899);
 		assert.equal(nine.form['metadata[book_bulk]'], undefined);
+		assert.equal(nine.form['metadata[offer]'], 'none');
+		assert.equal(looked9, false, 'an SMP-only cart never looks the first order up');
 		// abroad: no US tier
 		const gb = await checkoutForm({ counts: { [S]: 100 }, country: 'GB' }, A_SMP, engineDeps());
 		assert.equal(gb.form['metadata[book_bulk]'], undefined, 'no tier abroad');

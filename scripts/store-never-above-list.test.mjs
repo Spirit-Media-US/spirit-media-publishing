@@ -38,7 +38,9 @@ test('never above list: a first order never costs more than a repeat order (FC P
 		assert.deepEqual(first, { item: q.first.units[sku], fee: q.first.cents, total: q.first.units[sku] + q.first.cents, offer: 'none' }, `${sku} first order to ${code}`);
 		assert.equal(q.first.units[sku], q.repeat.units[sku], `${sku} ${code}: 15% saves nothing at the 30% minimum: list`);
 	}
-	assert.equal((await engineTotal(E, 'forever-changed-pb', 'US', true)).total, 1614, 'US first order unchanged (coupon)');
+	// FC is an SMP book: no first-order 15% anywhere (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was 1614
+	// with the coupon), so a US first order is list
+	assert.deepEqual(await engineTotal(E, 'forever-changed-pb', 'US', true), { item: 1899, fee: 0, total: 1899, offer: 'none' }, 'US first order: list, no coupon');
 	let n = 0;
 	for (const c of LIVE_COUNTRIES)
 		for (const sku of ['forever-changed-pb', 'forever-changed-hb']) {

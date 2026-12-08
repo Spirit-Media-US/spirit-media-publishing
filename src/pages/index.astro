@@ -99,7 +99,9 @@ const pageDescription =
 // Offer line + country marquee: FHB's own component and wording (Kevin 2026-11-16 ~15:0xZ "Add the 15% off first order +
 // free standard shipping to 223 countries and country marquee to SMP"). Count + names = the LIVE ship list from the
 // shared store engine, never retyped; A-Z as on FHB.
-const shipOfferLine = `15% off first order + free standard shipping to ${LIVE_COUNTRIES.length} countries`;
+// No first-order 15% on SMP (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): the line names the
+// shipping alone.
+const shipOfferLine = `Free standard shipping to ${LIVE_COUNTRIES.length} countries`;
 const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
 ---
 <Layout

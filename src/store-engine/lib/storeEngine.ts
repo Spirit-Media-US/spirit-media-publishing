@@ -37,6 +37,7 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
@@ -1825,9 +1826,14 @@ export async function checkoutForm(
 	// Only Bibles can take a discount; a cart of nothing else has none to apply.
 	// Every line takes the first-order 15% (Bibles and books alike, Kevin 2026-11-14).
 	const discountable = Object.entries(counts).some(([, n]) => n > 0);
-	// A cart holding an exempt book takes the first-order 15% per Bible unit instead of Stripe's
-	// order-wide coupon, exactly like international carts, because the coupon would discount the book.
-	const perUnitPromo = intl;
+	// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): only an FHB
+	// product (a Bible, or a book with no owner_site) can take it; a cart of SMP books alone never looks it up. paidUnit
+	// keeps every SMP book line at list.
+	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && isSmpBook(slug));
+	const firstOrderEligible = Object.entries(counts).some(([slug, n]) => n > 0 && !isSmpBook(slug));
+	// A cart holding an SMP book takes the first-order 15% per FHB unit instead of Stripe's order-wide coupon, exactly like
+	// international carts, because the coupon would discount the SMP book too. An FHB-only US cart keeps the coupon.
+	const perUnitPromo = intl || smpLines;
 	// FORWARDER ROUTE (Ukraine / Nova Poshta, Kevin 2026-11-25; Philippines / Buyandship, Kevin 2026-12-03; ship-countries.json
 	// UA + PH `forwarder`): a cart holding a
 	// SKU in the route's scope, SHIPPED TO the forwarder country (whoever the buyer is: the ship-to decides, Kevin 2026-11-26
@@ -1873,11 +1879,15 @@ export async function checkoutForm(
 				0,
 			) >=
 			Math.round(
-				(Object.entries(counts).reduce((s, [slug, n]) => s + EDITIONS[slug].retail * n, 0) *
+				(Object.entries(counts).reduce(
+					// the first-order 15% saves only on FHB units (an SMP book takes none, Kevin 2026-12-08)
+					(s, [slug, n]) => s + (isSmpBook(slug) ? 0 : EDITIONS[slug].retail * n),
+					0,
+				) *
 					FIRST_ORDER_PCT) /
 					100,
 			);
-	if (discountable && validEmail && FIRST_ORDER_PCT > tierPctNow && !bookTiersWin && !fw) {
+	if (firstOrderEligible && validEmail && FIRST_ORDER_PCT > tierPctNow && !bookTiersWin && !fw) {
 		const m = marginCheck(lines, FIRST_ORDER_PCT, destCode, undefined, undefined, true);
 		if (!m.ok) {
 			console.log(`margin-guard: dropped ${FIRST_ORDER_CODE}: ${m.reason}`);
@@ -2374,7 +2384,9 @@ export function shipQuote(
 	if (!Object.keys(c).some((k) => paysOrderShipping(k, dest))) return null;
 	const retail = (k: string) => EDITIONS[k].retail;
 	const repeat = smpOrderPlan(c, retail, 0, false, dest);
-	const first = smpOrderPlan(c, retail, FIRST_ORDER_PCT, true, dest);
+	// an SMP book never takes the first-order 15% (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."): a
+	// first order is quoted exactly like a repeat one
+	const first = repeat;
 	if (!repeat || !first) return null;
 	return {
 		country: code,
@@ -2407,7 +2419,8 @@ export async function forwarderCoupon(key: string, f: Forwarder): Promise<string
 }
 
 // ── EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales") ────────────────────────────────────────────────────
-// A book's eBook sells from the ONE store like every product: same Stripe account, same first-order 15% (WELCOME15),
+// A book's eBook sells from the ONE store like every product: same Stripe account, same first-order 15% (WELCOME15; FHB
+// eBooks only since Kevin 2026-12-08, an SMP book's eBook is list price),
 // same Option C tags, no shipping and no country limit beyond Stripe's. Its rows live in book-skus.json under `ebooks`
 // (never `skus`: every print path, the merchant feed and the book pages read `skus`, so an eBook can never be sized,
 // shipped or fed as print). A row exists only for a title with a CURRENT EPUB on R2 (where it is: the server-only
@@ -2422,6 +2435,8 @@ export interface EbookRow {
 	img: string | null;
 	/** YYYY-MM-DD the KDP Select term ends; null = not enrolled */
 	selectUntil: string | null;
+	/** book-skus.json ebooks `owner_site`: 'smp' = an SMP book's eBook (no first-order 15%, Kevin 2026-12-08); else FHB */
+	ownerSite: string | null;
 }
 export const EBOOK_SKUS: Record<string, EbookRow> = Object.fromEntries(
 	Object.entries(
@@ -2438,6 +2453,7 @@ export const EBOOK_SKUS: Record<string, EbookRow> = Object.fromEntries(
 			bookSlug: f.book as string,
 			img: (f.checkout_img as string) ?? null,
 			selectUntil: (f.select_until as string) ?? null,
+			ownerSite: (f.owner_site as string) ?? null,
 		},
 	]),
 );
@@ -2486,9 +2502,12 @@ export async function ebookCheckoutForm(
 
 	const email = String(payload.email ?? '').trim();
 	const validEmail = email.length <= 254 && EMAIL_RE.test(email);
-	// the first-order 15% applies like every product (no shipping, so no margin floor to size against)
+	// the first-order 15% applies to an FHB eBook only (no shipping, so no margin floor to size against); an SMP book's
+	// eBook is always list price and never looks the offer up (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
 	const promo =
-		validEmail && (await deps.isFirstOrder(email)) ? await deps.firstOrderPromo() : null;
+		e.ownerSite !== 'smp' && validEmail && (await deps.isFirstOrder(email))
+			? await deps.firstOrderPromo()
+			: null;
 	const unit = promo ? unitAfter(e.listCents, FIRST_ORDER_PCT) : e.listCents;
 	const reqUrl = new URL(requestUrl);
 	const origin =
