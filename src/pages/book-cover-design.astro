@@ -1,11 +1,12 @@
 ---
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
+import { BOOKS_CLAIM, TITLES_CLAIM } from '../data/catalog-claims.ts';
 import Layout from '../layouts/Layout.astro';
 
 // Answer page for "book cover design". Every fact here comes from pages already
 // published on this site: /publishing/ (services, formats, costs, timeline),
-// /express-books/ (Design & Format step, formats) and /portfolio/ (300+ titles).
+// /express-books/ (Design & Format step, formats) and /portfolio/ (titles count: src/data/catalog-claims.ts).
 // There is no cover-only price on the site, so none is stated here. Do not add
 // numbers or claims that are not on those pages.
 const answerUpdated = '2026-11-10';
@@ -71,7 +72,7 @@ const faqs = [
 	},
 	{
 		q: 'Can I see covers Spirit Media has designed?',
-		a: 'Yes. Our portfolio shows our client work, and Spirit Media has published 300+ titles across paperback, hardback, digital, and audiobook formats.',
+		a: `Yes. Our portfolio shows our client work, and Spirit Media has ${TITLES_CLAIM} published titles across ${BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats.`,
 	},
 ];
 ---
@@ -135,7 +136,7 @@ const faqs = [
 					<h2 class="type-section-heading text-ink-soft">A cover that belongs to the whole book</h2>
 				</div>
 				<p class="text-stone-700 leading-relaxed mb-4">A cover is not a separate errand at Spirit Media. It is one step in publishing your book. Our design and format step produces professional cover design and interior layout together, so the book is print-ready for paperback and formatted for eBook and PDF when it goes out.</p>
-				<p class="text-stone-700 leading-relaxed">From there we publish with global distribution through Amazon, IngramSpark, libraries, and eBook stores worldwide. Spirit Media has published 300+ titles across paperback, hardback, digital, and audiobook formats, and you can see client work in our <a href="/portfolio/" class="text-red hover:underline">portfolio</a>.</p>
+				<p class="text-stone-700 leading-relaxed">From there we publish with global distribution through Amazon, IngramSpark, libraries, and eBook stores worldwide. Spirit Media has {TITLES_CLAIM} published titles across {BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats, and you can see client work in our <a href="/portfolio/" class="text-red hover:underline">portfolio</a>.</p>
 			</div>
 		</section>
 
