@@ -82,8 +82,8 @@ const AS_OF = 'Dec 6, 2026';
 	.fhb-yv-banner { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; text-align: center; text-decoration: none; color: inherit; }
 	.fhb-yv-banner:hover { color: #fff; }
 	.fhb-yv-banner img { width: 22px; height: 22px; border-radius: 0.25rem; flex-shrink: 0; }
-	.fhb-yv-stats { display: flex; flex-wrap: nowrap; gap: 1.25rem; margin: 0; padding: 0.5rem 1rem; list-style: none; white-space: nowrap; color: #e7e5e4; }
-	.fhb-yv-stats b { font-weight: 800; color: var(--color-primary-container, #e4006f); font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; }
+	.fhb-yv-stats { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 1.25rem; margin: 0; padding: 0.5rem 1rem; list-style: none; white-space: nowrap; color: #e7e5e4; }
+	.fhb-yv-stats b { font-size: 1.3em; font-weight: 800; color: var(--color-primary-container, #e4006f); font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; } /* Kevin 2026-12-08 23:10Z "Make pink bigger": numbers clearly bigger than the words */
 	.fhb-yv-stats .fhb-yv-asof { font-weight: 500; font-size: 0.875em; color: #a8a29e; }
 	/* Under 1100px the one-row layout would crowd: stack the stats under the link, then one per line on phones. */
 	@media (max-width: 1100px) { .fhb-yv-wrap { flex-direction: column; } .fhb-yv-banner { padding-bottom: 0; } }
@@ -100,7 +100,7 @@ const AS_OF = 'Dec 6, 2026';
 		.fhb-yv-banner { gap: 0.375rem; padding: 0.5rem 0.5rem 0; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; max-width: 100%; }
 		.fhb-yv-banner > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 		.fhb-yv-banner img { width: 20px; height: 20px; }
-		.fhb-yv-stats { font-size: 0.8125rem; column-gap: 1rem; } /* 12-08: "readers & listeners" is longer than "users"; keeps 2 columns inside 360px */
+		.fhb-yv-stats { font-size: 0.6875rem; column-gap: 0.75rem; padding-left: 0.25rem; padding-right: 0.25rem; } /* 12-08: "readers & listeners" is longer than "users"; keeps 2 columns inside 360px */
 	}
 	/* the smallest phones (360px): keep the whole line visible */
 	@media (max-width: 370px) { .fhb-yv-banner { font-size: 0.75rem; } }
