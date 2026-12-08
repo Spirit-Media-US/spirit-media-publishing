@@ -840,7 +840,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(tag > 0, 'tagline');
 	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
 	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
-	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Free standard shipping to \d+ countries<\/p>/);
+	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to \d+ countries · free standard shipping in the US<\/p>/);
 	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
 	const band = html.search(/<div class="eo-marquee[^"]*" role="region"/);
 	const cta = html.indexOf('>Publish Your Book →</a>');
@@ -853,7 +853,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
 	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
-	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`Free standard shipping to ${LIVE_COUNTRIES.length} countries</p>`));
+	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US</p>`));
 	assert.doesNotMatch(storePage('smp'), /data-ship-band/, 'the hero band is on /bookstore/ only');
 	// the YouVersion bar: exactly ONE, at the top under the global nav, from the Layout (Kevin 2026-11-16 ~16:40Z "should be at
 	// the top under global nav", superseding the 16:0xZ no-banner-on-bookstore), so it never sits on the country marquee

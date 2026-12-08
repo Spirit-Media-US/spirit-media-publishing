@@ -100,8 +100,8 @@ const pageDescription =
 // free standard shipping to 223 countries and country marquee to SMP"). Count + names = the LIVE ship list from the
 // shared store engine, never retyped; A-Z as on FHB.
 // No first-order 15% on SMP (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): the line names the
-// shipping alone.
-const shipOfferLine = `Free standard shipping to ${LIVE_COUNTRIES.length} countries`;
+// shipping alone. Abroad the buyer pays shipping (1A, Kevin 2026-12-08), so "free" is said for the US only.
+const shipOfferLine = `Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US`;
 const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
 ---
 <Layout

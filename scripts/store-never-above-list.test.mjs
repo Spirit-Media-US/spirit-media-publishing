@@ -240,7 +240,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	for (const code of ['US', 'GB']) {
 		await pick(code);
 		assert.equal(form.querySelector('[data-note]').textContent, 'Free standard shipping · tax calculated at checkout', code);
-		assert.match(d.querySelector('[data-ship-offer]').textContent, /free standard shipping to \d+ countries/i, `${code}: offer line unchanged`);
+		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to \d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
 		assert.doesNotMatch(near(), /Buyandship|Nova Poshta/, `${code}: no route words`);
 	}
 });

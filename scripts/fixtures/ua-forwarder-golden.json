@@ -520,7 +520,7 @@
 		"give-me-a-minute-goliath-pb": [3299, 0.404879999999995],
 		"give-me-a-minute-goliath-hb": [2899, 0.644879999999997],
 		"co-co-lazarus-dog-pb": [3299, 0.17287999999999926],
-		"the-creation-of-the-world-pb": [3299, 0.5028799999999976],
+		"the-creation-of-the-world-pb": [2999, 0.5028799999999976],
 		"your-time-veterans-pb": [3499, 0.8168800000000012],
 		"your-time-healthcare-pb": [3299, 0.8168800000000012],
 		"your-time-volunteers-pb": [3299, 0.8168800000000012],
@@ -548,5 +548,5 @@
 		"make-me-feel-important-pb": [2899, 0.8448799999999963],
 		"make-me-feel-important-hb": [2299, 0.48887999999999465]
 	},
-	"_readme": "UKRAINE GOLDEN (pmshipping 2026-12-03): Nova Poshta behaviour recorded from the store engine BEFORE the PH credit was removed (SMP dev 6024121, the parent of the PH no-credit commit): 5 UA checkout forms (dates normalised to D), shipToCredit, and [handling fee, net] per SKU at list. scripts/store-checkout.test.mjs regenerates it and requires deepEqual: UA must stay byte-for-byte unchanged (Kevin 2026-11-26 L3025 + 2026-12-03). 2026-12-08 pmbuilder: re-pinned ONLY the entries the US 30% list raise moved (Kevin 2026-12-08 \"1B\": 10 SMP book list prices); every other form/net unchanged. 2026-12-08 pmbuilder: make-me-feel-important-pb [0,null] -> [2899,0.84488] and -hb [0,null] -> [2299,0.48888] (hb takes the pb page count) re-pinned because the PB page count (230, Ingram calculator) was filled, so the per-book model now prices it; no UA rule changed."
+	"_readme": "UKRAINE GOLDEN (pmshipping 2026-12-03): Nova Poshta behaviour recorded from the store engine BEFORE the PH credit was removed (SMP dev 6024121, the parent of the PH no-credit commit): 5 UA checkout forms (dates normalised to D), shipToCredit, and [handling fee, net] per SKU at list. scripts/store-checkout.test.mjs regenerates it and requires deepEqual: UA must stay byte-for-byte unchanged (Kevin 2026-11-26 L3025 + 2026-12-03). 2026-12-08 pmbuilder: re-pinned ONLY the entries the US 30% list raise moved (Kevin 2026-12-08 \"1B\": 10 SMP book list prices); every other form/net unchanged. 2026-12-08 pmbuilder: make-me-feel-important-pb [0,null] -> [2899,0.84488] and -hb [0,null] -> [2299,0.48888] (hb takes the pb page count) re-pinned because the PB page count (230, Ingram calculator) was filled, so the per-book model now prices it; no UA rule changed. the-creation-of-the-world-pb fee 3299 -> 2999 because its list moved 13.99 -> 16.99 (spec sheet price master, deploy 2026-12-08 12:40Z); net unchanged."
 }
