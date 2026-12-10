@@ -398,6 +398,16 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 		     Image master in Sanity (image-fb034557338e5f503a93a32ece022ca8951a5aeb-1920x2400-jpg);
 		     served from R2 like every other homepage image (see header comment). -->
 		<section class="px-6 py-12 lg:py-16 lg:px-8 bg-white">
+			<!-- 5 gold stars (Kevin 2026-12-10): VISUAL ONLY, link to SMP's Google Business Profile
+			     (Maps CID from pmseoaeo; no public per-review URL exists). NO Review/AggregateRating
+			     JSON-LD here: self-serving review markup is a Google spam risk. -->
+			<div class="mx-auto max-w-5xl text-center mb-8">
+				<a href="https://www.google.com/maps?cid=4336791773589362826" target="_blank" rel="noopener" class="inline-flex gap-1" style="color:#fbbc04" aria-label="Read Justin Creasman's 5-star Google review of Spirit Media Publishing (opens in a new tab)">
+					{[0, 1, 2, 3, 4].map(() => (
+						<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+					))}
+				</a>
+			</div>
 			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1fr_1.5fr] items-center">
 				<a href="/books/the-forgotten-witness/" class="block mx-auto w-full max-w-[320px] lg:max-w-none" aria-label="The Forgotten Witness by Justin Creasman">
 					<img
@@ -421,31 +431,36 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Justin Creasman, author of The Forgotten Witness</figcaption>
 					</figure>
 					<div class="mt-6">
-						<a href="/books/the-forgotten-witness/#order" class="btn btn-primary">Buy Now &rarr;</a>
+						<a href="/books/the-forgotten-witness/#order" class="btn btn-primary">On Sale Now &rarr;</a>
 					</div>
 				</div>
 			</div>
 		</section>
 
-		<!-- ═══ NEW BOOK: VAN EURE / RAISED IN A BARN (Kevin 2026-11-16) ═══
+		<!-- ═══ NEW BOOK: VAN EURE / RAISED IN A BARN (Kevin 2026-11-16; rev 2 Kevin 2026-12-10) ═══
 		     Soft green = light tint of RIAB's cover green #5b7a4b. Ink text on #eef3ea
-		     = 12.6:1 (WCAG AAA). DOM order is the phone order: headshot, title,
-		     button, quote, cover. Every width: cover, text, headshot (Kevin 2026-11-16 "Swap bookcover and van" + "on mobile set it to show bookcover, text in middle, then van's headshot").
+		     = 12.6:1 (WCAG AAA). Rev 2: same 2-column structure/classes as the Justin block
+		     above, PHOTO ON THE RIGHT at lg+ (phone: photo first, like Justin). One photo of
+		     Van holding the book replaces the separate headshot + cover. Image master in Sanity
+		     (image-b4c71d8599ac8dc4f0ee349aaa7059cfc0e9f2d0-1024x1280-jpg, AI candidate 2 of 3);
+		     served from R2 like every other homepage image (see header comment).
 		     Pull quote is a figure, NOT a blockquote bar. -->
 		<section class="px-6 py-12 lg:py-16 lg:px-8" style="background-color:#eef3ea">
-			<div class="mx-auto max-w-7xl grid gap-8 lg:gap-12 lg:grid-cols-[1fr_1.5fr_1fr] items-center">
-				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[280px] lg:max-w-none order-3" aria-label="Raised in a Barn by Van Eure">
+			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1.5fr_1fr] items-center">
+				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[320px] lg:max-w-none lg:order-2" aria-label="Raised in a Barn by Van Eure">
 					<img
-						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-600.webp"
-						alt="Van Eure, owner of the Angus Barn"
+						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-600.webp"
+						srcset="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-600.webp 600w, https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-1200.webp 1200w"
+						sizes="(min-width: 1024px) 400px, 320px"
+						alt="Van Eure, owner of the Angus Barn, holding her book Raised in a Barn"
 						width="600"
-						height="600"
+						height="750"
 						loading="lazy"
 						decoding="async"
 						class="w-full h-auto rounded-2xl"
 					/>
 				</a>
-				<div class="text-center order-2">
+				<div class="text-center lg:order-1">
 					<h2 class="type-section-heading text-ink-soft">New Book from Van Eure owner of the Angus Barn</h2>
 					<div class="mt-6">
 						<a href="/books/raised-in-a-barn/" class="btn btn-primary">On sale now &rarr;</a>
@@ -458,17 +473,12 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Van Eure</figcaption>
 					</figure>
 				</div>
-				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[260px] lg:max-w-none order-1" aria-label="Raised in a Barn book cover">
-					<img
-						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/raised-in-a-barn-3d-600.webp"
-						alt="Raised in a Barn by Van Eure, book cover"
-						width="600"
-						height="838"
-						loading="lazy"
-						decoding="async"
-						class="w-full h-auto"
-					/>
-				</a>
+			</div>
+			<!-- "Leave your review now" (Kevin 2026-12-10): SMP Google Business Profile (Maps CID
+			     from pmseoaeo). Swap for the GBP "Ask for reviews" write-review link once the
+			     account owner shares it. -->
+			<div class="mx-auto max-w-5xl text-center mt-10">
+				<a href="https://www.google.com/maps?cid=4336791773589362826" target="_blank" rel="noopener" class="btn btn-secondary">Leave your review now &rarr;<span class="xsite-sr"> (opens in a new tab)</span></a>
 			</div>
 		</section>
 
