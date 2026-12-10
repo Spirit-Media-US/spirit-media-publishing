@@ -149,6 +149,8 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 			// 3ab: Spirit Media Inc. = the legal company (Kevin 2026-07-13/10-25); same field the FHB node carries.
 			"legalName": "Spirit Media Inc.",
 			"parentOrganization": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#parent-organization", "name": "Spirit Media Inc.", "legalName": "Spirit Media Inc." },
+			// Imprints that name this node as their parent (Dec 2026): FHB and The Believer's Library are sisters, not sameAs.
+			"subOrganization": [{ "@id": "https://fathersheartbible.com/#organization" }, { "@id": "https://thebelieverslibrary.com/#organization" }],
 			"url": "https://spiritmediapublishing.com",
 			// 3ab: Google wants a logo >=112x112; the 440x44 wordmark failed. Square = the flame mark,
 			// cropped from logo.png on R2 (no redraw). Kept identical on fathersheartbible.com.
