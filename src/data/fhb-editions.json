@@ -6,7 +6,7 @@
 		"language": "Father's Heart Bible™ — Language Editions"
 	},
 	"audience": 23,
-	"language": 76,
+	"language": 79,
 	"editions": [
 		{
 			"group": "audience",
@@ -1662,6 +1662,25 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Biblia ya Lingala (Lingala) — Lingala Edition",
+			"display_title": "Biblia ya Lingala — Lingala Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ln-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/lingala-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {},
+			"isbn": "979-8-89307-443-7",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Baiboly Malagasy (Malagasy) — Malagasy Edition",
 			"display_title": "Baiboly Malagasy — Malagasy Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1733,6 +1752,44 @@
 			],
 			"formats": {},
 			"isbn": "979-8-89307-456-7",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Chang Laishiba (Chang) — Chang Edition",
+			"display_title": "Chang Laishiba — Chang Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-nbc-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/chang-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {},
+			"isbn": "979-8-89307-458-1",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Ao Laishiba (Ao) — Ao Edition",
+			"display_title": "Ao Laishiba — Ao Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-njo-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/ao-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {},
+			"isbn": "979-8-89307-462-8",
 			"binding": "hb",
 			"price": 99.99
 		},

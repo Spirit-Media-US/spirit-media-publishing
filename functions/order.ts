@@ -54,9 +54,22 @@ export function orderHtml(s: any): string {
 		: '';
 	const paid = s.payment_status === 'paid';
 	// Set by fhb-order-ship.py when the parcel goes out (was on FHB /order).
+	// BASIC (untracked) US free shipping from 2026-12-02 (Kevin L3520): fhb-order-ship.py --untracked writes
+	// shipped_untracked=1 + shipped_at (ISO) and no tracking, so a ship date with no tracking still shows as shipped.
+	const shippedOn =
+		m.shipped_at && !Number.isNaN(Date.parse(m.shipped_at))
+			? new Date(m.shipped_at).toLocaleDateString('en-US', {
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric',
+					timeZone: 'UTC',
+				})
+			: '';
 	const shipped = m.tracking
 		? `<div class="box"><strong>Shipped</strong><br>${m.carrier ? `${esc(m.carrier)} · ` : ''}tracking <code>${esc(m.tracking)}</code></div>`
-		: '';
+		: shippedOn || m.shipped_untracked === '1'
+			? `<div class="box"><strong>Shipped</strong><br>Shipped${shippedOn ? ` on ${esc(shippedOn)}` : ''} by standard mail (no tracking number for this service).</div>`
+			: '';
 	const gift =
 		Number(m.donation_total_cents || m.donation_cents) > 0
 			? `<p class="muted">Your gift to charity is included in this total. Spirit Media Charities emails you its receipt separately.</p>`

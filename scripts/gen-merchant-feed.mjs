@@ -56,7 +56,9 @@ export function collect(dist = 'dist', fh = fhSkus()) {
 		if (Array.isArray(n)) return n.forEach((x) => walk(x, ctx));
 		if (!n || typeof n !== 'object') return;
 		const offer = n.offers && !Array.isArray(n.offers) ? n.offers : undefined;
-		if (offer?.sku && offer.gtin13 && !items.has(offer.sku) && !fh.has(offer.sku)) {
+		// a digital eBook Offer (ebook-only book pages, S15) has no shippingDetails and is not a shipped Merchant item: skipped
+		const digital = n.bookFormat === 'https://schema.org/EBook' && !offer?.shippingDetails;
+		if (offer?.sku && offer.gtin13 && !digital && !items.has(offer.sku) && !fh.has(offer.sku)) {
 			const fmt = BIND[n.bookFormat];
 			const base = String(n.name ?? ctx.name).replace(/ \((Hardcover|Hardback|Paperback|eBook|Audiobook)\)$/, '');
 			items.set(offer.sku, {

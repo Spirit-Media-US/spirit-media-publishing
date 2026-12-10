@@ -35,6 +35,7 @@ import {
 } from './order-pricing.ts';
 import {
 	type Forwarder,
+	forwarderCreditCents,
 	LIVE_COUNTRIES,
 	offerShippingDetails,
 	type ShipCountry,
@@ -48,6 +49,13 @@ export const MIN_NET_USD = 20.0;
 export const MIN_NET_FAR_USD = 10.0;
 export const STRIPE_INTL_PCT = 0.044;
 export const STRIPE_FIXED_USD = 0.3;
+
+/** FULFILMENT-COST TAX LOAD (Kevin 2026-12-07 L4139/L4168, Gregson AU): the tax Ingram adds to OUR order, per ship country,
+ *  from the SAME table the shipper uses (projects/shipper-desk/rate-table.json tax_factor: AU 10% GST, US sales tax). The
+ *  measured landed costs here exclude tax, so without this the break-even book floor sold every AU book ~10% under cost. */
+export const COST_TAX_FACTOR: Readonly<Record<string, number>> = { US: 1.0825, AU: 1.1 };
+export const costTaxFactor = (code?: string): number =>
+	COST_TAX_FACTOR[String(code ?? '').toUpperCase()] ?? 1;
 
 /** EU member states (the EUR 3 per-item customs duty applies to books shipped to them). NO, CH, GB are not. */
 export const EU_CODES: readonly string[] = [
@@ -337,13 +345,16 @@ export function netPerItemUsd(
 ): number | null {
 	// FORWARDER ROUTE: the SKU's own MEASURED landed cost to the forwarder (tax included), Stripe's fee on the list price
 	// and the WHOLE per-order credit, exactly the method of the route's source CSV (conservative for a multi-copy order:
-	// each copy carries the full credit). A Bible with no measured route cost has no net: the sale is refused.
+	// each copy carries the full credit). A route with no credit (PH, Kevin 2026-12-03) deducts nothing for it.
+	// A Bible with no measured route cost has no net: the sale is refused.
 	const fw = forwarderFor(slug, country);
 	if (fw) {
 		const landed = forwarderLandedUsd(slug, fw);
 		if (landed == null) return null;
 		const list = (priceCents + feeCents) / 100;
-		return list - (list * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - landed - fw.credit_cents / 100;
+		return (
+			list - (list * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - landed - forwarderCreditCents(fw) / 100
+		);
 	}
 	const lc = country.landed_cost_usd;
 	if (!lc) return null;
@@ -355,7 +366,12 @@ export function netPerItemUsd(
 	// capped at the country's Bible cost for the same binding.
 	const unitCost = landedUnitCost(slug, lc, country.code);
 	if (unitCost == null) return null;
-	return charged - (charged * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - unitCost * v - duty;
+	return (
+		charged -
+		(charged * STRIPE_INTL_PCT + STRIPE_FIXED_USD) -
+		unitCost * v * costTaxFactor(country.code) -
+		duty
+	);
 }
 
 /**
@@ -373,9 +389,11 @@ export function handlingFeeCents(
 ): number {
 	if (country.code?.toUpperCase() === 'US' || !country.landed_cost_usd) return 0;
 	// a forwarder-route Bible never carries a handling fee: below its floor it is refused (marginCheck), not priced up.
-	// A forwarder-route BOOK (scope 'all') keeps the books' handling fee, sized on its net AFTER the credit (PENDING RULING
+	// A forwarder-route BOOK (scope 'all') keeps the books' handling fee, sized on its net AFTER the credit, if any (PENDING RULING
 	// pmshipping 2026-11-26: without it 59 of 60 book SKUs net < $0 to Ukraine and would be refused).
 	if (forwarderFor(slug, country) && !BOOK_SKUS[slug]) return 0;
+	// an SMP book abroad has NO per-copy fee: its order pays one shipping line (1A 2026-12-08, orderShippingCents)
+	if (paysOrderShipping(slug, country)) return 0;
 	const noFee = netPerItemUsd(slug, paidCents, country, 0);
 	if (noFee == null) return 0; // no cost for this SKU here: the caller refuses the sale (fail closed)
 	const short = floorForSku(slug, country) - noFee; // USD of net still missing
@@ -456,6 +474,8 @@ export function marginCheck(
 	let worst: MarginResult['worst'] = null;
 	let need = floor ?? floorFor(c);
 	for (const l of lines) {
+		// an SMP book abroad is guarded by its ORDER shipping line (30% minimum, orderShippingCents), not per copy
+		if (paysOrderShipping(l.slug, c)) continue;
 		const lineNeed = floor ?? floorForSku(l.slug, c);
 		const paid = chargedUnit(l.slug, l.retail, pct, firstOrder, c);
 		const net = netPerItemUsd(l.slug, paid, c, handlingFeeCents(l.slug, paid, c));
@@ -487,11 +507,237 @@ export function shippingDetailsFor(
 	item?: { slug: string; listUsd: number },
 	countries: readonly ShipCountry[] = LIVE_COUNTRIES,
 ) {
-	const l = countries.map((c) =>
-		offerShippingDetails(
-			c,
-			item ? handlingFeeCents(item.slug, Math.round(item.listUsd * 100), c) : 0,
-		),
-	);
+	const l = countries.map((c) => {
+		if (!item) return offerShippingDetails(c, 0);
+		const list = Math.round(item.listUsd * 100);
+		// an SMP book abroad (1A 2026-12-08): what Google sees = the ONE copy's order shipping line at list
+		const ship = paysOrderShipping(item.slug, c)
+			? (orderShippingCents([{ slug: item.slug, qty: 1, unitCents: list }], c) ?? 0)
+			: handlingFeeCents(item.slug, list, c);
+		return offerShippingDetails(c, ship);
+	});
 	return l.length === 1 ? l[0] : l;
+}
+
+// ── 1A FOR SMP BOOKS ABROAD (Kevin 2026-12-08: "1A 30% min and buyer pays for shipping. - except on FHB.") ───────────────
+// An SMP book (book-skus.json owner_site 'smp') shipped outside the US no longer carries a per-copy handling fee. The order
+// pays ONE "Shipping & handling" line sized on the order's REAL Ingram cost: print per copy, ONE print-site handling per
+// order, shipping for the WHOLE parcel by weight (x SHIP_SAFETY), the tax Ingram adds (costTaxFactor) and the EU duty per
+// item, all from the print site's local currency at the cost table's fx. The line is the LARGER of (a) that shipping +
+// handling cost passed through and (b) whatever lifts the order's net, after Stripe's intl fee, to MIN_PROFIT_PCT of what
+// the buyer pays; rounded UP to the next x.99. FHB products (every Bible, beloved-identity-pb, who-am-i-*) are untouched,
+// the US is untouched, and an SMP book on a forwarder route (UA / PH) keeps the route's per-copy handling as before.
+
+/** Minimum profit on an SMP book order abroad, as a share of what the buyer pays (Kevin 2026-12-08 "1A 30% min"). */
+export const MIN_PROFIT_PCT = 0.3;
+/**
+ * SHIPPING SAFETY: the grid's measured shipping knots under-predict what Ingram bills for a multi-copy parcel. MEASURED on
+ * Ian, Ingram SPK-15163145 (God's Dream PB x3 to AU): the model ships 0.61 kg for AUD 8.09; Ingram charged AUD 15.12
+ * shipping (+ AUD 2.20 handling once, AUD 8.10 print per copy, AUD 1.73 tax; total AUD 43.35). 15.12 / 8.09 = 1.87.
+ * Modelled shipping is multiplied by this before anything is charged or checked.
+ */
+export const SHIP_SAFETY = 1.87;
+
+/** true when `slug` is an SMP book going to `country` outside the US off any forwarder route: it pays ORDER shipping. */
+export function paysOrderShipping(
+	slug: string,
+	country: { code?: string; forwarder?: Forwarder } | null | undefined,
+): boolean {
+	const code = String(country?.code ?? '').toUpperCase();
+	if (!code || code === 'US' || BOOK_SKUS[slug]?.ownerSite !== 'smp') return false;
+	return !forwarderFor(slug, country ?? undefined);
+}
+
+/** Ingram print for ONE copy at a print site, LOCAL currency, x printSafety, WITHOUT the per-order handling. */
+function printLocalNoHandling(slug: string, s: PrintSite, m: CostModel): number | null {
+	const kind = bookKind(slug);
+	const p = pagesOf(slug);
+	if (!kind || !p || !dims(trimOf(slug))) return null;
+	const [fixed, per] = s[`${kind === 'pb' ? 'pb' : 'hb'}_${interiorOf(slug)}`];
+	return (fixed + per * p + (kind === 'hbj' ? s.jacket : 0)) * m.printSafety;
+}
+
+export interface OrderCost {
+	/** modelled print, all copies, USD, before tax */
+	printUsd: number;
+	/** modelled shipping (whole parcel, x SHIP_SAFETY) + the print site's handling once, USD, before tax */
+	shipHandlingUsd: number;
+	/** SKUs the model cannot read: qty x their per-copy landed cost (measured, else the Bible bound), USD, before tax */
+	fallbackUsd: number;
+}
+
+/**
+ * The real Ingram cost of the SMP-book part of an order to `code`, USD before tax; null = a SKU nothing prices (refuse).
+ * A grid country is modelled at its own print site; any other country takes the MAX over its zone's grid countries.
+ */
+export function orderCostUsd(
+	items: readonly { slug: string; qty: number }[],
+	code: string,
+	lc: Record<string, unknown> | undefined,
+	m: CostModel | undefined = COST_MODEL,
+): OrderCost | null {
+	const cc = code.toUpperCase();
+	const members = m ? (m.grid[cc] ? [cc] : (m.zones[ROWS.get(cc)?.zone ?? ''] ?? [])) : [];
+	const modelled: { slug: string; qty: number; kg: number }[] = [];
+	let fallbackUsd = 0;
+	for (const it of items) {
+		if (it.qty <= 0) continue;
+		const kg = members.length ? bookWeightKg(it.slug, m) : null;
+		if (kg != null) {
+			modelled.push({ ...it, kg });
+			continue;
+		}
+		const unit = landedUnitCost(it.slug, lc, cc);
+		if (unit == null) return null;
+		fallbackUsd += unit * it.qty * volumesFor(it.slug);
+	}
+	let best: { printUsd: number; shipHandlingUsd: number } | null = null;
+	if (modelled.length && m) {
+		for (const mc of members) {
+			const g = m.grid[mc];
+			const s = g ? m.print[g.site] : undefined;
+			if (!g || !s) return null;
+			let printLocal = 0;
+			for (const it of modelled) {
+				const p = printLocalNoHandling(it.slug, s, m);
+				if (p == null) return null;
+				printLocal += p * it.qty;
+			}
+			const kg = modelled.reduce((t, it) => t + it.kg * it.qty, 0);
+			const printUsd = printLocal / FX[s.cur];
+			const shipHandlingUsd =
+				shipAtKg(g.knots, kg, m.heavySlope) * SHIP_SAFETY + s.handling / FX[s.cur];
+			if (!best || printUsd + shipHandlingUsd > best.printUsd + best.shipHandlingUsd)
+				best = { printUsd, shipHandlingUsd };
+		}
+	}
+	return {
+		printUsd: best?.printUsd ?? 0,
+		shipHandlingUsd: best?.shipHandlingUsd ?? 0,
+		fallbackUsd,
+	};
+}
+
+/** The smallest x.99 at or above `cents` (0 stays 0): the same rounding the per-copy fees use. */
+const upToX99 = (cents: number): number =>
+	cents <= 1e-9 ? 0 : Math.max(0, Math.ceil((cents - 99) / 100 - 1e-9)) * 100 + 99;
+
+type OrderItem = { slug: string; qty: number; unitCents: number };
+type OrderDest = Pick<ShipCountry, 'landed_cost_usd'> & { code?: string };
+
+/** Everything the order's SMP books cost us to `dest` after tax and EU duty, USD; null = cannot be priced. */
+function orderCostAllUsd(items: readonly OrderItem[], dest: OrderDest) {
+	const code = String(dest.code ?? '').toUpperCase();
+	const c = orderCostUsd(items, code, dest.landed_cost_usd as Record<string, unknown> | undefined);
+	if (!c) return null;
+	const tax = costTaxFactor(code);
+	const copies = items.reduce((t, it) => t + Math.max(0, it.qty) * volumesFor(it.slug), 0);
+	const duty = isEu(code) ? EU_DUTY_USD * copies : 0;
+	return {
+		all: (c.printUsd + c.shipHandlingUsd + c.fallbackUsd) * tax + duty,
+		passThrough: c.shipHandlingUsd * tax,
+	};
+}
+
+/** One order's shipping line before rounding and before the never-less-for-more rule, cents; null = cannot be priced. */
+function rawShippingCents(live: readonly OrderItem[], dest: OrderDest): number | null {
+	const cost = orderCostAllUsd(live, dest);
+	if (!cost) return null;
+	const goods = live.reduce((t, it) => t + (it.qty * it.unitCents) / 100, 0);
+	// net = T - (T x STRIPE_INTL_PCT + STRIPE_FIXED_USD) - cost >= MIN_PROFIT_PCT x T, with T = goods + shipping
+	const total30 = (cost.all + STRIPE_FIXED_USD) / (1 - STRIPE_INTL_PCT - MIN_PROFIT_PCT);
+	return Math.max(cost.passThrough, total30 - goods, 0) * 100;
+}
+
+/** Sub-carts enumerated for the never-less-for-more rule; a single SKU (<= 999 copies) is always exact. */
+const MONOTONE_STATES_CAP = 20000;
+
+/**
+ * The ONE "Shipping & handling" line, cents, for the SMP books of an order (unit = the price each copy is charged at):
+ * max(real shipping + handling x tax, what lifts net to MIN_PROFIT_PCT of the total), up to the next x.99. null = refuse.
+ * NEVER LESS FOR MORE (deploy 2026-12-08: 1 copy 16.99 but 3 copies 13.99 looked wrong): the line is the MAX of that
+ * figure over every sub-cart (each SKU at 0..its qty, same unit prices), so adding a copy can never lower it. It only
+ * ever rises, so net stays >= MIN_PROFIT_PCT. Exact while the sub-cart count is <= MONOTONE_STATES_CAP (every single-SKU
+ * cart); past it (multi-SKU bulk) each SKU's axis is sampled evenly, always including its own qty.
+ */
+export function orderShippingCents(items: readonly OrderItem[], dest: OrderDest): number | null {
+	const live = items.filter((it) => it.qty > 0);
+	if (!live.length) return 0;
+	const full = rawShippingCents(live, dest);
+	if (full == null) return null;
+	let states = 1;
+	for (const it of live) states *= it.qty + 1;
+	const stride =
+		states > MONOTONE_STATES_CAP
+			? Math.ceil((states / MONOTONE_STATES_CAP) ** (1 / live.length))
+			: 1;
+	const axes = live.map((it) => {
+		const qs: number[] = [];
+		for (let q = 0; q < it.qty; q += stride) qs.push(q);
+		qs.push(it.qty);
+		return qs;
+	});
+	let best = full;
+	const idx = axes.map(() => 0);
+	for (;;) {
+		const sub = live.map((it, i) => ({ ...it, qty: axes[i][idx[i]] })).filter((it) => it.qty > 0);
+		if (sub.length) {
+			const r = rawShippingCents(sub, dest);
+			if (r != null && r > best) best = r;
+		}
+		let k = 0;
+		while (k < idx.length && ++idx[k] >= axes[k].length) idx[k++] = 0;
+		if (k === idx.length) break;
+	}
+	return upToX99(best);
+}
+
+/** Net USD and total USD of the SMP-book part of an order charged `shippingCents` (tests + author reporting). */
+export function orderNetUsd(
+	items: readonly OrderItem[],
+	dest: OrderDest,
+	shippingCents: number,
+): { net: number; total: number } | null {
+	const live = items.filter((it) => it.qty > 0);
+	const cost = orderCostAllUsd(live, dest);
+	if (!cost) return null;
+	const total = live.reduce((t, it) => t + it.qty * it.unitCents, shippingCents) / 100;
+	return { net: total - (total * STRIPE_INTL_PCT + STRIPE_FIXED_USD) - cost.all, total };
+}
+
+/**
+ * How the SMP books of an order are charged to `dest` at `pct` off (first order: the 15%): each SKU's unit and the ONE
+ * shipping line. The shipping line is ALWAYS the list-price order's (orderShippingCents at list units), so it is the same
+ * for a first and a repeat order and never falls as copies are added (deploy 2026-12-08). The discounted units are used
+ * only when, with that same shipping line, the order still nets >= MIN_PROFIT_PCT (and so it is below list by
+ * construction); else list. null = an SMP book nothing prices (refuse).
+ */
+export function smpOrderPlan(
+	counts: Readonly<Record<string, number>>,
+	retail: (slug: string) => number,
+	pct: number,
+	firstOrder: boolean,
+	dest: OrderDest & { forwarder?: Forwarder },
+): { units: Record<string, number>; shippingCents: number; discounted: boolean } | null {
+	const slugs = Object.keys(counts).filter((s) => counts[s] > 0 && paysOrderShipping(s, dest));
+	if (!slugs.length) return { units: {}, shippingCents: 0, discounted: false };
+	const listUnits = Object.fromEntries(slugs.map((s) => [s, retail(s)]));
+	const ship = orderShippingCents(
+		slugs.map((s) => ({ slug: s, qty: counts[s], unitCents: listUnits[s] })),
+		dest,
+	);
+	if (ship == null) return null;
+	if (pct > 0) {
+		const disc = Object.fromEntries(slugs.map((s) => [s, paidUnit(s, retail(s), pct, firstOrder)]));
+		if (slugs.some((s) => disc[s] < listUnits[s])) {
+			const n = orderNetUsd(
+				slugs.map((s) => ({ slug: s, qty: counts[s], unitCents: disc[s] })),
+				dest,
+				ship,
+			);
+			if (n && n.net >= MIN_PROFIT_PCT * n.total - 1e-9)
+				return { units: disc, shippingCents: ship, discounted: true };
+		}
+	}
+	return { units: listUnits, shippingCents: ship, discounted: false };
 }

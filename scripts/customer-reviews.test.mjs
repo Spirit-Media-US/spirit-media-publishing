@@ -92,6 +92,17 @@ test('/order with a test-mode session, an unpaid one, the lookup form, or a miss
 	assert.ok(!(await r.text()).includes('apis.google.com'));
 });
 
+test('/order shipped box: tracked unchanged; Basic (untracked) shows ship date; not shipped shows none', async () => {
+	const tracked = (await render(sess({ metadata: { carrier: 'UPS', tracking: '1Z999', shipped_at: '2026-11-30T15:00:00+00:00' } }))).html;
+	assert.match(tracked, /<strong>Shipped<\/strong><br>UPS · tracking <code>1Z999<\/code>/);
+	assert.ok(!tracked.includes('standard mail'));
+	const basic = (await render(sess({ metadata: { carrier: 'Basic (untracked)', shipped_untracked: '1', shipped_at: '2026-12-02T16:10:00.123456+00:00' } }))).html;
+	assert.match(basic, /<strong>Shipped<\/strong><br>Shipped on December 2, 2026 by standard mail \(no tracking number for this service\)\./);
+	assert.ok(!basic.includes('tracking <code>'));
+	const none = (await render(sess())).html;
+	assert.ok(!none.includes('<strong>Shipped</strong>'));
+});
+
 test('Google hosts are allowed by the /order CSP only', () => {
 	const h = fs.readFileSync('public/_headers', 'utf8');
 	const csp = (blk) => blk.split('\n').find((l) => l.trim().startsWith('Content-Security-Policy:'));

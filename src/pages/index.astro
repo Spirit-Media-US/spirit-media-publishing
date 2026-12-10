@@ -87,18 +87,21 @@ const FALLBACK_TESTIMONIALS = [
 	},
 ];
 const testimonials = FALLBACK_TESTIMONIALS;
-// Meta + OG + Twitter description (Layout feeds all three from this). Taken from the
-// short description on the FHB General Edition metadata sheet (Google Doc
-// 11UaTB4cKiy2BTWc8tpTlaXLnn6UDQM2CO5nFpa900g4), so it matches the back-cover copy
-// on the page. 154 chars — keep under ~160 so it is not truncated.
+// Meta + OG + Twitter description (Layout feeds all three from this; the WebPage schema below too).
+// S6 (pmseoaeo 2026-12-01): says what SMP does, from this page's OWN copy — sentence 1 is the
+// audio-message section verbatim, sentence 2 the Write / Publish / Market cards and the
+// "Publish My Book" format list. 153 chars — keep under ~160 so it is not truncated.
+// Was (2026-09-24, af9a90a): the FHB General Edition short description, which described the Bible, not SMP.
 // 3af (pmseoaeo, metadata-keyword-reach): lead with the searched term; GSC 619 impr/90d at pos 7.9, 0 clicks.
 const pageTitle = 'Christian Publishing Company | Spirit Media Publishing';
 const pageDescription =
-	"Father's Heart Bible™ is the first Bible in print where you can see who is speaking: our Father's words in blue, the Son's in red, the Spirit's in purple.";
+	'Spirit Media is a Christian publishing and marketing family. We help you write, publish and market your book: paperback, hardback, digital and audiobook.';
 // Offer line + country marquee: FHB's own component and wording (Kevin 2026-11-16 ~15:0xZ "Add the 15% off first order +
 // free standard shipping to 223 countries and country marquee to SMP"). Count + names = the LIVE ship list from the
 // shared store engine, never retyped; A-Z as on FHB.
-const shipOfferLine = `15% off first order + free standard shipping to ${LIVE_COUNTRIES.length} countries`;
+// No first-order 15% on SMP (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): the line names the
+// shipping alone. Abroad the buyer pays shipping (1A, Kevin 2026-12-08), so "free" is said for the US only.
+const shipOfferLine = `Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US`;
 const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
 ---
 <Layout
@@ -146,6 +149,8 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 			// 3ab: Spirit Media Inc. = the legal company (Kevin 2026-07-13/10-25); same field the FHB node carries.
 			"legalName": "Spirit Media Inc.",
 			"parentOrganization": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#parent-organization", "name": "Spirit Media Inc.", "legalName": "Spirit Media Inc." },
+			// Imprints that name this node as their parent (Dec 2026): FHB and The Believer's Library are sisters, not sameAs.
+			"subOrganization": [{ "@id": "https://fathersheartbible.com/#organization" }, { "@id": "https://thebelieverslibrary.com/#organization" }],
 			"url": "https://spiritmediapublishing.com",
 			// 3ab: Google wants a logo >=112x112; the 440x44 wordmark failed. Square = the flame mark,
 			// cropped from logo.png on R2 (no redraw). Kept identical on fathersheartbible.com.
@@ -182,16 +187,16 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 			},
 			// The sheet's approved publisher description (FHB General Edition metadata, verbatim).
 			"description": "Spirit Media Publishing is a Christian publishing and marketing company with a vision to reveal our Father's heart to all nations. Born from holy conviction and built for global impact, Spirit Media Publishing offers full-service publishing in paperback, hardback, digital, and audiobook formats, along with children's titles, compact Express Books, website design and SEO, and podcast and video production. Spirit Media Publishing presents Father's Heart Bible™ translated from Hebrew, Aramaic, and Greek to reveal God as Father. Its Divine Voice™ Color edition is the first Bible in print to color each divine voice: Father in blue, Son in red, Spirit in purple — so every reader can hear their Father's voice.",
-			// 3by: ONE Person entity across both sites (@id kevinwhite.us/#person, as on fathersheartbible.com
+			// 3by: ONE Person entity across both sites (@id kevinandshelly.com/#person, as on fathersheartbible.com
 			// and /about/, /kevin/ here).
 			"founder": {
 				"@type": "Person",
-				"@id": "https://kevinwhite.us/#person",
+				"@id": "https://kevinandshelly.com/#person",
 				"name": "Kevin White",
-				"url": "https://kevinwhite.us",
+				"url": "https://kevinandshelly.com/story/",
 				"sameAs": [
-					"https://kevinwhite.us",
-					"https://kevinwhite.us/about/",
+					"https://kevinandshelly.com/",
+					"https://kevinandshelly.com/story/",
 					"https://www.linkedin.com/in/kevinwhiteus/",
 					"https://www.youtube.com/@KevinWhiteus",
 					"https://www.amazon.com/stores/author/B08LZYTR2B"
@@ -387,25 +392,76 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 			</div>
 		</section>
 
-		<!-- ═══ NEW BOOK: VAN EURE / RAISED IN A BARN (Kevin 2026-11-16) ═══
-		     Soft green = light tint of RIAB's cover green #5b7a4b. Ink text on #eef3ea
-		     = 12.6:1 (WCAG AAA). DOM order is the phone order: headshot, title,
-		     button, quote, cover. Every width: cover, text, headshot (Kevin 2026-11-16 "Swap bookcover and van" + "on mobile set it to show bookcover, text in middle, then van's headshot").
-		     Pull quote is a figure, NOT a blockquote bar. -->
-		<section class="px-6 py-12 lg:py-16 lg:px-8" style="background-color:#eef3ea">
-			<div class="mx-auto max-w-7xl grid gap-8 lg:gap-12 lg:grid-cols-[1fr_1.5fr_1fr] items-center">
-				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[280px] lg:max-w-none order-3" aria-label="Raised in a Barn by Van Eure">
+		<!-- ═══ TESTIMONIAL: JUSTIN CREASMAN / THE FORGOTTEN WITNESS (Kevin 2026-12-10) ═══
+		     Mirrors the Van Eure block below (same section/figure/button classes). One photo
+		     (Justin holding the book, Amazon logo removed), so two columns, not three.
+		     Image master in Sanity (image-fb034557338e5f503a93a32ece022ca8951a5aeb-1920x2400-jpg);
+		     served from R2 like every other homepage image (see header comment). -->
+		<section class="px-6 py-12 lg:py-16 lg:px-8 bg-white">
+			<!-- 5 gold stars (Kevin 2026-12-10): VISUAL ONLY, link to Justin Creasman's 5-star
+			     Google review of SMP (review link from pmseoaeo 12-10). NO Review/AggregateRating
+			     JSON-LD here: self-serving review markup is a Google spam risk. -->
+			<div class="mx-auto max-w-5xl text-center mb-8">
+				<a href="https://maps.app.goo.gl/Wd6aUzVytuS8oqgW7" target="_blank" rel="noopener" class="inline-flex gap-1" style="color:#fbbc04" aria-label="Read Justin Creasman's 5-star Google review of Spirit Media Publishing (opens in a new tab)">
+					{[0, 1, 2, 3, 4].map(() => (
+						<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+					))}
+				</a>
+			</div>
+			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1fr_1.5fr] items-center">
+				<a href="/books/the-forgotten-witness/" class="block mx-auto w-full max-w-[320px] lg:max-w-none" aria-label="The Forgotten Witness by Justin Creasman">
 					<img
-						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-600.webp"
-						alt="Van Eure, owner of the Angus Barn"
+						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/justin-creasman-forgotten-witness-600.webp"
+						srcset="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/justin-creasman-forgotten-witness-600.webp 600w, https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/justin-creasman-forgotten-witness-1200.webp 1200w"
+						sizes="(min-width: 1024px) 400px, 320px"
+						alt="Justin Creasman holding his book The Forgotten Witness"
 						width="600"
-						height="600"
+						height="750"
 						loading="lazy"
 						decoding="async"
 						class="w-full h-auto rounded-2xl"
 					/>
 				</a>
-				<div class="text-center order-2">
+				<div class="text-center">
+					<figure>
+						<div class="font-serif mb-2" style="font-size:4rem;line-height:1;color:#5b7a4b" aria-hidden="true">&ldquo;</div>
+						<p class="font-serif text-ink-soft text-lg lg:text-xl font-bold" style="line-height:1.6">
+							Just finished publishing my first book and it has been an absolute joy working with Spirit Media. Kevin &amp; his team were a blessing every step of the way! If you are looking to publish a book and would like to work with a company that values the writer and treats you like family, I would highly recommend Spirit Media.
+						</p>
+						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Justin Creasman, author of The Forgotten Witness</figcaption>
+					</figure>
+					<div class="mt-6">
+						<a href="/books/the-forgotten-witness/#order" class="btn btn-primary">On Sale Now &rarr;</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ═══ NEW BOOK: VAN EURE / RAISED IN A BARN (Kevin 2026-11-16; rev 2 Kevin 2026-12-10) ═══
+		     Soft green = light tint of RIAB's cover green #5b7a4b. Ink text on #eef3ea
+		     = 12.6:1 (WCAG AAA). Rev 2: same 2-column structure/classes as the Justin block
+		     above, PHOTO ON THE RIGHT at lg+ (phone: photo first, like Justin). One photo of
+		     Van holding the book replaces the separate headshot + cover. Image master in Sanity
+		     (image-9c6aa325dc73ae5da7104a9c0a26f9837c18ecb2-880x1100-jpg: candidate 3 re-made with the book at
+		     true 5.5x8.5 scale, real cover composited; Kevin 2026-12-10);
+		     served from R2 like every other homepage image (see header comment).
+		     Pull quote is a figure, NOT a blockquote bar. -->
+		<section class="px-6 py-12 lg:py-16 lg:px-8" style="background-color:#eef3ea">
+			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1.5fr_1fr] items-center">
+				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[320px] lg:max-w-none lg:order-2" aria-label="Raised in a Barn by Van Eure">
+					<img
+						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-v2-600.webp"
+						srcset="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-v2-600.webp 600w, https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/van-eure-raised-in-a-barn-v2-1200.webp 1200w"
+						sizes="(min-width: 1024px) 400px, 320px"
+						alt="Van Eure, owner of the Angus Barn, holding her book Raised in a Barn"
+						width="600"
+						height="750"
+						loading="lazy"
+						decoding="async"
+						class="w-full h-auto rounded-2xl"
+					/>
+				</a>
+				<div class="text-center lg:order-1">
 					<h2 class="type-section-heading text-ink-soft">New Book from Van Eure owner of the Angus Barn</h2>
 					<div class="mt-6">
 						<a href="/books/raised-in-a-barn/" class="btn btn-primary">On sale now &rarr;</a>
@@ -418,17 +474,11 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Van Eure</figcaption>
 					</figure>
 				</div>
-				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[260px] lg:max-w-none order-1" aria-label="Raised in a Barn book cover">
-					<img
-						src="https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/raised-in-a-barn-3d-600.webp"
-						alt="Raised in a Barn by Van Eure, book cover"
-						width="600"
-						height="838"
-						loading="lazy"
-						decoding="async"
-						class="w-full h-auto"
-					/>
-				</a>
+			</div>
+			<!-- "Leave your review now" (Kevin 2026-12-10): Google write-a-review link for SMP's
+			     Business Profile (place ID ChIJWXoQyjvIUUURilihCSRhLzw, from pmseoaeo 12-10). -->
+			<div class="mx-auto max-w-5xl text-center mt-10">
+				<a href="https://g.page/r/CYpYoQkkYS88EBM/review" target="_blank" rel="noopener" class="btn btn-secondary">Leave your review now &rarr;<span class="xsite-sr"> (opens in a new tab)</span></a>
 			</div>
 		</section>
 

@@ -114,6 +114,9 @@ export interface BookFormatRow {
 	pages: number | null;
 	trim: string | null;
 	interior: string | null;
+	/** book-skus.json `owner_site`: 'smp' = an SMP book (1A 2026-12-08: abroad the buyer pays the order's real shipping,
+	 *  30% minimum profit, marginGuard.paysOrderShipping); null = an FHB book (Beloved Identity, Who Am I), unchanged. */
+	ownerSite: string | null;
 	/** Measured US per-copy print + ship cost (the US has no country-list cost row); null = unmeasured. */
 }
 export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
@@ -131,6 +134,7 @@ export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
 			pages: typeof f.pages === 'number' ? (f.pages as number) : null,
 			trim: (f.trim as string) ?? null,
 			interior: (f.interior as string) ?? null,
+			ownerSite: (f.owner_site as string) ?? null,
 		},
 	]),
 );
@@ -150,6 +154,35 @@ const PENDING_ROWS = ((bookSkus as { pending?: Record<string, RegistryRow> }).pe
 	{}) as Record<string, RegistryRow>;
 /** SKUs whose book has a page but is not sold yet (book-skus.json `pending`). */
 export const PENDING_SKUS: readonly string[] = Object.keys(PENDING_ROWS);
+// BUY ON AMAZON (Kevin 2026-12-08 14:12Z, deploy ledger #3 "Swap our buy for their Amazon."): a `pending` row with
+// sku_status "amazon" is an author title not on Ingram (we cannot fulfil it). Being pending, nothing sells, feeds or
+// gives it an Offer; its book page shows one "Buy on Amazon" button per format to amazon_url (null = no live listing).
+export interface AmazonBuyRow {
+	bookSlug: string;
+	format: string;
+	href: string | null;
+}
+export const AMAZON_BUY: Record<string, AmazonBuyRow> = Object.fromEntries(
+	Object.entries(
+		PENDING_ROWS as Record<
+			string,
+			{ sku_status?: string; book?: string; format?: string; amazon_url?: string | null }
+		>,
+	)
+		.filter(([, r]) => r.sku_status === 'amazon')
+		.map(([sku, r]) => [
+			sku,
+			{
+				bookSlug: r.book as string,
+				format: r.format as string,
+				href:
+					typeof r.amazon_url === 'string' &&
+					/^https:\/\/www\.amazon\.com\/dp\/\w{10}$/.test(r.amazon_url)
+						? r.amazon_url
+						: null,
+			},
+		]),
+);
 // PRE-ORDER (Kevin 2026-11-24 MMFI, book-skus.json `_about_preorder`): a SOLD row (`skus`) may carry `ship_after`
 // (YYYY-MM-DD). Before that date it sells as a pre-order (charged now, ships at release); from that date on it is an
 // ordinary sale. Unlike `pending`, a pre-order row IS sold, fed and given an Offer (availability PreOrder).
@@ -192,8 +225,14 @@ export const isDiscountExempt = (slug: string): boolean => DISCOUNT_EXEMPT.inclu
 /** The unit price in cents actually charged for `slug` after the cart's `pct` off: exempt SKUs stay at list. */
 // Books take ONLY the first-order 15% (Kevin 2026-11-14: same offer on both sites); the Bible volume ladder never
 // discounts a book (books add nothing to it), so a volume pct leaves a book at list.
+// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book
+// (owner_site 'smp') never takes it, any country, any format, so it is always at list here (its own bulk tier is priced
+// by the engine, never through this function).
+export const isSmpBook = (slug: string): boolean => BOOK_SKUS[slug]?.ownerSite === 'smp';
 export const paidUnit = (slug: string, cents: number, pct: number, firstOrder = false): number =>
-	isDiscountExempt(slug) || (BOOK_SKUS[slug] && !firstOrder) ? cents : unitAfter(cents, pct);
+	isDiscountExempt(slug) || (BOOK_SKUS[slug] && (!firstOrder || isSmpBook(slug)))
+		? cents
+		: unitAfter(cents, pct);
 /** A book row is a hardback by its OWN format/binding fields (format Hardcover/Hardback, or binding case/cloth/
  *  hardcover), never by its SKU suffix: 2026-11-16 the engine sized "Hardback, Colored" rows whose SKU does not end
  *  in -hb (Only God Works, Home) on the PAPERBACK cost and undercharged their shipping. */

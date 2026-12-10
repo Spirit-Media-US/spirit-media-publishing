@@ -1,0 +1,90 @@
+---
+import MailtoLink from '../components/MailtoLink.astro';
+// /publishing-options/ — the two publishing paths compared (50/50 Partnership vs Author-Owned).
+// SOURCE: Kevin rulings 2026-12-04 (decisions/kevin-decisions.md L3883-L3884, via pmprint project-barbara-hemphill,
+// brief claude-config/jobs/pmbuilder-author-offer-tbl-20261204.md). Table rows + pitch line are Kevin's reviewed draft:
+// keep the wording. The agreement masters link here, so this URL is STABLE: never rename it.
+// Positioning, not promotion (Kevin): state the facts of each path side by side.
+import Layout from '../layouts/Layout.astro';
+
+const rows: [string, string, string][] = [
+	['Your cost', 'Half', 'Double'],
+	['Royalties on store sales', '50/50 with SMP', '100% yours'],
+	['Your own direct sales (events, website)', '100% yours', '100% yours'],
+	['Accounts, uploads, tax forms, fixes', 'We handle it all', 'Yours to manage'],
+	[
+		"The Believer's Library",
+		'Your book featured, plus your personal TBL link that pays you 75%',
+		'Listed only',
+	],
+	['Free TBL membership + reader discount code', 'Yes', 'No'],
+	['Ongoing SEO/AEO and distribution investment', 'Yes, we keep positioning your book', 'Limited'],
+	['Global Impact reach + monthly downloads by country', 'Yes', 'Yes'],
+	[
+		'If the agreement ends',
+		'You get your files and we move your book to your account',
+		'Already yours',
+	],
+];
+
+const crumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: [
+		{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://spiritmediapublishing.com/' },
+		{
+			'@type': 'ListItem',
+			position: 2,
+			name: 'Publishing',
+			item: 'https://spiritmediapublishing.com/publishing/',
+		},
+		{
+			'@type': 'ListItem',
+			position: 3,
+			name: 'Publishing Options',
+			item: 'https://spiritmediapublishing.com/publishing-options/',
+		},
+	],
+};
+---
+
+<Layout
+	title="Publishing Options | 50/50 Partnership or Author-Owned | Spirit Media Publishing"
+	description="Compare Spirit Media Publishing's two paths: the 50/50 Partnership (half the cost, we handle the work and keep selling your book) or Author-Owned (double the cost, 100% of store royalties)."
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(crumbs)}></script>
+	</Fragment>
+	<main id="main-content">
+		<section class="bg-stone-50 px-4 py-12 sm:px-6 lg:px-8">
+			<div class="mx-auto max-w-4xl text-stone-800">
+				<h1 class="text-3xl font-bold leading-tight text-ink sm:text-4xl">Your Publishing Options</h1>
+				<p class="mt-4 text-lg leading-relaxed">Pay half up front, keep 100% of your own direct sales, and let us do the work of selling your book everywhere else, starting with your own personal store link on The Believer's Library.</p>
+
+				<div class="mt-10 overflow-x-auto rounded-lg border border-stone-200 bg-white">
+					<table class="w-full min-w-[560px] text-left text-sm sm:text-base">
+						<caption class="sr-only">50/50 Partnership compared with Author-Owned publishing</caption>
+						<thead class="bg-stone-100 text-ink">
+							<tr>
+								<th scope="col" class="px-4 py-3 font-semibold"><span class="sr-only">Feature</span></th>
+								<th scope="col" class="px-4 py-3 font-semibold">50/50 Partnership</th>
+								<th scope="col" class="px-4 py-3 font-semibold">Author-Owned</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-stone-200">
+							{rows.map(([label, partner, owned]) => (
+								<tr>
+									<th scope="row" class="px-4 py-3 align-top font-semibold text-ink">{label}</th>
+									<td class="px-4 py-3 align-top">{partner}</td>
+									<td class="px-4 py-3 align-top">{owned}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+
+				<p class="mt-8 leading-relaxed">See what every publishing package includes on our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> page. Questions about which path fits your book? <MailtoLink email="hello@spiritmediapublishing.com" class="text-red hover:underline">Email us</MailtoLink> or <a href="/contact/" class="text-red hover:underline">contact us</a>.</p>
+			</div>
+		</section>
+	</main>
+</Layout>

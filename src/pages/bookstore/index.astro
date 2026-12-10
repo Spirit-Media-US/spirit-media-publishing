@@ -1,11 +1,17 @@
 ---
 import BookstoreBody from '../../components/BookstoreBody.astro';
+import { BOOKS_NUM, TITLES_NUM } from '../../data/catalog-claims.ts';
 import Layout from '../../layouts/Layout.astro';
+
+// S14 (pmseoaeo 2026-12-01): ONE pair of counts for the head, rounded DOWN. "Published Titles" = every format edition
+// (Kevin 2026-08-28; the stats strip, 568 on 12-01); books = cards listed = ItemList numberOfItems (263 on 12-01).
+// BookstoreBody fails the build if either claim exceeds the data.
+const CLAIM = { titles: TITLES_NUM, books: BOOKS_NUM };
 ---
 
 <Layout
-	title="Christian Bookstore — 550+ Spirit Media Published Titles"
-	description="Shop the Spirit Media Christian bookstore — over 300 titles by Kingdom Messengers covering faith, leadership, healing, and discipleship. New books added weekly."
+	title={`Christian Bookstore — ${CLAIM.titles}+ Spirit Media Published Titles`}
+	description={`Shop the Spirit Media Christian bookstore: ${CLAIM.titles}+ published titles across ${CLAIM.books}+ books by Kingdom Messengers on faith, leadership, healing and discipleship.`}
 	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/e1274263f40d901cf33297ab4c8110e8ad9d9ca7-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head">
@@ -13,6 +19,6 @@ import Layout from '../../layouts/Layout.astro';
 		<meta name="keywords" content="Christian bookstore, buy Christian books, Kingdom Messenger books, Spirit Media books, Christian authors, faith books, Christian leadership books, discipleship books, healing books, Christian publishing" />
 	</Fragment>
 	<main id="main-content">
-		<BookstoreBody />
+		<BookstoreBody claims={CLAIM} />
 	</main>
 </Layout>

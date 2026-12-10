@@ -52,13 +52,17 @@ import engineBooks from '../../../store-engine/data/books.json';
 import {
 	chargedUnit,
 	handlingFeeCents,
+	paysOrderShipping,
 	shippingDetailsFor,
+	smpOrderPlan,
 } from '../../../store-engine/lib/marginGuard.ts';
 import {
+	AMAZON_BUY,
 	BOOK_BULK_TIERS,
 	BOOK_SKUS,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isSmpBook,
 	preorderShipAfter,
 	releaseDateText,
 	unitAfter,
@@ -298,11 +302,14 @@ export async function getStaticPaths() {
 					isbn_display: x.isbn_display,
 					// ONE price per SKU: a format the store engine sells is priced from its registry row (what the checkout
 					// charges); the ship set's own copy is the fallback for a format the engine does not sell
-					list_cents: Number.isInteger(SKUS[x.sku]?.list_cents)
-						? SKUS[x.sku].list_cents
-						: Number.isInteger(x.list_cents)
-							? x.list_cents
-							: null,
+					// a Buy-on-Amazon format (order-pricing AMAZON_BUY) shows no price of ours: Amazon sets it
+					list_cents: AMAZON_BUY[x.sku]
+						? null
+						: Number.isInteger(SKUS[x.sku]?.list_cents)
+							? SKUS[x.sku].list_cents
+							: Number.isInteger(x.list_cents)
+								? x.list_cents
+								: null,
 					pages: Number.isInteger(x.pages) ? x.pages : null,
 					trim: trimOf(x.trim),
 				})),
@@ -498,15 +505,45 @@ const ebook = ebookSku ? { sku: ebookSku, list_cents: EBOOK_SKUS[ebookSku].listC
 const ebookOnly = !orderBox && Boolean(ebook);
 // TBL AUDIOBOOK (Kevin 2026-11-28): a book whose audiobook The Believer's Library sells gets one audiobook box under the
 // order area, linking to the TBL book page (src/data/books/tbl-audiobooks.json). English pages only.
+// HIDDEN (Kevin 2026-12-06 L4087, RIAB audiobook takedown): an entry with "hidden": true shows no box and its
+// "Audiobook ISBN" details row is dropped; restore = remove "hidden" from the JSON entry.
+const tblAudioRow = (tblAudiobooks.books as Record<string, any>)[p.slug];
+const tblAudioHidden = !!tblAudioRow?.hidden;
 const tblAudio =
-	(p.lang ?? 'en') === 'en'
-		? ((tblAudiobooks.books as Record<string, any>)[p.slug] as
+	(p.lang ?? 'en') === 'en' && !tblAudioHidden
+		? (tblAudioRow as
 				| { href: string; list_cents: number; narrator?: string; runtime?: string; square?: string }
 				| undefined)
 		: undefined;
-const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: string } | undefined =
-	ownAccount
-		? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
+if (
+	tblAudioHidden &&
+	p.page?.details &&
+	'Audiobook ISBN' in (p.page.details as Record<string, string>)
+) {
+	const { ['Audiobook ISBN']: _hiddenAudioIsbn, ...rest } = p.page.details as Record<
+		string,
+		string
+	>;
+	p.page = { ...p.page, details: rest };
+}
+// BUY ON AMAZON (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): an author title not on Ingram (book-skus.json
+// pending, sku_status "amazon") gets one "Buy on Amazon" button per format, each to that format's live Amazon page.
+const amazonLinks = p.orderable
+	? []
+	: p.formats
+			.filter((f) => AMAZON_BUY[f.sku]?.href)
+			.map((f) => ({ format: f.format as string, href: AMAZON_BUY[f.sku].href as string }));
+const retail:
+	| {
+			kind: 'ebook' | 'audiobook' | 'print' | 'amazon';
+			href: string;
+			store: string;
+			links?: { format: string; href: string }[];
+	  }
+	| undefined = ownAccount
+	? { kind: 'print', href: ownAccount.href, store: ownAccount.store }
+	: amazonLinks.length > 0
+		? { kind: 'amazon', href: amazonLinks[0].href, store: 'Amazon', links: amazonLinks }
 		: p.orderable || ebookOnly
 			? undefined
 			: ((retailerLinks.links as Record<string, any>)[p.slug] as
@@ -515,6 +552,10 @@ const retail: { kind: 'ebook' | 'audiobook' | 'print'; href: string; store: stri
 // The per-copy handling fee each country pays, sized at BUILD time by the same marginGuard the checkout charges
 // with (break-even, floor 0). Only the resulting fees reach the page, never a cost (pmseoaeo 3gh #5: total line).
 const feeCfg = JSON.stringify({
+	// 1A (Kevin 2026-12-08 "1A 30% min and buyer pays for shipping. - except on FHB."): the SKUs whose order, outside the US,
+	// pays ONE shipping line sized on the whole quantity. The box asks the SERVER for it (storeEngine.shipQuote): no cost
+	// is on this page, and their per-copy fee below is 0. FHB books are not listed and keep their per-copy fee.
+	order: sellFormats.filter((f) => BOOK_SKUS[f.sku]?.ownerSite === 'smp').map((f) => f.sku),
 	list: Object.fromEntries([
 		...sellFormats.map((f) => [f.sku, f.list_cents]),
 		...(ebook ? [[ebook.sku, ebook.list_cents]] : []),
@@ -545,6 +586,18 @@ const feeCfg = JSON.stringify({
 				c.code,
 				Object.fromEntries(
 					sellFormats.map((f) => {
+						// an SMP book abroad: the first-order unit of ONE copy as its order plan charges it (per order, never
+						// above list; 1A 2026-12-08). Its shipping is the server's quote, so no fee here.
+						if (row && paysOrderShipping(f.sku, row)) {
+							const plan = smpOrderPlan(
+								{ [f.sku]: 1 },
+								() => f.list_cents as number,
+								FIRST_ORDER_PCT,
+								true,
+								row,
+							);
+							return [f.sku, [plan?.units[f.sku] ?? (f.list_cents as number), 0]];
+						}
 						const u = chargedUnit(f.sku, f.list_cents as number, FIRST_ORDER_PCT, true, row);
 						return [f.sku, [u, row ? handlingFeeCents(f.sku, u, row) : 0]];
 					}),
@@ -734,7 +787,10 @@ const ogH = card ? card.h : 0;
 const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 165;
 const metaDesc = fit(p.meta) ? p.meta : fit(p.short) ? p.short : p.meta;
 // The first-order 15% follows the engine: books are DISCOUNT_EXEMPT today (Kevin 2026-11-10, Bibles only).
-const firstOrder = sellFormats.some((f) => !isDiscountExempt(f.sku));
+// FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book (owner_site 'smp') and
+// its eBook never show the first-order 15%; an FHB book (Beloved Identity, Who Am I) keeps it.
+const firstOrder = sellFormats.some((f) => !isDiscountExempt(f.sku) && !isSmpBook(f.sku));
+const ebookFirst = Boolean(ebookSku) && EBOOK_SKUS[ebookSku as string].ownerSite !== 'smp';
 const RETURN_DAYS = 30; // = src/pages/returns.astro (the SMP store promise page)
 const ORG = {
 	'@type': 'Organization',
@@ -803,10 +859,29 @@ const formatNode = (f: Fmt) => ({
 			}
 		: {}),
 });
+// EBOOK-ONLY page (own-store eBook, no print order box): the eBook is the page's product, so the Book node is a
+// Book+Product with the eBook's Offer (digital: no shipping or return block). Markup only, no visible text.
+const ebookRow = ebook ? EBOOK_SKUS[ebook.sku] : undefined;
+const ebookNode = () => ({
+	'@type': ['Book', 'Product'],
+	bookFormat: 'https://schema.org/EBook',
+	...(ebookRow?.isbn ? { isbn: ebookRow.isbn, gtin13: ebookRow.isbn } : {}),
+	sku: ebook!.sku,
+	offers: {
+		'@type': 'Offer',
+		price: (ebook!.list_cents / 100).toFixed(2),
+		priceCurrency: 'USD',
+		availability: 'https://schema.org/InStock',
+		url: `${url}#order`,
+		sku: ebook!.sku,
+		...(ebookRow?.isbn ? { gtin13: ebookRow.isbn } : {}),
+		seller: ORG,
+	},
+});
 const ld = {
 	'@context': 'https://schema.org',
 	'@id': `${url}#book`,
-	...(lead ? formatNode(lead) : { '@type': 'Book' }),
+	...(lead ? formatNode(lead) : ebookOnly && !p.canonical ? ebookNode() : { '@type': 'Book' }),
 	name: p.title,
 	...(p.subtitle ? { alternativeHeadline: p.subtitle } : {}),
 	url,
@@ -823,7 +898,9 @@ const ld = {
 		...authorLd(p.author),
 	},
 	publisher: publisherLd,
-	...(lead ? { brand: { '@type': 'Brand', name: 'Spirit Media Publishing' } } : {}),
+	...(lead || (ebookOnly && !p.canonical)
+		? { brand: { '@type': 'Brand', name: 'Spirit Media Publishing' } }
+		: {}),
 	inLanguage: p.lang ?? 'en',
 	image: p.cover.og ?? p.cover.src,
 	...(p.sameAs.length ? { sameAs: p.sameAs } : {}),
@@ -916,7 +993,7 @@ const crumbs = {
 					</div>
 				</div>
 			</div>
-			{!orderBox && retail && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} />}
+			{!orderBox && retail && !(retail.kind === 'amazon' && ebookOnly) && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} links={retail.links} lang={p.lang ?? 'en'} />}
 			{!orderBox && !retail && !ebookOnly && (
 				<div class="mx-auto mt-10 max-w-xl">
 {p.orderable ? (
@@ -979,7 +1056,9 @@ const crumbs = {
 		{/* The order area in its own unpadded band, so the black country marquee runs edge to edge (FHB standard). */}
 		{(orderBox || ebookOnly) && (
 			<section class="bg-stone-50 pb-10" aria-label={`${T.order} ${p.title}`}>
-				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || ebookOnly} firstOrderPct={FIRST_ORDER_PCT} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
+				{/* Buy on Amazon (print, not on Ingram) above our own eBook sale: Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon." */}
+				{ebookOnly && retail?.kind === 'amazon' && <BookRetailer title={p.title} titleStyle={titleStyle} kind="amazon" href={retail.href} store="Amazon" links={retail.links} embedded lang={p.lang ?? 'en'} />}
+				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || (ebookOnly && ebookFirst)} firstOrderPct={firstOrder || ebookFirst ? FIRST_ORDER_PCT : 0} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
 				{tblAudio && <BookAudiobookTbl title={p.title} titleStyle={titleStyle} href={tblAudio.href} listCents={tblAudio.list_cents} narrator={tblAudio.narrator} runtime={tblAudio.runtime} square={tblAudio.square} />}
 			</section>
 		)}
@@ -1063,9 +1142,34 @@ const crumbs = {
 	// the es/fr form only: the English order box (BookOrder, form[data-box]) runs its own script
 	if (form?.tagName === 'FORM' && !form.hasAttribute('data-box')) {
 		// the same arithmetic the server charges: list x qty + the country's per-copy handling fee x qty
-		const cfg = JSON.parse(form.dataset.fees || '{"list":{},"fee":{}}') as { list: Record<string, number>; fee: Record<string, Record<string, number>> };
+		const cfg = JSON.parse(form.dataset.fees || '{"list":{},"fee":{}}') as { list: Record<string, number>; fee: Record<string, Record<string, number>>; order?: string[] };
 		const cents = (c: number) => '$' + (c / 100).toFixed(2);
 		const sel = form.querySelector('select[name=country]') as HTMLSelectElement;
+		const countsNow = () => {
+			const c: Record<string, number> = {};
+			for (const i of form.querySelectorAll<HTMLInputElement>('input[type=number]')) c[i.name] = Math.max(0, Math.floor(Number(i.value) || 0));
+			return c;
+		};
+		// 1A (Kevin 2026-12-08): outside the US an SMP book's order pays ONE shipping line, quoted by the SERVER for the
+		// whole quantity (storeEngine.shipQuote); checkout charges exactly that. No cost is on this page.
+		let quote: { key: string; cents: number } | null = null;
+		let asked = '';
+		const askQuote = async () => {
+			const c = countsNow();
+			const key = JSON.stringify([sel.value, c]);
+			if (key === asked) return;
+			asked = key;
+			quote = null;
+			if (sel.value === 'US' || !(cfg.order ?? []).some((k) => (c[k] ?? 0) > 0)) return render();
+			try {
+				const r = await fetch('/store-checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shipQuote: true, country: sel.value, counts: c }) });
+				const d = (await r.json()) as { quote?: { repeat: { cents: number } } | null };
+				if (asked === key && d.quote) quote = { key, cents: d.quote.repeat.cents };
+			} catch {
+				// no answer = no shipping shown yet; checkout still charges it
+			}
+			if (asked === key) render();
+		};
 		const render = () => {
 			let sub = 0;
 			let fees = 0;
@@ -1074,14 +1178,22 @@ const crumbs = {
 				sub += q * (cfg.list[i.name] ?? 0);
 				fees += q * (cfg.fee[sel.value]?.[i.name] ?? 0);
 			}
+			if (quote && quote.key === asked) fees += quote.cents;
 			(form.querySelector('[data-sub]') as HTMLElement).textContent = cents(sub);
 			(form.querySelector('[data-fee]') as HTMLElement).textContent = cents(fees);
 			(form.querySelector('[data-fee-line]') as HTMLElement).hidden = fees <= 0;
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees);
 		};
-		form.addEventListener('input', render);
-		sel.addEventListener('change', render);
+		form.addEventListener('input', () => {
+			render();
+			askQuote();
+		});
+		sel.addEventListener('change', () => {
+			render();
+			askQuote();
+		});
 		render();
+		askQuote();
 		form.addEventListener('submit', async (ev) => {
 			ev.preventDefault();
 			const msg = document.getElementById('buy-msg') as HTMLElement;

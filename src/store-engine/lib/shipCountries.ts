@@ -19,18 +19,23 @@ export interface ShipCountry {
 	bulkQuote?: boolean;
 	/** Optional buyer-paid "Expedited delivery"; absent/null = not offered for this country. */
 	fast?: FastOption | null;
-	/** A forwarder route for Bibles where Ingram cannot ship (Ukraine: Nova Poshta via a US address, Kevin 2026-11-25). */
+	/** A forwarder route via a US address (Ukraine: Nova Poshta, Kevin 2026-11-25; Philippines: Buyandship, Kevin 2026-12-03). */
 	forwarder?: Forwarder;
 }
 /**
  * FORWARDER ROUTE (Kevin 2026-11-25, Ukraine / Nova Poshta; the row's `forwarder._readme` has the full rule). Ingram ships
  * the order inside the US to the buyer's forwarder address; the forwarder carries it on and the buyer pays its fee, which a
- * per-ORDER Stripe credit covers. No first-order 15% (`first_order: false`). Only `scope` SKUs ride it.
+ * per-ORDER Stripe credit covers where the route has one (UA only: Kevin 2026-12-03 "Ukhraine is in a war. PH is not").
+ * No first-order 15% (`first_order: false`). Only `scope` SKUs ride it.
  * SCOPE is the ONE product setting (pmbuilder 2026-11-26, Kevin L3025 "a country provision for all products"):
  * 'all' = every physical product shipped to the country (books + Bibles, whoever the buyer is); 'bibles' = FHB Bible SKUs only.
  */
 export type ForwarderScope = 'all' | 'bibles';
 export const FORWARDER_SCOPES: readonly ForwarderScope[] = ['all', 'bibles'];
+const CREDIT_KEYS = ['credit_cents', 'coupon', 'credit_name', 'credit_note'] as const;
+/** The route's per-ORDER credit in cents; 0 = the route gives none (PH / Buyandship, Kevin 2026-12-03). */
+export const forwarderCreditCents = (fw: Pick<Forwarder, 'credit_cents'>): number =>
+	fw.credit_cents && fw.credit_cents > 0 ? fw.credit_cents : 0;
 export interface Forwarder {
 	id: string;
 	name: string;
@@ -39,12 +44,27 @@ export interface Forwarder {
 	ship_usd: number;
 	ship_set_usd: number;
 	sales_tax_rate: number;
-	/** the per-ORDER credit, cents (Stripe amount_off coupon `coupon`) */
-	credit_cents: number;
-	coupon: string;
-	credit_name: string;
-	credit_note: string;
+	/** the per-ORDER credit, cents (Stripe amount_off coupon `coupon`). OPTIONAL as a block (Kevin 2026-12-03 "Why are we
+	 *  giving $30 credit? Ukhraine is in a war. PH is not"; 2026-11-26 L3025 "ONLY Ukhraine checkout forms should show this
+	 *  credit"): a route carries all four credit fields (UA / Nova Poshta) or none of them (PH / Buyandship: no coupon, no
+	 *  credit line anywhere, nets with no credit deduction). Partial or a zero amount = malformed (buildLive). Read the
+	 *  amount through forwarderCreditCents, never the field. */
+	credit_cents?: number;
+	coupon?: string;
+	credit_name?: string;
+	credit_note?: string;
 	register_url: string;
+	/** THE ADDRESS AT CHECKOUT (Kevin 2026-12-03 "Can't the order form for PH show You will need buyandship address to
+	 *  continue?"): the buyer enters the RECEIVER's forwarder US address as the Stripe shipping address (Stripe allows US
+	 *  only on this route), the forwarder code on address line 2. `warehouse` = the forwarder's US warehouse the address
+	 *  must be (the shipper desk validates it at intake); `code_label` = what the route calls the line-2 code. */
+	warehouse: { line1: string; city: string; state: string; postal_code: string };
+	code_label: string;
+	/** the destination as a sentence names it ("the Philippines"); absent = the country's name */
+	country_text?: string;
+	/** Optional who-pays sentence on the Stripe submit line, after the credit when the route has one (PH / Buyandship: the
+	 *  RECEIVER is billed, no credit). Absent = the Nova Poshta wording (UA text unchanged). */
+	fee_message?: string;
 	/** net floor per copy AFTER the credit and Stripe's fee; a SKU below it is refused, never given a fee */
 	floor_usd: number;
 	first_order: boolean;
@@ -139,14 +159,24 @@ export function buildLive(
 		if (
 			fw &&
 			!(
-				Number.isInteger(fw.credit_cents) &&
-				fw.credit_cents > 0 &&
-				fw.coupon &&
-				fw.credit_name &&
-				FORWARDER_SCOPES.includes(fw.scope) &&
-				typeof fw.floor_usd === 'number' &&
-				fw.landed_usd &&
-				Object.values(fw.landed_usd).every((v) => typeof v === 'number' && v > 0)
+				// the credit block: all four fields with a positive amount (UA), or none of them at all (PH)
+				(
+					(CREDIT_KEYS.every((k) => fw[k] === undefined) ||
+						(Number.isInteger(fw.credit_cents) &&
+							(fw.credit_cents ?? 0) > 0 &&
+							fw.coupon &&
+							fw.credit_name &&
+							fw.credit_note)) &&
+					fw.code_label &&
+					fw.warehouse?.line1 &&
+					fw.warehouse.city &&
+					/^[A-Z]{2}$/.test(fw.warehouse.state) &&
+					/^\d{5}(-\d{4})?$/.test(fw.warehouse.postal_code) &&
+					FORWARDER_SCOPES.includes(fw.scope) &&
+					typeof fw.floor_usd === 'number' &&
+					fw.landed_usd &&
+					Object.values(fw.landed_usd).every((v) => typeof v === 'number' && v > 0)
+				)
 			)
 		)
 			throw new Error(`liveWave: ${code} has a malformed forwarder route`);
@@ -199,6 +229,29 @@ export function validateRow(c: Partial<ShipCountry>): string[] {
 
 export const countryFor = (code: unknown): ShipCountry | undefined =>
 	typeof code === 'string' ? LIVE_COUNTRIES.find((c) => c.code === code.toUpperCase()) : undefined;
+
+/**
+ * FORWARDER ADDRESS AT CHECKOUT (Kevin 2026-12-03: "Can't the order form for PH show You will need buyandship address to
+ * continue?" + "Did you redo Ukraine?"). The order form shows `forwarderNotice` the moment the ship-to is a forwarder
+ * country (from the server: storeEngine.shipToCredit); the Stripe address box repeats it with the warehouse address
+ * (`forwarderAddressMessage`), where the buyer enters the receiver's forwarder US address. No post-payment address email.
+ */
+export function forwarderNotice(fw: Forwarder, countryName: string): string {
+	return `Orders to ${fw.country_text ?? countryName} ship through ${fw.name}. You will need the receiver's ${fw.name} US address and ${fw.code_label} to continue. The receiver registers free at ${fw.register_url}.`;
+}
+export function forwarderAddressMessage(fw: Forwarder, countryName: string): string {
+	const w = fw.warehouse;
+	return `${forwarderNotice(fw, countryName)} Enter that address here: the receiver's name, ${w.line1}, ${w.city}, ${w.state} ${w.postal_code}, United States, with their ${fw.code_label} on address line 2. ${fw.name} delivers it on to ${fw.country_text ?? countryName}.`;
+}
+/**
+ * HOW A FORWARDER ORDER SHIPS, in place of "Free standard shipping" (deploy-1 directive 2026-12-03 19:28Z: the box said
+ * "Free standard shipping" above "Shipping & handling $30.99" and "-$30.00 Buyandship delivery credit", a contradiction
+ * to a buyer). The order forms show this line (from the server, via storeEngine.shipToCredit `via`) beside the handling
+ * and credit amounts; the Stripe shipping option is named from it too. Never says "free".
+ */
+export function forwarderShipVia(fw: Forwarder): string {
+	return `Shipped through ${fw.name} to the receiver's US address`;
+}
 
 const cents = (v: string) => Math.round(Number(v) * 100);
 
