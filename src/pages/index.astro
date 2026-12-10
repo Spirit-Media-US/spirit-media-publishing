@@ -398,16 +398,6 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 		     Image master in Sanity (image-fb034557338e5f503a93a32ece022ca8951a5aeb-1920x2400-jpg);
 		     served from R2 like every other homepage image (see header comment). -->
 		<section class="px-6 py-12 lg:py-16 lg:px-8 bg-white">
-			<!-- 5 gold stars (Kevin 2026-12-10): VISUAL ONLY, link to Justin Creasman's 5-star
-			     Google review of SMP (review link from pmseoaeo 12-10). NO Review/AggregateRating
-			     JSON-LD here: self-serving review markup is a Google spam risk. -->
-			<div class="mx-auto max-w-5xl text-center mb-8">
-				<a href="https://maps.app.goo.gl/Wd6aUzVytuS8oqgW7" target="_blank" rel="noopener" class="inline-flex gap-1" style="color:#fbbc04" aria-label="Read Justin Creasman's 5-star Google review of Spirit Media Publishing (opens in a new tab)">
-					{[0, 1, 2, 3, 4].map(() => (
-						<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
-					))}
-				</a>
-			</div>
 			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1fr_1.5fr] items-center">
 				<a href="/books/the-forgotten-witness/" class="block mx-auto w-full max-w-[320px] lg:max-w-none" aria-label="The Forgotten Witness by Justin Creasman">
 					<img
@@ -424,7 +414,14 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 				</a>
 				<div class="text-center">
 					<figure>
-						<div class="font-serif mb-2" style="font-size:4rem;line-height:1;color:#5b7a4b" aria-hidden="true">&ldquo;</div>
+						<!-- REV4 (Kevin 2026-12-10 ~19:0xZ): bigger gold 5 stars REPLACE the quote mark. VISUAL ONLY,
+						     link to Justin Creasman's 5-star Google review of SMP (pmseoaeo 12-10). NO Review/
+						     AggregateRating JSON-LD: self-serving review markup is a Google spam risk. -->
+						<a href="https://maps.app.goo.gl/Wd6aUzVytuS8oqgW7" target="_blank" rel="noopener" class="mb-3 inline-flex gap-1" style="color:#fbbc04" aria-label="Read Justin Creasman's 5-star Google review of Spirit Media Publishing (opens in a new tab)">
+							{[0, 1, 2, 3, 4].map(() => (
+								<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+							))}
+						</a>
 						<p class="font-serif text-ink-soft text-lg lg:text-xl font-bold" style="line-height:1.6">
 							Just finished publishing my first book and it has been an absolute joy working with Spirit Media. Kevin &amp; his team were a blessing every step of the way! If you are looking to publish a book and would like to work with a company that values the writer and treats you like family, I would highly recommend Spirit Media.
 						</p>
@@ -444,8 +441,13 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 		     2026-12-10 ~18:4xZ "NO new photo of Van. Use book cover mock-up on the right"): the
 		     image is the existing RIAB 3D cover mock-up (same R2 hero3d v2 the book page uses,
 		     cover-sized.json), not a photo of Van. Quote wording unchanged.
-		     Pull quote is a figure, NOT a blockquote bar. -->
-		<section class="px-6 py-12 lg:py-16 lg:px-8" style="background-color:#eef3ea">
+		     Pull quote is a figure, NOT a blockquote bar.
+		     REV4 (Kevin 2026-12-10 ~19:0xZ "Organize Vans to be equal with Justin's except in opposite
+		     layout"): exact mirror of the Justin block: same white background, sizes, fonts, column
+		     widths and element order (stars, quote, attribution, On Sale Now). The old heading moved
+		     into the attribution. Cover box = Justin's photo box (4:5, contained) so both images
+		     stand at the same height. -->
+		<section class="px-6 py-12 lg:py-16 lg:px-8 bg-white">
 			<div class="mx-auto max-w-5xl grid gap-8 lg:gap-12 lg:grid-cols-[1.5fr_1fr] items-center">
 				<a href="/books/raised-in-a-barn/" class="block mx-auto w-full max-w-[320px] lg:max-w-none lg:order-2" aria-label="Raised in a Barn by Van Eure">
 					<img
@@ -457,29 +459,37 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 						height="826"
 						loading="lazy"
 						decoding="async"
-						class="w-full h-auto"
+						class="w-full h-auto object-contain"
+						style="aspect-ratio:4/5"
 					/>
 				</a>
 				<div class="text-center lg:order-1">
-					<h2 class="type-section-heading text-ink-soft">New Book from Van Eure owner of the Angus Barn</h2>
-					<div class="mt-6">
-						<a href="/books/raised-in-a-barn/" class="btn btn-primary">On sale now &rarr;</a>
-					</div>
-					<figure class="mt-8">
-						<div class="font-serif mb-2" style="font-size:4rem;line-height:1;color:#5b7a4b" aria-hidden="true">&ldquo;</div>
+					<figure>
+						<!-- REV4: same bigger gold 5 stars in place of the quote mark (visual only, no JSON-LD). -->
+						<div class="mb-3 inline-flex gap-1" style="color:#fbbc04" role="img" aria-label="5 stars">
+							{[0, 1, 2, 3, 4].map(() => (
+								<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+							))}
+						</div>
 						<p class="font-serif text-ink-soft text-lg lg:text-xl font-bold" style="line-height:1.6">
 							I have to express what a pure pleasure it has been to work with my publisher, Kevin White of Spirit Media Publishing. His guidance, patience, humor, and kindness made writing this book one of the best things I have ever done.
 						</p>
-						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Van Eure</figcaption>
+						<figcaption class="mt-4 text-sm font-semibold tracking-widest text-stone-700">— Van Eure, owner of the Angus Barn, author of Raised in a Barn</figcaption>
 					</figure>
+					<div class="mt-6">
+						<a href="/books/raised-in-a-barn/" class="btn btn-primary">On Sale Now &rarr;</a>
+					</div>
 				</div>
 			</div>
-			<!-- "Leave your review now" (Kevin 2026-12-10): Google write-a-review link for SMP's
-			     Business Profile (place ID ChIJWXoQyjvIUUURilihCSRhLzw, from pmseoaeo 12-10). -->
-			<div class="mx-auto max-w-5xl text-center mt-10">
-				<a href="https://g.page/r/CYpYoQkkYS88EBM/review" target="_blank" rel="noopener" class="btn btn-secondary">Leave your review now &rarr;<span class="xsite-sr"> (opens in a new tab)</span></a>
-			</div>
 		</section>
+
+		<!-- REV4 (Kevin 2026-12-10 ~19:0xZ): "Leave your review now" button -> THIN full-width banner in the
+		     FHB+DVC top banner's style (reuses YouVersionBanner's global .fhb-yv-wrap/.fhb-yv-banner CSS,
+		     component itself untouched). Google write-a-review link for SMP's Business Profile
+		     (place ID ChIJWXoQyjvIUUURilihCSRhLzw, from pmseoaeo 12-10). -->
+		<a href="https://g.page/r/CYpYoQkkYS88EBM/review" target="_blank" rel="noopener" class="fhb-yv-wrap">
+			<span class="fhb-yv-banner"><span><span style="color:#fbbc04" aria-hidden="true">★★★★★</span> Review Spirit Media Publishing Now <span aria-hidden="true">&rarr;</span><span class="xsite-sr"> (opens in a new tab)</span></span></span>
+		</a>
 
 		<!-- ═══ SCRIPTURE SECTION ═══ -->
 		<section class="bg-ink-soft px-6 py-12 lg:px-8 relative overflow-hidden">
