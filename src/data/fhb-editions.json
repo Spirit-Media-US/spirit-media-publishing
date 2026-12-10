@@ -447,6 +447,28 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Afrikaanse Bybel (Afrikaans) — Afrikaans Edition",
+			"display_title": "Afrikaanse Bybel — Afrikaans Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-af-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/afrikaans-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-385-0",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — የአማርኛ መጽሐፍ ቅዱስ (Amharic) — Amharic Edition",
 			"display_title": "የአማርኛ መጽሐፍ ቅዱስ — Amharic Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -689,6 +711,28 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Bib Kreyòl Ayisyen (Haitian Creole) — Haitian Creole Edition",
+			"display_title": "Bib Kreyòl Ayisyen — Haitian Creole Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ht-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/haitian-creole-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-418-5",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Littafi Mai Tsarki na Hausa (Hausa) — Hausa Edition",
 			"display_title": "Littafi Mai Tsarki na Hausa — Hausa Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -706,6 +750,28 @@
 				"paperback": "https://www.amazon.com/dp/B0HSXCR3K3"
 			},
 			"isbn": "979-8-89307-412-3",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Hiligaynon nga Biblia (Hiligaynon) — Hiligaynon Edition",
+			"display_title": "Hiligaynon nga Biblia — Hiligaynon Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-hil-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/hiligaynon-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-416-1",
 			"binding": "hb",
 			"price": 99.99
 		},
@@ -750,6 +816,50 @@
 				"paperback": true
 			},
 			"isbn": "979-8-89307-420-8",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Baịbụl Igbo (Igbo) — Igbo Edition",
+			"display_title": "Baịbụl Igbo — Igbo Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ig-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/igbo-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-424-6",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Biblia nga Ilokano (Ilocano) — Ilocano Edition",
+			"display_title": "Biblia nga Ilokano — Ilocano Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ilo-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/ilocano-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-426-0",
 			"binding": "hb",
 			"price": 99.99
 		},
@@ -821,6 +931,50 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Kitab Suci Jawa (Javanese) — Javanese Edition",
+			"display_title": "Kitab Suci Jawa — Javanese Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-jv-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/javanese-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-433-8",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — ಕನ್ನಡ ಬೈಬಲ್ (Kannada) — Kannada Edition",
+			"display_title": "ಕನ್ನಡ ಬೈಬಲ್ — Kannada Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-kn-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/kannada-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-439-0",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — 한국어 성경 (Korean) — Korean Edition",
 			"display_title": "한국어 성경 — Korean Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -838,6 +992,50 @@
 				"paperback": "https://www.amazon.com/dp/B0HM5YJQPG"
 			},
 			"isbn": "979-8-89307-441-3",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Alkitab Melayu (Malay) — Malay Edition",
+			"display_title": "Alkitab Melayu — Malay Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ms-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/malay-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-451-2",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — മലയാളം ബൈബിൾ (Malayalam) — Malayalam Edition",
+			"display_title": "മലയാളം ബൈബിൾ — Malayalam Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ml-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/malayalam-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-447-5",
 			"binding": "hb",
 			"price": 99.99
 		},
@@ -1437,25 +1635,6 @@
 		},
 		{
 			"group": "language",
-			"title": "Father’s Heart Bible — Afrikaanse Bybel (Afrikaans) — Afrikaans Edition",
-			"display_title": "Afrikaanse Bybel — Afrikaans Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-af-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/afrikaans-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-385-0",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
 			"title": "Father’s Heart Bible — تۆرکجه موقدس کتاب (South Azerbaijani) — South Azerbaijani Edition",
 			"display_title": "تۆرکجه موقدس کتاب — South Azerbaijani Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1494,101 +1673,6 @@
 		},
 		{
 			"group": "language",
-			"title": "Father’s Heart Bible — Hiligaynon nga Biblia (Hiligaynon) — Hiligaynon Edition",
-			"display_title": "Hiligaynon nga Biblia — Hiligaynon Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-hil-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/hiligaynon-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-416-1",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Bib Kreyòl Ayisyen (Haitian Creole) — Haitian Creole Edition",
-			"display_title": "Bib Kreyòl Ayisyen — Haitian Creole Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ht-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/haitian-creole-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-418-5",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Baịbụl Igbo (Igbo) — Igbo Edition",
-			"display_title": "Baịbụl Igbo — Igbo Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ig-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/igbo-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-424-6",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Biblia nga Ilokano (Ilocano) — Ilocano Edition",
-			"display_title": "Biblia nga Ilokano — Ilocano Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ilo-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/ilocano-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-426-0",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Kitab Suci Jawa (Javanese) — Javanese Edition",
-			"display_title": "Kitab Suci Jawa — Javanese Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-jv-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/javanese-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-433-8",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
 			"title": "Father’s Heart Bible — Bibilia ya Gĩkũyũ (Kikuyu) — Kikuyu Edition",
 			"display_title": "Bibilia ya Gĩkũyũ — Kikuyu Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1622,25 +1706,6 @@
 			],
 			"formats": {},
 			"isbn": "979-8-89307-437-6",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — ಕನ್ನಡ ಬೈಬಲ್ (Kannada) — Kannada Edition",
-			"display_title": "ಕನ್ನಡ ಬೈಬಲ್ — Kannada Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-kn-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/kannada-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-439-0",
 			"binding": "hb",
 			"price": 99.99
 		},
@@ -1695,44 +1760,6 @@
 			],
 			"formats": {},
 			"isbn": "979-8-89307-445-1",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — മലയാളം ബൈബിൾ (Malayalam) — Malayalam Edition",
-			"display_title": "മലയാളം ബൈബിൾ — Malayalam Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ml-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/malayalam-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-447-5",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Alkitab Melayu (Malay) — Malay Edition",
-			"display_title": "Alkitab Melayu — Malay Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ms-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/malay-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-451-2",
 			"binding": "hb",
 			"price": 99.99
 		},
