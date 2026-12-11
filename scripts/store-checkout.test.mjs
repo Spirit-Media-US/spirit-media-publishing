@@ -897,7 +897,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 		assert.equal(h.split('class="fhb-yv-banner">FHB + DVC<').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
 		assert.ok(h.indexOf('class="fhb-yv-banner">FHB + DVC<') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
 		// Kevin 2026-12-08 L4440 + 22:53Z: same design, new numbers, no YouVersion icon in the bar.
-		assert.match(h, /data-to="120000"[^>]*>120,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
+		assert.match(h, /data-to="124000"[^>]*>124,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
 		assert.doesNotMatch(h.slice(h.indexOf('fhb-yv-wrap'), h.indexOf('fhb-yv-asof')), /youversion-icon/, `/bookstore/${slug}: no YV icon in the bar`);
 	}
 });
