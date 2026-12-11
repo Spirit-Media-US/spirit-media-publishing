@@ -542,6 +542,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-de-600.webp`,
 	},
+	'lang-gu-hb': {
+		title: 'ગુજરાતી બાઇબલ (Gujarati) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-gu-600.webp`,
+	},
+	'lang-gu-pb': {
+		title: 'ગુજરાતી બાઇબલ (Gujarati) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-gu-600.webp`,
+	},
 	'lang-ht-hb': {
 		title: 'Bib Kreyòl Ayisyen (Haitian Creole) — Hardback',
 		retail: 9999,
@@ -662,6 +672,36 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-kn-600.webp`,
 	},
+	'lang-ki-hb': {
+		title: 'Bibilia ya Gĩkũyũ (Kikuyu) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ki-600.webp`,
+	},
+	'lang-ki-pb': {
+		title: 'Bibilia ya Gĩkũyũ (Kikuyu) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ki-600.webp`,
+	},
+	'lang-rw-hb': {
+		title: "Bibiliya y'Ikinyarwanda (Kinyarwanda) — Hardback",
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-rw-600.webp`,
+	},
+	'lang-rw-pb': {
+		title: "Bibiliya y'Ikinyarwanda (Kinyarwanda) — Paperback",
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-rw-600.webp`,
+	},
+	'lang-rn-hb': {
+		title: "Bibiliya y'Ikirundi (Kirundi) — Hardback",
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-rn-600.webp`,
+	},
+	'lang-rn-pb': {
+		title: "Bibiliya y'Ikirundi (Kirundi) — Paperback",
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-rn-600.webp`,
+	},
 	'lang-ko-hb': {
 		title: '한국어 성경 (Korean) — Hardback',
 		retail: 9999,
@@ -731,6 +771,16 @@ const EDITIONS: Record<
 		title: 'Naija Bible (Nigerian Pidgin) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-pcm-600.webp`,
+	},
+	'lang-or-hb': {
+		title: 'ଓଡ଼ିଆ ବାଇବଲ (Odia) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-or-600.webp`,
+	},
+	'lang-or-pb': {
+		title: 'ଓଡ଼ିଆ ବାଇବଲ (Odia) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-or-600.webp`,
 	},
 	'lang-fa-hb': {
 		title: 'کتاب مقدس فارسی (Persian (Farsi)) — Hardback',
@@ -882,6 +932,26 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-te-600.webp`,
 	},
+	'lang-th-hb': {
+		title: 'พระคัมภีร์ไทย (Thai) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-th-600.webp`,
+	},
+	'lang-th-pb': {
+		title: 'พระคัมภีร์ไทย (Thai) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-th-600.webp`,
+	},
+	'lang-ti-hb': {
+		title: 'ናይ ትግርኛ መጽሓፍ ቅዱስ (Tigrinya) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ti-600.webp`,
+	},
+	'lang-ti-pb': {
+		title: 'ናይ ትግርኛ መጽሓፍ ቅዱስ (Tigrinya) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ti-600.webp`,
+	},
 	'lang-zh-hant-hb': {
 		title: '中文聖經 (Traditional Chinese) — Hardback',
 		retail: 9999,
@@ -941,6 +1011,16 @@ const EDITIONS: Record<
 		title: 'Kinh Thánh Tiếng Việt (Vietnamese) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-vi-600.webp`,
+	},
+	'lang-xh-hb': {
+		title: 'IBhayibhile yesiXhosa (Xhosa) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-xh-600.webp`,
+	},
+	'lang-xh-pb': {
+		title: 'IBhayibhile yesiXhosa (Xhosa) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-xh-600.webp`,
 	},
 	'lang-yo-hb': {
 		title: 'Bíbélì Yorùbá (Yoruba) — Hardback',
