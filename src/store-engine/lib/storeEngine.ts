@@ -782,6 +782,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-or-600.webp`,
 	},
+	'lang-ps-hb': {
+		title: 'د پښتو سپیڅلی کتاب (Pashto) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ps-600.webp`,
+	},
+	'lang-ps-pb': {
+		title: 'د پښتو سپیڅلی کتاب (Pashto) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ps-600.webp`,
+	},
 	'lang-fa-hb': {
 		title: 'کتاب مقدس فارسی (Persian (Farsi)) — Hardback',
 		retail: 9999,
@@ -871,6 +881,16 @@ const EDITIONS: Record<
 		title: '中文圣经 (Simplified Chinese) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-zh-hans-600.webp`,
+	},
+	'lang-azb-hb': {
+		title: 'تۆرکجه موقدس کتاب (South Azerbaijani) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-azb-600.webp`,
+	},
+	'lang-azb-pb': {
+		title: 'تۆرکجه موقدس کتاب (South Azerbaijani) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-azb-600.webp`,
 	},
 	'lang-es-hb': {
 		title: 'Biblia Española (Spanish) — Hardback',
