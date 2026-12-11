@@ -1,0 +1,2 @@
+Approved-By: kevin-decisions 2026-10-07 "SHIP TO PRODUCTION AUTOMATICALLY"
+Scope: MANIFEST hash re-stamp of the edition-chain file storeEngine.ts (same output as 1f7194e); main build fails without it. deploy PM 2026-12-11 03:5xZ.
