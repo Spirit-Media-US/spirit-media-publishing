@@ -1239,6 +1239,28 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — د پښتو سپیڅلی کتاب (Pashto) — Pashto Edition",
+			"display_title": "د پښتو سپیڅلی کتاب — Pashto Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ps-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/pashto-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-480-2",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — کتاب مقدس فارسی (Persian (Farsi)) — Persian Edition",
 			"display_title": "کتاب مقدس فارسی — Persian Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1432,6 +1454,28 @@
 				"paperback": "https://www.amazon.com/dp/B0HMFW8GMC"
 			},
 			"isbn": "979-8-89307-529-8",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — تۆرکجه موقدس کتاب (South Azerbaijani) — South Azerbaijani Edition",
+			"display_title": "تۆرکجه موقدس کتاب — South Azerbaijani Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-azb-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/south-azerbaijani-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-392-8",
 			"binding": "hb",
 			"price": 99.99
 		},
@@ -1811,25 +1855,6 @@
 		},
 		{
 			"group": "language",
-			"title": "Father’s Heart Bible — تۆرکجه موقدس کتاب (South Azerbaijani) — South Azerbaijani Edition",
-			"display_title": "تۆرکجه موقدس کتاب — South Azerbaijani Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-azb-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/south-azerbaijani-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-392-8",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
 			"title": "Father’s Heart Bible — Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Kurmanji Kurdish Edition",
 			"display_title": "Kitêba Pîroz a Kurmancî — Kurmanji Kurdish Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -2006,25 +2031,6 @@
 			],
 			"formats": {},
 			"isbn": "979-8-89307-470-3",
-			"binding": "hb",
-			"price": 99.99
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — د پښتو سپیڅلی کتاب (Pashto) — Pashto Edition",
-			"display_title": "د پښتو سپیڅلی کتاب — Pashto Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-ps-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/pashto-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-480-2",
 			"binding": "hb",
 			"price": 99.99
 		},
