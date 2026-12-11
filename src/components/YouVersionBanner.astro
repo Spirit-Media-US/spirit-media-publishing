@@ -20,6 +20,8 @@
 // R2 youversion/stats.json carries YouVersion-only numbers, so the live fetch is gone). Change only on Kevin's word.
 // Kevin 22:54Z: "the banner must show 'FHB + DVC' where the YV icon was"; order readers & listeners | languages |
 // countries | chapters | as of. The label is no longer a YouVersion link.
+// UPDATE Kevin 2026-12-11 (verbatim): "YES: 124,000+ readers & listeners | 80 languages | 202 countries | 1.27 million+
+// chapters | as of Dec 8, 2026" — numbers only; layout unchanged.
 
 // Full numbers with commas (Kevin 2026-11-09: "7,302 users 51 languages 157 countries 84,700 chapters");
 // Highlights removed (same ruling). Chapters show the EXACT count (Kevin 2026-11-16 ~15:0xZ: "16,682 users 51 languages
@@ -27,15 +29,15 @@
 // Label (same ruling): "FHB+DVC on YouVersion". SMP carries a byte-identical copy of this file (src/components/).
 const fmt = (n: number) => n.toLocaleString('en-US');
 const items = [
-	{ n: 120000, dec: 0, suffix: '+', label: 'readers & listeners', min: '8ch' },
+	{ n: 124000, dec: 0, suffix: '+', label: 'readers & listeners', min: '8ch' },
 	{ n: 80, dec: 0, suffix: '', label: 'languages', min: '2ch' },
 	{ n: 202, dec: 0, suffix: '', label: 'countries', min: '3ch' },
-	{ n: 1.1, dec: 1, suffix: ' million+', label: 'chapters', min: '9ch' },
+	{ n: 1.27, dec: 2, suffix: ' million+', label: 'chapters', min: '10ch' },
 ];
 const show = (i: { n: number; dec: number; suffix: string }) =>
 	i.n.toLocaleString('en-US', { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec }) +
 	i.suffix;
-const AS_OF = 'Dec 6, 2026';
+const AS_OF = 'Dec 8, 2026';
 ---
 
 <div class="fhb-yv-wrap" data-yv-counters>
