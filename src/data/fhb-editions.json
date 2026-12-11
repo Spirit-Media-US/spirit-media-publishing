@@ -460,7 +460,7 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
+				"hardback": "https://www.amazon.com/dp/B0HV71ZJ1J",
 				"paperback": true
 			},
 			"isbn": "979-8-89307-385-0",
@@ -724,8 +724,8 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
-				"paperback": true
+				"hardback": "https://www.amazon.com/dp/B0HVN1PRHW",
+				"paperback": "https://www.amazon.com/dp/B0HVMQP99G"
 			},
 			"isbn": "979-8-89307-410-9",
 			"binding": "hb",
@@ -746,7 +746,7 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
+				"hardback": "https://www.amazon.com/dp/B0HV6HHFQ1",
 				"paperback": true
 			},
 			"isbn": "979-8-89307-418-5",
@@ -790,7 +790,7 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
+				"hardback": "https://www.amazon.com/dp/B0HV9W36T1",
 				"paperback": true
 			},
 			"isbn": "979-8-89307-416-1",
@@ -1010,8 +1010,8 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
-				"paperback": true
+				"hardback": "https://www.amazon.com/dp/B0HVN1Z84W",
+				"paperback": "https://www.amazon.com/dp/B0HVN4DM54"
 			},
 			"isbn": "979-8-89307-435-2",
 			"binding": "hb",
