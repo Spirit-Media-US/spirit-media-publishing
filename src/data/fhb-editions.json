@@ -953,6 +953,25 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Inpui Bathiangnu Chongdip (Inpui Naga) — Inpui Naga Edition",
+			"display_title": "Inpui Bathiangnu Chongdip — Inpui Naga Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-nkf-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/inpui-naga-bible/",
+			"date": null,
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			}
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Bibbia Italiana (Italian) — Italian Edition",
 			"display_title": "Bibbia Italiana — Italian Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1085,6 +1104,25 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Bukuit ne Tilil ab Kipsigis (Kipsigis) — Kipsigis Edition",
+			"display_title": "Bukuit ne Tilil ab Kipsigis — Kipsigis Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-sgc-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/kipsigis-bible/",
+			"date": null,
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			}
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Bibiliya y'Ikirundi (Kirundi) — Kirundi Edition",
 			"display_title": "Bibiliya y'Ikirundi — Kirundi Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -1104,6 +1142,25 @@
 			"isbn": "979-8-89307-484-0",
 			"binding": "hb",
 			"price": 99.99
+		},
+		{
+			"group": "language",
+			"title": "Father’s Heart Bible — Biblia ya Kituba (Kituba) — Kituba Edition",
+			"display_title": "Biblia ya Kituba — Kituba Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-mkw-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/kituba-bible/",
+			"date": null,
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			}
 		},
 		{
 			"group": "language",
@@ -2031,6 +2088,25 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — Masonuku Matoma ma Kiyaka (Yaka) — Yaka Edition",
+			"display_title": "Masonuku Matoma ma Kiyaka — Yaka Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-yaf-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/yaka-bible/",
+			"date": null,
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			}
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Bíbélì Yorùbá (Yoruba) — Yoruba Edition",
 			"display_title": "Bíbélì Yorùbá — Yoruba Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -2075,38 +2151,6 @@
 		},
 		{
 			"group": "language",
-			"title": "Father’s Heart Bible — Biblia ya Kituba (Kituba) — Kituba Edition",
-			"display_title": "Biblia ya Kituba — Kituba Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-mkw-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/kituba-bible/",
-			"date": null,
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {}
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Inpui Bathiangnu Chongdip (Inpui Naga) — Inpui Naga Edition",
-			"display_title": "Inpui Bathiangnu Chongdip — Inpui Naga Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-nkf-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/inpui-naga-bible/",
-			"date": null,
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {}
-		},
-		{
-			"group": "language",
 			"title": "Father’s Heart Bible — Chokri Ketholesi (Chokri Naga) — Chokri Naga Edition",
 			"display_title": "Chokri Ketholesi — Chokri Naga Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -2114,38 +2158,6 @@
 			"w": 360,
 			"h": 458,
 			"href": "https://fathersheartbible.com/bibles/chokri-naga-bible/",
-			"date": null,
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {}
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Bukuit ne Tilil ab Kipsigis (Kipsigis) — Kipsigis Edition",
-			"display_title": "Bukuit ne Tilil ab Kipsigis — Kipsigis Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-sgc-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/kipsigis-bible/",
-			"date": null,
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {}
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — Masonuku Matoma ma Kiyaka (Yaka) — Yaka Edition",
-			"display_title": "Masonuku Matoma ma Kiyaka — Yaka Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-yaf-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/yaka-bible/",
 			"date": null,
 			"collections": [
 				"Father's Heart Bible™ (FHB)",
