@@ -522,6 +522,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-ny-600.webp`,
 	},
+	'lang-nri-hb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
+	},
+	'lang-nri-pb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
+	},
 	'lang-nl-hb': {
 		title: 'Nederlandse Bijbel (Dutch) — Hardback',
 		retail: 9999,
