@@ -504,8 +504,8 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
-				"paperback": true
+				"hardback": "https://www.amazon.com/dp/B0HVRGGX85",
+				"paperback": "https://www.amazon.com/dp/B0HVQYL83M"
 			},
 			"isbn": "979-8-89307-462-8",
 			"binding": "hb",
@@ -636,8 +636,8 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {
-				"hardback": true,
-				"paperback": true
+				"hardback": "https://www.amazon.com/dp/B0HVR9XJFF",
+				"paperback": "https://www.amazon.com/dp/B0HVRL578P"
 			},
 			"isbn": "979-8-89307-458-1",
 			"binding": "hb",
