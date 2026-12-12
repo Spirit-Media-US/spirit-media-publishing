@@ -737,7 +737,16 @@ const linkAttrs = (href: string) =>
 	href.startsWith('/') || sisterHost(href) ? '' : ' target="_blank" rel="noopener noreferrer"';
 const linkTail = (href: string) =>
 	href.startsWith('/') ? '' : sisterHost(href) ? destHtml(SISTER_HOST, true) : newTabHtml;
-const formatsHtml = (b: any): string => {
+// ONE BUY BUTTON PER BOOK (Kevin 2026-12-12 ~17:43Z L4793: "we do NOT need a button per format. We need 1 buy button!";
+// apply the logic ourselves). A card carries ONE 'Buy' chip to where the card already goes (our /books/<slug>/ order
+// page, where PB/HB/eBook is chosen, or the book's own listing); the per-format chips below are no longer rendered.
+// The client redraw (renderFormats) mirrors this. Old per-format builder kept as formatsHtmlPerFormat for reference.
+const BUY_STYLE = 'background:#1c1917;color:#fff;border:1px solid #1c1917;';
+const formatsHtml = (b: any): string =>
+	b.amazon
+		? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="${badgeStyle}${BUY_STYLE}" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`
+		: '';
+const formatsHtmlPerFormat = (b: any): string => {
 	const fmts = b.formats || {};
 	// 3aj: a format may be a URL or a bare flag (true) — a flag links to the book's own listing,
 	// never to href="true" (was a 404 on SOAR To Success). No URL to give = no badge.
@@ -1027,7 +1036,12 @@ const cardsOnly = cardsOnlyHrefs
   const linkAttrs = href => (href.startsWith('/') || isSister(href) ? '' : ' target="_blank" rel="noopener noreferrer"');
   const linkTail = href => (href.startsWith('/') ? '' : isSister(href) ? XS.destSr : XS.newTab);
 
+  // ONE BUY BUTTON PER BOOK (Kevin 12-12 L4793) — mirrors the server formatsHtml above.
   function renderFormats(b) {
+    if (!b.amazon) return '';
+    return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:3px 7px;border-radius:4px;text-decoration:none;background:#1c1917;color:#fff;border:1px solid #1c1917;" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`;
+  }
+  function renderFormatsPerFormat(b) {
     const fmts = b.formats || {};
     // 3aj: a bare flag (true) links to the book's own listing; no URL = no badge (a bare flag is never used as the link).
     const fmtHref = k => (typeof fmts[k] === 'string' ? fmts[k] : (fmts[k] === true && b.amazon ? b.amazon : ''));
