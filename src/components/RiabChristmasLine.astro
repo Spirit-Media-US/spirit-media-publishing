@@ -1,10 +1,10 @@
 ---
 // RAISED IN A BARN — Christmas order-by line (Kevin APPROVED 2026-12-11 ~22:1xZ L4758 "yes to Order by Wednesday,
-// December 16 for Christmas delivery" + ~22:05Z L4760 the schedule; asked again 12-12 17:03Z "Where is the Order by ...
-// for Christmas delivery??????"). DATE-DRIVEN, switches itself (US Eastern):
+// December 16 for Christmas delivery" + ~22:05Z L4760 the schedule "Then until Dec 21 we offer air. On Dec 22 we
+// transition to ..."; 12-12 17:05Z "Impliment what we decided yesterday!"). DATE-DRIVEN, switches itself (US Eastern):
 //   to Dec 16          "Order by Wednesday, December 16 for delivery before Christmas."  fine print "Probable but not guaranteed."
-//   Dec 17 - Dec 21    NOTHING yet: Kevin's plan offers paid air in that window, but the air offer + price is still his
-//                      open decision (#2), so no air line ships until he approves it.
+//   Dec 17 - Dec 21    the AIR line: paid 2nd Day Air (to Dec 18) / Next Day Air (Dec 19-21) at checkout
+//                      (src/lib/riabOrder.ts (g3), measured Ingram prices + rush fee).
 //   Dec 22 - Dec 25    "Delivery before Christmas is no longer possible - but you can buy now and gift the order confirmation."
 //   after Dec 25       nothing.
 // The build renders the phase for the build date; the inline script re-picks it for the visitor's date, so a page built
@@ -12,6 +12,8 @@
 const YEAR = 2026;
 const ORDER_BY = 'Order by Wednesday, December 16 for delivery before Christmas.';
 const FINE = 'Probable but not guaranteed.';
+const AIR =
+	'Need it before Christmas? Choose air shipping at checkout through Monday, December 21.';
 const TOO_LATE =
 	'Delivery before Christmas is no longer possible - but you can buy now and gift the order confirmation.';
 function phase(now: Date): 'orderby' | 'air' | 'late' | 'off' {
@@ -26,11 +28,14 @@ function phase(now: Date): 'orderby' | 'air' | 'late' | 'off' {
 const p = phase(new Date());
 ---
 
-<div class="riab-xmas" data-riab-xmas data-year={YEAR} hidden={p !== "orderby" && p !== "late"}>
-	<p class="riab-xmas-line" data-xmas-orderby hidden={p !== "orderby"}>
+<div class="riab-xmas" data-riab-xmas data-year={YEAR} hidden={p === 'off'}>
+	<p class="riab-xmas-line" data-xmas-orderby hidden={p !== 'orderby'}>
 		<strong>{ORDER_BY}</strong> <span class="riab-xmas-fine">{FINE}</span>
 	</p>
-	<p class="riab-xmas-line" data-xmas-late hidden={p !== "late"}>{TOO_LATE}</p>
+	<p class="riab-xmas-line" data-xmas-air hidden={p !== 'air'}>
+		<strong>{AIR}</strong> <span class="riab-xmas-fine">{FINE}</span>
+	</p>
+	<p class="riab-xmas-line" data-xmas-late hidden={p !== 'late'}>{TOO_LATE}</p>
 </div>
 
 <script is:inline>
@@ -40,8 +45,9 @@ const p = phase(new Date());
 			var md = (et.getMonth() + 1) * 100 + et.getDate();
 			var ph = et.getFullYear() !== Number(box.dataset.year) ? "off" : md <= 1216 ? "orderby" : md <= 1221 ? "air" : md <= 1225 ? "late" : "off";
 			box.querySelector("[data-xmas-orderby]").hidden = ph !== "orderby";
+			box.querySelector("[data-xmas-air]").hidden = ph !== "air";
 			box.querySelector("[data-xmas-late]").hidden = ph !== "late";
-			box.hidden = ph !== "orderby" && ph !== "late";
+			box.hidden = ph === "off";
 		});
 	})();
 </script>
