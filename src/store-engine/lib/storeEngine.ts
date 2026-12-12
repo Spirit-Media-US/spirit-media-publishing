@@ -442,6 +442,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-am-600.webp`,
 	},
+	'lang-njo-hb': {
+		title: 'Ao Laishiba (Ao) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
+	'lang-njo-pb': {
+		title: 'Ao Laishiba (Ao) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
 	'lang-ar-hb': {
 		title: 'الكتاب المقدس العربي (Arabic) — Hardback',
 		retail: 9999,
@@ -491,6 +501,16 @@ const EDITIONS: Record<
 		title: 'Cebuano nga Bibliya (Cebuano) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-ceb-600.webp`,
+	},
+	'lang-nbc-hb': {
+		title: 'Chang Laishiba (Chang) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
+	},
+	'lang-nbc-pb': {
+		title: 'Chang Laishiba (Chang) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
 	},
 	'lang-ny-hb': {
 		title: 'Baibulo la Chicheŵa (Chichewa) — Hardback',
@@ -712,6 +732,36 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-ko-600.webp`,
 	},
+	'lang-kmr-hb': {
+		title: 'Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-kmr-600.webp`,
+	},
+	'lang-kmr-pb': {
+		title: 'Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-kmr-600.webp`,
+	},
+	'lang-ln-hb': {
+		title: 'Biblia ya Lingala (Lingala) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
+	},
+	'lang-ln-pb': {
+		title: 'Biblia ya Lingala (Lingala) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
+	},
+	'lang-mg-hb': {
+		title: 'Baiboly Malagasy (Malagasy) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-mg-600.webp`,
+	},
+	'lang-mg-pb': {
+		title: 'Baiboly Malagasy (Malagasy) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-mg-600.webp`,
+	},
 	'lang-ms-hb': {
 		title: 'Alkitab Melayu (Malay) — Hardback',
 		retail: 9999,
@@ -752,6 +802,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-el-600.webp`,
 	},
+	'lang-nag-hb': {
+		title: 'Nagamese Pobitro Kitab (Nagamese) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nag-600.webp`,
+	},
+	'lang-nag-pb': {
+		title: 'Nagamese Pobitro Kitab (Nagamese) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nag-600.webp`,
+	},
 	'lang-ne-hb': {
 		title: 'नेपाली बाइबल (Nepali) — Hardback',
 		retail: 9999,
@@ -781,6 +841,16 @@ const EDITIONS: Record<
 		title: 'ଓଡ଼ିଆ ବାଇବଲ (Odia) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-or-600.webp`,
+	},
+	'lang-om-hb': {
+		title: 'Macaafa Qulqulluu Oromoo (Oromo) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-om-600.webp`,
+	},
+	'lang-om-pb': {
+		title: 'Macaafa Qulqulluu Oromoo (Oromo) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-om-600.webp`,
 	},
 	'lang-ps-hb': {
 		title: 'د پښتو سپیڅلی کتاب (Pashto) — Hardback',
@@ -881,6 +951,16 @@ const EDITIONS: Record<
 		title: '中文圣经 (Simplified Chinese) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-zh-hans-600.webp`,
+	},
+	'lang-so-hb': {
+		title: 'Kitaabka Quduuska ah ee Soomaaliga (Somali) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-so-600.webp`,
+	},
+	'lang-so-pb': {
+		title: 'Kitaabka Quduuska ah ee Soomaaliga (Somali) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-so-600.webp`,
 	},
 	'lang-azb-hb': {
 		title: 'تۆرکجه موقدس کتاب (South Azerbaijani) — Hardback',
@@ -991,6 +1071,16 @@ const EDITIONS: Record<
 		title: 'Türkçe Kutsal Kitap (Turkish) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-tr-600.webp`,
+	},
+	'lang-tw-hb': {
+		title: 'Twi Twerɛ Kronkron (Twi) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-tw-600.webp`,
+	},
+	'lang-tw-pb': {
+		title: 'Twi Twerɛ Kronkron (Twi) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-tw-600.webp`,
 	},
 	'lang-uk-hb': {
 		title: 'Українська Біблія (Ukrainian) — Hardback',
