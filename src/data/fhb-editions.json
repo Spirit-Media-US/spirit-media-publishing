@@ -1613,6 +1613,28 @@
 		},
 		{
 			"group": "language",
+			"title": "Father’s Heart Bible — سنڌي بائيبل (Sindhi) — Sindhi Edition",
+			"display_title": "سنڌي بائيبل — Sindhi Edition",
+			"author": "Kevin White and Spirit Media Publishing",
+			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-sd-360.webp",
+			"w": 360,
+			"h": 458,
+			"href": "https://fathersheartbible.com/bibles/sindhi-bible/",
+			"date": "2026-10-29",
+			"collections": [
+				"Father's Heart Bible™ (FHB)",
+				"Father's Heart Bible™ — Language Editions"
+			],
+			"formats": {
+				"hardback": true,
+				"paperback": true
+			},
+			"isbn": "979-8-89307-492-5",
+			"binding": "hb",
+			"price": 99.99
+		},
+		{
+			"group": "language",
 			"title": "Father’s Heart Bible — Kitaabka Quduuska ah ee Soomaaliga (Somali) — Somali Edition",
 			"display_title": "Kitaabka Quduuska ah ee Soomaaliga — Somali Edition",
 			"author": "Kevin White and Spirit Media Publishing",
@@ -2098,25 +2120,6 @@
 				"Father's Heart Bible™ — Language Editions"
 			],
 			"formats": {}
-		},
-		{
-			"group": "language",
-			"title": "Father’s Heart Bible — سنڌي بائيبل (Sindhi) — Sindhi Edition",
-			"display_title": "سنڌي بائيبل — Sindhi Edition",
-			"author": "Kevin White and Spirit Media Publishing",
-			"img": "https://assets.spiritmediapublishing.com/FHB/print/lang/v2/lang-sd-360.webp",
-			"w": 360,
-			"h": 458,
-			"href": "https://fathersheartbible.com/bibles/sindhi-bible/",
-			"date": "2026-10-29",
-			"collections": [
-				"Father's Heart Bible™ (FHB)",
-				"Father's Heart Bible™ — Language Editions"
-			],
-			"formats": {},
-			"isbn": "979-8-89307-492-5",
-			"binding": "hb",
-			"price": 99.99
 		},
 		{
 			"group": "language",
