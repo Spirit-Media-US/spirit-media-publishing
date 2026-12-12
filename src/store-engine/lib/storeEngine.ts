@@ -522,6 +522,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-ny-600.webp`,
 	},
+	'lang-nri-hb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
+	},
+	'lang-nri-pb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
+	},
 	'lang-nl-hb': {
 		title: 'Nederlandse Bijbel (Dutch) — Hardback',
 		retail: 9999,
@@ -652,6 +662,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-id-600.webp`,
 	},
+	'lang-nkf-hb': {
+		title: 'Inpui Bathiangnu Chongdip (Inpui Naga) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nkf-600.webp`,
+	},
+	'lang-nkf-pb': {
+		title: 'Inpui Bathiangnu Chongdip (Inpui Naga) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nkf-600.webp`,
+	},
 	'lang-it-hb': {
 		title: 'Bibbia Italiana (Italian) — Hardback',
 		retail: 9999,
@@ -712,6 +732,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-rw-600.webp`,
 	},
+	'lang-sgc-hb': {
+		title: 'Bukuit ne Tilil ab Kipsigis (Kipsigis) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-sgc-600.webp`,
+	},
+	'lang-sgc-pb': {
+		title: 'Bukuit ne Tilil ab Kipsigis (Kipsigis) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-sgc-600.webp`,
+	},
 	'lang-rn-hb': {
 		title: "Bibiliya y'Ikirundi (Kirundi) — Hardback",
 		retail: 9999,
@@ -721,6 +751,16 @@ const EDITIONS: Record<
 		title: "Bibiliya y'Ikirundi (Kirundi) — Paperback",
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-rn-600.webp`,
+	},
+	'lang-mkw-hb': {
+		title: 'Biblia ya Kituba (Kituba) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-mkw-600.webp`,
+	},
+	'lang-mkw-pb': {
+		title: 'Biblia ya Kituba (Kituba) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-mkw-600.webp`,
 	},
 	'lang-ko-hb': {
 		title: '한국어 성경 (Korean) — Hardback',
@@ -1141,6 +1181,16 @@ const EDITIONS: Record<
 		title: 'IBhayibhile yesiXhosa (Xhosa) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-xh-600.webp`,
+	},
+	'lang-yaf-hb': {
+		title: 'Masonuku Matoma ma Kiyaka (Yaka) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-yaf-600.webp`,
+	},
+	'lang-yaf-pb': {
+		title: 'Masonuku Matoma ma Kiyaka (Yaka) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-yaf-600.webp`,
 	},
 	'lang-yo-hb': {
 		title: 'Bíbélì Yorùbá (Yoruba) — Hardback',
