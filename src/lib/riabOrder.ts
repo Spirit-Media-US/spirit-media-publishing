@@ -588,3 +588,76 @@ export function addRiabResellerShipping(form: Form, copies: number): Form {
 	form['metadata[reseller_shipping_cents]'] = amount;
 	return form;
 }
+
+// (g) CHRISTMAS 2026 (Kevin 2026-12-11 L4755-4760 + 2026-12-12 "Impliment what we decided yesterday!"): a customer-paid
+//     CHRISTMAS option = one-time $7 per order + rush $2 per paperback / $4 per hardback (Kevin 21:58Z "one-time Christmas
+//     shipping fee plus a small rush fee per copy"; 22:05Z "1 more is fine"). The order is RUSH print + STANDARD GROUND
+//     (22:07Z: Standard Ground ONLY when the customer paid for it); without it the RIAB default (rush + basic) stands.
+//     It REPLACES the engine's US option 1 ("Expedited delivery") on RIAB carts, and its rate name carries "Expedited"
+//     so the placer (pmshipping desk) maps it to Rush + Standard Ground. DATE-DRIVEN (US Eastern), the same phases as
+//     src/components/RiabChristmasLine.astro: to Dec 16 = offered; Dec 17-25 = option 1 removed (ground can no longer
+//     make Christmas; paid air for Dec 17-21 is a separate step); after Dec 25 = the engine's form, untouched.
+export const RIAB_XMAS_YEAR = 2026;
+export const RIAB_XMAS_ORDER_CENTS = 700;
+export const RIAB_XMAS_RUSH_CENTS: Record<string, number> = { [RIAB_PB]: 200, [RIAB_HB]: 400 };
+export const RIAB_XMAS_LABEL = 'Christmas Expedited delivery (rush print + ground)';
+export const RIAB_XMAS_FINE =
+	'Christmas Expedited: order by Wednesday, December 16 for delivery before Christmas. Probable but not guaranteed.';
+export function riabXmasPhase(now: Date = new Date()): 'orderby' | 'air' | 'late' | 'off' {
+	const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+	if (et.getFullYear() !== RIAB_XMAS_YEAR) return 'off';
+	const md = (et.getMonth() + 1) * 100 + et.getDate();
+	if (md <= 1216) return 'orderby';
+	if (md <= 1221) return 'air';
+	if (md <= 1225) return 'late';
+	return 'off';
+}
+/** The Christmas price in cents for a RIAB cart, 0 when it holds no RIAB print copies. */
+export function riabXmasCents(counts: Record<string, number>): number {
+	let rush = 0;
+	for (const [sku, c] of Object.entries(RIAB_XMAS_RUSH_CENTS))
+		rush += c * Math.max(0, Math.floor(Number(counts[sku]) || 0));
+	return rush > 0 ? RIAB_XMAS_ORDER_CENTS + rush : 0;
+}
+/** Swap (to Dec 16) or drop (Dec 17-25) the engine's option 1 on a US RIAB cart. Other carts/dates: unchanged. */
+export function addRiabChristmasShipping(
+	form: Form,
+	counts: Record<string, number>,
+	now: Date = new Date(),
+): Form {
+	const amount = riabXmasCents(counts);
+	const phase = riabXmasPhase(now);
+	if (
+		!amount ||
+		phase === 'off' ||
+		form['shipping_address_collection[allowed_countries][0]'] !== 'US'
+	)
+		return form;
+	const p = 'shipping_options[1][shipping_rate_data]';
+	const had = Object.keys(form).some((k) => k.startsWith('shipping_options[1]'));
+	for (const k of Object.keys(form)) if (/^shipping_options\[[1-9]\d*\]/.test(k)) delete form[k];
+	// keep the form's own message (RIAB branding, seller line); drop only the engine's generic expedited disclaimer
+	const prev = String(form['custom_text[submit][message]'] ?? '')
+		.replace(/Expedited delivery:[^.]*\.[^.]*\.\s*/, '')
+		.trim();
+	const rest = prev || 'Sold and shipped by Spirit Media Publishing.';
+	if (phase !== 'orderby') {
+		if (had) form['custom_text[submit][message]'] = rest;
+		return form;
+	}
+	Object.assign(form, {
+		[`${p}[type]`]: 'fixed_amount',
+		[`${p}[fixed_amount][amount]`]: amount,
+		[`${p}[fixed_amount][currency]`]: 'usd',
+		[`${p}[display_name]`]: RIAB_XMAS_LABEL,
+		[`${p}[tax_behavior]`]: 'exclusive',
+		[`${p}[tax_code]`]: 'txcd_92010001',
+		[`${p}[delivery_estimate][minimum][unit]`]: 'business_day',
+		[`${p}[delivery_estimate][minimum][value]`]: 3,
+		[`${p}[delivery_estimate][maximum][unit]`]: 'business_day',
+		[`${p}[delivery_estimate][maximum][value]`]: 7,
+	});
+	form['custom_text[submit][message]'] = `${RIAB_XMAS_FINE} ${rest}`;
+	form['metadata[riab_xmas_cents]'] = amount;
+	return form;
+}

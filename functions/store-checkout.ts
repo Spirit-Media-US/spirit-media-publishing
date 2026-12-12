@@ -18,6 +18,7 @@
 
 import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
 import {
+	addRiabChristmasShipping,
 	addRiabGift,
 	addRiabReseller,
 	addRiabResellerShipping,
@@ -144,6 +145,7 @@ export async function smpCheckoutForm(
 		: await printForm(payload, requestUrl, key, site, counts);
 	if (!('form' in r)) return r;
 
+	if (!ebook) addRiabChristmasShipping(r.form, counts); // RIAB on its SMP book page: same Christmas option (g)
 	// Option C tags first, always (the engine reserves their keys); storeTagErrors refuses the session without them
 	Object.assign(r.form, storeTags(site, familyOf(counts)));
 	const extra: Record<string, string> = {};
@@ -214,6 +216,7 @@ export async function riabCheckout(
 	);
 	if (!('form' in r)) return r;
 	brandRiabForm(r.form, counts, country, Boolean(resale));
+	if (!resale) addRiabChristmasShipping(r.form, counts); // (g) Christmas 2026, Kevin 12-11/12-12
 	if (gift) addRiabGift(r.form, gift);
 	if (resale) {
 		// the certificate (optional) goes to the PRIVATE store bucket, never git, never a public URL; a failed or absent
