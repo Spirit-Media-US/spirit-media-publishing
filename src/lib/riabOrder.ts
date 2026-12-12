@@ -37,6 +37,8 @@
 //      SMC_CONNECTED_ACCOUNT (acct_...) is bound; the form shows the gift box only when RIAB_GIFT_UI_OPEN is true (or on
 //      a preview host / ?gift=preview, which still posts to the closed server). 2026-11-20 16:45Z MEASURED: the SMP store
 //      account has 0 connected accounts, so both stay closed. Turn-on = bind SMC_CONNECTED_ACCOUNT + flip the constant.
+
+import riabXmasAirGrid from '../data/riab-xmas-air.json' with { type: 'json' };
 import bookSkus from '../store-engine/data/book-skus.json' with { type: 'json' };
 import { packBreakdown, unitAfter } from '../store-engine/lib/order-pricing.ts';
 import { BOOK_TAX_CODE } from '../store-engine/lib/storeEngine.ts';
@@ -619,7 +621,42 @@ export function riabXmasCents(counts: Record<string, number>): number {
 		rush += c * Math.max(0, Math.floor(Number(counts[sku]) || 0));
 	return rush > 0 ? RIAB_XMAS_ORDER_CENTS + rush : 0;
 }
-/** Swap (to Dec 16) or drop (Dec 17-25) the engine's option 1 on a US RIAB cart. Other carts/dates: unchanged. */
+// (g3) PAID AIR Dec 17-21 (Kevin 12-11 22:05Z "Then until Dec 21 we offer air"; 12-12 17:05Z "#2 was ALREADY RULED").
+//     2nd Day Air through Dec 18, Next Day Air Dec 19-21 (US Eastern). Price = Ingram Print and Ship Calculator cost for
+//     that RESIDENTIAL service, MEASURED for this ISBN x quantity (src/data/riab-xmas-air.json, from pmpublish
+//     shipgrid.mjs 2026-12-12, projects/pmpublish/checks/riab-xmas-air-20261212/), passed through, + the same rush fee
+//     per copy. NO EXTRAPOLATION: a cart whose format/quantity was not measured (mixed PB+HB, a quantity not in the
+//     grid) gets no air option. Rate names carry "2nd Day Air" / "Next Day Air" (pmshipping desk maps them to
+//     Residential 2nd Day / Residential Next Day).
+export const RIAB_XMAS_AIR_FINE =
+	'Christmas air: rush printed and shipped by air for delivery before Christmas. Probable but not guaranteed.';
+export function riabXmasAir(
+	counts: Record<string, number>,
+	now: Date = new Date(),
+): { cents: number; label: string; days: [number, number] } | null {
+	const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+	const md = (et.getMonth() + 1) * 100 + et.getDate();
+	if (et.getFullYear() !== RIAB_XMAS_YEAR || md < 1217 || md > 1221) return null;
+	const n = (sku: string) => Math.max(0, Math.floor(Number(counts[sku]) || 0));
+	const pb = n(RIAB_PB);
+	const hb = n(RIAB_HB);
+	if (pb > 0 === hb > 0) return null; // empty, or mixed PB+HB: not measured together
+	const sku = pb ? RIAB_PB : RIAB_HB;
+	const qty = pb || hb;
+	const next = md >= 1219;
+	const row = (
+		riabXmasAirGrid as Record<string, Record<string, { second?: number; next?: number }>>
+	)[sku]?.[String(qty)];
+	const cost = next ? row?.next : row?.second;
+	if (!cost) return null;
+	return {
+		cents: cost + RIAB_XMAS_RUSH_CENTS[sku] * qty,
+		label: next ? 'Christmas Next Day Air (rush print)' : 'Christmas 2nd Day Air (rush print)',
+		days: next ? [2, 4] : [3, 5],
+	};
+}
+/** Swap (to Dec 16), air (Dec 17-21, measured carts), or drop (otherwise to Dec 25) the engine's option 1 on a US RIAB
+ *  cart. Other carts/dates: unchanged. */
 export function addRiabChristmasShipping(
 	form: Form,
 	counts: Record<string, number>,
@@ -641,6 +678,26 @@ export function addRiabChristmasShipping(
 		.replace(/Expedited delivery:[^.]*\.[^.]*\.\s*/, '')
 		.trim();
 	const rest = prev || 'Sold and shipped by Spirit Media Publishing.';
+	if (phase === 'air') {
+		const air = riabXmasAir(counts, now);
+		if (air) {
+			Object.assign(form, {
+				[`${p}[type]`]: 'fixed_amount',
+				[`${p}[fixed_amount][amount]`]: air.cents,
+				[`${p}[fixed_amount][currency]`]: 'usd',
+				[`${p}[display_name]`]: air.label,
+				[`${p}[tax_behavior]`]: 'exclusive',
+				[`${p}[tax_code]`]: 'txcd_92010001',
+				[`${p}[delivery_estimate][minimum][unit]`]: 'business_day',
+				[`${p}[delivery_estimate][minimum][value]`]: air.days[0],
+				[`${p}[delivery_estimate][maximum][unit]`]: 'business_day',
+				[`${p}[delivery_estimate][maximum][value]`]: air.days[1],
+			});
+			form['custom_text[submit][message]'] = `${RIAB_XMAS_AIR_FINE} ${rest}`;
+			form['metadata[riab_xmas_air_cents]'] = air.cents;
+			return form;
+		}
+	}
 	if (phase !== 'orderby') {
 		if (had) form['custom_text[submit][message]'] = rest;
 		return form;
