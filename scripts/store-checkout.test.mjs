@@ -2180,11 +2180,15 @@ test('direct-sale language not yet on sale: sold (200, session) with "(ships on 
 	const hil = await post({ counts: { 'lang-hil-hb': 4 }, country: 'US', returnPath: '/print/order/' }, fhb);
 	assert.equal(hil.status, 200);
 	assert.equal(hil.json.url, 'https://stripe.test/s', 'still sells: Kevin 10-29 direct sale');
-	assert.match(line(hil.form), /Hiligaynon.*Hardback \(ships on publication\)$/);
 	const am = await post({ counts: { 'lang-am-hb': 1 }, country: 'US', returnPath: '/print/order/' }, fhb);
 	assert.equal(am.status, 200);
 	assert.doesNotMatch(line(am.form), /ships on publication/);
 	const isbn = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/isbn-list.json', import.meta.url), 'utf8'));
+	// hil was the not-yet-on-sale example until Ingram listed it (Title Available, on sale 2026-12-10); the line follows
+	// hil's REAL state in isbn-list, so this still proves the label both ways as the catalogue moves.
+	const hilOnSale = isbn.languages.find((l) => l.code === 'hil')?.onSale;
+	if (hilOnSale === false) assert.match(line(hil.form), /Hiligaynon.*Hardback \(ships on publication\)$/);
+	else assert.doesNotMatch(line(hil.form), /ships on publication/);
 	const { shipsOnPublication } = await import('../src/store-engine/lib/storeEngine.ts');
 	for (const l of isbn.languages)
 		for (const b of ['hb', 'pb'])
