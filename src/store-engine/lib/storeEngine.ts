@@ -952,6 +952,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-zh-hans-600.webp`,
 	},
+	'lang-sd-hb': {
+		title: 'سنڌي بائيبل (Sindhi) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-sd-600.webp`,
+	},
+	'lang-sd-pb': {
+		title: 'سنڌي بائيبل (Sindhi) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-sd-600.webp`,
+	},
 	'lang-so-hb': {
 		title: 'Kitaabka Quduuska ah ee Soomaaliga (Somali) — Hardback',
 		retail: 9999,
