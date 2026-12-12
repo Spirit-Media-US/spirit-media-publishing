@@ -1,6 +1,9 @@
 ---
 import {
 	RIAB_DESIGNATIONS,
+	RIAB_EBOOK,
+	RIAB_EBOOK_RETURN_PATH,
+	RIAB_FORMAT_LABEL,
 	RIAB_GIFT_COPY,
 	RIAB_GIFT_UI_OPEN,
 	RIAB_HB,
@@ -10,7 +13,9 @@ import {
 	RIAB_RESELLER_PCT,
 	RIAB_RESELLER_SHIP_LABEL,
 	RIAB_RETURN_PATH,
+	RIAB_SITE,
 	RIAB_TIERS,
+	riabEbookList,
 	riabList,
 	STRIPE_CARD_BP,
 	US_STATES,
@@ -52,13 +57,15 @@ const cfg = JSON.stringify({
 });
 const picks = [25, 50, 100, 250];
 const rows = [
-	{ sku: RIAB_HB, label: 'Hardback', signed: false },
-	{ sku: RIAB_PB, label: 'Paperback', signed: false },
+	{ sku: RIAB_HB, label: RIAB_FORMAT_LABEL[RIAB_HB], signed: false },
+	{ sku: RIAB_PB, label: RIAB_FORMAT_LABEL[RIAB_PB], signed: false },
 ]; // no autographed rows online (Kevin 2026-11-22: only at the Angus Barn; server refuses them, riabSignedRefusal)
+// the eBook row (public form only; Kevin 2026-12-12): list price, one copy, no bulk tiers, its OWN checkout
+const ebookList = reseller ? 0 : riabEbookList();
 ---
 
 <RiabChristmasLine />
-<form id="riab-order" class="mt-6 rounded-lg border border-[#d8cbb8] bg-white p-4 sm:p-5" data-cfg={cfg} data-return={RIAB_RETURN_PATH} data-embed={embed ? '1' : '0'}>
+<form id="riab-order" class="mt-6 rounded-lg border border-[#d8cbb8] bg-white p-4 sm:p-5" data-cfg={cfg} data-return={RIAB_RETURN_PATH} data-embed={embed ? '1' : '0'} data-ebook-return={RIAB_EBOOK_RETURN_PATH} data-site={RIAB_SITE} data-ebook-cents={ebookList}>
 	<div class="space-y-3">
 		{rows.map((r) => (
 			<label class="flex items-center justify-between gap-4 rounded-lg border border-[#d8cbb8] p-3">
@@ -74,7 +81,18 @@ const rows = [
 				<input type="number" inputmode="numeric" name={r.sku} min="0" max="5000" value="0" class="h-11 w-24 rounded border border-[#bfae96] px-2 text-center text-base" aria-label={`${r.label} quantity`} />
 			</label>
 		))}
+		{!reseller && (
+			<label class="flex items-center justify-between gap-4 rounded-lg border border-[#d8cbb8] p-3" data-ebook-row>
+				<span class="flex flex-col">
+					<span class="font-semibold">{RIAB_FORMAT_LABEL[RIAB_EBOOK]}</span>
+					<span class="text-lg font-bold">{money(ebookList)}</span>
+					<span class="text-sm text-[#5b4636]">Instant download · DRM-free EPUB</span>
+				</span>
+				<input type="checkbox" name={RIAB_EBOOK} data-ebook class="h-6 w-6" aria-label="Add the eBook" />
+			</label>
+		)}
 	</div>
+	{!reseller && <p class="mt-2 text-sm text-[#8a1c1c]" data-ebook-separate hidden>The eBook is a separate checkout. Continue to pay for your print copies first, then come back for the eBook.</p>}
 
 	{reseller && (
 		<fieldset class="mt-5 space-y-3 rounded-lg border border-[#d8cbb8] p-3" data-reseller-box>
@@ -132,6 +150,7 @@ const rows = [
 
 	<dl class="mt-4 space-y-1 border-t border-[#e6dccd] pt-3 text-sm">
 		<div class="flex justify-between"><dt>Copies</dt><dd data-copies>0</dd></div>
+		{!reseller && <div class="flex justify-between" data-ebook-line hidden><dt>eBook (instant download)</dt><dd>{money(ebookList)}</dd></div>}
 		<div class="flex justify-between" data-tier-line hidden><dt>{reseller ? 'Reseller discount' : 'Bulk discount'}</dt><dd data-tier></dd></div>
 		{reseller ? (
 			<div class="flex justify-between"><dt>Shipping</dt><dd data-ship>$0.00 ({RIAB_RESELLER_SHIP_LABEL})</dd></div>
@@ -151,7 +170,7 @@ const rows = [
 	<h2 class="text-xl font-bold">Bulk discounts</h2>
 	<p class="mt-1 text-sm text-[#5b4636]">Hardback and paperback count together. US orders.</p>
 	<table class="mt-3 w-full border-collapse text-left text-sm">
-		<thead><tr class="border-b border-[#d8cbb8]"><th class="py-2">Copies</th><th class="py-2">Discount</th><th class="py-2">Hardback</th><th class="py-2">Paperback</th></tr></thead>
+		<thead><tr class="border-b border-[#d8cbb8]"><th class="py-2">Copies</th><th class="py-2">Discount</th><th class="py-2">{RIAB_FORMAT_LABEL[RIAB_HB]}</th><th class="py-2">Paperback</th></tr></thead>
 		<tbody>
 			{tiersAsc.map((t, i) => (
 				<tr class="border-b border-[#e6dccd]">
@@ -197,6 +216,10 @@ const rows = [
 	const cents = (c: number) => '$' + (c / 100).toFixed(2);
 	const qty = (i: HTMLInputElement) => Math.max(0, Math.floor(Number(i.value) || 0));
 	const listOf = (name: string) => cfg.list[name.replace(/-signed$/, '')];
+	// the eBook checkbox (public form only): checks out ALONE through the SMP eBook path (the book page's payload)
+	const ebookBox = form.querySelector<HTMLInputElement>('input[data-ebook]');
+	const ebookOn = () => Boolean(ebookBox?.checked);
+	const ebookCents = Number(form.dataset.ebookCents || 0);
 	// same arithmetic as src/lib/riabOrder.ts riabQuote (Math.round of list x (100 - pct) / 100); list below 25 copies
 	const render = () => {
 		const copies = inputs.reduce((s, i) => s + qty(i), 0);
@@ -219,7 +242,14 @@ const rows = [
 		const ship = rs && copies > 0 ? riabResellerShipping(copies) : 0;
 		const shipEl = form.querySelector<HTMLElement>('[data-ship]');
 		if (shipEl) shipEl.textContent = `${cents(ship)} (Ground)`;
-		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + ship + g + cover);
+		// eBook: alone it is the whole order (list price); beside print it is a separate checkout, so the total stays print
+		const eb = ebookOn();
+		const ebLine = form.querySelector<HTMLElement>('[data-ebook-line]');
+		if (ebLine) ebLine.hidden = !eb || copies > 0;
+		const ebSep = form.querySelector<HTMLElement>('[data-ebook-separate]');
+		if (ebSep) ebSep.hidden = !(eb && copies > 0);
+		const ebCents = eb && copies === 0 ? ebookCents : 0;
+		(form.querySelector('[data-total]') as HTMLElement).textContent = cents(total + ship + g + cover + ebCents);
 	};
 	// preselect from the raisedinabarn.org button: ?f=hb|pb [&signed=1] [&qty=N]
 	const q = new URLSearchParams(location.search);
@@ -238,8 +268,40 @@ const rows = [
 	form.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
 		const counts: Record<string, number> = Object.fromEntries(inputs.map((i) => [i.name, qty(i)]));
-		if (!Object.values(counts).some((n) => n > 0)) {
+		const printCopies = Object.values(counts).some((n) => n > 0);
+		if (!printCopies && !ebookOn()) {
 			msg.textContent = 'Choose at least one copy.';
+			return;
+		}
+		if (!printCopies && ebookBox) {
+			// eBook ONLY: the same payload the SMP book page (BookOrder.astro) posts for an eBook-only cart; the engine's
+			// ebookCheckoutForm takes it (one eBook, list price, no shipping, cancel back to the book page)
+			if (giftOn.checked) {
+				msg.textContent = 'A gift to charity goes with a print order. Untick the gift to buy the eBook on its own.';
+				return;
+			}
+			const btn = form.querySelector('button[type=submit]') as HTMLButtonElement;
+			btn.disabled = true;
+			msg.textContent = '';
+			const utm = Object.fromEntries(['source', 'medium', 'campaign', 'content'].map((k) => [k, q.get(`utm_${k}`) ?? '']).filter(([, v]) => v));
+			if (embed && !utm.source) utm.source = 'raisedinabarn.org';
+			try {
+				const r = await fetch('/store-checkout', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ counts: { [ebookBox.name]: 1 }, country: 'US', email: '', returnPath: form.dataset.ebookReturn, site: form.dataset.site, utm }),
+				});
+				const j = await r.json();
+				if (j.url) {
+					if (embed) goTop(window, j.url, msg);
+					else location.href = j.url;
+					return;
+				}
+				msg.textContent = j.message ?? 'Checkout could not start. Please try again.';
+			} catch {
+				msg.textContent = 'Checkout could not start. Please try again.';
+			}
+			btn.disabled = false;
 			return;
 		}
 		let reseller: Record<string, unknown> | undefined;

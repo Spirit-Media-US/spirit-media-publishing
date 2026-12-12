@@ -41,7 +41,7 @@
 import riabXmasAirGrid from '../data/riab-xmas-air.json' with { type: 'json' };
 import bookSkus from '../store-engine/data/book-skus.json' with { type: 'json' };
 import { packBreakdown, unitAfter } from '../store-engine/lib/order-pricing.ts';
-import { BOOK_TAX_CODE } from '../store-engine/lib/storeEngine.ts';
+import { BOOK_TAX_CODE, EBOOK_SKUS } from '../store-engine/lib/storeEngine.ts';
 
 export const RIAB_SLUG = 'raised-in-a-barn';
 export const RIAB_BRAND = 'riab';
@@ -80,6 +80,20 @@ const SKUS = (
 	bookSkus as { skus: Record<string, { list_cents: number; format: string; checkout_img: string }> }
 ).skus;
 export const riabList = (sku: string): number => SKUS[sku].list_cents;
+/** The eBook row on the public form (Kevin 2026-12-12 "This still does not show the book"): list price, no bulk tiers.
+ *  It checks out ALONE through the plain SMP eBook path (engine ebookCheckoutForm refuses eBook + print together). */
+export const RIAB_EBOOK = 'raised-in-a-barn-ebook';
+/** the eBook's list price, from the engine's eBook registry (the price ebookCheckoutForm charges) */
+export const riabEbookList = (): number => EBOOK_SKUS[RIAB_EBOOK].listCents;
+/** The eBook's only accepted return path at the engine (its book page); the cancel lands there. */
+export const RIAB_EBOOK_RETURN_PATH = '/books/raised-in-a-barn/';
+/** The format words BUYERS see on the RIAB form (Kevin 2026-12-12: the hardback is "Hardback with dustjacket").
+ *  Display only: the Stripe line name/description keep SKUS[..].format ("Hardback"), which isBook + tests match. */
+export const RIAB_FORMAT_LABEL: Record<string, string> = {
+	[RIAB_HB]: 'Hardback with dustjacket',
+	[RIAB_PB]: 'Paperback',
+	[RIAB_EBOOK]: 'eBook',
+};
 
 export type RiabLine = { sku: string; signed: boolean; qty: number; unit_cents: number };
 export type RiabQuote = { copies: number; pct: number; lines: RiabLine[]; subtotal: number };
