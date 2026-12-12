@@ -37897,6 +37897,118 @@
 					"_price_note": "price = src/store-engine/data/book-skus.json list_cents (the ONE value the page and the checkout read)"
 				}
 			}
+		},
+		{
+			"slug": "co-co-alias-la-perrita-lazaro",
+			"units_12m": null,
+			"book": {
+				"slug": "co-co-alias-la-perrita-lazaro",
+				"status": "pending",
+				"title": "Co-Co, alias la perrita Lázaro",
+				"subtitle": null,
+				"full_title": "Co-Co, alias la perrita Lázaro",
+				"author": {
+					"name": "Molly Ann Pollock Birth"
+				},
+				"credits": null,
+				"page_title": "Co-Co, alias la perrita Lázaro: cuento cristiano infantil",
+				"h1": "Co-Co, alias la perrita Lázaro",
+				"meta": "Para todo niño que ama a su perrito: cuando Co-Co, la perrita de Ray, se enferma, Mamá ora con él camino al veterinario y Ray recuerda los milagros de Jesús. Un cuento cristiano en rima para leer en voz alta con niños de 4 a 8 años.",
+				"short": "Para todo niño que ama a su perrito: cuando Co-Co, la perrita de Ray, se enferma, Mamá ora con él camino al veterinario y Ray recuerda los milagros de Jesús. Un cuento cristiano en rima para leer en voz alta con niños de 4 a 8 años.",
+				"about": "Entre los cuentos infantiles cristianos en español, pocos hablan con tanta ternura del miedo que siente un niño cuando su perrito se enferma. Co-Co, alias la perrita Lázaro es un cuento ilustrado y escrito en rima para leer en voz alta con niños de 4 a 8 años: en casa, en la iglesia o en la cama, como cuento para dormir. Co-Co siempre tiene ganas de jugar. Pero una mañana no prueba su comida, se queda echada de costado y ni siquiera mira su correa cuando Ray se la trae. Ray sabe que algo anda mal y quiere llevarla con Doc, el veterinario. Mamá cree que Co-Co solo está cansada, así que esperan un día más. A la mañana siguiente, Co-Co duerme tan profundamente que cuesta despertarla. Mamá la sube con ternura al carro y manejan despacio, con cuidado en cada bache. Ray confiesa que tiene miedo, y Mamá le da palmaditas en la rodilla y susurra una oración: le pide al Dios que hizo todas las cosas, y que hizo también a la dulce Co-Co, que los guíe y le muestre a Doc qué hacer. Al llegar a la clínica, Co-Co alza los ojitos y mira a Ray con cariño. La asistente de Doc la lleva en brazos por el pasillo. Doc escucha el corazón de Co-Co y le toma una radiografía. Ray espera y vuelve a orar. Entonces llega la noticia: Co-Co tiene un tumor en el corazón, y hoy Doc no la puede curar. Camino a casa, Ray llora... hasta que recuerda a toda la gente que Jesús sanó. Inclina la cabeza, le pide a Dios que sane a su Co-Co y siente una paz y una alegría muy grandes por dentro. Mamá le escribe al pastor Mike, y la gente de la iglesia ora todo ese día. ¿Qué pasará con Co-Co? Para familias hispanohablantes en Estados Unidos y América Latina, para hogares bilingües que quieren que sus hijos lean en español, y para papás, abuelos, maestros de escuela dominical y maestras de preescolar que buscan cuentos cristianos para niños con valores. La historia acompaña a Ray durante unos días llenos de preguntas y les da a los papás palabras sencillas para hablar con sus hijos de la enfermedad, del miedo y de la fe. Es ideal para el niño que ama a su perrito, para el que tiene una mascota enferma o una visita al veterinario, y para toda familia que quiere aprender a llevarle cada miedo a Dios. Los hogares bilingües pueden leerlo junto a la edición original en inglés, Co-Co AKA The Lazarus Dog. Molly Ann Pollock Birth escribió esta historia en memoria de su hermano, Ray Pollock, conocido por su amor a los animales y su fe serena y sencilla. Ese mismo corazón tierno por los animales y esa confianza firme en Dios se sienten en cada página.",
+				"who_for": [
+					"Familias hispanohablantes en Estados Unidos y América Latina",
+					"Hogares bilingües que quieren que sus hijos lean en español, junto a la edición original en inglés",
+					"Papás, abuelos, maestros de escuela dominical y maestras de preescolar que leen en voz alta",
+					"El niño que ama a su perrito, o que tiene una mascota enferma o una visita al veterinario"
+				],
+				"faq": null,
+				"bio": null,
+				"jsonld": {
+					"book": {
+						"name": "Co-Co, alias la perrita Lázaro",
+						"alternativeHeadline": null,
+						"inLanguage": "es",
+						"isbn": "9798893075861 (paperback); workExample eBook 9798893075878",
+						"bookFormat": "https://schema.org/Paperback",
+						"numberOfPages": 38,
+						"datePublished": "2026-12-11",
+						"audience": "Niños de 4 a 8 años y los papás, abuelos y maestros que leen en voz alta con ellos",
+						"sameAs": [
+							"https://www.amazon.com/dp/B0HVQSXFFM",
+							"https://www.amazon.com/dp/B0HTKCYRGN"
+						],
+						"@id": "https://spiritmediapublishing.com/books/co-co-alias-la-perrita-lazaro/#book",
+						"publisher": "https://spiritmediapublishing.com/#organization"
+					},
+					"offer": null,
+					"person": {
+						"name": "Molly Ann Pollock Birth",
+						"@id": "https://spiritmediapublishing.com/books/co-co-alias-la-perrita-lazaro/#author"
+					},
+					"faqpage": null,
+					"breadcrumb": "Home > Bookstore > Co-Co, alias la perrita Lázaro"
+				},
+				"cover": {
+					"jpg": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-alias-la-perrita-lazaro-1200.jpg",
+					"webp600": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-alias-la-perrita-lazaro-600.webp",
+					"webp300": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-alias-la-perrita-lazaro-300.webp",
+					"note": "front cover of the published eBook cover (files-1825/ebook-cover.jpg md5 8f45eee4, 2401x3001), sized 1200/600/300 by pmpublish 2026-12-12"
+				},
+				"formats": [
+					"co-co-alias-la-perrita-lazaro-pb",
+					"co-co-alias-la-perrita-lazaro-ebook"
+				],
+				"language": "es",
+				"publisher": "Spirit Media Publishing",
+				"lccn": null,
+				"pub_date": "2026-12-11",
+				"url": "https://spiritmediapublishing.com/books/co-co-alias-la-perrita-lazaro/",
+				"home": "SMP",
+				"dnp": false,
+				"_source": "Spanish Metadata Sheet (checks/coco-es-upload-20261211/metadata-doc.txt) + d2d-spec-coco-es.json desc_html/short_text (the live retail description); KDP PB B0HVQSXFFM + Kindle B0HTKCYRGN live 2026-12-11; page added by pmpublish 2026-12-12 (Kevin L4752 \"Please upload coco-spanish everywhere\")",
+				"notes": [
+					"Spanish edition of co-co-lazarus-dog. Ingram PB still processing (CSS9926742): sold as Buy on Amazon (pending sku_status amazon) until it has an Ingram title, then move the PB row into skus"
+				]
+			},
+			"skus": {
+				"co-co-alias-la-perrita-lazaro-pb": {
+					"format": "Paperback",
+					"schema_format": "https://schema.org/Paperback",
+					"isbn": "9798893075861",
+					"isbn_display": "979-8-89307-586-1",
+					"list_cents": 1599,
+					"trim": "8.0 x 10.0 in",
+					"binding": "Perfect bound",
+					"pages": 38,
+					"book": "co-co-alias-la-perrita-lazaro",
+					"owner_site": "smp",
+					"canonical_site": "smp",
+					"canonical_path": "/books/co-co-alias-la-perrita-lazaro/",
+					"sku_status": "amazon",
+					"author_key": "Molly Ann Pollock Birth",
+					"ship_scope": "us_only",
+					"sameas": "https://www.amazon.com/dp/B0HVQSXFFM"
+				},
+				"co-co-alias-la-perrita-lazaro-ebook": {
+					"format": "eBook",
+					"schema_format": "https://schema.org/EBook",
+					"isbn": "9798893075878",
+					"isbn_display": "979-8-89307-587-8",
+					"list_cents": 499,
+					"trim": null,
+					"binding": null,
+					"pages": 38,
+					"book": "co-co-alias-la-perrita-lazaro",
+					"owner_site": "smp",
+					"canonical_site": "smp",
+					"canonical_path": "/books/co-co-alias-la-perrita-lazaro/",
+					"sku_status": "amazon",
+					"author_key": "Molly Ann Pollock Birth",
+					"ship_scope": "digital",
+					"sameas": "https://www.amazon.com/dp/B0HTKCYRGN"
+				}
+			}
 		}
 	]
 }
