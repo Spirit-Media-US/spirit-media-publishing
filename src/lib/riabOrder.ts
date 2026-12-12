@@ -604,7 +604,7 @@ export const RIAB_XMAS_ORDER_CENTS = 700;
 export const RIAB_XMAS_RUSH_CENTS: Record<string, number> = { [RIAB_PB]: 200, [RIAB_HB]: 400 };
 export const RIAB_XMAS_LABEL = 'Christmas Expedited delivery (rush print + ground)';
 export const RIAB_XMAS_FINE =
-	'Christmas Expedited: order by Wednesday, December 16 for delivery before Christmas. Probable but not guaranteed.';
+	'Order by Wednesday, December 16 for delivery before Christmas. Probable but not guaranteed.'; // Kevin's exact 2 lines, 12-12 L4792 "every page of check out"
 export function riabXmasPhase(now: Date = new Date()): 'orderby' | 'air' | 'late' | 'off' {
 	const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
 	if (et.getFullYear() !== RIAB_XMAS_YEAR) return 'off';
