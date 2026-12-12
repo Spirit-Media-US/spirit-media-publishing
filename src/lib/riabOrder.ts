@@ -88,7 +88,7 @@ export const riabEbookList = (): number => EBOOK_SKUS[RIAB_EBOOK].listCents;
 /** The eBook's only accepted return path at the engine (its book page); the cancel lands there. */
 export const RIAB_EBOOK_RETURN_PATH = '/books/raised-in-a-barn/';
 /** The format words BUYERS see on the RIAB form (Kevin 2026-12-12: the hardback is "Hardback with dustjacket").
- *  Display only: the Stripe line name/description keep SKUS[..].format ("Hardback"), which isBook + tests match. */
+ *  Also the Stripe line name + description (Kevin via deploy 17:52Z: "everywhere buyers see it"); metadata keeps format=Hardback. */
 export const RIAB_FORMAT_LABEL: Record<string, string> = {
 	[RIAB_HB]: 'Hardback with dustjacket',
 	[RIAB_PB]: 'Paperback',
@@ -485,7 +485,9 @@ export function brandRiabForm(
 		delete form[k];
 	}
 	const isBook = (it: Record<string, string | number>) =>
-		/^(Hardback|Paperback) · by /.test(String(it['[price_data][product_data][description]'] ?? ''));
+		/^(Hardback|Paperback)( with dustjacket)? · by /.test(
+			String(it['[price_data][product_data][description]'] ?? ''),
+		);
 	const handling = items.filter((it) => it && !isBook(it));
 	let li = 0;
 	const put = (it: Record<string, string | number>) => {
@@ -493,7 +495,7 @@ export function brandRiabForm(
 		li++;
 	};
 	for (const l of q.lines) {
-		const fmt = SKUS[l.sku].format; // Hardback | Paperback
+		const fmt = RIAB_FORMAT_LABEL[l.sku] ?? SKUS[l.sku].format; // Hardback with dustjacket | Paperback
 		put({
 			'[quantity]': l.qty,
 			'[price_data][currency]': 'usd',

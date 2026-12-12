@@ -1050,13 +1050,14 @@ test('RIAB end to end (TEST key): branded session, tier price, RIAB return, no c
 	assert.equal(r.calls.filter((u) => u.endsWith('/v1/checkout/sessions')).length, 1);
 	const f = r.form;
 	const line = (i, k) => f.get(`line_items[${i}][${k}]`);
-	assert.equal(line(0, 'price_data][product_data][name'), 'Raised in a Barn — Hardback');
+	assert.equal(line(0, 'price_data][product_data][name'), 'Raised in a Barn — Hardback with dustjacket');
 	assert.equal(line(0, 'quantity'), '30');
 	assert.equal(line(0, 'price_data][unit_amount'), '2399', '50 copies = 20% tier');
 	assert.equal(line(1, 'price_data][product_data][name'), 'Raised in a Barn — Paperback');
 	assert.equal(line(1, 'price_data][unit_amount'), '1599');
 	assert.equal(f.get('line_items[2][quantity]'), null, 'no extra lines');
 	assert.match(line(0, 'price_data][product_data][description'), /by Van Eure · 20% bulk discount · sold by Spirit Media Publishing/);
+	assert.match(line(0, 'price_data][product_data][description'), /^Hardback with dustjacket · by /, 'buyers see "Hardback with dustjacket" (Kevin 12-12)');
 	assert.match(line(0, 'price_data][product_data][images][0'), /raised-in-a-barn-1200\.jpg$/);
 	assert.equal(f.get('cancel_url'), 'https://spiritmediapublishing.com/checkout/raised-in-a-barn/?order=canceled');
 	assert.equal(f.get('success_url'), 'https://spiritmediapublishing.com/order?s={CHECKOUT_SESSION_ID}');
@@ -2319,7 +2320,7 @@ test('RIAB reseller: 40% off ($17.99 / $11.99), tax-exempt customer, missing cer
 	const units = {};
 	for (let i = 0; r.form.get(`line_items[${i}][quantity]`); i++)
 		units[r.form.get(`line_items[${i}][price_data][product_data][name]`)] = Number(r.form.get(`line_items[${i}][price_data][unit_amount]`));
-	assert.equal(units['Raised in a Barn — Hardback'], 1799);
+	assert.equal(units['Raised in a Barn — Hardback with dustjacket'], 1799);
 	assert.equal(units['Raised in a Barn — Paperback'], 1199);
 	assert.equal(r.cust.get('tax_exempt'), 'exempt');
 	assert.equal(r.cust.get('name'), "Taylor's Wine Shop");
