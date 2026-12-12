@@ -12,6 +12,7 @@ import { destHtml, SISTER_HOST } from '../lib/xsite';
 // the POST is the existing /store-checkout. The server stays authoritative.
 // English only for now: es/fr book pages keep their reviewed-string form until their own strings exist.
 import MailtoLink from './MailtoLink.astro';
+import RiabChristmasLine from './RiabChristmasLine.astro';
 
 interface Props {
 	slug: string;
@@ -215,6 +216,7 @@ const anyFee = Object.values(feeTable).some((row) => Object.values(row).some((c)
 const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 ---
 {offerLine && <p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>}
+{slug === 'raised-in-a-barn' && <RiabChristmasLine />}
 {!ebookOnly && (
 <div class="bo-marquee" role="region" aria-label={shipLine}>
 	<p class="bo-sr">{names.join(', ')}</p>
