@@ -54,7 +54,12 @@ async function main() {
 			rpc(e, 'library_book_praise_list', { p_community_id: TBL_COMMUNITY, p_work_key: key }),
 		]);
 		const s = sum[0] ?? {};
+		// Is the book's TBL page public? A title hidden on TBL (e.g. #48, SMP non-faith titles) 404s there, so the
+		// component drops its links to TBL but keeps the guest form (guest-review accepts rule-hidden books).
+		const page = await fetch(`https://thebelieverslibrary.com/books/${key}`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(30000) });
+		if (![200, 404, 410].includes(page.status)) throw new Error(`TBL page ${key} HTTP ${page.status}`);
 		out[key] = {
+			tbl_page: page.status === 200,
 			avg: s.avg == null ? null : Number(s.avg),
 			ratings: Number(s.ratings ?? 0),
 			reviews: Number(s.reviews ?? 0),
