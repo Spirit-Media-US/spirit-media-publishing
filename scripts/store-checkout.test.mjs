@@ -542,8 +542,9 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		// second exception (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): an AMAZON title's own Amazon box, and only it
 		const amazonBox = /<div[^>]*data-status="amazon"[^>]*>\s*<div class="br-box"[^>]*>[\s\S]*?<\/div>\s*<\/div>/;
 		assert.doesNotMatch(textOf(OWN[t.slug] ? body : AMAZON[t.slug] ? main.replace(amazonBox, '') : main), /\b(buy|order|purchase|available|find it|get it)\b[^.]{0,40}\bamazon\b/i, `${t.slug}: Amazon offered as a place to buy`);
-		// the order box's choices are <summary data-choice>, not questions
-		assert.equal([...html.matchAll(/"@type":"Question"/g)].length, [...main.matchAll(/<summary(?![^>]*data-choice)[^>]*>/g)].length, `${t.slug}: FAQPage == visible`);
+		// the order box's choices are <summary data-choice>, not questions; nor is the reviews block's "Write a review"
+		// toggle (<summary data-tbl-review-toggle>, tbl-book-reviews M6, components/TblReviews.astro)
+		assert.equal([...html.matchAll(/"@type":"Question"/g)].length, [...main.matchAll(/<summary(?![^>]*(?:data-choice|data-tbl-review-toggle))[^>]*>/g)].length, `${t.slug}: FAQPage == visible`);
 		// support is a Contact us BUTTON, never a printed address (Kevin 2026-11-15)
 		assert.doesNotMatch(textOf(main), /[\w.+-]+@[\w-]+\.[\w.]+/, `${t.slug}: an email address printed on the page`);
 	}

@@ -5,6 +5,7 @@ import BookMirror from '../../../components/BookMirror.astro';
 import BookOrder from '../../../components/BookOrder.astro';
 import BookRetailer from '../../../components/BookRetailer.astro';
 import LookInside from '../../../components/LookInside.astro';
+import TblReviews from '../../../components/TblReviews.astro';
 import authorAccounts from '../../../data/books/author-accounts.json';
 import authorPages from '../../../data/books/author-pages.json';
 // /books/<slug>/ — ONE page per SMP book, with its order form ON it (Kevin 2026-11-13 ~23:1xZ via pmseoaeo: "All I see
@@ -1120,6 +1121,8 @@ const crumbs = {
 			</div>
 		</section>
 		)}
+		{/* tbl-book-reviews M6/M7 (Kevin 2026-12-08 L4279): reader reviews + Praise from TBL; nothing for a book not in tbl-reviews.json */}
+		<TblReviews slug={p.slug} title={p.title} />
 	</main>
 </Layout>
 
