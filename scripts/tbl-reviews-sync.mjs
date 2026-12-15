@@ -10,6 +10,7 @@
 // NOT-REUSED-BECAUSE: that is the RIAB static builder (Python, one site); SMP builds with Astro from src/data JSON,
 //   so its build needs the data as a JSON file in this repo.
 // APPROVED-BY: kevin 2026-12-08 L4279 + Q4 "all ye" (decisions/kevin-decisions.md); deploy directive 2026-12-15T09:46Z.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const OUT = new URL('../src/data/books/tbl-reviews.json', import.meta.url);
@@ -69,6 +70,28 @@ async function main() {
 	if (next === prev) return console.log('tbl-reviews-sync: unchanged');
 	fs.writeFileSync(OUT, next);
 	console.log(`tbl-reviews-sync: wrote ${Object.keys(out).length} book(s)`);
+	if (process.argv.includes('--commit')) commitToDev();
+}
+
+// --commit (nightly, deploy 2026-12-15 11:01Z option 2): the changed data file goes to SMP DEV only and ships with the
+// next normal SMP deploy. Never merges to main, never stages anything but this one file. Any git failure exits 1.
+function commitToDev() {
+	const repo = new URL('..', import.meta.url).pathname;
+	const git = (...a) => execFileSync('git', ['-C', repo, ...a], { stdio: 'pipe' }).toString().trim();
+	if (git('branch', '--show-current') !== 'dev') throw new Error('not on dev; nothing committed');
+	git('pull', '--ff-only', 'origin', 'dev');
+	git('add', '--', 'src/data/books/tbl-reviews.json');
+	git(
+		'commit',
+		'-m',
+		'TBL reviews data: nightly refresh of src/data/books/tbl-reviews.json (tbl-book-reviews, Kevin Q4 "all ye")',
+		'-m',
+		'Approved-By: kevin-decisions 2026-12-08 "Did you consider raisedinabarn.org, spiritmediapublishing.com etc for example Van\'s book Raise in a Barn has presense on each so reviews need to show and be collection be offered on each."',
+		'--',
+		'src/data/books/tbl-reviews.json',
+	);
+	execFileSync('git', ['-C', repo, 'pushd', 'origin', 'dev'], { stdio: 'inherit' });
+	console.log(`tbl-reviews-sync: committed + pushed to dev ${git('rev-parse', '--short', 'HEAD')}`);
 }
 
 main().catch((err) => {
