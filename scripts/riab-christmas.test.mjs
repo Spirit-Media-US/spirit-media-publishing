@@ -6,7 +6,7 @@ let f = m.addRiabChristmasShipping(base(), { 'raised-in-a-barn-pb': 2, 'raised-i
 assert.equal(f['shipping_options[1][shipping_rate_data][fixed_amount][amount]'], 700 + 400 + 400);
 assert.match(f['shipping_options[1][shipping_rate_data][display_name]'], /Expedited/);
 assert.equal(f['shipping_options[0][shipping_rate_data][display_name]'], 'Free shipping');
-assert.match(f['custom_text[submit][message]'], /December 16.*Probable but not guaranteed\. Raised in a Barn by Van Eure\. Sold and shipped/);
+assert.match(f['custom_text[submit][message]'], /choose Christmas Expedited delivery at checkout by Wednesday, December 16\. Free shipping may arrive after Christmas\. Raised in a Barn by Van Eure\. Sold and shipped/);
 assert.doesNotMatch(f['custom_text[submit][message]'], /dispatched sooner/);
 // last minute of Dec 16 ET (04:59Z Dec 17) still the Christmas Expedited option
 assert.match(m.addRiabChristmasShipping(base(), { 'raised-in-a-barn-pb': 1 }, d('2026-12-17T04:59:00Z'))['shipping_options[1][shipping_rate_data][display_name]'], /Christmas Expedited/);

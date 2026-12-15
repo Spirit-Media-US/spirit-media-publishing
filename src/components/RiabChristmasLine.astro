@@ -10,7 +10,10 @@
 // The build renders the phase for the build date; the inline script re-picks it for the visitor's date, so a page built
 // on Dec 16 still switches on Dec 17 without a rebuild.
 const YEAR = 2026;
-const ORDER_BY = 'Order by Wednesday, December 16 for delivery before Christmas.';
+// Kevin 2026-12-15 ~18:41Z L4922 "1Y": the order-by wording below replaces 12-11's (site + checkout).
+const ORDER_BY =
+	'For delivery before Christmas, choose Christmas Expedited delivery at checkout by Wednesday, December 16.';
+const ORDER_BY_FINE = 'Free shipping may arrive after Christmas.';
 const FINE = 'Probable but not guaranteed.';
 const AIR =
 	'Need it before Christmas? Choose air shipping at checkout through Monday, December 21.';
@@ -30,7 +33,7 @@ const p = phase(new Date());
 
 <div class="riab-xmas" data-riab-xmas data-year={YEAR} hidden={p === 'off'}>
 	<p class="riab-xmas-line" data-xmas-orderby hidden={p !== 'orderby'}>
-		<strong>{ORDER_BY}</strong> <span class="riab-xmas-fine">{FINE}</span>
+		<strong>{ORDER_BY}</strong> <span class="riab-xmas-fine">{ORDER_BY_FINE}</span>
 	</p>
 	<p class="riab-xmas-line" data-xmas-air hidden={p !== 'air'}>
 		<strong>{AIR}</strong> <span class="riab-xmas-fine">{FINE}</span>
