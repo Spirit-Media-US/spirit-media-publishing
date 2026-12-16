@@ -320,7 +320,9 @@ const AMAZON_BTN = /<a class="br-btn"[^>]*data-retailer="amazon"[^>]*>[\s\S]*?<\
 const amazonErrs = (slug, main, rows) => {
 	const errs = [];
 	const want = rows.filter((r) => r.href);
-	const btns = [...main.matchAll(/<a class="br-btn" href="([^"]+)"[^>]*data-retailer="amazon"[^>]*>([^<]*)/g)].map((m) => ({ href: m[1], label: m[2].trim() }));
+	// the Associates tag is appended at build (01f3472, smp-amazon-link) when AMAZON_ASSOCIATES_TAG is set: compare without it
+	const untag = (h) => h.replace(/[?&]tag=[\w-]+$/, "");
+	const btns = [...main.matchAll(/<a class="br-btn" href="([^"]+)"[^>]*data-retailer="amazon"[^>]*>([^<]*)/g)].map((m) => ({ href: untag(m[1]), label: m[2].trim() }));
 	if (btns.length !== want.length) errs.push(`${slug}: ${btns.length} Amazon buttons, want ${want.length}`);
 	for (const r of want) {
 		const b = btns.find((x) => x.href === r.href);
@@ -344,7 +346,8 @@ const RETAIL_LABEL = { ebook: 'Buy the eBook', audiobook: 'Listen on Audible', p
 const RETAIL_BTN = /<a class="br-btn"[^>]*href="([^"]+)"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>|<a[^>]*href="([^"]+)"[^>]*class="br-btn"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>/g;
 const digitalErrs = (slug, main, row) => {
 	const errs = [];
-	const btns = [...main.matchAll(RETAIL_BTN)].map((m) => ({ href: m[1] ?? m[3], label: (m[2] ?? m[4]).trim() }));
+	// Amazon hrefs carry the build-time Associates tag (01f3472) when AMAZON_ASSOCIATES_TAG is set: compare without it
+	const btns = [...main.matchAll(RETAIL_BTN)].map((m) => ({ href: (m[1] ?? m[3]).replace(/^(https:\/\/www\.amazon\.[^?]+)[?&]tag=[\w-]+$/, "$1"), label: (m[2] ?? m[4]).trim() }));
 	if (btns.length !== 1) errs.push(`${slug}: ${btns.length} retailer buttons, want 1`);
 	else {
 		if (btns[0].href !== row.href) errs.push(`${slug}: retailer button -> ${btns[0].href}, want ${row.href}`);
@@ -901,7 +904,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 		assert.equal(h.split('class="fhb-yv-banner">FHB + DVC<').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
 		assert.ok(h.indexOf('class="fhb-yv-banner">FHB + DVC<') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
 		// Kevin 2026-12-08 L4440 + 22:53Z: same design, new numbers, no YouVersion icon in the bar.
-		assert.match(h, /data-to="124000"[^>]*>124,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
+		assert.match(h, /data-to="135000"[^>]*>135,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
 		assert.doesNotMatch(h.slice(h.indexOf('fhb-yv-wrap'), h.indexOf('fhb-yv-asof')), /youversion-icon/, `/bookstore/${slug}: no YV icon in the bar`);
 	}
 });
