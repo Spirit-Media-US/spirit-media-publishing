@@ -48,10 +48,12 @@ async function main() {
 	if (!e.url || !e.key) throw new Error('TBL read settings not found');
 	const out = {};
 	for (const key of BOOKS) {
-		const [sum, revs, praise] = await Promise.all([
+		const [sum, revs, praise, outside] = await Promise.all([
 			rpc(e, 'library_rating_summary', { p_community_id: TBL_COMMUNITY, p_keys: [key] }),
 			rpc(e, 'library_book_reviews', { p_community_id: TBL_COMMUNITY, p_work_key: key, p_limit: 5 }),
 			rpc(e, 'library_book_praise_list', { p_community_id: TBL_COMMUNITY, p_work_key: key }),
+			// M8 (Kevin L4284 "A yed"): Amazon/Goodreads average + count + link, shown in their own box (community 0090)
+			rpc(e, 'library_book_outside_ratings', { p_community_id: TBL_COMMUNITY, p_work_key: key }),
 		]);
 		const s = sum[0] ?? {};
 		// Is the book's TBL page public? A title hidden on TBL (e.g. #48, SMP non-faith titles) 404s there, so the
@@ -68,6 +70,9 @@ async function main() {
 				.slice(0, 5)
 				.map((x) => ({ name: x.display_name || 'A reader', stars: x.stars, review: x.review, date: (x.updated_at ?? '').slice(0, 10) })),
 			praise: praise.map((p) => ({ slug: p.slug, name: p.name, title: p.title, quote: p.quote })),
+			outside: outside
+				.filter((o) => Number(o.ratings_count) > 0)
+				.map((o) => ({ source: o.source, avg: Number(o.avg_stars), count: Number(o.ratings_count), url: o.source_url })),
 		};
 	}
 	const next = `${JSON.stringify(out, null, '\t')}\n`;

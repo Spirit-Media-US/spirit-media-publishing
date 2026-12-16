@@ -46,6 +46,18 @@ const loader =
 					<span>No reader ratings yet. Be the first to rate <em>{title}</em>.</span>
 				)}
 			</div>
+			{/* M8 outside ratings (Kevin L4284 "A yed": shown separately). Numbers only, NO link: SMP pages never link to
+			    Amazon (Kevin 11-13 L1973; store-checkout.test.mjs). raisedinabarn.org's box carries the link. */}
+			{(d.outside ?? []).map((o: any) => {
+				const name = o.source === 'amazon' ? 'Amazon' : o.source === 'goodreads' ? 'Goodreads' : null;
+				return name && (
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stone-300 px-4 py-3" data-outside={o.source}>
+						<strong>On {name}</strong>
+						<span class="tracking-widest text-amber-700" role="img" aria-label={`${o.avg.toFixed(1)} out of 5 stars on ${name}`}>{stars(o.avg)}</span>
+						<span>{`${o.avg.toFixed(1)} out of 5 from ${o.count.toLocaleString('en-US')} ${name} rating${o.count === 1 ? '' : 's'}`}</span>
+					</div>
+				);
+			})}
 			{d.items.length > 0 && (
 				<ul class="grid gap-4">
 					{d.items.map((it: any) => (
