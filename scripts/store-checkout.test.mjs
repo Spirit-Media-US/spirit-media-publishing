@@ -899,12 +899,20 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.doesNotMatch(storePage('smp'), /data-ship-band/, 'the hero band is on /bookstore/ only');
 	// the YouVersion bar: exactly ONE, at the top under the global nav, from the Layout (Kevin 2026-11-16 ~16:40Z "should be at
 	// the top under global nav", superseding the 16:0xZ no-banner-on-bookstore), so it never sits on the country marquee
+	const BANNER_READERS = Number(
+		/\{ n: (\d+), dec: 0, suffix: '\+', label: 'readers & listeners'/.exec(
+			fs.readFileSync(new URL('../src/components/YouVersionBanner.astro', import.meta.url), 'utf8'),
+		)?.[1],
+	);
+	assert.ok(BANNER_READERS > 0, 'YouVersionBanner.astro readers number readable');
 	for (const slug of ['', 'smp', 'express-books', 'fhb-english']) {
 		const h = storePage(slug);
 		assert.equal(h.split('class="fhb-yv-banner">FHB + DVC<').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
 		assert.ok(h.indexOf('class="fhb-yv-banner">FHB + DVC<') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
 		// Kevin 2026-12-08 L4440 + 22:53Z: same design, new numbers, no YouVersion icon in the bar.
-		assert.match(h, /data-to="135000"[^>]*>135,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
+		// The number is READ FROM THE COMPONENT, never pinned here: fhb-analytics-daily.sh --banner-update rewrites it twice
+		// a week (Kevin 2026-12-16 "have tool built that updates the sites 2 times a week"); a constant broke that build.
+		assert.match(h, new RegExp(`data-to="${BANNER_READERS}"[^>]*>${BANNER_READERS.toLocaleString('en-US')}\\+</b> readers &amp; listeners`), `/bookstore/${slug}: reach counter`);
 		assert.doesNotMatch(h.slice(h.indexOf('fhb-yv-wrap'), h.indexOf('fhb-yv-asof')), /youversion-icon/, `/bookstore/${slug}: no YV icon in the bar`);
 	}
 });
