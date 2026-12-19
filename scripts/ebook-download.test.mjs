@@ -13,7 +13,7 @@ import test from 'node:test';
 import EBOOK from '../functions/ebook-current.json' with { type: 'json' };
 import { onRequestGet as download } from '../functions/ebook-download.ts';
 import ebookFiles from '../src/data/ebook-files.json' with { type: 'json' };
-import { PURPOSE_V1, signEbookLink } from '../src/lib/ebookLink.ts';
+import { PURPOSE_V1, sessionGrantsEbook, signEbookLink } from '../src/lib/ebookLink.ts';
 import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
 import { EBOOK_SKUS } from '../src/store-engine/lib/storeEngine.ts';
 
@@ -166,4 +166,15 @@ test('REGISTRY: every committed eBook row has its private EPUB in src/data/ebook
 	for (const sku of Object.keys(files)) assert.ok(rows[sku], `${sku}: a file with no registry row`);
 	assert.match(EBOOK.key, /^fathers-heart-bible-.+\.epub$/);
 	assert.equal(EBOOK.bucket, 'fhb-ebook');
+});
+
+// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a paid print order that sold this eBook grants it; nothing else does.
+test('mixed order grants exactly its eBook; a print order without it, or unpaid, does not', () => {
+	const sku = Object.keys(EBOOK_SKUS)[0];
+	const s = (meta, paid = 'paid') => ({ id: 'cs_test_x', payment_status: paid, metadata: meta });
+	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print', ebook_sku: sku }), 'cs_test_x', sku), true);
+	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print' }), 'cs_test_x', sku), false);
+	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print', ebook_sku: sku }, 'unpaid'), 'cs_test_x', sku), false);
+	assert.equal(sessionGrantsEbook(s({ kind: 'print_bulk', ebook_sku: sku }), 'cs_test_x', sku), false);
+	assert.equal(sessionGrantsEbook(s({ kind: 'ebook_direct', ebook_sku: sku }), 'cs_test_x', sku), true);
 });
