@@ -535,24 +535,6 @@ test('TBL order: an eBook sold through The Believer\u2019s Library gets the TBL 
 	assert.equal(plain.subject, 'Your eBook — Fixture Book');
 });
 
-// Lockup A-70 (Kevin 2026-12-19 "A-70 please"): ONLY a TBL-sale buyer email opens with the TBL lockup image.
-test('TBL lockup A-70: TBL-sale buyer emails (print + eBook) open with the lockup; Kevin\u2019s notice and FHB/SMP orders never', async () => {
-	const IMG = 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png';
-	const print = await confirm({ site: 'smp', window: 'smp', family: 'smp_book', utm_source: 'thebelieverslibrary.com' });
-	assert.ok(print.buyer.html.startsWith(`<p style="margin:0 0 16px;"><img src="${IMG}" width="300" height="46" alt="The Believer's Library by Spirit Media Publishing"`), 'print buyer');
-	assert.ok(!print.kevin.html.includes(IMG), 'Kevin notice has no lockup');
-	const tbl = { ...FIX, data: { object: { ...SESSION, metadata: { ...SESSION.metadata, utm_source: 'thebelieverslibrary.com' } } } };
-	const eb = (await run(tbl)).sent.find((m) => m.to === 'buyer@example.com');
-	assert.ok(eb.html.startsWith(`<p style="margin:0 0 16px;"><img src="${IMG}"`), 'eBook buyer');
-	for (const meta of [{ site: 'smp', window: 'smp', family: 'smp_book' }, { site: 'fhb', window: 'fhb' }, { site: 'smp', window: 'smp', utm_source: 'thebelieverslibrary.com.evil.example' }]) {
-		const r = await confirm(meta);
-		assert.ok(!r.buyer.html.includes(IMG), JSON.stringify(meta));
-		assert.ok(r.buyer.html.startsWith('<pre'), JSON.stringify(meta));
-	}
-	const plain = (await run(FIX)).sent.find((m) => m.to === 'buyer@example.com');
-	assert.ok(!plain.html.includes(IMG), 'SMP eBook unchanged');
-});
-
 // PRE-ORDER (Kevin 2026-11-24 MMFI): the buyer email says when the book ships IN PLACE of the in-stock estimate; Kevin's
 // notice says not to place it with Ingram early. An ordinary order is unchanged (failure path: the line is not everywhere).
 test('pre-order: buyer email carries the release-date line (not 7-10 days); notice says do not place before ship_after', async () => {

@@ -85,10 +85,6 @@ export const BUYER_REPLY_TO = 'hello@spiritmediapublishing.com';
 // (community src/lib/library-billing-store.ts tblCheckoutForm/audiobookForm). Its BUYER email subject + first line say
 // TBL_ORDER_LINE; From stays "SMP Orders", the body + signature are unchanged, and every FHB/SMP order is untouched.
 export const TBL_ORDER_LINE = "Spirit Media Publishing Order through The Believer's Library";
-// Lockup A-70 (Kevin 2026-12-19 "A-70 please"): a TBL-sale BUYER email opens with The Believer's Library lockup (TBL mark +
-// wordmark + "by" SMP logo, black on transparent, R2 2x PNG 601x92 shown 300x46). FHB/SMP orders and Kevin's notice: none.
-export const TBL_LOCKUP_HTML =
-	'<p style="margin:0 0 16px;"><img src="https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png" width="300" height="46" alt="The Believer\'s Library by Spirit Media Publishing" style="display:block;width:300px;max-width:100%;height:auto;border:0;"></p>';
 const TBL_HOST_RE =
 	/^(?:(?:www\.)?thebelieverslibrary\.com|tbl[a-z0-9-]*\.community-cm1\.pages\.dev)$/i;
 /** True when the session was sold through The Believer's Library (its utm_source is a TBL host). */
@@ -510,7 +506,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		subject: string,
 		body: string,
 		replyTo?: string,
-		opts: { from?: string; bcc?: string; tblLockup?: boolean } = {},
+		opts: { from?: string; bcc?: string } = {},
 	) => {
 		if (!env.MAILGUN_API_KEY) return false;
 		const domain = env.MAILGUN_SENDING_DOMAIN || 'send.spiritmediapublishing.com';
@@ -522,7 +518,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		form.set('text', body);
 		form.set(
 			'html',
-			`${opts.tblLockup ? TBL_LOCKUP_HTML : ''}<pre style="font:14px/1.5 ui-monospace,monospace">${body
+			`<pre style="font:14px/1.5 ui-monospace,monospace">${body
 				.replace(/&/g, '&amp;')
 				.replace(/</g, '&lt;')}</pre>`,
 		);
@@ -610,7 +606,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 					`Order reference: ${s.id ?? '?'}\n\n` +
 					`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
 				BUYER_REPLY_TO,
-				{ tblLockup: buyerBrand(m, amount).tbl },
 			));
 		if (okKevin && okCust) {
 			await markNotified();
@@ -678,8 +673,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		email !== '(no email)' ? email : undefined,
 	);
 	const okCust =
-		email === '(no email)' ||
-		(await send(email, brand.subject, custText, BUYER_REPLY_TO, { tblLockup: brand.tbl }));
+		email === '(no email)' || (await send(email, brand.subject, custText, BUYER_REPLY_TO));
 	// An order WITH a gift: a SECOND, separate email, the tax receipt from Spirit Media Charities; a copy goes to the
 	// order notice address for SMC's books. A gift-free order sends nothing more.
 	let okGift = true;
