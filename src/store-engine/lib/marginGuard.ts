@@ -742,58 +742,80 @@ export function smpOrderPlan(
 	return { units: listUnits, shippingCents: ship, discounted: false };
 }
 
-// ── INGRAM-SUPPLIED PRINT TITLES (plan s7 / mp-distcode-RESULT item 3, Kevin L5162) ─────────────────────────────────────
-// A third-party book TBL would sell at LIST PRICE with free shipping and Ingram drop-ships it (CDF). It is not one of our
-// POD books, so none of the model above applies: the cost is Ingram's wholesale price + Ingram's drop-ship fee + the
-// shipping Ingram bills, plus the tax Ingram adds to OUR order. Same 30% rule as SMP books abroad (MIN_PROFIT_PCT of what
-// the buyer pays), US INCLUDED (drop-ship is mostly US). Buy is shown only when supplierBuyable() says so.
+// ── INGRAM-SUPPLIED PRINT TITLES (plan s7, Kevin L5162; MONEY RULES Kevin 2026-12-19 01:48Z + 02:01Z) ─────────────────────
+// A third-party book TBL would sell at the publisher's LIST PRICE, drop-shipped by Ingram (CDF). It is not one of our POD
+// books, so none of the model above applies, and NOT the 30% rule either: Kevin 2026-12-19 01:48Z "our 30% is on royalty
+// NOT distribution" (MIN_PROFIT_PCT above stays for SMP's OWN books only). Kevin 02:01Z "no Buy on any title that would
+// lose money":
+//   net = list x qty - card fee - (wholesale x qty + drop-ship fee + shipping SMP pays);  Buy only when net > floor.
+// WHOLESALE = the title's own cost from the Ingram feed (community supplier_offers.wholesale_cost: USD per copy, the
+// feed's net price or list x (1 - the feed's discount %)). No flat discount is assumed: a title the feed gives no
+// wholesale cost for is NOT buyable (unknown cost cannot be shown not to lose money; asked of Kevin, RESULT Q).
+// NO TAX on the wholesale cost: SMP buys for resale and Ingram charges no tax (relayed by pmsmp 2026-12-19; brief
+// jobs/briefs/tbl-kevin-1219-money-rules-spec.md s1).
+// SHIPPING SMP PAYS = the drop-ship rate, counted IN FULL on every order. TBL's rule (Kevin 02:01Z "1 B we pay base
+// shipping over $35") has SMP pay base shipping over $35 and the buyer below it, so counting it always can only
+// UNDER-state net: never a Buy on a title that loses money.
 //
-// NOT LIVE: every number below is a PLACEHOLDER until the Ingram retailer account terms exist and Kevin rules on the money
-// (the CDF fee is s15 #3). `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says.
+// NOT LIVE: the drop-ship fee and rates below are PLACEHOLDERS until the Ingram retailer terms exist and Kevin rules on
+// them (the CDF fee is s15 #3). `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says.
+
+/** The floor on a supplier-title order's net, as a share of what the buyer pays for the books: Buy only when
+ *  net > SUPPLIER_MIN_MARGIN x total. floor 20% vs 30% ASKED of Kevin 2026-12-19 02:01Z; 0 until he rules */
+export const SUPPLIER_MIN_MARGIN = 0;
 
 export interface SupplierConfig {
 	/** false = no Buy for any supplier title (the switch Kevin's ruling turns on) */
 	live: boolean;
-	/** Ingram's trade discount off list, used when the feed gives no wholesale cost (PLACEHOLDER 40%) */
-	wholesalePctOff: number;
 	/** Ingram's per-ORDER drop-ship fee, USD (PLACEHOLDER) */
 	dropShipFeeUsd: number;
 	/** per-country drop-ship shipping, USD: first copy + each further copy (PLACEHOLDER); a country absent = refuse */
 	ratesUsd: Readonly<Record<string, { first: number; each: number }>>;
+	/** the net floor as a share of the books' total (default SUPPLIER_MIN_MARGIN) */
+	minMargin?: number;
 }
 export const SUPPLIER_CONFIG: SupplierConfig = {
 	live: false,
-	wholesalePctOff: 0.4,
 	dropShipFeeUsd: 2.0,
 	ratesUsd: { US: { first: 4.0, each: 1.0 } },
+	minMargin: SUPPLIER_MIN_MARGIN,
 };
 /** Card fee by where the card is: US domestic 2.9% + $0.30; elsewhere STRIPE_INTL_PCT + $0.30 (as the order guard). */
 const SUPPLIER_US_CARD_PCT = 0.029;
 
 export interface SupplierOffer {
 	isbn: string;
-	/** list price, cents (the price the buyer pays: list, free shipping, never discounted) */
+	/** list price, cents (the price the buyer pays for the book: list, never discounted) */
 	listCents: number;
-	/** Ingram's wholesale cost for ONE copy, USD, from the feed (supplier_offers.wholesale_cost); null = list x (1 - pctOff) */
+	/** Ingram's wholesale cost for ONE copy, USD, from the feed (supplier_offers.wholesale_cost); absent/null = not buyable */
 	wholesaleUsd?: number | null;
 }
 export interface SupplierNet {
 	ok: boolean;
-	/** what the buyer pays, USD */
+	/** what the buyer pays for the books, USD */
 	total: number;
-	/** what Ingram charges us + tax, USD */
+	/** what Ingram charges us (wholesale + drop-ship fee + shipping), USD, no tax */
 	cost: number;
 	/** total - card fee - cost, USD */
 	net: number;
 	/** net / total */
 	pct: number;
-	/** why not ok: no_rate (country not drop-shipped) | bad_offer | under_30 */
-	reason?: 'no_rate' | 'bad_offer' | 'under_30';
+	/** why not ok: no_rate (country not drop-shipped) | bad_offer | no_cost (feed has no wholesale) | loses_money (net <= floor) */
+	reason?: 'no_rate' | 'bad_offer' | 'no_cost' | 'loses_money';
 }
 
+const supplierFloor = (cfg: SupplierConfig): number =>
+	typeof cfg.minMargin === 'number' && cfg.minMargin >= 0 ? cfg.minMargin : SUPPLIER_MIN_MARGIN;
+const supplierWholesale = (offer: SupplierOffer): number | null =>
+	typeof offer.wholesaleUsd === 'number' &&
+	Number.isFinite(offer.wholesaleUsd) &&
+	offer.wholesaleUsd > 0
+		? offer.wholesaleUsd
+		: null;
+
 /**
- * Net of selling `qty` copies of an Ingram-supplied title to `country` at list with free shipping:
- * net = T - (T x card% + $0.30) - (qty x wholesale + drop-ship fee + shipping) x tax, T = qty x list. ok = net >= 30% of T.
+ * Net of selling `qty` copies of an Ingram-supplied title to `country` at list:
+ * net = T - (T x card% + $0.30) - (qty x wholesale + drop-ship fee + shipping), T = qty x list. ok = net > floor x T.
  */
 export function supplierOrderNet(
 	offer: SupplierOffer,
@@ -809,30 +831,27 @@ export function supplierOrderNet(
 		return { ...bad, reason: 'bad_offer' };
 	const rate = cfg.ratesUsd[cc];
 	if (!rate) return { ...bad, reason: 'no_rate' };
-	const wholesale =
-		typeof offer.wholesaleUsd === 'number' && offer.wholesaleUsd > 0
-			? offer.wholesaleUsd
-			: list * (1 - cfg.wholesalePctOff);
+	const wholesale = supplierWholesale(offer);
+	if (wholesale === null) return { ...bad, reason: 'no_cost' };
 	const total = list * n;
 	const card = total * (cc === 'US' ? SUPPLIER_US_CARD_PCT : STRIPE_INTL_PCT) + STRIPE_FIXED_USD;
-	const cost =
-		(wholesale * n + cfg.dropShipFeeUsd + rate.first + rate.each * (n - 1)) * costTaxFactor(cc);
+	const cost = wholesale * n + cfg.dropShipFeeUsd + rate.first + rate.each * (n - 1);
 	const net = total - card - cost;
 	const pct = net / total;
-	const ok = net >= MIN_PROFIT_PCT * total - 1e-9;
+	const ok = net - supplierFloor(cfg) * total > 1e-9;
 	return {
 		ok,
 		total: round2(total),
 		cost: round2(cost),
 		net: round2(net),
 		pct,
-		...(ok ? {} : { reason: 'under_30' }),
+		...(ok ? {} : { reason: 'loses_money' }),
 	};
 }
 
-/** Buy shown for this supplier title to `country`: the switch is on AND every quantity clears 30% there. pct(qty) is a
- *  weighted average of the first copy (which carries the per-order fee) and each further copy, so checking those two ends
- *  covers every qty: one copy ok, and one more copy (list - card % - (wholesale + per-copy shipping) x tax) >= 30% of list. */
+/** Buy shown for this supplier title to `country`: the switch is on AND every quantity clears the floor there. pct(qty)
+ *  is a weighted average of the first copy (which carries the per-order fee) and each further copy, so checking those two
+ *  ends covers every qty: one copy ok, and one more copy (list - card % - wholesale - per-copy shipping) > floor x list. */
 export function supplierBuyable(
 	offer: SupplierOffer,
 	country: string,
@@ -843,11 +862,8 @@ export function supplierBuyable(
 	if (!one.ok) return false;
 	const cc = String(country ?? '').toUpperCase();
 	const list = offer.listCents / 100;
-	const wholesale =
-		typeof offer.wholesaleUsd === 'number' && offer.wholesaleUsd > 0
-			? offer.wholesaleUsd
-			: list * (1 - cfg.wholesalePctOff);
+	const wholesale = supplierWholesale(offer) as number;
 	const cardPct = cc === 'US' ? SUPPLIER_US_CARD_PCT : STRIPE_INTL_PCT;
-	const extra = list * (1 - cardPct) - (wholesale + cfg.ratesUsd[cc].each) * costTaxFactor(cc);
-	return extra >= MIN_PROFIT_PCT * list - 1e-9;
+	const extra = list * (1 - cardPct) - (wholesale + cfg.ratesUsd[cc].each);
+	return extra - supplierFloor(cfg) * list > 1e-9;
 }

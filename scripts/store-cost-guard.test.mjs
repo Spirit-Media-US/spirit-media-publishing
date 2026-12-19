@@ -480,37 +480,96 @@ test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged +
 	assert.equal(fhbBook.body?.error, 'ebook_separate', JSON.stringify(fhbBook.body ?? 'form'));
 });
 
-test('INGRAM-SUPPLIED titles (plan s7): supplierOrderNet = list - card - (wholesale + drop-ship + rate) x tax, 30% rule, US included; NOT live', async () => {
+test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = list - card - (wholesale + drop-ship + shipping), NO tax, NO 30%; Buy only when net > floor; NOT live', async () => {
 	const [, M] = await engine();
 	const live = { ...M.SUPPLIER_CONFIG, live: true };
 	// the placeholder config ships switched OFF: no Buy anywhere, however good the arithmetic
 	assert.equal(M.SUPPLIER_CONFIG.live, false);
+	// the floor is a named value, 0 until Kevin rules (20% vs 30% asked 2026-12-19 02:01Z)
+	assert.equal(M.SUPPLIER_MIN_MARGIN, 0);
 	const rich = { isbn: '9780000000001', listCents: 3000, wholesaleUsd: 10 };
 	assert.equal(M.supplierBuyable(rich, 'US'), false, 'not live = never Buy');
-	// US, 1 copy, wholesale $10: total 30; card 30x2.9%+0.30 = 1.17; cost (10+2+4) x 1.0825 = 17.32; net 11.51 = 38% -> ok
+	// US, 1 copy, wholesale $10: total 30; card 30x2.9%+0.30 = 1.17; cost 10+2+4 = 16 (no tax); net 12.83
 	const r = M.supplierOrderNet(rich, 1, 'US', live);
 	assert.equal(r.ok, true);
-	assert.equal(r.cost, 17.32);
-	assert.equal(r.net, 11.51);
+	assert.equal(r.cost, 16);
+	assert.equal(r.net, 12.83);
 	assert.equal(M.supplierBuyable(rich, 'US', live), true);
-	// MEASURED arithmetic: at Ingram's 40% trade discount alone a $30 book nets 9.5%, far under 30%: refused, by name
-	const std = M.supplierOrderNet({ isbn: '9780000000002', listCents: 3000 }, 1, 'US', live);
-	assert.equal(std.ok, false);
-	assert.equal(std.reason, 'under_30');
-	assert.equal(std.cost, 25.98);
-	assert.equal(M.supplierBuyable({ isbn: '9780000000002', listCents: 3000 }, 'US', live), false);
+	// WAS "40% off nets 9.5% / under_30": the feed's own 40% (wholesale $18) on a $30 book: cost 18+2+4 = 24, no tax;
+	// net 30 - 1.17 - 24 = 4.83 (16.1%) > 0 -> it makes money -> Buy (the 30% royalty rule never applied to resale)
+	const std = M.supplierOrderNet({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 1, 'US', live);
+	assert.equal(std.ok, true);
+	assert.equal(std.cost, 24);
+	assert.equal(std.net, 4.83);
+	assert.equal(M.supplierBuyable({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 'US', live), true);
+	// the floor is applied when Kevin sets one: at 20% the same title (16.1%) is refused
+	assert.equal(M.supplierOrderNet({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 1, 'US', { ...live, minMargin: 0.2 }).reason, 'loses_money');
+	// FAILURE PATH: a short-discount title (wholesale $27 on $30) LOSES money: net 30 - 1.17 - 33 = -4.17 -> NO Buy
+	const loser = { isbn: '9780000000004', listCents: 3000, wholesaleUsd: 27 };
+	const lr = M.supplierOrderNet(loser, 1, 'US', live);
+	assert.equal(lr.ok, false);
+	assert.equal(lr.reason, 'loses_money');
+	assert.equal(lr.net, -4.17);
+	assert.equal(M.supplierBuyable(loser, 'US', live), false, 'a title that loses money is NOT buyable');
+	// net exactly 0 is not > 0: no Buy (wholesale 22.83: 30 - 1.17 - 28.83 = 0)
+	const even = { isbn: '9780000000005', listCents: 3000, wholesaleUsd: 22.83 };
+	assert.equal(M.supplierOrderNet(even, 1, 'US', live).ok, false);
+	assert.equal(M.supplierBuyable(even, 'US', live), false, 'net = 0 is not buyable');
+	// no wholesale cost from the feed: never a flat-discount guess, NOT buyable
+	assert.equal(M.supplierOrderNet({ isbn: '9780000000006', listCents: 3000 }, 1, 'US', live).reason, 'no_cost');
+	assert.equal(M.supplierBuyable({ isbn: '9780000000006', listCents: 3000, wholesaleUsd: null }, 'US', live), false);
 	// no drop-ship rate for the country = refuse; a bad offer = refuse
 	assert.equal(M.supplierOrderNet(rich, 1, 'GB', live).reason, 'no_rate');
 	assert.equal(M.supplierBuyable(rich, 'GB', live), false);
 	assert.equal(M.supplierOrderNet(rich, 0, 'US', live).reason, 'bad_offer');
 	assert.equal(M.supplierOrderNet({ ...rich, listCents: 29.5 }, 1, 'US', live).reason, 'bad_offer');
-	// EVERY quantity: one copy clears 30% but each further copy does not -> a big order would fall under -> no Buy
-	const perCopy = { live: true, wholesalePctOff: 0.4, dropShipFeeUsd: 0, ratesUsd: { US: { first: 0, each: 8 } } };
-	const w11 = { isbn: '9780000000003', listCents: 3000, wholesaleUsd: 11 };
-	assert.equal(M.supplierOrderNet(w11, 1, 'US', perCopy).ok, true, 'one copy ok');
-	assert.equal(M.supplierOrderNet(w11, 50, 'US', perCopy).ok, false, '50 copies under 30%');
-	assert.equal(M.supplierBuyable(w11, 'US', perCopy), false, 'so Buy is not shown');
-	assert.equal(M.supplierBuyable({ ...w11, wholesaleUsd: 10 }, 'US', perCopy), true, 'every qty clears at $10');
+	// EVERY quantity: one copy makes money but each further copy loses -> a big order would lose -> no Buy
+	const perCopy = { live: true, dropShipFeeUsd: 0, ratesUsd: { US: { first: 0, each: 10 } } };
+	const w20 = { isbn: '9780000000003', listCents: 3000, wholesaleUsd: 20 };
+	assert.equal(M.supplierOrderNet(w20, 1, 'US', perCopy).ok, true, 'one copy ok');
+	assert.equal(M.supplierOrderNet(w20, 50, 'US', perCopy).ok, false, '50 copies lose money');
+	assert.equal(M.supplierBuyable(w20, 'US', perCopy), false, 'so Buy is not shown');
+	assert.equal(M.supplierBuyable({ ...w20, wholesaleUsd: 18 }, 'US', perCopy), true, 'every qty makes money at $18');
+});
+
+test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 02:01Z "we pay base shipping over $35"): free over the threshold, ruled buyer rate at/under it; NOTHING ruled = no change', async () => {
+	const E = await import('../src/store-engine/lib/storeEngine.ts');
+	const S = await import('../src/store-engine/lib/shipCountries.ts');
+	const o0 = 'shipping_options[0][shipping_rate_data]';
+	const run = (counts, country, rule) =>
+		E.checkoutForm({ counts, country, returnPath: '/bookstore/' }, 'https://engine.invalid/', { ...stubDeps(false), ...(rule ? { baseShipping: rule } : {}) });
+	// the live rule: threshold $35.00, and NO buyer rate ruled for any country -> every form is byte-identical to today's
+	assert.equal(S.TBL_BASE_SHIPPING.smpPaysOverCents, 3500);
+	assert.deepEqual(S.TBL_BASE_SHIPPING.buyerBaseCents, {});
+	for (const [counts, cc] of [[{ 'gods-dream-pb': 1 }, 'US'], [{ 'gods-dream-pb': 3 }, 'US'], [{ 'raised-in-a-barn-hb': 1 }, 'US'], [{ 'gods-dream-pb': 1 }, 'AU']]) {
+		const a = await run(counts, cc);
+		const b = await run(counts, cc, S.TBL_BASE_SHIPPING);
+		assert.deepEqual(b, a, `${JSON.stringify(counts)} ${cc}: unruled rule changes nothing`);
+	}
+	// with a TEST rate (499 is a test value, NOT a ruling): $13.99 x2 = $27.98 <= $35 -> the buyer pays base shipping
+	const rule = { smpPaysOverCents: 3500, buyerBaseCents: { US: 499 } };
+	const under = (await run({ 'gods-dream-pb': 2 }, 'US', rule)).form;
+	assert.equal(under[`${o0}[fixed_amount][amount]`], 499);
+	assert.match(under[`${o0}[display_name]`], /^Standard shipping/);
+	assert.equal(under['metadata[base_shipping_cents]'], 499);
+	for (const [k, v] of Object.entries(under)) if (k.endsWith('[description]')) assert.doesNotMatch(String(v), /free shipping/i, k);
+	// $13.99 x3 = $41.97 > $35 -> SMP pays base shipping
+	const over = (await run({ 'gods-dream-pb': 3 }, 'US', rule)).form;
+	assert.equal(over[`${o0}[fixed_amount][amount]`], 0);
+	assert.match(over[`${o0}[display_name]`], /^Free standard shipping/);
+	// the faster option stays the buyer's: identical with and without the rule
+	const plain = (await run({ 'gods-dream-pb': 2 }, 'US')).form;
+	for (const k of Object.keys(plain)) if (k.startsWith('shipping_options[1]')) assert.equal(under[k], plain[k], k);
+	// STRICT "over": a subtotal EQUAL to the threshold is not over it (threshold set to the cart's own $27.98)
+	const equal = (await run({ 'gods-dream-pb': 2 }, 'US', { ...rule, smpPaysOverCents: 2798 })).form;
+	assert.equal(equal[`${o0}[fixed_amount][amount]`], 499, 'exactly the threshold = buyer pays');
+	// a country with no ruled rate is untouched; the rule never rides the buyer's payload
+	assert.deepEqual(await run({ 'gods-dream-pb': 1 }, 'AU', rule), await run({ 'gods-dream-pb': 1 }, 'AU'));
+	const injected = (await E.checkoutForm({ counts: { 'gods-dream-pb': 2 }, country: 'US', returnPath: '/bookstore/', baseShipping: rule }, 'https://engine.invalid/', stubDeps(false))).form;
+	assert.equal(injected[`${o0}[fixed_amount][amount]`], plain[`${o0}[fixed_amount][amount]`]);
+	assert.equal(S.baseShippingCents(rule, 'us', 3501), 0);
+	assert.equal(S.baseShippingCents(rule, 'US', 3500), 499);
+	assert.equal(S.baseShippingCents(rule, 'GB', 100), null);
 });
 
 test('DELIVERY ESTIMATE (plan s8d #1): US paperback 8-12, hardcover 14-17 business days (measured print time); Stripe = page', async () => {

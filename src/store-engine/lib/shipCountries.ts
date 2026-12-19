@@ -299,6 +299,38 @@ export function deliveryEstimate(
 	return [h[0] + c.transitDays[0], h[1] + c.transitDays[1]];
 }
 
+// ── BASE SHIPPING RULE (TBL; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35") ─────────────────────────────────
+// The buyer pays shipping; SMP pays BASE (standard) shipping when the order's book subtotal is OVER the threshold. The
+// faster / upgraded option stays the buyer's (checkoutShippingForm option 1, unchanged). Applied by the engine's
+// checkoutForm ONLY for a caller that passes the rule in its deps (TBL's store glue): SMP and FHB windows are untouched.
+// "over $35" = subtotal > $35.00 (strict); "exactly $35.00?" is ASKED of Kevin (tbl-kevin-1219-money-rules-RESULT.md).
+// WHAT THE BUYER PAYS for base shipping at/under the threshold is NOT RULED: buyerBaseCents is EMPTY, so no country's
+// standard option changes (today US standard is free, baked into the price) until Kevin rules a rate per country.
+export interface BaseShippingRule {
+	/** SMP pays base shipping when the order's book subtotal is OVER this many cents (strict >) */
+	smpPaysOverCents: number;
+	/** what the BUYER pays for base shipping at or under the threshold, cents, per country code; a country absent =
+	 *  not ruled = its standard option is left exactly as checkoutShippingForm made it */
+	buyerBaseCents: Readonly<Record<string, number>>;
+}
+export const TBL_BASE_SHIPPING: BaseShippingRule = {
+	smpPaysOverCents: 3500,
+	buyerBaseCents: {},
+};
+/** The standard option's amount, cents, under `rule` for an order to `country` whose books total `subtotalCents`:
+ *  0 = SMP pays (subtotal over the threshold), the ruled buyer rate otherwise; null = the rule has no rate for this
+ *  country (leave the option as it is). */
+export function baseShippingCents(
+	rule: BaseShippingRule,
+	country: unknown,
+	subtotalCents: number,
+): number | null {
+	const cc = String(country ?? '').toUpperCase();
+	const rate = Object.hasOwn(rule.buyerBaseCents, cc) ? rule.buyerBaseCents[cc] : undefined;
+	if (typeof rate !== 'number' || !Number.isInteger(rate) || rate < 0) return null;
+	return subtotalCents > rule.smpPaysOverCents ? 0 : rate;
+}
+
 /**
  * Stripe Checkout form fields for one destination country. Hosted Checkout cannot vary shipping
  * rates by address (dynamic shipping options are embedded-form/Elements only), so the buyer picks
