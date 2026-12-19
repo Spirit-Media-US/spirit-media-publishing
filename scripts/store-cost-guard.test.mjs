@@ -427,3 +427,57 @@ test('FHB-only 15%: an SMP eBook first order is list price; an FHB eBook keeps t
 	assert.equal(b.form['discounts[0][promotion_code]'], 'promo_1', `${fhb}: FHB eBook keeps the 15%`);
 	assert.equal(b.form['metadata[offer]'], 'first_order');
 });
+
+test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged + one eBook line; desk sees only print', async () => {
+	const [E] = await engine();
+	const now = new Date('2030-01-01T00:00:00Z');
+	const eb = Object.keys(E.EBOOK_SKUS).find((k) => E.EBOOK_SKUS[k].ownerSite === 'smp' && E.ebookOnSale(k, now));
+	assert.ok(eb, 'an SMP eBook on sale');
+	const quiet = async (fn) => {
+		const log = console.log;
+		console.log = () => {};
+		try {
+			return await fn();
+		} finally {
+			console.log = log;
+		}
+	};
+	const pay = (counts, first = false) =>
+		quiet(() =>
+			E.mixedCheckoutForm(
+				{ counts, country: 'US', email: 'buyer@example.com', returnPath: '/print/' },
+				'https://example.test/x',
+				deps1A(first),
+				now,
+			),
+		);
+	const printOnly = await form1A(E, { [GODS]: 2 }, 'US', false);
+	const m = await pay({ [GODS]: 2, [eb]: 1 });
+	assert.ok(m.form, JSON.stringify(m.body ?? m));
+	const f = m.form;
+	// the print part is exactly checkoutForm's: every print line + every non-eBook key identical
+	const pl = lines1A(printOnly);
+	const ml = lines1A(f);
+	assert.deepEqual(ml.slice(0, pl.length), pl, 'print lines unchanged');
+	assert.equal(ml.length, pl.length + 1, 'one more line');
+	assert.deepEqual(ml.at(-1).slice(1), [E.EBOOK_SKUS[eb].listCents, 1], 'eBook at list, qty 1');
+	assert.equal(f['metadata[kind]'], 'dvc_print', 'still a print order: the shipper desk ingests it');
+	assert.equal(f['metadata[breakdown]'], printOnly['metadata[breakdown]'], 'breakdown = print SKUs only');
+	assert.ok(!String(f['metadata[breakdown]']).includes(eb), 'the eBook never reaches the Ingram lines');
+	assert.equal(f['metadata[ebook_sku]'], eb);
+	assert.equal(Number(f['metadata[ebook_cents]']), E.EBOOK_SKUS[eb].listCents);
+	const k = Number(f['metadata[book_lines]']);
+	assert.equal(k, Number(printOnly['metadata[book_lines]'] ?? 0) + 1, 'one more author line');
+	assert.match(f[`metadata[book_${k}]`], /format=eBook\|qty=1\|/);
+	assert.equal(f.success_url, printOnly.success_url, 'lands on /order, which offers the download');
+	assert.ok(Object.keys(f).filter((x) => x.startsWith('metadata[')).length <= 50);
+	// refusals: two eBooks / two copies -> check out the eBook alone; not a mixed cart -> invalid
+	const eb2 = Object.keys(E.EBOOK_SKUS).find((x) => x !== eb && E.ebookOnSale(x, now));
+	if (eb2) assert.equal((await pay({ [GODS]: 1, [eb]: 1, [eb2]: 1 })).body.error, 'ebook_separate');
+	assert.equal((await pay({ [GODS]: 1, [eb]: 2 })).body.error, 'ebook_separate');
+	assert.equal((await pay({ [eb]: 1 })).body.error, 'invalid_selection');
+	assert.equal((await pay({ [GODS]: 1 })).body.error, 'invalid_selection');
+	// an order-wide discount (FHB first-order code) would also cut the eBook: refused, never silently discounted
+	const fhbBook = await pay({ 'who-am-i-pb': 1, [eb]: 1 }, true);
+	assert.equal(fhbBook.body?.error, 'ebook_separate', JSON.stringify(fhbBook.body ?? 'form'));
+});
