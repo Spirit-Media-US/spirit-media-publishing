@@ -5,7 +5,7 @@
 		"lib/storeEngine.ts": "cb373bfde75d663b656a0d679ff98307313ffdcb1f1555402c45510de346fc5a",
 		"lib/farBand.ts": "c57d1e6cfc824de30dde5a888a9e30ec99caabecfb43141f46dbf4c16fa2c270",
 		"lib/firstOrderGuard.ts": "c8d6f34429b73580a5bd16f306885241ce526d79f4ed4251525cc5e38ed67a7a",
-		"lib/marginGuard.ts": "b7958a1946608ba7dd58ee96a390e4853f6784037b0b00eff61fedfc2458aa3c",
+		"lib/marginGuard.ts": "274efaba78b18780b4cbb9bbb510ce245a6df280d56fd2b8a2bbcae7202313df",
 		"lib/order-pricing.ts": "b9e10b6ac1aaf9ad0a3819dfd999aa92cee97956bbf0463c86d2fcff02792340",
 		"lib/shipCountries.ts": "a5435d1ef43e392b14be0d3724f091f1f685886c7819263dde01692e73b10943",
 		"data/book-skus.json": "574a327cc8399575be94d5343087804908d4d6a0eddab7b3ade8b3edc88c9471",

@@ -480,13 +480,13 @@ test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged +
 	assert.equal(fhbBook.body?.error, 'ebook_separate', JSON.stringify(fhbBook.body ?? 'form'));
 });
 
-test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = list - card - (wholesale + drop-ship + shipping), NO tax, NO 30%; Buy only when net > floor; NOT live', async () => {
+test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = list - card - (wholesale + drop-ship + shipping), NO tax, NO 30%; Buy only when discount >= 20% AND net > 0; NOT live', async () => {
 	const [, M] = await engine();
 	const live = { ...M.SUPPLIER_CONFIG, live: true };
 	// the placeholder config ships switched OFF: no Buy anywhere, however good the arithmetic
 	assert.equal(M.SUPPLIER_CONFIG.live, false);
-	// the floor is a named value, 0 until Kevin rules (20% vs 30% asked 2026-12-19 02:01Z)
-	assert.equal(M.SUPPLIER_MIN_MARGIN, 0);
+	// the minimum retailer discount is a named value: Kevin 2026-12-19 02:12Z (L5183) "Let's set 20% as the lowest"
+	assert.equal(M.SUPPLIER_MIN_DISCOUNT, 0.2);
 	const rich = { isbn: '9780000000001', listCents: 3000, wholesaleUsd: 10 };
 	assert.equal(M.supplierBuyable(rich, 'US'), false, 'not live = never Buy');
 	// US, 1 copy, wholesale $10: total 30; card 30x2.9%+0.30 = 1.17; cost 10+2+4 = 16 (no tax); net 12.83
@@ -502,13 +502,26 @@ test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = list - card - (wholesale 
 	assert.equal(std.cost, 24);
 	assert.equal(std.net, 4.83);
 	assert.equal(M.supplierBuyable({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 'US', live), true);
-	// the floor is applied when Kevin sets one: at 20% the same title (16.1%) is refused
-	assert.equal(M.supplierOrderNet({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 1, 'US', { ...live, minMargin: 0.2 }).reason, 'loses_money');
+	// 20% MINIMUM DISCOUNT (L5183), shipping/fee zeroed so only the discount decides:
+	const free = { ...live, dropShipFeeUsd: 0, ratesUsd: { US: { first: 0, each: 0 } } };
+	// $24.03 on $30 = 19.9% off: it would make money (net 4.80) but is under 20% -> NO Buy
+	const u = M.supplierOrderNet({ isbn: '9780000000007', listCents: 3000, wholesaleUsd: 24.03 }, 1, 'US', free);
+	assert.equal(u.net, 4.8);
+	assert.equal(u.ok, false);
+	assert.equal(u.reason, 'under_discount');
+	assert.equal(M.supplierBuyable({ isbn: '9780000000007', listCents: 3000, wholesaleUsd: 24.03 }, 'US', free), false, '19.9% off is NOT buyable');
+	// exactly 20% off ($24.00 on $30) is the lowest that may Buy
+	assert.equal(M.supplierBuyable({ isbn: '9780000000008', listCents: 3000, wholesaleUsd: 24 }, 'US', free), true, '20% off is buyable');
+	// 20% off but LOSES money ($8 on $10 with the placeholder fee + shipping: 10 - 0.59 - 14 = -4.59) -> NO Buy
+	const lm = M.supplierOrderNet({ isbn: '9780000000009', listCents: 1000, wholesaleUsd: 8 }, 1, 'US', live);
+	assert.equal(lm.net, -4.59);
+	assert.equal(lm.ok, false);
+	assert.equal(lm.reason, 'loses_money');
+	assert.equal(M.supplierBuyable({ isbn: '9780000000009', listCents: 1000, wholesaleUsd: 8 }, 'US', live), false, '20% off but a loss is NOT buyable');
 	// FAILURE PATH: a short-discount title (wholesale $27 on $30) LOSES money: net 30 - 1.17 - 33 = -4.17 -> NO Buy
 	const loser = { isbn: '9780000000004', listCents: 3000, wholesaleUsd: 27 };
 	const lr = M.supplierOrderNet(loser, 1, 'US', live);
 	assert.equal(lr.ok, false);
-	assert.equal(lr.reason, 'loses_money');
 	assert.equal(lr.net, -4.17);
 	assert.equal(M.supplierBuyable(loser, 'US', live), false, 'a title that loses money is NOT buyable');
 	// net exactly 0 is not > 0: no Buy (wholesale 22.83: 30 - 1.17 - 28.83 = 0)
