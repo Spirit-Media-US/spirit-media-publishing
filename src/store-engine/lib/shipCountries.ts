@@ -273,6 +273,33 @@ export function fastPriceCents(extraUsdPerCopy: number, copies = 1): number {
 }
 
 /**
+ * HARDCOVER PRINT TIME (plan s8d #1, MEASURED pmshipping mp-shipdata-RESULT 2026-12-19, desk.db live Ingram drop-ships
+ * 10-14..12-15): placed-to-ship paperback n=61 p50 4 / p80 5 business days (the US row's [3,5] holds); hardcover n=31
+ * p50 9 / p80 9 business days (max 14.5 calendar days), so a hardcover never takes the country's paperback handling.
+ */
+export const HARDCOVER_HANDLING_DAYS: readonly [number, number] = [9, 10];
+
+/** Business days from order to delivery for standard shipping to `code`: handling (a hardcover at least
+ *  HARDCOVER_HANDLING_DAYS) + the country's transit. null = not a live country. The book page and the Stripe estimate
+ *  both read this, so they never disagree. */
+export function deliveryEstimate(
+	code: unknown,
+	hardcover = false,
+	countries: readonly ShipCountry[] = LIVE_COUNTRIES,
+): [number, number] | null {
+	const c =
+		typeof code === 'string' ? countries.find((x) => x.code === code.toUpperCase()) : undefined;
+	if (!c) return null;
+	const h = hardcover
+		? ([
+				Math.max(c.handlingDays[0], HARDCOVER_HANDLING_DAYS[0]),
+				Math.max(c.handlingDays[1], HARDCOVER_HANDLING_DAYS[1]),
+			] as const)
+		: c.handlingDays;
+	return [h[0] + c.transitDays[0], h[1] + c.transitDays[1]];
+}
+
+/**
  * Stripe Checkout form fields for one destination country. Hosted Checkout cannot vary shipping
  * rates by address (dynamic shipping options are embedded-form/Elements only), so the buyer picks
  * the country BEFORE checkout and each Session allows exactly that country with that country's
@@ -285,6 +312,8 @@ export function checkoutShippingForm(
 	code: unknown,
 	copies = 1,
 	countries: readonly ShipCountry[] = LIVE_COUNTRIES,
+	/** a hardcover in the cart: the standard option's estimate uses HARDCOVER_HANDLING_DAYS (deliveryEstimate) */
+	hardcover = false,
 ): Record<string, string | number> | null {
 	const c =
 		typeof code === 'string' ? countries.find((x) => x.code === code.toUpperCase()) : undefined;
@@ -321,7 +350,12 @@ export function checkoutShippingForm(
 			0,
 			free ? (c.code === 'US' ? 'Free shipping' : 'Free standard shipping') : 'Shipping',
 			cents(c.shippingRate.value),
-			c.handlingDays,
+			hardcover
+				? ([
+						Math.max(c.handlingDays[0], HARDCOVER_HANDLING_DAYS[0]),
+						Math.max(c.handlingDays[1], HARDCOVER_HANDLING_DAYS[1]),
+					] as const)
+				: c.handlingDays,
 			c.transitDays,
 		),
 		...(c.fast

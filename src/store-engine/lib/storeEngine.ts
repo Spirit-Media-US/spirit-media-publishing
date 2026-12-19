@@ -37,6 +37,7 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isHardbackRow,
 	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
@@ -2368,7 +2369,13 @@ export async function checkoutForm(
 		);
 	}
 	// `copies` = physical volumes (a Large Print set is three), which scales the expedited price.
-	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies);
+	// an SMP book hardcover in the cart (owner_site smp, the books on SMP's BookOrder box, which says the same): the
+	// standard estimate uses the measured hardcover print time (plan s8d #1). FHB Bibles and FHB books keep theirs: a
+	// change to those is its own decision.
+	const hasHardcover = Object.entries(counts).some(
+		([slug, n]) => n > 0 && isSmpBook(slug) && isHardbackRow(BOOK_SKUS[slug]),
+	);
+	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies, undefined, hasHardcover);
 	if (!shipForm) {
 		return reply(
 			{ error: 'country_not_served', message: 'We do not ship to that country yet.' },
