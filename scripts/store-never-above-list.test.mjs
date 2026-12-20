@@ -119,10 +119,12 @@ test('AX is not sold: no_method countries never go live without a forwarder; shi
 		const p = sc.PENDING_COUNTRIES.find((r) => r.code === c.code);
 		assert.ok(!p?.no_method || p.forwarder, `${c.code}: no_method only with a forwarder route`);
 	}
-	// the hand-written llms files carry the live count
+	// the hand-written llms files carry the live count, in the claimed form (Kevin 2026-12-20 L5355 "over 220")
+	const { shipsCountText } = await import('../src/lib/shipsCount.ts');
+	const claim = shipsCountText('en', sc.LIVE_COUNTRIES.length);
 	for (const f of ['llms.txt', 'llms-full.txt']) {
 		const t = fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
-		assert.match(t, new RegExp(`free to ${sc.LIVE_COUNTRIES.length} countries`), `${f}: ${sc.LIVE_COUNTRIES.length} countries`);
+		assert.match(t, new RegExp(`free to ${claim} countries`), `${f}: ${claim} countries`);
 	}
 	const page = new URL('../dist/books/forever-changed/index.html', import.meta.url);
 	if (fs.existsSync(page)) assert.doesNotMatch(fs.readFileSync(page, 'utf8'), /<option value="AX"/, 'AX not in the FC dropdown');
@@ -240,7 +242,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	for (const code of ['US', 'GB']) {
 		await pick(code);
 		assert.equal(form.querySelector('[data-note]').textContent, 'Free standard shipping · tax calculated at checkout', code);
-		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to \d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
+		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to (?:over )?\d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
 		assert.doesNotMatch(near(), /Buyandship|Nova Poshta/, `${code}: no route words`);
 	}
 });

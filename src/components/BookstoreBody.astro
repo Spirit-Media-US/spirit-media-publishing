@@ -12,6 +12,7 @@ import shipset from '../data/books/shipset-v2.json';
 import fhbSnapshot from '../data/fhb-editions.json';
 import { dnpMatcher } from '../lib/do-not-publish.mjs';
 import { sanityClient } from '../lib/sanity.ts';
+import { shipsCountText } from '../lib/shipsCount.ts';
 import { destHtml, newTabHtml, SISTER_HOST, sisterHost } from '../lib/xsite';
 import engineSkus from '../store-engine/data/book-skus.json';
 import engineBooks from '../store-engine/data/books.json';
@@ -596,7 +597,7 @@ const liveFirst = (x: any, y: any) => Number(!!y.live) - Number(!!x.live);
 // wording as on the SMP homepage. Count + names = the LIVE ship list from the store engine, never retyped; A-Z.
 // No first-order 15% on SMP (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): the line names the
 // shipping alone. Abroad the buyer pays shipping (1A, Kevin 2026-12-08), so "free" is said for the US only.
-const shipOfferLine = `Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US`;
+const shipOfferLine = `Ships to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries · free standard shipping in the US`;
 const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
 
 // pale covers that blend into the white card: src/data/books/light-covers.json (title patterns + exact titles), each
@@ -925,7 +926,7 @@ const cardsOnly = cardsOnlyHrefs
       <!-- /bookstore/ (Kevin 2026-11-16 16:4xZ): the offer line + country marquee directly under the search / author / sort
            controls. The shared FHB component and wording; count + names = the store engine's LIVE ship list. -->
       <div class="mb-6" data-ship-band>
-        <ShipCountryMarquee offerLine={shipOfferLine} names={shipNames} label={`Free standard shipping to ${LIVE_COUNTRIES.length} countries`} />
+        <ShipCountryMarquee offerLine={shipOfferLine} names={shipNames} label={`Free standard shipping to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries`} />
       </div>
     )}
     <div id="book-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
