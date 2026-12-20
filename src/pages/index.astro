@@ -94,8 +94,9 @@ const testimonials = FALLBACK_TESTIMONIALS;
 // Was (2026-09-24, af9a90a): the FHB General Edition short description, which described the Bible, not SMP.
 // 3af (pmseoaeo, metadata-keyword-reach): lead with the searched term; GSC 619 impr/90d at pos 7.9, 0 clicks.
 const pageTitle = 'Christian Publishing Company | Spirit Media Publishing';
+// Kevin L5326 (12-19 21:59Z): declare the positioning statement to search engines; trimmed to 159 chars (was the S6 line).
 const pageDescription =
-	'Spirit Media is a Christian publishing and marketing family. We help you write, publish and market your book: paperback, hardback, digital and audiobook.';
+	"Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color, delivered worldwide through The Believer's Library app.";
 // Offer line + country marquee: FHB's own component and wording (Kevin 2026-11-16 ~15:0xZ "Add the 15% off first order +
 // free standard shipping to 223 countries and country marquee to SMP"). Count + names = the LIVE ship list from the
 // shared store engine, never retyped; A-Z as on FHB.
@@ -185,8 +186,9 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 				"postalCode": "27519",
 				"addressCountry": "US"
 			},
-			// The sheet's approved publisher description (FHB General Edition metadata, verbatim).
-			"description": "Spirit Media Publishing is a Christian publishing and marketing company with a vision to reveal our Father's heart to all nations. Born from holy conviction and built for global impact, Spirit Media Publishing offers full-service publishing in paperback, hardback, digital, and audiobook formats, along with children's titles, compact Express Books, website design and SEO, and podcast and video production. Spirit Media Publishing presents Father's Heart Bible™ translated from Hebrew, Aramaic, and Greek to reveal God as Father. Its Divine Voice™ Color edition is the first Bible in print to color each divine voice: Father in blue, Son in red, Spirit in purple — so every reader can hear their Father's voice.",
+			// Kevin L5326 (12-19 21:59Z, deploy T-20261220-MASTERPLAN-JAN-READY): the positioning statement, verbatim.
+			// Was: the FHB General Edition sheet's publisher description (git log for the text).
+			"description": "Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.",
 			// 3by: ONE Person entity across both sites (@id kevinandshelly.com/#person, as on fathersheartbible.com
 			// and /about/, /kevin/ here).
 			"founder": {
