@@ -103,6 +103,13 @@ const rightsQs = [
 			<div><label class={label} for="tq-author">Author</label><input id="tq-author" name="book_author" class={field} /></div>
 			<div><label class={label} for="tq-booklink">Where it is published <span class="font-normal text-stone-500">(link or ISBN)</span></label><input id="tq-booklink" name="book_link" class={field} /></div>
 		</div>
+		<fieldset class="mb-4">
+			<legend class={label}>Did Spirit Media Publishing publish your English edition?</legend>
+			<div class="mt-1 flex gap-6 text-sm text-stone-700">
+				<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="yes" /> Yes</label>
+				<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="no" /> No, another publisher or I did</label>
+			</div>
+		</fieldset>
 		<div class="mb-4"><label class={label} for="tq-flink">Link to your files <span class="font-normal text-stone-500">(only if over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
 		<div class="mb-6"><label class={label} for="tq-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="tq-notes" name="notes" rows="3" class={field}></textarea></div>
 
@@ -178,6 +185,7 @@ const rightsQs = [
 		if (w > P.auto.maxWords) out.push(`Your book is over ${P.auto.maxWords.toLocaleString('en-US')} words, so a member of our team will send your quote.`);
 		if (door() === 'childrens' && check?.kind === 'pdf' && check.pages > P.auto.childrensMaxPages) out.push(`This looks long for a children's book (${check.pages} pages). A member of our team will confirm your quote.`);
 		if (rights().includes('no')) out.push('One of your rights answers is "No". A member of our team will contact you to talk it through.');
+		if ((form.querySelector('input[name="smp_published"]:checked') as HTMLInputElement)?.value === 'no') out.push('Your English edition was published elsewhere, so a member of our team will contact you about your agreement.');
 		return out;
 	}
 
@@ -328,6 +336,7 @@ const rightsQs = [
 		if (size > P.auto.maxUploadMB * 1048576 && !/^https?:\/\//i.test(link)) return show(`Your files are over ${P.auto.maxUploadMB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
 		const r = rights();
 		if (r.includes('')) return show('Please answer the rights questions.');
+		if (!form.querySelector('input[name="smp_published"]:checked')) return show('Please tell us whether Spirit Media Publishing published your English edition.');
 		const ex = exceptions();
 		const fd = new FormData(form);
 		fd.delete('files');
@@ -347,6 +356,11 @@ const rightsQs = [
 			const res = await fetch('/api/author-survey', { method: 'POST', body: fd });
 			const out = await res.json().catch(() => ({}));
 			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your upload. Please try again.');
+			// SIGN then PAY: a clean quote for a book we published goes straight to its agreement (sign, then pay, one screen).
+			if (typeof out.signUrl === 'string' && out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')) {
+				window.location.assign(out.signUrl);
+				return;
+			}
 			form.classList.add('hidden');
 			$('tq-done').classList.remove('hidden');
 			$('tq-done-p').textContent = ex.length

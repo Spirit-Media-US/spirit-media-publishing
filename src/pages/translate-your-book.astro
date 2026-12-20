@@ -2,6 +2,7 @@
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
 import TranslationQuote from '../components/TranslationQuote.astro';
+import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
 
 // Translate and publish your book (/translate-your-book/). Self-serve offer, Kevin 2026-12-20 00:09Z.
@@ -22,50 +23,17 @@ import Layout from '../layouts/Layout.astro';
 const PREVIEW = true;
 
 // Kevin 2026-12-20 00:19Z APPROVED word-count bands, per language (one ladder for both doors).
-const LADDER = [
-	{ max: 1000, price: 500 },
-	{ max: 10000, price: 750 },
-	{ max: 25000, price: 1000 },
-	{ max: 50000, price: 1500 },
-];
+const LADDER = PRICING_DATA.doors.all.bands;
 // Over 50,000: +$300 per 10,000 words (Kevin 00:19Z). OPEN for Kevin: a part-block is charged as a full
 // block (each STARTED 10,000; 51,000 words = +$300). The quote tool rounds up with Math.ceil.
-const OVER = { per: 10000, price: 300 };
+const OVER = PRICING_DATA.doors.all.over;
 
-const PRICING = {
-	currency: 'USD',
-	doors: {
-		childrens: {
-			label: "Children's book",
-			bands: LADDER,
-			over: OVER,
-		},
-		all: {
-			label: 'Full-length book',
-			bands: LADDER,
-			over: OVER,
-		},
-	},
-	// Highest tier first. Applied to the whole order (translation + extras). Kevin 2026-12-20 00:15Z.
-	bundles: [
-		{ min: 10, pct: 30 },
-		{ min: 5, pct: 25 },
-		{ min: 3, pct: 20 },
-	],
-	// APPROVED by Kevin 2026-12-20 00:22Z: re-letter STEP rates per page, per language, like tax brackets,
-	// only for pages with painted-in text (overlay panels are free): pages 1-10 $25 each, 11-20 $20,
-	// 21-30 $15, 31 on $10. So 30 pages = $600, 35 pages = $650. upTo 0 = no upper limit.
-	extras: {
-		reletterSteps: [
-			{ upTo: 10, perPage: 25 },
-			{ upTo: 20, perPage: 20 },
-			{ upTo: 30, perPage: 15 },
-			{ upTo: 0, perPage: 10 },
-		],
-	},
-	// Auto-quote limits: outside these, a person reviews the book and sends the quote.
-	auto: { maxWords: 150000, minWords: 40, maxUploadMB: 20, childrensMaxPages: 80 },
-};
+// The PRICING object lives in src/data/translation-pricing.json: ONE copy, read by this page, the quote tool and
+// functions/api/author-survey.js (which re-prices every approved quote on the server before the agreement is made).
+// Its values, as approved: bands above; bundles 3/5/10+ languages = 20/25/30% off the whole order (Kevin 00:15Z);
+// re-letter STEP rates per page per language, pages 1-10 $25, 11-20 $20, 21-30 $15, 31 on $10 (Kevin 00:22Z; overlay
+// panels free); auto-quote limits maxWords 150,000 / minWords 40 / upload 20 MB / children's 80 pages.
+const PRICING = PRICING_DATA;
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const RL = PRICING.extras.reletterSteps;

@@ -277,8 +277,15 @@ async function createExemptCustomer(
 }
 
 /** The ONE way this store creates a Checkout Session: an untagged form is refused (500 untagged) and never sent. */
+// A Translation Edition fee (translationCheckout below) is a SERVICE, not an engine product: it is tagged
+// site smp / window smp / family translation_edition, and only that exact service family is let past the
+// product-family check (every other tag rule still applies).
+export const SERVICE_FAMILIES = ['translation_edition'] as const;
 export async function createSession(form: Record<string, string | number>, key: string) {
-	const errs = storeTagErrors(form);
+	const service = (SERVICE_FAMILIES as readonly string[]).includes(
+		String(form['metadata[family]'] ?? ''),
+	);
+	const errs = storeTagErrors(form).filter((e) => !(service && e.startsWith('family ')));
 	if (errs.length) {
 		console.error('store-checkout untagged session refused', errs);
 		return { status: 500, body: { error: 'untagged' } } as const;
@@ -391,7 +398,133 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 	return res;
 };
 
+// ── TRANSLATION EDITION (Kevin 2026-12-20 00:15Z: SIGN then PAY on one screen) ─────────────────────────────────────
+// The SMP e-sign page (community app, sign.spiritmediapublishing.com) shows "Pay" only AFTER the author signed, with a
+// pay token it minted from the signed envelope (community src/lib/esign/core.ts mintPayToken: HMAC-SHA256 with the
+// shared TRANSLATION_PAY_SECRET over {envelope, amount cents, title, exp}). This verifies the token and opens the
+// store's Checkout (createSession, the one way) for exactly that amount = the fee written in the signed agreement.
+// A plain form POST answered 303 to Checkout. The store webhook starts the project on payment (store-webhook.ts).
+// SAFETY: off the production host it never uses a live key: without an sk_test_ key it answers a DRY RUN.
+const TE_PROD_HOSTS = new Set(['spiritmediapublishing.com', 'www.spiritmediapublishing.com']);
+const TE_RETURN = [
+	/^https:\/\/sign\.spiritmediapublishing\.com\/sign\/[^/?#]+$/,
+	/^https:\/\/esign-smp\.community-cm1\.pages\.dev\/sign\/[^/?#]+$/,
+];
+export type PayClaim = { e: string; a: number; t: string; x: number };
+
+async function teMac(secret: string, msg: string) {
+	const key = await crypto.subtle.importKey(
+		'raw',
+		new TextEncoder().encode(secret),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign'],
+	);
+	const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)));
+	let bin = '';
+	for (const b of sig) bin += String.fromCharCode(b);
+	return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Verify a tp1 pay token. null = forged, expired or malformed. */
+export async function verifyPayToken(
+	secret: string | undefined,
+	token: string,
+	now = Date.now(),
+): Promise<PayClaim | null> {
+	if (!secret || secret.length < 32) return null;
+	const m = /^tp1\.([A-Za-z0-9_-]{10,2000})\.([A-Za-z0-9_-]{43})$/.exec(token);
+	if (!m) return null;
+	const want = await teMac(secret, `tp1|${m[1]}`);
+	let diff = want.length ^ m[2].length;
+	for (let i = 0; i < want.length; i++)
+		diff |= want.charCodeAt(i) ^ m[2].charCodeAt(i % m[2].length);
+	if (diff !== 0) return null;
+	let c: PayClaim;
+	try {
+		c = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+	} catch {
+		return null;
+	}
+	if (!c || typeof c.e !== 'string' || !/^[0-9a-f-]{36}$/.test(c.e)) return null;
+	if (!Number.isInteger(c.a) || c.a < 10000 || c.a > 20000000) return null;
+	if (typeof c.x !== 'number' || c.x * 1000 < now) return null;
+	return c;
+}
+
+export function translationCheckoutForm(
+	c: PayClaim,
+	returnUrl: string,
+): Record<string, string | number> {
+	return {
+		mode: 'payment',
+		'line_items[0][quantity]': 1,
+		'line_items[0][price_data][currency]': 'usd',
+		'line_items[0][price_data][unit_amount]': c.a,
+		'line_items[0][price_data][product_data][name]': String(c.t).slice(0, 250),
+		success_url: `${returnUrl}?pay=done`,
+		cancel_url: `${returnUrl}?pay=cancelled`,
+		'metadata[kind]': 'translation_edition',
+		'metadata[envelope]': c.e,
+		'metadata[site]': 'smp',
+		'metadata[window]': 'smp',
+		'metadata[family]': 'translation_edition',
+		'payment_intent_data[description]': String(c.t).slice(0, 250),
+		'payment_intent_data[metadata][kind]': 'translation_edition',
+		'payment_intent_data[metadata][envelope]': c.e,
+	};
+}
+
+export async function translationCheckout(
+	request: Request,
+	env: Env & { TRANSLATION_PAY_SECRET?: string },
+): Promise<Response> {
+	const fd = await request.formData().catch(() => null);
+	const text = (msg: string, status: number) =>
+		new Response(msg, {
+			status,
+			headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+		});
+	if (!fd) return text('Bad request.', 400);
+	const returnUrl = String(fd.get('return_url') || '');
+	if (!TE_RETURN.some((r) => r.test(returnUrl))) return text('Bad request.', 400);
+	const claim = await verifyPayToken(env.TRANSLATION_PAY_SECRET, String(fd.get('pay_token') || ''));
+	if (!claim)
+		return text(
+			'This payment link is not valid or has expired. Please reload your agreement page and try again.',
+			403,
+		);
+	const form = translationCheckoutForm(claim, returnUrl);
+	const key = env.STRIPE_STORE_SECRET_KEY || '';
+	const prod = TE_PROD_HOSTS.has(new URL(request.url).hostname);
+	if (!key || (!prod && !key.startsWith('sk_test_')))
+		return new Response(
+			JSON.stringify(
+				{ ok: true, dryRun: true, wouldCharge: { amountCents: claim.a, envelope: claim.e }, form },
+				null,
+				2,
+			),
+			{ status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } },
+		);
+	const s = await createSession(form, key);
+	if (s.status !== 200 || !('url' in s.body)) {
+		console.error('translation checkout refused', s.status);
+		return text('We could not open the payment page. Please try again in a minute.', 502);
+	}
+	return new Response(null, {
+		status: 303,
+		headers: { location: s.body.url, 'cache-control': 'no-store' },
+	});
+}
+
 const handlePost: PagesFunction<Env> = async ({ request, env }) => {
+	if ((request.headers.get('content-type') || '').includes('application/x-www-form-urlencoded')) {
+		const peek = await request
+			.clone()
+			.formData()
+			.catch(() => null);
+		if (peek?.get('kind') === 'translation_edition') return translationCheckout(request, env);
+	}
 	const origin = request.headers.get('origin');
 	const self = new URL(request.url).origin;
 	const crossSite = origin && origin !== self ? siteForOrigin(origin) : null;

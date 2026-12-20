@@ -9,6 +9,8 @@
 // root) because a root-level functions/ directory is compiled into the Pages
 // Worker alongside the static assets. Route: POST /api/author-survey
 
+import TI_PRICING from '../../src/data/translation-pricing.json';
+
 const GHL_LOCATION_ID = 'oPP9m0hKJpU6cFB7yD9w';
 const MAILGUN_DOMAIN = 'notify.spiritmediapublishing.com';
 const FROM = 'SMP Author Survey <survey@notify.spiritmediapublishing.com>';
@@ -179,7 +181,11 @@ export async function onRequestPost({ request, env }) {
 // the author's files attached (Reply-To = the author) and adds a tagged GHL contact + note.
 // Identity is the EMAIL ONLY (same rule as smp-forms submit.js: /contacts/upsert also matches
 // on phone and once overwrote an unrelated contact). Existing contact = additive only.
-// Never creates an agreement and never emails the author: the team inspects first.
+// Never emails the author. PHASE 2 (Kevin 2026-12-20 00:15Z, SIGN then PAY on one screen): a clean auto quote for a
+// book SMP PUBLISHED is re-priced HERE from src/data/translation-pricing.json (the browser's number is never trusted);
+// when it matches, the quote goes to the SMP e-sign host (community /api/esign/selfserve, shared secret) which makes
+// the Translation Edition agreement and returns the signing link to the author's own browser. A book SMP did not
+// publish, a mismatch, or any exception goes to a person (the not-SMP-published clause is a DRAFT awaiting Kevin).
 // Off the production host (dev/preview *.pages.dev) it is a DRY RUN: everything is validated
 // and parsed, nothing is sent or written, and the response says what would have been sent.
 const TI_MAX_BYTES = 20 * 1024 * 1024; // Mailgun's message cap is 25 MB; larger books send a link
@@ -191,6 +197,71 @@ const TI_ART = {
 	unsure: 'Not sure yet, advise me after the inspection',
 	none: 'No words are painted into the art',
 };
+
+// Server re-price, mirror of the quote tool in src/components/TranslationQuote.astro (same JSON, same rules).
+export function tiPrice(P, { door, words, langCount, reletterPages }) {
+	const d = P.doors[door] || P.doors.all;
+	const hit = d.bands.find((b) => words <= b.max);
+	const last = d.bands[d.bands.length - 1];
+	const per = hit
+		? hit.price
+		: last.price + Math.ceil((words - last.max) / d.over.per) * d.over.price;
+	let rl = 0;
+	let prev = 0;
+	for (const s of P.extras.reletterSteps) {
+		const top = s.upTo || Number.POSITIVE_INFINITY;
+		if (reletterPages > prev) rl += (Math.min(reletterPages, top) - prev) * s.perPage;
+		prev = top;
+	}
+	const sub = per * langCount + rl * langCount;
+	const tier = [...P.bundles].sort((a, b) => b.min - a.min).find((b) => langCount >= b.min);
+	const save = tier ? Math.round((sub * tier.pct) / 100) : 0;
+	return sub - save;
+}
+
+/** The self-serve hand-off payload, or { person: reason }. Pure. */
+export function tiSelfServe(val, fd) {
+	if (val('review') !== 'auto' || val('rights') !== 'yes')
+		return { person: 'exception or rights review' };
+	if (val('smp_published') !== 'yes') return { person: 'not published by SMP' };
+	let q;
+	let chk;
+	try {
+		q = JSON.parse(val('quote') || 'null');
+		chk = JSON.parse(val('auto_check') || 'null');
+	} catch {
+		return { person: 'quote unreadable' };
+	}
+	if (!q || !chk || chk.kind !== 'pdf' || q.source !== 'file')
+		return { person: 'no instant file quote' };
+	const door = val('door') === 'childrens' ? 'childrens' : 'all';
+	const languages = val('languages')
+		.split(/[,\n;]+/)
+		.map((x) => x.trim())
+		.filter(Boolean);
+	const words = Math.floor(Number(chk.words) || 0);
+	const reletterPages =
+		door === 'childrens' && val('art_text') === 'reletter'
+			? Math.max(0, Math.floor(Number(q.reletterPages) || 0))
+			: 0;
+	if (!languages.length || words < TI_PRICING.auto.minWords || words > TI_PRICING.auto.maxWords)
+		return { person: 'outside auto limits' };
+	const total = tiPrice(TI_PRICING, { door, words, langCount: languages.length, reletterPages });
+	if (Number(q.total) !== total)
+		return { person: `quote mismatch (browser ${q.total}, server ${total})` };
+	return {
+		payload: {
+			author_name: val('name'),
+			email: val('email').toLowerCase(),
+			book_title: val('book_title'),
+			book_byline: val('book_author') || val('name'),
+			languages,
+			formats: fd.getAll('formats').map(String).filter(Boolean),
+			total_usd: total,
+			smp_published: true,
+		},
+	};
+}
 
 async function translationIntake(request, env) {
 	const dryRun = !TI_PROD_HOSTS.has(new URL(request.url).hostname);
@@ -270,10 +341,18 @@ async function translationIntake(request, env) {
 	const tag = val('review') === 'person' ? 'QUOTE NEEDED' : 'QUOTE APPROVED';
 	const subject = `Translation Edition ${tag} — ${title} (${TI_DOORS[door]}) — ${name}`;
 
+	const ss = tiSelfServe(val, fd);
 	if (dryRun) {
+		const { email: _e, ...shown } = ss.payload || {};
 		return json({
 			ok: true,
 			dryRun: true,
+			selfServe: ss.payload
+				? {
+						next: 'sign then pay (the e-sign host would make the agreement from this)',
+						quote: shown,
+					}
+				: { next: 'a person will contact you', reason: ss.person },
 			subject,
 			fields: Object.fromEntries(rows),
 			fileCount: files.length,
@@ -329,7 +408,31 @@ async function translationIntake(request, env) {
 	if (!emailOk && !ghlOk) {
 		return json({ ok: false, error: 'We could not receive your upload. Please try again.' }, 502);
 	}
-	return json({ ok: true, emailOk, ghlOk });
+	// Self-serve: the agreement + signing link (fails soft: the team notice above already has everything).
+	let signUrl = '';
+	if (ss.payload && env.ESIGN_SELFSERVE_URL && env.ESIGN_SELFSERVE_SECRET) {
+		try {
+			const r = await fetch(env.ESIGN_SELFSERVE_URL, {
+				method: 'POST',
+				headers: {
+					'content-type': 'application/json',
+					'x-selfserve-key': env.ESIGN_SELFSERVE_SECRET,
+				},
+				body: JSON.stringify(ss.payload),
+			});
+			const out = await r.json().catch(() => ({}));
+			if (
+				r.ok &&
+				typeof out.signUrl === 'string' &&
+				out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')
+			)
+				signUrl = out.signUrl;
+			else console.log('translation selfserve refused', r.status, out.error || '');
+		} catch (e) {
+			console.log('translation selfserve error', e);
+		}
+	}
+	return json({ ok: true, emailOk, ghlOk, ...(signUrl ? { signUrl } : {}) });
 }
 
 async function tiGhl(token, { name, email, phone, door, subject, text }) {

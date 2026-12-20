@@ -651,3 +651,29 @@ test('GHL: no token bound -> no GHL call, order fine; a non-reseller order never
 	assert.equal(b.status, 200);
 	assert.equal(b.ghlCalls.length, 0);
 });
+
+// ---- Translation Edition (Kevin 2026-12-20 00:15Z: sign + pay -> the project starts automatically) ------------------
+function translationEvent({ paid = true, id = 'cs_test_translation001' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 240000, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'translation_edition', envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'translation_edition' } } },
+	};
+}
+test('translation_edition PAID: one team notice "PROJECT STARTED", stamped notified, no email to the author', async () => {
+	const r = await run(translationEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Translation Edition PROJECT STARTED — \$2,400\.00/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_translation001.notified_at, 'notified_at stamped');
+});
+test('translation_edition NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(translationEvent({ paid: false, id: 'cs_test_translation002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});

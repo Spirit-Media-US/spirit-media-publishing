@@ -2430,3 +2430,58 @@ test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shar
 	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
 });
+
+// ---- Translation Edition pay step (Kevin 2026-12-20 00:15Z SIGN then PAY) -------------------------------------------
+const TP_SECRET = 'translation-pay-test-secret-0123456789abcdef';
+async function payToken(claim, secret = TP_SECRET) {
+	const { createHmac } = await import('node:crypto');
+	const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
+	return `tp1.${body}.${createHmac('sha256', secret).update(`tp1|${body}`).digest('base64url')}`;
+}
+const TP_CLAIM = { e: '11111111-2222-3333-4444-555555555555', a: 240000, t: 'Translation Edition (self-serve): Book in Spanish, US$2,400', x: Math.floor(Date.now() / 1000) + 3600 };
+const TP_RET = 'https://sign.spiritmediapublishing.com/sign/es1.abc';
+const tpReq = (host, fields) =>
+	new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
+
+test('translation pay token: valid verifies; forged, expired, tiny amount refused', async () => {
+	const { verifyPayToken } = await import('../functions/store-checkout.ts');
+	assert.deepEqual(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM)), TP_CLAIM);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM, 'another-secret-0123456789abcdef-another')), null);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, x: 1 })), null);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, a: 50 })), null);
+	assert.equal(await verifyPayToken(TP_SECRET, ''), null);
+});
+test('translation checkout form: exact amount, tagged, returns to the signing page; service family passes the tag gate', async () => {
+	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
+	const f = translationCheckoutForm(TP_CLAIM, TP_RET);
+	assert.equal(f['line_items[0][price_data][unit_amount]'], 240000);
+	assert.equal(f['metadata[kind]'], 'translation_edition');
+	assert.equal(f['metadata[envelope]'], TP_CLAIM.e);
+	assert.equal(f.success_url, `${TP_RET}?pay=done`);
+	assert.equal(f.cancel_url, `${TP_RET}?pay=cancelled`);
+	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
+	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
+});
+test('translation checkout: no token (unsigned) = 403, bad return = 400, preview with a live key = DRY RUN (no network)', async () => {
+	const { translationCheckout } = await import('../functions/store-checkout.ts');
+	const real = globalThis.fetch;
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		throw new Error('no network in tests');
+	};
+	try {
+		const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+		const host = 'dev.spirit-media-publishing.pages.dev';
+		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', return_url: TP_RET }), env)).status, 403);
+		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: 'https://evil.example/sign/x' }), env)).status, 400);
+		const dry = await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: TP_RET }), env);
+		assert.equal(dry.status, 200);
+		const j = await dry.json();
+		assert.equal(j.dryRun, true);
+		assert.equal(j.wouldCharge.amountCents, 240000);
+		assert.equal(calls, 0);
+	} finally {
+		globalThis.fetch = real;
+	}
+});
