@@ -4,6 +4,7 @@ import HomeBooks from '../components/HomeBooks.astro';
 import MailtoLink from '../components/MailtoLink.astro';
 import RelatedPosts from '../components/RelatedPosts.astro';
 import ShipCountryMarquee from '../components/ShipCountryMarquee.astro';
+import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
 import { SMP_PHONE_SCHEMA } from '../lib/contact';
 import { sanityClient, urlFor } from '../lib/sanity.ts';
@@ -206,7 +207,32 @@ const shipNames = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompa
 			},
 			"foundingDate": "2022-06-06",
 			"areaServed": "Worldwide",
-			"serviceType": ["Book Publishing", "Book Marketing", "Ghostwriting", "Cover Design", "Audiobook Production"]
+			"serviceType": ["Book Publishing", "Book Marketing", "Ghostwriting", "Cover Design", "Audiobook Production"],
+			// Every SMP service with a page. A "from" price ONLY where that page shows a public price today;
+			// no visible price = url + description only. Never invent one (brief seo-aeo-advancements 12-20 item 4).
+			"hasOfferCatalog": {
+				"@type": "OfferCatalog",
+				"name": "Spirit Media Publishing services",
+				"itemListElement": [
+					// /publishing/ visible: "a print book is $3,000 or more"
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/publishing/", "itemOffered": { "@type": "Service", "name": "Christian book publishing", "description": "Editing, publishing and global distribution in paperback, hardback, digital and audiobook, with a 50/50 royalty split.", "url": "https://spiritmediapublishing.com/publishing/" }, "priceSpecification": { "@type": "PriceSpecification", "minPrice": 3000, "priceCurrency": "USD" } },
+					// /publishing/ visible: "An eBook starts at $300 to $600"
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/publishing/", "itemOffered": { "@type": "Service", "name": "eBook publishing", "description": "eBook-first publishing for authors who want to start at lower risk, upgradable to print anytime.", "url": "https://spiritmediapublishing.com/publishing/" }, "priceSpecification": { "@type": "PriceSpecification", "minPrice": 300, "maxPrice": 600, "priceCurrency": "USD" } },
+					// /translate-your-book/ visible: "children's books from $500 and full-length books from $500" (per language;
+					// read from the page's own pricing file so the two never drift). Translate prices public: Kevin's ruling.
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/translate-your-book/", "itemOffered": { "@type": "Service", "name": "Book translation and publishing", "description": "Already-published Christian books translated and published in paperback and eBook, priced per book, per language, by word count.", "url": "https://spiritmediapublishing.com/translate-your-book/" }, "priceSpecification": { "@type": "UnitPriceSpecification", "minPrice": Math.min(PRICING_DATA.doors.childrens.bands[0].price, PRICING_DATA.doors.all.bands[0].price), "priceCurrency": "USD", "unitText": "per language" } },
+					// No audiobook page and no public audiobook price: an add-on listed on /publishing/.
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/publishing/", "itemOffered": { "@type": "Service", "name": "Audiobook production", "description": "Audiobook editions, offered as an add-on to publishing.", "url": "https://spiritmediapublishing.com/publishing/" } },
+					// /christian-ghostwriting/ visible: "Pricing $1,500 /month Pay only for the months you need"
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/christian-ghostwriting/", "itemOffered": { "@type": "Service", "name": "Christian ghostwriting (Angel Writing)", "description": "Weekly one-hour sessions with your Angel Writer; a finished manuscript in your own words in as little as 90 days.", "url": "https://spiritmediapublishing.com/christian-ghostwriting/" }, "priceSpecification": { "@type": "UnitPriceSpecification", "price": 1500, "priceCurrency": "USD", "unitText": "per month" } },
+					// No public price on /marketing/ (scoped in a free consultation).
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/marketing/", "itemOffered": { "@type": "Service", "name": "Christian book marketing", "description": "Done-for-you book marketing: reviews, advance reader copies, paid ads, reels, podcast and YouTube, social media, email and press releases.", "url": "https://spiritmediapublishing.com/marketing/" } },
+					// No cover-only price on /book-cover-design/ (cover design is part of publishing).
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/book-cover-design/", "itemOffered": { "@type": "Service", "name": "Book cover design", "description": "Professional cover design and interior layout, print-ready for paperback and formatted for eBook and PDF.", "url": "https://spiritmediapublishing.com/book-cover-design/" } },
+					// No public price on /author-website/.
+					{ "@type": "Offer", "url": "https://spiritmediapublishing.com/author-website/", "itemOffered": { "@type": "Service", "name": "Author websites", "description": "Fast, responsive author websites with SEO, structured data, accessibility, lead forms and analytics.", "url": "https://spiritmediapublishing.com/author-website/" } }
+				]
+			}
 		})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
