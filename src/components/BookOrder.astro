@@ -1,4 +1,5 @@
 ---
+import { shipsCountText } from '../lib/shipsCount.ts';
 import { destHtml, SISTER_HOST } from '../lib/xsite';
 // THE ORDER AREA ON AN SMP BOOK PAGE (/books/<slug>/#order), mirroring the approved FHB edition-page order area
 // (FHB src/components/EditionOrder.astro + OrderSummary.astro, grandparents-bible, Kevin 2026-11-14/15):
@@ -192,7 +193,7 @@ const n = countries.length;
 const names = countries.map(cname).sort((a, b) => a.localeCompare(b, lang));
 const shipLine =
 	n > 1
-		? fill(L.ship, { n })
+		? fill(L.ship, { n: shipsCountText(lang, n) })
 		: lang === 'en'
 			? fill(L.ship1, { c: names[0] ?? 'United States' })
 			: L.ship1;
