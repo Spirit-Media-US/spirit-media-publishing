@@ -187,7 +187,7 @@ const TI_PROD_HOSTS = new Set(['spiritmediapublishing.com', 'www.spiritmediapubl
 const TI_DOORS = { childrens: "Children's book", all: 'All other books' };
 const TI_ART = {
 	reletter: 'Erase and re-letter the painted words (higher fee)',
-	overlay: 'Overlaid text bubbles or panels (faster, lower fee)',
+	overlay: 'Overlaid text bubbles or panels (faster, included at no charge)',
 	unsure: 'Not sure yet, advise me after the inspection',
 	none: 'No words are painted into the art',
 };
