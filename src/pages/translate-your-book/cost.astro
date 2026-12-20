@@ -1,0 +1,60 @@
+---
+// /translate-your-book/cost/ — answer page for "how much does it cost to translate a book" (pmseoaeo 2026-12-20,
+// queue 9252ab89; search map cluster 1: "cost" completions dominate every translate search).
+// Competitors are NOT named (Kevin decision 3 open); the per-word range is the published industry-guide range.
+import TranslateAnswerPage from '../../components/TranslateAnswerPage.astro';
+import PRICING from '../../data/translation-pricing.json';
+
+const m = (n: number) => `$${n.toLocaleString('en-US')}`;
+const f = (n: number) => n.toLocaleString('en-US');
+const A = PRICING.doors.all;
+const full = A.bands[A.bands.length - 1];
+const ladder = A.bands.map((b) => `up to ${f(b.max)} words ${m(b.price)}`).join(', ');
+const tiers = [...PRICING.bundles].sort((a, b) => a.min - b.min);
+const answer = `At Spirit Media Publishing, translating a book costs from ${m(A.bands[0].price)} to ${m(full.price)} per language for books up to ${f(full.max)} words, and that price includes full publishing in paperback and eBook, not translation alone. Over ${f(full.max)} words, add ${m(A.over.price)} per ${f(A.over.per)} words. Choose 3 or more languages and save ${tiers[0].pct}% to ${tiers[tiers.length - 1].pct}%. Upload your book for a free instant quote.`;
+---
+<TranslateAnswerPage
+	path="/translate-your-book/cost/"
+	crumb="How Much It Costs to Translate a Book"
+	title="Cost to Translate a Book | Spirit Media Publishing"
+	description={`What it costs to translate and publish a book: ${m(A.bands[0].price)} to ${m(full.price)} per language up to ${f(full.max)} words, published in paperback and eBook.`}
+	eyebrow="Translation Cost"
+	h1="How much does it cost to translate a book?"
+	intro="Most translation prices cover only the translated text. You still have to typeset it, design a new cover, get ISBNs and publish it. At Spirit Media Publishing one price per language covers translation and full publishing."
+	question="How much does it cost to translate a book?"
+	answer={answer}
+	updated="2026-12-20"
+	sections={[
+		{
+			h: 'What a book translation usually costs',
+			paras: [
+				'Professional translators usually charge by the word. Published industry guides put human translation at about $0.08 to $0.15 per word, so a 50,000-word book runs about $4,000 to $7,500 for one language, and that is the translation alone, before typesetting, cover, ISBNs and publishing.',
+				`With Spirit Media Publishing a ${f(full.max)}-word book is ${m(full.price)} per language, translated and published in paperback and eBook, with royalties shared 50/50. The translation is included in your fee and is never taken out of your royalties.`,
+			],
+		},
+		{
+			h: 'What sets your price',
+			paras: [
+				`<strong>Word count.</strong> ${ladder.charAt(0).toUpperCase() + ladder.slice(1)}, per language.`,
+				`<strong>Number of languages.</strong> ${tiers.map((t) => `${t.min} or more languages save ${t.pct}%`).join('; ')} on the whole order.`,
+				"<strong>Painted-in words (children's books).</strong> Overlaid text panels are included. Re-lettering words painted into the art is charged per page, per language, only for pages that need it.",
+				'There is no charge for the quote or the file check.',
+			],
+		},
+		{
+			h: 'What the price includes',
+			paras: [
+				"Translation of your final English text, proofread by a fluent reader of the new language; typesetting in your existing design; new ISBNs for each format; copyright registered in your name; keyword, title and category research and a new book description; and distribution through The Believer's Library, Amazon in every marketplace, IngramSpark bookstores and the major eBook stores, with print copies shipping to over 220 countries.",
+				'See the full offer on <a href="/translate-your-book/" class="text-red hover:underline">Translate Your Book</a>, or read <a href="/translate-your-book/spanish/" class="text-red hover:underline">how to translate your book into Spanish</a> and <a href="/translate-your-book/childrens-books/" class="text-red hover:underline">children\'s book translation</a>.',
+			],
+		},
+	]}
+	faqHeading="Translation cost, answered"
+	faqs={[
+		{ q: 'How much does it cost to translate a 300-page book?', a: `A 300-page book is often about 75,000 to 90,000 words. At Spirit Media Publishing that is ${m(full.price)} for the first ${f(full.max)} words plus ${m(A.over.price)} for each further ${f(A.over.per)} words, per language, translated and published. Your exact price comes from your word count in the instant quote.` },
+		{ q: 'How much does it cost to translate a book into Spanish?', a: `The same price ladder applies to Spanish as to every language: ${ladder}, per language, translated and published in paperback and eBook.` },
+		{ q: 'Is book translation priced per word or per page?', a: 'Most translators charge per word. Spirit Media Publishing prices each language by word-count band, so you see one fixed price for your book, and that price includes publishing.' },
+		{ q: 'Do I pay for the translation out of my royalties?', a: 'No. The translation is included in your fee and is never charged against your royalties. Royalties on store sales are shared 50/50 and paid monthly.' },
+		{ q: 'Is there a discount for translating into several languages?', a: `Yes. ${tiers.map((t) => `${t.min} or more languages save ${t.pct}%`).join(', ')}. The quote shows your total and your savings before you approve.` },
+	]}
+/>

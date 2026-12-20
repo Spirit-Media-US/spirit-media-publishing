@@ -2,6 +2,7 @@
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
 import TranslationQuote from '../components/TranslationQuote.astro';
+import { TRANSLATE_PREVIEW } from '../data/translate-release';
 import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
 
@@ -20,7 +21,7 @@ import Layout from '../layouts/Layout.astro';
 // addressed in the agreement."): ONE wording only, "within 30 days of signing and payment, plus the time
 // you take to review your proofs". The 'agreement 4.3' variant and the ?timeline toggle are removed.
 // PREVIEW = true keeps the page noindex, shows the preview bar and makes the upload a dry run.
-const PREVIEW = true;
+const PREVIEW = TRANSLATE_PREVIEW; // one switch for this page and its answer pages (src/data/translate-release.ts)
 
 // Kevin 2026-12-20 00:19Z APPROVED word-count bands, per language (one ladder for both doors).
 const LADDER = PRICING_DATA.doors.all.bands;
