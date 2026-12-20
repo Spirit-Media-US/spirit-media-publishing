@@ -131,7 +131,7 @@ const rightsQs = [
 	type Pricing = {
 		doors: Record<'childrens' | 'all', Door>;
 		bundles: { min: number; pct: number }[];
-		extras: { reletterTiers: { min: number; perPage: number }[] };
+		extras: { reletterSteps: { upTo: number; perPage: number }[] };
 		auto: { maxWords: number; minWords: number; maxUploadMB: number; childrensMaxPages: number };
 	};
 	type Check = { kind: 'pdf' | 'other' | 'error'; name: string; pages: number; words: number; lowText: number[]; note?: string };
@@ -149,6 +149,18 @@ const rightsQs = [
 	const langs = () => ($<HTMLTextAreaElement>('tq-langs').value.split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean));
 	const rights = () => ['r_author', 'r_art', 'r_published', 'r_final'].map((k) => (form.querySelector(`input[name="${k}"]:checked`) as HTMLInputElement)?.value || '');
 	const words = () => (check?.kind === 'pdf' ? check.words : Number($<HTMLInputElement>('tq-words').value) || 0);
+
+	// Step rates like tax brackets: each page is charged at the rate of the step it falls in.
+	function reletterCost(pages: number) {
+		let cost = 0;
+		let prev = 0;
+		for (const s of P.extras.reletterSteps) {
+			const top = s.upTo || Number.POSITIVE_INFINITY;
+			if (pages > prev) cost += (Math.min(pages, top) - prev) * s.perPage;
+			prev = top;
+		}
+		return cost;
+	}
 
 	function pricePerLanguage(d: Door, w: number) {
 		const hit = d.bands.find((b) => w <= b.max);
@@ -195,8 +207,8 @@ const rightsQs = [
 		const per = pricePerLanguage(P.doors[d], w);
 		const n = L.length;
 		const rel = d === 'childrens' && art === 'reletter' ? Math.max(0, Math.floor(Number($<HTMLInputElement>('tq-reletter').value) || 0)) : 0;
-		const rlRate = rel ? ([...P.extras.reletterTiers].sort((a, b) => b.min - a.min).find((x) => rel >= x.min)?.perPage ?? 0) : 0;
-		const extras = rel * rlRate * n;
+		const rlPerLang = reletterCost(rel);
+		const extras = rlPerLang * n;
 		const sub = per * n + extras;
 		const tier = [...P.bundles].sort((a, b) => b.min - a.min).find((b) => n >= b.min);
 		const save = tier ? Math.round((sub * tier.pct) / 100) : 0;
@@ -204,7 +216,7 @@ const rightsQs = [
 			[`${P.doors[d].label}, ${w.toLocaleString('en-US')} words`, `${usd(per)} per language`],
 			[`${n} language${n > 1 ? 's' : ''}: ${L.join(', ')}`, usd(per * n)],
 		];
-		if (rel) rows.push([`Re-lettered art: ${rel} page${rel > 1 ? 's' : ''} at ${usd(rlRate)} x ${n} language${n > 1 ? 's' : ''}`, usd(extras)]);
+		if (rel) rows.push([`Re-lettered art: ${rel} page${rel > 1 ? 's' : ''} (${usd(rlPerLang)}) x ${n} language${n > 1 ? 's' : ''}`, usd(extras)]);
 		if (d === 'childrens' && art === 'overlay') rows.push(['Overlaid text panels', 'Included']);
 		rows.push(['Subtotal', usd(sub)]);
 		if (tier) rows.push([`Bundle and save: ${tier.pct}% off`, '-' + usd(save)]);

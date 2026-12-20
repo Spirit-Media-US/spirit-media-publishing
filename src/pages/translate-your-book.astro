@@ -13,7 +13,7 @@ import Layout from '../layouts/Layout.astro';
 // APPROVED by Kevin 2026-12-20 00:19Z: word-count ladder (both doors) $500 / $750 / $1,000 / $1,500
 // up to 1,000 / 10,000 / 25,000 / 50,000 words; over 50,000 +$300 per 10,000 words; bundles 20/25/30%
 // at 3/5/10+ languages (00:15Z). OPEN for Kevin: rounding over 50,000 (we charge each STARTED block of
-// 10,000, so 51,000 words = +$300). PLACEHOLDER: re-letter per-page tiers (Kevin's DRAFT, not final).
+// 10,000, so 51,000 words = +$300). Re-letter STEP rates APPROVED by Kevin 00:22Z (see extras).
 //
 // PREVIEW SWITCH (Kevin decides, then deploy sets TIMELINE_MODE and the page renders ONE variant):
 //   'protocol'  = "within 30 days of signing and payment, plus the time you take to review your proofs"
@@ -52,15 +52,15 @@ const PRICING = {
 		{ min: 5, pct: 25 },
 		{ min: 3, pct: 20 },
 	],
-	// PLACEHOLDER (Kevin's DRAFT, not final): re-letter price per page, per language, by number of
-	// re-lettered pages; the rate for the page count applies to every page. Highest tier first.
-	// Draft read as 1-9 pages $25, 10+ $20, 20+ $15, 30+ $10 ("1-10 / 10+" overlap at 10: OPEN).
+	// APPROVED by Kevin 2026-12-20 00:22Z: re-letter STEP rates per page, per language, like tax brackets,
+	// only for pages with painted-in text (overlay panels are free): pages 1-10 $25 each, 11-20 $20,
+	// 21-30 $15, 31 on $10. So 30 pages = $600, 35 pages = $650. upTo 0 = no upper limit.
 	extras: {
-		reletterTiers: [
-			{ min: 30, perPage: 10 },
-			{ min: 20, perPage: 15 },
-			{ min: 10, perPage: 20 },
-			{ min: 1, perPage: 25 },
+		reletterSteps: [
+			{ upTo: 10, perPage: 25 },
+			{ upTo: 20, perPage: 20 },
+			{ upTo: 30, perPage: 15 },
+			{ upTo: 0, perPage: 10 },
 		],
 	},
 	// Auto-quote limits: outside these, a person reviews the book and sends the quote.
@@ -68,10 +68,10 @@ const PRICING = {
 };
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
-const RL = [...PRICING.extras.reletterTiers].sort((a, b) => a.min - b.min);
+const RL = PRICING.extras.reletterSteps;
 const reletterText = RL.map((t, i) => {
-	const next = RL[i + 1];
-	return `${money(t.perPage)} (${next ? `${t.min} to ${next.min - 1}` : `${t.min} or more`} pages)`;
+	const from = i === 0 ? 1 : RL[i - 1].upTo + 1;
+	return `pages ${from}${t.upTo ? ` to ${t.upTo}` : ' on'} ${money(t.perPage)} each`;
 }).join(', ');
 const reletterFrom = Math.min(...RL.map((t) => t.perPage));
 const reletterTo = Math.max(...RL.map((t) => t.perPage));
@@ -192,7 +192,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'What happens when the words are painted into the illustrations?',
-		a: `You choose. Overlaid text bubbles or panels are included in your price and are the faster option. Or we erase the painted English words and re-letter the art in the new language, which takes more work and costs ${money(reletterTo)} to ${money(reletterFrom)} per page, per language, depending on how many pages need it: ${reletterText}. The automatic check shows which pages appear to have painted-in words.`,
+		a: `You choose. Overlaid text bubbles or panels are included in your price and are the faster option. Or we erase the painted English words and re-letter the art in the new language, which takes more work and is charged per page, per language, only for pages with painted-in words, at step rates: ${reletterText}. The automatic check shows which pages appear to have painted-in words.`,
 	},
 	{
 		q: "What is the difference between the children's book and full-length book options?",
@@ -331,7 +331,7 @@ const ctaSecondary =
 					<span>Timeline wording:</span>
 					<a href="?timeline=protocol" class="underline" data-tl-switch="protocol">30 days of sign + pay, plus proof review</a>
 					<a href="?timeline=agreement" class="underline" data-tl-switch="agreement">1 month after proof approval (agreement 4.3)</a>
-					<span class="w-full text-stone-600">Approved by Kevin: {LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over {fmt(LADDER[LADDER.length - 1].max)} add {money(OVER.price)} per {fmt(OVER.per)} words; bundles {tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')}. OPEN for Kevin: a part of {fmt(OVER.per)} over {fmt(LADDER[LADDER.length - 1].max)} is charged as a full block. PLACEHOLDER (Kevin's draft, not final): re-letter {reletterText} per page, per language. On the preview the upload is a dry run: nothing is sent or saved.</span>
+					<span class="w-full text-stone-600">Approved by Kevin: {LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over {fmt(LADDER[LADDER.length - 1].max)} add {money(OVER.price)} per {fmt(OVER.per)} words; bundles {tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')}. re-letter step rates {reletterText}, per language. OPEN for Kevin: a part of {fmt(OVER.per)} over {fmt(LADDER[LADDER.length - 1].max)} is charged as a full block. On the preview the upload is a dry run: nothing is sent or saved.</span>
 				</div>
 			</div>
 		)}
@@ -444,7 +444,7 @@ const ctaSecondary =
 					<table class="mt-3 w-full text-left text-sm">
 						<tbody>
 							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Overlaid text bubbles or panels for words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">Included</td></tr>
-							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per page, per language</td></tr>
+							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per language</td></tr>
 						</tbody>
 					</table>
 				</div>
