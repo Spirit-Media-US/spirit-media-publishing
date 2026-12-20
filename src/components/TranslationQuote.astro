@@ -1,0 +1,357 @@
+---
+// TranslationQuote.astro — instant quote + upload for /translate-your-book/.
+// The PDF is read IN THE BROWSER (pdf.js, bundled and served from this site) for the auto-check:
+// file type, page count, word count, pages with little or no live text (words likely painted into
+// the art), plus the rights questions. A clean result gives an instant price from the page's PRICING
+// object; anything outside it (not a PDF, scanned pages, very long book, a rights answer of "no")
+// goes to a person. Approving posts the quote + files to the existing intake function
+// (/api/author-survey, multipart branch), which is a dry run off the production host.
+interface Props {
+	pricing: unknown;
+	preview?: boolean;
+}
+const { pricing, preview = false } = Astro.props;
+const field =
+	'w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-ink-soft focus:border-red focus:outline-none focus:ring-2 focus:ring-red/20';
+const label = 'block text-sm font-semibold text-ink-soft mb-1';
+const rightsQs = [
+	{ k: 'r_author', q: 'I am the author, or I hold the rights to the text of this book.' },
+	{
+		k: 'r_art',
+		q: 'I hold the rights to the illustrations and cover, or have permission to use them in a translated edition.',
+	},
+	{ k: 'r_published', q: 'The English edition is already published.' },
+	{ k: 'r_final', q: 'The English text is final, with no changes to make.' },
+];
+---
+
+<div class="tq rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="tq-root" data-preview={preview ? '1' : '0'}>
+	<script type="application/json" id="tq-pricing" set:html={JSON.stringify(pricing)} />
+	<form id="tq-form" novalidate>
+		<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+
+		<fieldset class="mb-6">
+			<legend class={label}>1. Which door fits your book?</legend>
+			<div class="grid grid-cols-2 gap-3 mt-2">
+				<label class="tq-seg"><input type="radio" name="door" value="childrens" class="sr-only" /><span>Children's book</span></label>
+				<label class="tq-seg"><input type="radio" name="door" value="all" class="sr-only" checked /><span>All other books</span></label>
+			</div>
+		</fieldset>
+
+		<div class="mb-6">
+			<label class={label} for="tq-files">2. Upload your book (PDF)</label>
+			<input id="tq-files" name="files" type="file" multiple accept=".pdf,application/pdf,.docx,.doc,.epub,.idml,.indd,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+			<p class="mt-1 text-xs text-stone-500">The interior PDF gives the quote. Add the cover too if you have it. Up to 20 MB to attach; larger books can share a link below.</p>
+			<div id="tq-check" class="mt-3 hidden rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm" aria-live="polite"></div>
+			<details class="mt-3">
+				<summary class="cursor-pointer text-sm text-red">No PDF to hand? Estimate by word count</summary>
+				<label class="mt-2 block text-sm text-stone-700" for="tq-words">Approximate word count</label>
+				<input id="tq-words" type="number" min="1" step="1" inputmode="numeric" class={`${field} mt-1 max-w-xs`} placeholder="e.g. 45000" />
+				<p class="mt-1 text-xs text-stone-500">An estimate only. Your final quote comes from your file.</p>
+			</details>
+		</div>
+
+		<div class="mb-6">
+			<label class={label} for="tq-langs">3. Which languages?</label>
+			<textarea id="tq-langs" name="languages" rows="2" class={field} placeholder="e.g. Spanish, French, Portuguese"></textarea>
+			<p class="mt-1 text-xs text-stone-500"><span id="tq-langcount">0</span> language(s). Separate with commas or new lines. Bundle savings start at 3.</p>
+		</div>
+
+		<fieldset class="mb-6 hidden" id="tq-art">
+			<legend class={label}>4. Words painted into the art</legend>
+			<div class="mt-2 space-y-2">
+				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="overlay" checked class="mt-1" /> <span><strong>Overlaid text bubbles or panels</strong> (included)</span></label>
+				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="reletter" class="mt-1" /> <span><strong>Erase and re-letter</strong> (priced per page, per language)</span></label>
+				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="none" class="mt-1" /> <span>No words are painted into the art</span></label>
+			</div>
+			<div class="mt-3 hidden" id="tq-reletter-wrap">
+				<label class="block text-sm text-stone-700" for="tq-reletter">Pages to re-letter</label>
+				<input id="tq-reletter" name="reletter_pages" type="number" min="0" step="1" inputmode="numeric" value="0" class={`${field} mt-1 max-w-[8rem]`} />
+			</div>
+		</fieldset>
+
+		<fieldset class="mb-6">
+			<legend class={label}><span id="tq-rights-n">4</span>. Rights questions</legend>
+			<div class="mt-2 space-y-3">
+				{rightsQs.map(({ k, q }) => (
+					<div class="rounded-lg border border-stone-200 bg-white p-3">
+						<p class="text-sm text-stone-700">{q}</p>
+						<div class="mt-2 flex gap-5 text-sm">
+							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
+							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+						</div>
+					</div>
+				))}
+			</div>
+		</fieldset>
+
+		<div id="tq-quote" class="mb-6 rounded-xl border-2 border-red/40 bg-red-wash p-5" aria-live="polite">
+			<p class="text-sm text-stone-700" id="tq-quote-empty">Upload your PDF (or enter a word count) and your languages to see your price.</p>
+			<div id="tq-quote-body" class="hidden">
+				<table class="w-full text-sm"><tbody id="tq-quote-rows"></tbody></table>
+				<p class="mt-3 text-2xl font-bold text-ink-soft">Total: <span id="tq-total"></span></p>
+				<p class="text-sm font-semibold text-red" id="tq-savings"></p>
+				<p class="mt-2 text-xs text-stone-600" id="tq-quote-note"></p>
+			</div>
+		</div>
+
+		<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+			<div><label class={label} for="tq-name">Your name</label><input id="tq-name" name="name" autocomplete="name" class={field} required /></div>
+			<div><label class={label} for="tq-email">Email</label><input id="tq-email" name="email" type="email" autocomplete="email" class={field} required /></div>
+			<div><label class={label} for="tq-phone">Phone <span class="font-normal text-stone-500">(optional)</span></label><input id="tq-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
+			<div><label class={label} for="tq-title">Book title</label><input id="tq-title" name="book_title" class={field} required /></div>
+			<div><label class={label} for="tq-author">Author</label><input id="tq-author" name="book_author" class={field} /></div>
+			<div><label class={label} for="tq-booklink">Where it is published <span class="font-normal text-stone-500">(link or ISBN)</span></label><input id="tq-booklink" name="book_link" class={field} /></div>
+		</div>
+		<div class="mb-4"><label class={label} for="tq-flink">Link to your files <span class="font-normal text-stone-500">(only if over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
+		<div class="mb-6"><label class={label} for="tq-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="tq-notes" name="notes" rows="3" class={field}></textarea></div>
+
+		<p class="text-sm text-red mb-3 hidden" id="tq-err" role="alert"></p>
+		<button type="submit" id="tq-submit" class="w-full sm:w-auto rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Approve my quote →</button>
+		<p class="mt-2 text-xs text-stone-500" id="tq-next">Next: your agreement, filled in with your quote, to sign and pay on one screen.</p>
+	</form>
+	<div id="tq-done" class="hidden text-center py-6" aria-live="polite">
+		<h3 class="font-serif text-2xl font-bold text-ink-soft" id="tq-done-h">Thank you</h3>
+		<p class="mt-3 text-stone-700" id="tq-done-p"></p>
+		<pre id="tq-dry" class="mt-4 hidden max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-100 p-3 text-left text-xs text-stone-700"></pre>
+	</div>
+</div>
+
+<style>
+	.tq-seg { display:flex; align-items:center; justify-content:center; text-align:center; min-height:3rem; padding:.6rem; border:2px solid #d6d3d1; border-radius:.6rem; background:#fff; font-weight:700; color:#44403c; cursor:pointer; }
+	.tq-seg:has(input:checked) { border-color: var(--color-red); background: var(--color-red-wash); color: var(--color-red-deep); }
+	.tq-seg:has(input:focus-visible) { outline: 2px solid var(--color-red); outline-offset: 2px; }
+</style>
+
+<script>
+	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+	type Band = { max: number; price: number };
+	type Door = { label: string; bands: Band[]; over: { per: number; price: number } };
+	type Pricing = {
+		doors: Record<'childrens' | 'all', Door>;
+		bundles: { min: number; pct: number }[];
+		extras: { reletterTiers: { min: number; perPage: number }[] };
+		auto: { maxWords: number; minWords: number; maxUploadMB: number; childrensMaxPages: number };
+	};
+	type Check = { kind: 'pdf' | 'other' | 'error'; name: string; pages: number; words: number; lowText: number[]; note?: string };
+
+	const root = document.getElementById('tq-root') as HTMLElement;
+	const P: Pricing = JSON.parse((document.getElementById('tq-pricing') as HTMLElement).textContent || '{}');
+	const form = document.getElementById('tq-form') as HTMLFormElement;
+	const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+	const filesIn = $<HTMLInputElement>('tq-files');
+	const checkBox = $<HTMLDivElement>('tq-check');
+	const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+	let check: Check | null = null;
+
+	const door = () => ((form.querySelector('input[name="door"]:checked') as HTMLInputElement)?.value || 'all') as 'childrens' | 'all';
+	const langs = () => ($<HTMLTextAreaElement>('tq-langs').value.split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean));
+	const rights = () => ['r_author', 'r_art', 'r_published', 'r_final'].map((k) => (form.querySelector(`input[name="${k}"]:checked`) as HTMLInputElement)?.value || '');
+	const words = () => (check?.kind === 'pdf' ? check.words : Number($<HTMLInputElement>('tq-words').value) || 0);
+
+	function pricePerLanguage(d: Door, w: number) {
+		const hit = d.bands.find((b) => w <= b.max);
+		if (hit) return hit.price;
+		const last = d.bands[d.bands.length - 1];
+		return last.price + Math.ceil((w - last.max) / d.over.per) * d.over.price;
+	}
+
+	function exceptions(): string[] {
+		const out: string[] = [];
+		const w = words();
+		if (check?.kind === 'other') out.push('Your file is not a PDF, so a member of our team will count it and send your quote.');
+		if (check?.kind === 'error') out.push('We could not read your PDF here, so a member of our team will check it and send your quote.');
+		if (check?.kind === 'pdf' && w < P.auto.minWords) out.push('Your PDF has very little selectable text (scanned pages or words painted into the art), so a member of our team will count it and send your quote.');
+		if (w > P.auto.maxWords) out.push(`Your book is over ${P.auto.maxWords.toLocaleString('en-US')} words, so a member of our team will send your quote.`);
+		if (door() === 'childrens' && check?.kind === 'pdf' && check.pages > P.auto.childrensMaxPages) out.push(`This looks long for a children's book (${check.pages} pages). A member of our team will confirm your quote.`);
+		if (rights().includes('no')) out.push('One of your rights answers is "No". A member of our team will contact you to talk it through.');
+		return out;
+	}
+
+	function render() {
+		const d = door();
+		$('tq-art').classList.toggle('hidden', d !== 'childrens');
+		$('tq-rights-n').textContent = d === 'childrens' ? '5' : '4';
+		const art = (form.querySelector('input[name="art_text"]:checked') as HTMLInputElement)?.value;
+		$('tq-reletter-wrap').classList.toggle('hidden', !(d === 'childrens' && art === 'reletter'));
+		const L = langs();
+		$('tq-langcount').textContent = String(L.length);
+		const w = words();
+		const ex = exceptions();
+		const submit = $<HTMLButtonElement>('tq-submit');
+		submit.textContent = ex.length ? 'Send to our team for a quote →' : 'Approve my quote →';
+		$('tq-next').textContent = ex.length
+			? 'A member of our team reviews your book and sends your quote, free.'
+			: 'Next: your agreement, filled in with your quote, to sign and pay on one screen.';
+		const empty = $('tq-quote-empty');
+		const body = $('tq-quote-body');
+		if (!w || !L.length) {
+			empty.textContent = ex.length ? ex.join(' ') : 'Upload your PDF (or enter a word count) and your languages to see your price.';
+			empty.classList.remove('hidden');
+			body.classList.add('hidden');
+			return;
+		}
+		const per = pricePerLanguage(P.doors[d], w);
+		const n = L.length;
+		const rel = d === 'childrens' && art === 'reletter' ? Math.max(0, Math.floor(Number($<HTMLInputElement>('tq-reletter').value) || 0)) : 0;
+		const rlRate = rel ? ([...P.extras.reletterTiers].sort((a, b) => b.min - a.min).find((x) => rel >= x.min)?.perPage ?? 0) : 0;
+		const extras = rel * rlRate * n;
+		const sub = per * n + extras;
+		const tier = [...P.bundles].sort((a, b) => b.min - a.min).find((b) => n >= b.min);
+		const save = tier ? Math.round((sub * tier.pct) / 100) : 0;
+		const rows: [string, string][] = [
+			[`${P.doors[d].label}, ${w.toLocaleString('en-US')} words`, `${usd(per)} per language`],
+			[`${n} language${n > 1 ? 's' : ''}: ${L.join(', ')}`, usd(per * n)],
+		];
+		if (rel) rows.push([`Re-lettered art: ${rel} page${rel > 1 ? 's' : ''} at ${usd(rlRate)} x ${n} language${n > 1 ? 's' : ''}`, usd(extras)]);
+		if (d === 'childrens' && art === 'overlay') rows.push(['Overlaid text panels', 'Included']);
+		rows.push(['Subtotal', usd(sub)]);
+		if (tier) rows.push([`Bundle and save: ${tier.pct}% off`, '-' + usd(save)]);
+		$('tq-quote-rows').innerHTML = rows
+			.map(([a, b]) => `<tr class="border-b border-stone-200/70"><td class="py-1.5 pr-3 text-stone-700"></td><td class="py-1.5 text-right font-semibold text-ink-soft whitespace-nowrap"></td></tr>`)
+			.join('');
+		$('tq-quote-rows').querySelectorAll('tr').forEach((tr, i) => {
+			tr.children[0].textContent = rows[i][0];
+			tr.children[1].textContent = rows[i][1];
+		});
+		$('tq-total').textContent = usd(sub - save);
+		$('tq-savings').textContent = save ? `You save ${usd(save)}` : (()=>{const lo=[...P.bundles].sort((a,b)=>a.min-b.min)[0];return lo&&n<lo.min?`Add languages to save: ${lo.min} or more languages save ${lo.pct}% or more.`:'';})();
+		$('tq-quote-note').textContent = ex.length
+			? ex.join(' ') + ' The price above is a guide until then.'
+			: check?.kind === 'pdf'
+				? 'Instant quote from your file. Paperback and eBook in each language, fully published, 50/50 royalties.'
+				: 'Estimate from the word count you entered. Upload your PDF for your instant quote.';
+		empty.classList.add('hidden');
+		body.classList.remove('hidden');
+		root.dataset.quote = JSON.stringify({ door: d, words: w, perLanguage: per, languages: L, reletterPages: rel, extras, subtotal: sub, bundlePct: tier?.pct || 0, savings: save, total: sub - save, source: check?.kind === 'pdf' ? 'file' : 'estimate' });
+	}
+
+	async function readPdf(file: File): Promise<Check> {
+		const pdfjs = await import('pdfjs-dist');
+		pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+		const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+		let total = 0;
+		const low: number[] = [];
+		const maxPages = Math.min(doc.numPages, 1500);
+		for (let i = 1; i <= maxPages; i++) {
+			const page = await doc.getPage(i);
+			const tc = await page.getTextContent();
+			const text = tc.items.map((it: any) => ('str' in it ? it.str : '')).join(' ');
+			const n = (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu) || []).length;
+			total += n;
+			if (n < 8) low.push(i);
+			if (i % 20 === 0) checkBox.textContent = `Checking your book: page ${i} of ${doc.numPages}...`;
+		}
+		return { kind: 'pdf', name: file.name, pages: doc.numPages, words: total, lowText: low };
+	}
+
+	function showCheck(c: Check) {
+		checkBox.classList.remove('hidden');
+		const li = (ok: boolean, t: string) => `<li class="flex gap-2"><span aria-hidden="true">${ok ? '✓' : '!'}</span><span></span></li>`;
+		const items: [boolean, string][] = [];
+		if (c.kind === 'pdf') {
+			items.push([true, `File type: PDF (${c.name})`]);
+			items.push([true, `${c.pages} pages, ${c.words.toLocaleString('en-US')} words of live text`]);
+			if (c.lowText.length) {
+				const list = c.lowText.length > 12 ? c.lowText.slice(0, 12).join(', ') + '...' : c.lowText.join(', ');
+				items.push([false, `${c.lowText.length} page(s) with little or no live text (art, blank pages, or words painted into the art): ${list}`]);
+			}
+		} else if (c.kind === 'other') {
+			items.push([false, `File type: ${c.name} is not a PDF. A member of our team will count it.`]);
+		} else {
+			items.push([false, `We could not read ${c.name} here${c.note ? ` (${c.note})` : ''}. A member of our team will check it.`]);
+		}
+		checkBox.innerHTML = '<p class="font-semibold text-ink-soft mb-2">Automatic check</p><ul class="space-y-1">' + items.map(([ok]) => li(ok, '')).join('') + '</ul>';
+		checkBox.querySelectorAll('li > span:last-child').forEach((s, i) => (s.textContent = items[i][1]));
+	}
+
+	filesIn.addEventListener('change', async () => {
+		const files = Array.from(filesIn.files || []);
+		if (!files.length) { check = null; checkBox.classList.add('hidden'); render(); return; }
+		// The quote comes from the largest PDF (the interior); the cover PDF is small.
+		const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).sort((a, b) => b.size - a.size);
+		checkBox.classList.remove('hidden');
+		if (!pdfs.length) { check = { kind: 'other', name: files[0].name, pages: 0, words: 0, lowText: [] }; showCheck(check); render(); return; }
+		checkBox.textContent = 'Checking your book...';
+		try {
+			check = await readPdf(pdfs[0]);
+		} catch (e: any) {
+			check = { kind: 'error', name: pdfs[0].name, pages: 0, words: 0, lowText: [], note: e?.name === 'PasswordException' ? 'it is password-protected' : '' };
+		}
+		showCheck(check);
+		if (check.kind === 'pdf' && door() === 'childrens') $<HTMLInputElement>('tq-reletter').value = String(check.lowText.length);
+		if (check.kind === 'pdf' && check.words > 0 && check.words <= P.doors.childrens.bands[0].max && check.pages <= P.auto.childrensMaxPages && door() !== 'childrens') {
+			const hint = document.createElement('p');
+			hint.className = 'mt-2 text-stone-700';
+			hint.textContent = "This looks like a children's book. Switch the door above if it is.";
+			checkBox.appendChild(hint);
+		}
+		render();
+	});
+
+	form.addEventListener('input', render);
+	form.addEventListener('change', render);
+	document.querySelectorAll<HTMLAnchorElement>('[data-door-pick]').forEach((a) =>
+		a.addEventListener('click', () => {
+			const r = form.querySelector(`input[name="door"][value="${a.dataset.doorPick}"]`) as HTMLInputElement;
+			if (r) { r.checked = true; render(); }
+		}),
+	);
+	if (location.hash === '#childrens-books') (form.querySelector('input[name="door"][value="childrens"]') as HTMLInputElement).checked = true;
+
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const err = $('tq-err');
+		const show = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
+		err.classList.add('hidden');
+		const files = Array.from(filesIn.files || []);
+		const link = $<HTMLInputElement>('tq-flink').value.trim();
+		const size = files.reduce((n, f) => n + f.size, 0);
+		const v = (id: string) => $<HTMLInputElement>(id).value.trim();
+		if (!v('tq-name') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('tq-email'))) return show('Please add your name and a valid email.');
+		if (!v('tq-title')) return show('Please add the book title.');
+		if (!langs().length) return show('Please add at least one language.');
+		if (!files.length && !/^https?:\/\//i.test(link)) return show('Please upload your book or add a link to your files.');
+		if (size > P.auto.maxUploadMB * 1048576 && !/^https?:\/\//i.test(link)) return show(`Your files are over ${P.auto.maxUploadMB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+		const r = rights();
+		if (r.includes('')) return show('Please answer the rights questions.');
+		const ex = exceptions();
+		const fd = new FormData(form);
+		fd.delete('files');
+		if (size <= P.auto.maxUploadMB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
+		if (door() !== 'childrens') fd.delete('art_text');
+		fd.set('rights', r.every((x) => x === 'yes') ? 'yes' : 'review');
+		fd.set('rights_answers', ['Author/text', 'Art/cover', 'Published', 'Text final'].map((k, i) => `${k}: ${r[i]}`).join('; '));
+		fd.set('quote', root.dataset.quote || '');
+		fd.set('review', ex.length ? 'person' : 'auto');
+		fd.set('auto_check', check ? JSON.stringify({ kind: check.kind, file: check.name, pages: check.pages, words: check.words, lowTextPages: check.lowText.length }) : 'no file read');
+		fd.set('exceptions', ex.join(' | '));
+		const btn = $<HTMLButtonElement>('tq-submit');
+		btn.disabled = true;
+		const old = btn.textContent;
+		btn.textContent = 'Sending...';
+		try {
+			const res = await fetch('/api/author-survey', { method: 'POST', body: fd });
+			const out = await res.json().catch(() => ({}));
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your upload. Please try again.');
+			form.classList.add('hidden');
+			$('tq-done').classList.remove('hidden');
+			$('tq-done-p').textContent = ex.length
+				? 'We have your book. A member of our team will review it and send your quote, free.'
+				: 'Your quote is approved and your book is with us. Your agreement, filled in with your quote, comes next for you to sign and pay on one screen.';
+			if (out.dryRun) {
+				$('tq-done-h').textContent = 'Preview: dry run, nothing was sent';
+				const pre = $('tq-dry');
+				pre.textContent = JSON.stringify(out, null, 2);
+				pre.classList.remove('hidden');
+			}
+			$('tq-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+		} catch (e2: any) {
+			show(e2.message);
+			btn.disabled = false;
+			btn.textContent = old;
+		}
+	});
+	render();
+</script>
