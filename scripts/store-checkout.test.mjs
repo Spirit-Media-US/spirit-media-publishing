@@ -1819,7 +1819,7 @@ test('UA forwarder: a Bible cart gets the -$30 Nova Poshta credit once, NO WELCO
 	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]'], f['metadata[ship_country]']], ['NP_US', 3000, 'UA']);
 });
 
-test('UA forwarder: every one of the 150 CSV SKUs nets exactly the measured CSV figure (>= $0) and carries no handling fee', async () => {
+test('UA forwarder: every one of the 150 CSV SKUs nets exactly the measured CSV figure (>= $0) and carries no handling fee', { skip: !fs.existsSync(NP_CSV) && 'Bethel-only CSV absent (CF build)' }, async () => {
 	const { netPerItemUsd, handlingFeeCents } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const ua = countryFor('UA');
@@ -2075,7 +2075,7 @@ test('PH forwarder: a Bible cart gets NO credit, NO coupon, NO WELCOME15, list p
 	for (const t of [addr, submit]) assert.ok(t.length <= 1200, 'Stripe custom_text cap');
 });
 
-test('PH forwarder: every one of the 150 Bible SKUs nets list - Stripe - landed, NO credit deduction (Oregon tax 0), no fee', async () => {
+test('PH forwarder: every one of the 150 Bible SKUs nets list - Stripe - landed, NO credit deduction (Oregon tax 0), no fee', { skip: !fs.existsSync(NP_CSV) && 'Bethel-only CSV absent (CF build)' }, async () => {
 	const { netPerItemUsd, handlingFeeCents, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const ph = countryFor('PH');
