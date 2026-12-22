@@ -2,6 +2,8 @@
 // accuracy): (1) a first-order discount never raises the total above list, and the order box shows the first-order fee
 // Stripe charges; (3) AX (Ingram: no ship method) is off sale; (4) the Forever Changed eBook devices line.
 // Engine-only: storeEngine.checkoutForm with stubbed deps (no network, no Stripe, no session). Build-gating (package.json).
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';

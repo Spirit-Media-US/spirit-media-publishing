@@ -1,4 +1,6 @@
 // node --test scripts/store-checkout.test.mjs — /store-checkout (plan 3fb Phase 3) with Stripe mocked.
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';

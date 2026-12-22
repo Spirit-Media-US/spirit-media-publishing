@@ -2,10 +2,12 @@
 // CORPORATE signature, byte for byte (kevin-decisions L3292 2026-11-28: "Corporate is when I am corresponding with
 // logistics like magic link, etc"; text = claude-config/templates/kevin-signature-corporate.txt). Imports the constant
 // only: no Stripe, no Mailgun, no network.
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { SIGNATURE } from '../functions/store-webhook.ts';
+const { SIGNATURE } = await import('../functions/store-webhook.ts');
 
 const CORPORATE = [
 	'Spirit Media Publishing',
