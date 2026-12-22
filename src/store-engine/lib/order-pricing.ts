@@ -196,6 +196,15 @@ export const preorderShipAfter = (sku: string, now = new Date()): string | null 
 	const d = SHIP_AFTER[sku];
 	return d && now.toISOString().slice(0, 10) < d ? d : null;
 };
+/** The row's own `ship_after_line` (shown under the Buy button) while `sku` is still a pre-order, else null. Opt-in per
+ *  row: Beloved Daily PB, Kevin 2026-12-22 16:26Z "Under the buy now please put To be Shipped after 12/25/26." */
+const SHIP_AFTER_LINE: Record<string, string> = Object.fromEntries(
+	Object.entries(bookSkus.skus as Record<string, { ship_after_line?: string | null }>)
+		.filter(([, r]) => typeof r.ship_after_line === 'string' && r.ship_after_line.trim() !== '')
+		.map(([sku, r]) => [sku, r.ship_after_line as string]),
+);
+export const shipAfterLine = (sku: string, now = new Date()): string | null =>
+	preorderShipAfter(sku, now) ? (SHIP_AFTER_LINE[sku] ?? null) : null;
 /** "2027-01-07" -> "January 7, 2027" (the buyer-facing form of a ship_after date). */
 export const releaseDateText = (iso: string): string =>
 	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
