@@ -19,6 +19,12 @@
 			"filename": "Become.epub",
 			"sha256": "28791408713aa7b9eb6cca0bd635f0806c4013dbd8c3dde91a2e3766d535bc08"
 		},
+		"beloved-daily-ebook": {
+			"bucket": "fhb-ebook",
+			"key": "beloved-daily-v1.epub",
+			"filename": "Beloved-Daily.epub",
+			"sha256": "90368946da03aabdab72836beaefaa8d7fd7a465509efff14bd8f4fd4a02a8d3"
+		},
 		"beloved-identity-ebook": {
 			"bucket": "fhb-ebook",
 			"key": "beloved-identity-v4.epub",
