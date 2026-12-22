@@ -117,13 +117,38 @@ export const forwarderFor = (
 };
 
 /**
+ * ONE ENGINE RULE FOR BIBLES ON A FORWARDER ROUTE (Kevin 2026-11-15 "NEVER bottleneck us ever again": one engine rule for
+ * ALL products, never a per-book/per-country measurement gate; Kevin 2026-10-15 every FHB language published as widely as
+ * possible). A Bible with no MEASURED route cost (a language added after the route's CSV) is costed at the route's DEAREST
+ * measured single-volume Bible of the same binding and family (language edition vs other) (conservative: every 6x9 Bible ships the same Standard Ground leg, and
+ * none is cheaper to land than the costliest measured one), exactly as a direct route prices every Bible on its country's
+ * binding row. A multi-volume set never borrows a single volume's cost (null = refused, as before).
+ */
+export function forwarderBibleUsd(slug: string, fw: Forwarder): number | null {
+	if (volumesFor(slug) !== 1) return null;
+	const binding = bindingFor(slug);
+	const lang = slug.startsWith('lang-'); // a language edition is costed on language editions (the Journaling Bible is a heavier product)
+	let dearest: number | null = null;
+	for (const [k, v] of Object.entries(fw.landed_usd))
+		if (
+			typeof v === 'number' &&
+			!BOOK_SKUS[k] &&
+			volumesFor(k) === 1 &&
+			bindingFor(k) === binding &&
+			k.startsWith('lang-') === lang
+		)
+			dearest = dearest == null ? v : Math.max(dearest, v);
+	return dearest;
+}
+
+/**
  * Landed USD for one copy of `slug` sent to the forwarder: its MEASURED row in `landed_usd`; else, for a book, the
  * per-book model (Ingram print at the route's print site + the route's ship_usd) x (1 + sales tax); else null (refused).
  */
 export function forwarderLandedUsd(slug: string, fw: Forwarder): number | null {
 	const own = fw.landed_usd[slug];
 	if (typeof own === 'number') return own;
-	if (!BOOK_SKUS[slug]) return null;
+	if (!BOOK_SKUS[slug]) return forwarderBibleUsd(slug, fw);
 	const print = modelPrintUsd(slug, fw.printSite);
 	return print == null ? null : round2((print + fw.ship_usd) * (1 + fw.sales_tax_rate));
 }
@@ -346,7 +371,7 @@ export function netPerItemUsd(
 	// FORWARDER ROUTE: the SKU's own MEASURED landed cost to the forwarder (tax included), Stripe's fee on the list price
 	// and the WHOLE per-order credit, exactly the method of the route's source CSV (conservative for a multi-copy order:
 	// each copy carries the full credit). A route with no credit (PH, Kevin 2026-12-03) deducts nothing for it.
-	// A Bible with no measured route cost has no net: the sale is refused.
+	// A Bible with no measured route cost takes the route's dearest measured Bible of its binding (forwarderBibleUsd).
 	const fw = forwarderFor(slug, country);
 	if (fw) {
 		const landed = forwarderLandedUsd(slug, fw);
