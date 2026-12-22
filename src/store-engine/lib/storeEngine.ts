@@ -8,11 +8,11 @@
 // request for 11 fixed carts is byte-identical to the pre-extraction golden.
 // MASTER = SMP src/store-engine/ (Kevin 2026-11-16 "1 store SMP. 2 shop windows FHB and SMP"). FHB's src/lib + src/data
 // copy is byte-identical, written ONLY by FHB's node scripts/sync-store-engine.mjs; its prebuild fails on drift.
-import bookSkus from '../data/book-skus.json' with { type: 'json' };
+import bookSkus from '../data/book-skus.json';
 // SERVER-ONLY measured US costs (kept out of book-skus.json, which order-pricing.ts carries into the browser).
-import bookUsCosts from '../data/book-us-costs.json' with { type: 'json' };
-import booksCatalog from '../data/books.json' with { type: 'json' };
-import isbnList from '../data/isbn-list.json' with { type: 'json' };
+import bookUsCosts from '../data/book-us-costs.json';
+import booksCatalog from '../data/books.json';
+import isbnList from '../data/isbn-list.json';
 
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {

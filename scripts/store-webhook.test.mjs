@@ -10,7 +10,7 @@
 // 400 idempotency_error; same key while the first is in flight = 409), and the tests prove exactly ONE set of emails.
 // No real Stripe, Mailgun or card is touched.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ const {
 	onRequestPost: webhook,
 } = await import('../functions/store-webhook.ts');
 const { verifyEbookLink, windowOrigin } = await import('../src/lib/ebookLink.ts');
-import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
+const bookSkus = (await import('../src/store-engine/data/book-skus.json')).default;
 const { EBOOK_SKUS, ebookCheckoutForm, ebookForBook, ebookOnSale, familyOf, storeTagErrors, storeTags } = await import('../src/store-engine/lib/storeEngine.ts');
 
 const secret = 'whsec_test';
