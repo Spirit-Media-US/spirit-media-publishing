@@ -38009,6 +38009,236 @@
 					"sameas": "https://www.amazon.com/dp/B0HTKCYRGN"
 				}
 			}
+		},
+		{
+			"slug": "beloved-daily",
+			"units_12m": 0,
+			"book": {
+				"slug": "beloved-daily",
+				"status": "pending",
+				"title": "Beloved Daily",
+				"subtitle": "A Year of Coming Home to the Father",
+				"full_title": "Beloved Daily: A Year of Coming Home to the Father",
+				"author": {
+					"name": "George La Du"
+				},
+				"credits": null,
+				"page_title": "Beloved Daily by George La Du: 365-Day Devotional",
+				"h1": "Beloved Daily",
+				"meta": "Beloved Daily by pastor George La Du: a 365-day Christian devotional, one daily Bible verse and about five minutes a day of coming home to the Father's love.",
+				"short": "A 365-day Christian devotional with one daily Bible verse, about five minutes a day: a year of Bible verses and coming home to a Father who already loves you, with a reflection, His voice, a practice and a prayer.",
+				"about": "Beloved Daily: A Year of Coming Home to the Father by pastor George La Du is a 365-day Christian devotional with one daily Bible verse and about five minutes a day. It is not a reading plan to finish. It is a place to come home to every morning. Everything rests on one truth: you are already loved. Nothing you do will make Him love you more, and nothing you do will make Him love you less. Each day offers a verse from the Father's Heart Bible, a short reflection, a few lines of the Father's voice spoken over you, one simple practice and a prayer. Month by month the year moves from identity to intimacy to overflow. Miss a day? Don't start over. Just come home. He is already waiting.",
+				"who_for": [
+					"Christians who want a daily devotional they can keep, one verse and about five minutes a day",
+					"Believers who live like hired servants, keeping score, and long to know the Father's love",
+					"Anyone who has never seen a father's face light up when they walked into the room",
+					"Readers looking for a Christian gift for the new year"
+				],
+				"faq": [
+					{
+						"q": "What is Beloved Daily?",
+						"a": "Beloved Daily: A Year of Coming Home to the Father is a 365-day Christian devotional by pastor George La Du, with one daily Bible verse and about five minutes a day. It is not a reading plan to finish. It is a place to come home to every morning, built on one truth: you are already loved by the Father."
+					},
+					{
+						"q": "How does each day of the devotional work?",
+						"a": "Each day has five parts: one Scripture from the Father's Heart Bible, read slowly twice; a short reflection on what the verse shows about the Father and who you are to Him; the Father's voice, a few lines written as if your Father is speaking over you, meant to be read out loud; one simple practice to carry through the day; and a short prayer or blessing."
+					},
+					{
+						"q": "What are the monthly themes?",
+						"a": "The year moves from identity to intimacy to overflow, one theme a month: January: Coming Home; February: I Am the Beloved; March: The Bookends, a love you can't earn and can't lose; April: From Orphan to Beloved, the Easter month; May: A New Creation; June: Healing the Heart; July: Learning to Listen; August: Remaining, abiding instead of striving; September: Desire, Decision, Discipline, Delight; October: Now Is Where He Is Found; November: The Love Tank; December: Overflow, the Advent month, where love received becomes love given. Each month has four weekly sub-themes, and day seven of every week is a rest day that looks back over the week."
+					},
+					{
+						"q": "Which Bible translation does Beloved Daily use?",
+						"a": "Every daily verse is quoted from the Father's Heart Bible (FHB), published by Spirit Media Publishing."
+					},
+					{
+						"q": "What if I miss a day?",
+						"a": "Don't start over and don't feel guilty. Just come home. Our Father is not asking you to work harder. He is inviting you to stay close, and He is already waiting."
+					},
+					{
+						"q": "What formats are available?",
+						"a": "The eBook (ISBN 979-8-89307-595-3, $9.99) is available now from Spirit Media Publishing through The Believer's Library. The paperback (5 x 7 inches, 374 pages, ISBN 979-8-89307-594-6, $17.99) is coming soon."
+					}
+				],
+				"bio": "George La Du, known to many as Papa George, is a pastor whose message centers on the love of our Heavenly Father. Born in Seattle and raised in Portland, Oregon, in a family of seven boys and two girls, he writes to help people grow in intimacy with their heavenly Father, Son and Holy Spirit, and to live their faith as the light and salt of the world. His goal as an author is to reach everyone with the revelation of how loved they are. George and Randi, his wife of 52 years, minister together. They have four children, Sarah, Danielle, Natalie and Jacob, and they enjoy the beach and family. In George's own words: \"I am valuable because my Father set His love on me.\"",
+				"jsonld": {
+					"book": {
+						"name": "Beloved Daily",
+						"alternativeHeadline": "A Year of Coming Home to the Father",
+						"inLanguage": "en",
+						"isbn": "9798893075946 (paperback); workExample eBook 9798893075953",
+						"bookFormat": "https://schema.org/Paperback",
+						"numberOfPages": 374,
+						"datePublished": "2026-12-25",
+						"audience": "Adult Christian devotional readers",
+						"sameAs": [],
+						"@id": "https://spiritmediapublishing.com/books/beloved-daily/#book",
+						"publisher": "https://spiritmediapublishing.com/#organization"
+					},
+					"offer": null,
+					"person": {
+						"name": "George La Du",
+						"@id": "https://georgeandrandi.com/#george"
+					},
+					"faqpage": null,
+					"breadcrumb": "Home > Bookstore > Beloved Daily"
+				},
+				"cover": {
+					"jpg": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/beloved-daily-1200.jpg",
+					"webp600": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/beloved-daily-600.webp",
+					"webp300": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/beloved-daily-300.webp",
+					"source": "approved leather v3 front = the published eBook cover file (EBOOK-COVER-9798893075953, 1715x2401, md5 56718554), sized 1200/600/300 by pmprint 2026-12-22"
+				},
+				"formats": [
+					"beloved-daily-pb",
+					"beloved-daily-ebook"
+				],
+				"language": "en",
+				"publisher": "Spirit Media Publishing",
+				"lccn": null,
+				"pub_date": "2026-12-25",
+				"url": "https://spiritmediapublishing.com/books/beloved-daily/",
+				"home": "SMP",
+				"dnp": false,
+				"_source": "projects/george-ladu-beloved-daily/specsheet/sheet.json (copy.*, isbn, price, pub_date, trim) + George La Du Author Bio Questionnaire (Drive, book-page-20261222/src/questionnaire.txt) for the bio; Kevin L5458 2026-12-22 \"book page ... needs listing on TBL\"; Ingram PB CSS9961508 not processed -> PB PENDING (no pre-order); eBook sold under the standing quality-passed rule",
+				"notes": [
+					"Bio deliberately leaves out years in ministry (47 vs 50+), college (2+2 vs 3+3) and city of residence (Portland vs Tigard): conflicting sources, Kevin to rule (2026-12-22)",
+					"Move the PB row from book-skus.json pending into skus once Ingram has the title and a measured US cost"
+				],
+				"page": {
+					"hero": {
+						"eyebrow": "By George La Du",
+						"audience_line": "A 365-day devotional: one verse a day, about five minutes a day.",
+						"tagline": "One verse a day to come home to the Father who is already waiting.",
+						"offer_line": null
+					},
+					"audience": {
+						"headline": "You are already loved",
+						"body": "Nothing you do will make Him love you more, and nothing you do will make Him love you less. Each day starts there. Seeking, listening and obeying come after, as a beloved child's response to love, never as the price of His presence."
+					},
+					"whats_inside": [
+						"The verse: one Scripture from the Father's Heart Bible, read slowly, twice.",
+						"The reflection: a short word on what the verse shows about your Father and about who you are to Him.",
+						"The Father's voice: a few lines as if your Father is speaking over you. Read them out loud and let them land.",
+						"Today's practice: one simple question or step to carry through the day.",
+						"Prayer: a short prayer or blessing to end in rest and delight."
+					],
+					"details": {
+						"Title": "Beloved Daily",
+						"Subtitle": "A Year of Coming Home to the Father",
+						"Author": "George La Du",
+						"Publisher": "Spirit Media Publishing",
+						"Language": "English",
+						"Pages": "374",
+						"Trim size": "5 x 7 inches",
+						"Binding": "Paperback (perfect bound, matte laminate)",
+						"Paperback ISBN": "979-8-89307-594-6",
+						"eBook ISBN": "979-8-89307-595-3",
+						"Publication date": "December 25, 2026"
+					},
+					"sections": [
+						{
+							"h2": "The year at a glance",
+							"paras": [
+								"The year moves from identity to intimacy to overflow. Each month takes one theme, so you grow step by step: January: Coming Home. February: I Am the Beloved. March: The Bookends, a love you can't earn and can't lose. April: From Orphan to Beloved, the Easter month. May: A New Creation. June: Healing the Heart. July: Learning to Listen. August: Remaining, abiding instead of striving. September: Desire, Decision, Discipline, Delight. October: Now Is Where He Is Found. November: The Love Tank. December: Overflow, the Advent month, where love received becomes love given.",
+								"Each month has four weekly sub-themes, and day seven of every week is a rest day that looks back over the week."
+							]
+						},
+						{
+							"h2": "Meet the Father Jesus came to show you",
+							"paras": [
+								"Jesus didn't say no one comes to heaven except through Him. He said no one comes to the Father. Jesus is the Way, and the Father was always the destination. Through these pages you will hear the Father calling in the garden, \"Where are you?\", not as a judge with a list but as a Father whose child is missing. You will watch Him run down the road to the son who rehearsed a speech, and you will find your name engraved on the palms of His hands."
+							]
+						},
+						{
+							"h2": "For every believer who longs for more",
+							"paras": [
+								"Many of us live in the Father's house like a hired servant, keeping score and waiting to be rewarded. This devotional invites you to put down the scorecard and rest the way a small child rests on a father's shoulder. Ministry becomes the overflow of relationship. Instead of asking, \"What's my assignment?\" you begin each morning asking, \"Father, what are we doing together today?\""
+							]
+						}
+					],
+					"why": {
+						"title": "A word before you begin",
+						"paras": [
+							"Some days you will feel His love. Some days you won't. Come anyway. Our Father is not asking you to work harder. He is inviting you to stay close. If you miss a day, don't start over and don't feel guilty. Just come home. He is already waiting.",
+							"All Scripture is quoted from the Father's Heart Bible (FHB), published by Spirit Media Publishing."
+						]
+					},
+					"author": {
+						"bio": "George La Du, known to many as Papa George, is a pastor whose message centers on the love of our Heavenly Father. Born in Seattle and raised in Portland, Oregon, in a family of seven boys and two girls, he writes to help people grow in intimacy with their heavenly Father, Son and Holy Spirit, and to live their faith as the light and salt of the world. His goal as an author is to reach everyone with the revelation of how loved they are. George and Randi, his wife of 52 years, minister together. They have four children, Sarah, Danielle, Natalie and Jacob, and they enjoy the beach and family. In George's own words: \"I am valuable because my Father set His love on me.\""
+					},
+					"publisher": {
+						"name": "Spirit Media Publishing",
+						"about": "Spirit Media Publishing is a Christian publishing and marketing company with a vision to reveal our Father's heart to all nations. It offers full-service publishing in paperback, hardback, digital, and audiobook formats, along with children's titles, compact Express Books, website design and SEO, and podcast and video production."
+					},
+					"faq": [
+						{
+							"q": "What is Beloved Daily?",
+							"a": "Beloved Daily: A Year of Coming Home to the Father is a 365-day Christian devotional by pastor George La Du, with one daily Bible verse and about five minutes a day. It is not a reading plan to finish. It is a place to come home to every morning, built on one truth: you are already loved by the Father."
+						},
+						{
+							"q": "How does each day of the devotional work?",
+							"a": "Each day has five parts: one Scripture from the Father's Heart Bible, read slowly twice; a short reflection on what the verse shows about the Father and who you are to Him; the Father's voice, a few lines written as if your Father is speaking over you, meant to be read out loud; one simple practice to carry through the day; and a short prayer or blessing."
+						},
+						{
+							"q": "What are the monthly themes?",
+							"a": "The year moves from identity to intimacy to overflow, one theme a month: January: Coming Home; February: I Am the Beloved; March: The Bookends, a love you can't earn and can't lose; April: From Orphan to Beloved, the Easter month; May: A New Creation; June: Healing the Heart; July: Learning to Listen; August: Remaining, abiding instead of striving; September: Desire, Decision, Discipline, Delight; October: Now Is Where He Is Found; November: The Love Tank; December: Overflow, the Advent month, where love received becomes love given. Each month has four weekly sub-themes, and day seven of every week is a rest day that looks back over the week."
+						},
+						{
+							"q": "Which Bible translation does Beloved Daily use?",
+							"a": "Every daily verse is quoted from the Father's Heart Bible (FHB), published by Spirit Media Publishing."
+						},
+						{
+							"q": "What if I miss a day?",
+							"a": "Don't start over and don't feel guilty. Just come home. Our Father is not asking you to work harder. He is inviting you to stay close, and He is already waiting."
+						},
+						{
+							"q": "What formats are available?",
+							"a": "The eBook (ISBN 979-8-89307-595-3, $9.99) is available now from Spirit Media Publishing through The Believer's Library. The paperback (5 x 7 inches, 374 pages, ISBN 979-8-89307-594-6, $17.99) is coming soon."
+						}
+					]
+				}
+			},
+			"skus": {
+				"beloved-daily-pb": {
+					"format": "Paperback",
+					"schema_format": "https://schema.org/Paperback",
+					"isbn": "9798893075946",
+					"isbn_display": "979-8-89307-594-6",
+					"list_cents": 1799,
+					"pages": 374,
+					"trim": "5.0 x 7.0 in",
+					"binding": "Perfect bound",
+					"checkout_title": "Beloved Daily — Paperback",
+					"checkout_name": "Beloved Daily: A Year of Coming Home to the Father",
+					"checkout_desc": "Paperback · 374 pages · by George La Du",
+					"checkout_img": "https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/beloved-daily-1200.jpg",
+					"discount_class": "book",
+					"sku_status": "pending",
+					"ship_scope": "us_only",
+					"book": "beloved-daily",
+					"owner_site": "smp",
+					"canonical_site": "smp",
+					"canonical_path": "/books/beloved-daily/",
+					"author_key": "George La Du"
+				},
+				"beloved-daily-ebook": {
+					"format": "eBook",
+					"schema_format": "https://schema.org/EBook",
+					"isbn": "9798893075953",
+					"isbn_display": "979-8-89307-595-3",
+					"list_cents": 999,
+					"pages": 374,
+					"trim": null,
+					"binding": null,
+					"ship_scope": "digital",
+					"book": "beloved-daily",
+					"owner_site": "smp",
+					"canonical_site": "smp",
+					"canonical_path": "/books/beloved-daily/",
+					"author_key": "George La Du"
+				}
+			}
 		}
 	]
 }
