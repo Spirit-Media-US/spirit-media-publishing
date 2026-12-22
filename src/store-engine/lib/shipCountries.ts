@@ -70,7 +70,8 @@ export interface Forwarder {
 	first_order: boolean;
 	scope: ForwarderScope;
 	source: string;
-	/** MEASURED landed USD per SKU (print + ship) x (1 + sales tax). A Bible SKU absent here is refused (fail closed);
+	/** MEASURED landed USD per SKU (print + ship) x (1 + sales tax). A single-volume Bible absent here takes the route's dearest
+	 *  measured Bible of its binding (marginGuard.forwarderBibleUsd, Kevin 2026-11-15 one engine rule); an unmeasured set is refused;
 	 *  a book absent here is MODELLED (marginGuard.forwarderLandedUsd: US print model + ship_usd, x (1 + sales_tax_rate)). */
 	landed_usd: Record<string, number>;
 }

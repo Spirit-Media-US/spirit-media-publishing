@@ -2199,6 +2199,30 @@ test('PH forwarder FAILURE PATHS: a session WITHOUT a coupon (no lookup at all);
 	}
 });
 
+test('FORWARDER ONE ENGINE RULE (Kevin 2026-11-15 "NEVER bottleneck us"): a language Bible with NO measured route cost ships PH + UA on the route\'s costliest measured single-volume Bible of its binding; a set never borrows it', async () => {
+	const { checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const { forwarderLandedUsd, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	for (const code of ['PH', 'UA']) {
+		const c = countryFor(code);
+		const lu = c.forwarder.landed_usd;
+		for (const [sku, b] of [['lang-ki-pb', 'pb'], ['lang-ki-hb', 'hb'], ['lang-nri-pb', 'pb'], ['lang-yaf-hb', 'hb']]) {
+			assert.equal(typeof lu[sku], 'undefined', `${code} ${sku}: the case under test is UNMEASURED`);
+			const max = Math.max(...Object.entries(lu).filter(([k, v]) => /^lang-.*-(hb|pb)$/.test(k) && k.endsWith(`-${b}`) && typeof v === 'number').map(([, v]) => v));
+			assert.ok(forwarderLandedUsd(sku, c.forwarder) >= max - 1e-9, `${code} ${sku}: costed at the dearest measured ${b}`);
+			assert.ok(marginCheck([{ slug: sku, retail: b === 'hb' ? 9999 : 7999 }], 0, code, [c]).ok, `${code} ${sku}`);
+		}
+		const r = await checkoutForm({ counts: { 'lang-ki-pb': 1, 'lang-ki-hb': 1 }, country: code, email: 'new@y.co' }, A_SMP, basDeps(true));
+		assert.ok(r.form, `${code}: ${JSON.stringify(r.body ?? r).slice(0, 200)}`);
+		assert.equal(r.form['metadata[ship_via]'], c.forwarder.id);
+		// a measured SKU keeps its OWN cost (never the max)
+		assert.equal(forwarderLandedUsd('lang-zh-hant-pb', c.forwarder), lu['lang-zh-hant-pb']);
+		// a 3-volume set with no measured cost is never priced off a single volume
+		const noSet = { ...c.forwarder, landed_usd: Object.fromEntries(Object.entries(lu).filter(([k]) => !k.startsWith('lp-set-'))) };
+		assert.equal(forwarderLandedUsd('lp-set-pb', noSet), null, `${code}: an unmeasured set stays refused`);
+	}
+});
+
 test('no built SMP page or bundle names the Nova Poshta route (it reaches a page only from the server)', () => {
 	const dist = new URL('../dist/', import.meta.url);
 	if (!fs.existsSync(dist)) return;
