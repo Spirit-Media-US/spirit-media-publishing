@@ -1,4 +1,4 @@
-// node scripts/sync-store-engine.mjs [--check] [--from <SMP dir>]   (SMP store engine, plan 3fb Phase 3, 2026-11-13)
+// node scripts/sync-store-engine.mjs [--check] [--from <SMP dir> | --ref origin/main] [--selftest]   (plan 3fb Phase 3)
 //
 // ONE ENGINE, ONE MASTER = SMP (Kevin 2026-11-16 "1 store SMP. 2 shop windows FHB and SMP"; pmprint/c4bbc2d6).
 // The store engine (catalogue, prices, discounts, far-band, margin floor, Stripe sale metadata and the order -> Stripe
@@ -18,10 +18,23 @@
 //                                                          (a hand edit) or matches neither SMP origin/dev nor origin/main
 //                                                          (drifted: re-run the sync). When the SMP repo is not on this
 //                                                          machine (CF build) only the manifest half runs, and says so.
+//           ... --ref origin/main                          sync from SMP MAIN (what is live) instead of SMP dev
+//
+// PRODUCTION FOLLOWS SMP MAIN (PM 2026-12-22 ~21:05Z, Kevin ~21:00Z "identify how to avoid this in the future"). The
+// FHB Beloved Daily listing (37d72654) could not publish: SMP main's engine had moved (d1b95a0) with no FHB sync, and
+// the only FHB sync that existed copied SMP DEV (40985a4c), which carried the PH/UA engine change HELD for Kevin — a
+// listing-only commit was stuck behind an unrelated held decision. Now, when the build is PRODUCTION (FHB HEAD on main,
+// or detached at FHB origin/main as deploy-live builds it; STORE_ENGINE_TARGET=main|dev overrides) the copy must equal
+// SMP origin/main — never dev, so a held SMP dev engine change cannot reach FHB production nor block it — and a miss
+// is NAMED: "LAGS SMP main" (+ the SMP commits it lacks, + the one command) or "carries SMP dev's engine, not live on
+// SMP main". Preview (dev) builds accept SMP dev or main as before. auto-merge-dev.sh flags the FHB sync whenever a
+// merge moves SMP main's engine. Proof: node scripts/sync-store-engine.mjs --selftest (fixture repos; it also runs a
+// mutant that compares production against dev and must fail).
 // Never edit FHB's copy by hand; change the engine in SMP. Repo is detected by the presence of src/store-engine/.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const FILES = [
@@ -78,7 +91,62 @@ export function offManifest(man, pathOf) {
 	return FILES.filter((f) => !fs.existsSync(pathOf(f)) || sha(fs.readFileSync(pathOf(f))) !== man.files[f]).map(pathOf);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// ── production follows SMP MAIN (see header) ──
+export const PROD_REFS = ['origin/main'];
+const tryGit = (dir, args) => {
+	try {
+		return git(dir, args).toString().trim();
+	} catch {
+		return null;
+	}
+};
+const matchesRef = (files, ref) => {
+	try {
+		return same(files, shaAtRef(ref));
+	} catch {
+		return false;
+	}
+};
+// FHB HEAD on main, or detached at FHB origin/main (deploy-live builds production that way); env overrides.
+export function isProductionBuild() {
+	const t = process.env.STORE_ENGINE_TARGET;
+	if (t === 'main' || t === 'dev') return t === 'main';
+	const branch = tryGit('.', ['rev-parse', '--abbrev-ref', 'HEAD']);
+	if (branch === 'main') return true;
+	const head = tryGit('.', ['rev-parse', 'HEAD']);
+	return branch === 'HEAD' && head !== null && head === tryGit('.', ['rev-parse', '-q', '--verify', 'origin/main']);
+}
+// The named reason a copy matches no accepted ref: LAGS SMP main / carries SMP dev / drifted.
+function whyMiss(files, prod) {
+	const fix = `node scripts/sync-store-engine.mjs --ref origin/main, then commit src/lib, src/data and ${FHB_MANIFEST} (code-only)`;
+	for (const c of (tryGit(SMP_REPO, ['log', '-300', '--format=%H', 'origin/main', '--', MANIFEST]) || '').split('\n').filter(Boolean).slice(1)) {
+		let old;
+		try {
+			old = JSON.parse(git(SMP_REPO, ['show', `${c}:${MANIFEST}`]).toString('utf8')).files || {};
+		} catch {
+			continue;
+		}
+		if (!same(files, old)) continue;
+		const since = tryGit(SMP_REPO, ['log', '--format=%h %s', `${c}..origin/main`, '--', DEST]) || '';
+		return `FHB's copy LAGS SMP main: it is SMP main's engine as of ${c.slice(0, 7)}; SMP main has since moved the engine in ${since.split('\n').filter(Boolean).length} commit(s): ${since.split('\n').filter(Boolean).slice(0, 5).map((l) => l.slice(0, 90)).join(' | ')}. Sync FHB from SMP MAIN: ${fix}`;
+	}
+	// 2026-12-22 measured: FHB main 37d72654 held SMP DEV 8973b7c's engine (dev-only, never on SMP main) — say so
+	for (const c of (tryGit(SMP_REPO, ['log', '-300', '--format=%H', 'origin/main..origin/dev', '--', MANIFEST]) || '').split('\n').filter(Boolean).slice(prod ? 0 : 1)) {
+		try {
+			if (!same(files, JSON.parse(git(SMP_REPO, ['show', `${c}:${MANIFEST}`]).toString('utf8')).files || {})) continue;
+		} catch {
+			continue;
+		}
+		return `FHB's copy carries SMP DEV's engine as of ${c.slice(0, 7)} (on SMP dev, never on SMP main${prod ? '' : '; SMP dev has moved since'}). ${prod ? 'A production build must equal SMP main' : 'Re-sync'}: ${fix}`;
+	}
+	if (prod && matchesRef(files, 'origin/dev'))
+		return `FHB's copy carries SMP DEV's engine, not live on SMP main (SMP dev commits not on main: ${(tryGit(SMP_REPO, ['log', '--format=%h', 'origin/main..origin/dev', '--', DEST]) || '?').split('\n').join(' ')}). A production build must equal SMP main: ${fix}`;
+	return `FHB's copy drifted from SMP's master (matches neither SMP origin/dev nor origin/main, nor any earlier SMP main): run node scripts/sync-store-engine.mjs (or --ref origin/main for a production ship) and commit src/lib, src/data and ${FHB_MANIFEST}`;
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--selftest')) {
+	process.exit(selftest(process.argv.includes('--script') ? process.argv[process.argv.indexOf('--script') + 1] : process.argv[1]));
+} else if (import.meta.url === `file://${process.argv[1]}`) {
 	const argv = process.argv.slice(2);
 	const check = argv.includes('--check');
 	const from = argv.includes('--from') ? argv[argv.indexOf('--from') + 1] : null;
@@ -108,15 +176,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 			} catch {
 				console.log('store-engine: (fetch of SMP failed; comparing to the refs already fetched)');
 			}
-			const hit = ['origin/dev', 'origin/main'].find((r) => {
-				try {
-					return same(man.files, shaAtRef(r));
-				} catch {
-					return false;
-				}
-			});
-			if (!hit) die(`FHB's copy drifted from SMP's master (matches neither SMP origin/dev nor origin/main): run node scripts/sync-store-engine.mjs and commit src/lib, src/data and ${FHB_MANIFEST}`);
-			console.log(`store-engine: FHB copy = SMP master at ${hit} (${FILES.length} files)`);
+			const prod = isProductionBuild();
+			const refs = prod ? PROD_REFS : ['origin/dev', 'origin/main'];
+			const hit = refs.find((r) => matchesRef(man.files, r));
+			if (!hit) die(`${prod ? 'PRODUCTION build: ' : ''}${whyMiss(man.files, prod)}`);
+			console.log(`store-engine: FHB copy = SMP master at ${hit} (${FILES.length} files)${prod ? ' — production build, compared to SMP main (what is live)' : ''}`);
 		}
 	} else {
 		// FHB: pull the master in
@@ -126,13 +190,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 			read = (p) => fs.readFileSync(path.join(from, p));
 			label = `${from} (working tree)`;
 		} else {
+			const ref = argv.includes('--ref') ? argv[argv.indexOf('--ref') + 1] : 'origin/dev';
+			if (!['origin/dev', 'origin/main'].includes(ref)) die(`--ref ${ref}: only origin/dev or origin/main`);
 			try {
-				git(SMP_REPO, ['fetch', '-q', 'origin', 'dev']);
+				git(SMP_REPO, ['fetch', '-q', 'origin', ref.replace('origin/', '')]);
 			} catch {
-				console.log('store-engine: (fetch of SMP failed; using origin/dev as already fetched)');
+				console.log(`store-engine: (fetch of SMP failed; using ${ref} as already fetched)`);
 			}
-			read = (p) => git(SMP_REPO, ['show', `origin/dev:${p}`]);
-			label = `${SMP_REPO} origin/dev@${git(SMP_REPO, ['rev-parse', '--short', 'origin/dev']).toString().trim()}`;
+			read = (p) => git(SMP_REPO, ['show', `${ref}:${p}`]);
+			label = `${SMP_REPO} ${ref}@${git(SMP_REPO, ['rev-parse', '--short', ref]).toString().trim()}`;
 		}
 		const manBytes = read(MANIFEST);
 		const man = JSON.parse(manBytes.toString('utf8'));
@@ -146,4 +212,101 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 		fs.writeFileSync(FHB_MANIFEST, manBytes);
 		console.log(`store-engine: ${FILES.length} files + manifest copied from SMP ${label}`);
 	}
+}
+
+// --selftest [--script <copy>]: fixture SMP + FHB repos (bare origins), no network, real git. The rows are the
+// 2026-12-22 case; the run ends with a MUTANT (production compared against SMP dev) that must fail row A.
+function selftest(script, mutant = false) {
+	const T = fs.mkdtempSync(path.join(os.tmpdir(), 'store-engine-selftest-'));
+	const env = { ...gitEnv, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+	const sh = (cwd, cmd, args, extra = {}) => {
+		try {
+			return { rc: 0, out: execFileSync(cmd, args, { cwd, env: { ...env, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+		} catch (e) {
+			return { rc: e.status ?? 1, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
+		}
+	};
+	const g = (cwd, ...a) => sh(cwd, 'git', a);
+	const smp = path.join(T, 'smp');
+	const fhb = path.join(T, 'fhb');
+	const node = (cwd, ...a) => sh(cwd, process.execPath, ['scripts/sync-store-engine.mjs', ...a], { SMP_REPO: smp, STORE_ENGINE_TARGET: '' });
+	const engine = (v) => {
+		for (const f of FILES) {
+			fs.mkdirSync(path.dirname(path.join(smp, destOf(f))), { recursive: true });
+			fs.writeFileSync(path.join(smp, destOf(f)), `${f} ${f === 'lib/shipCountries.ts' ? v : 'v1'}\n`);
+		}
+		node(smp);
+		g(smp, 'add', '-A');
+		g(smp, 'commit', '-qm', `engine ${v}`);
+	};
+	for (const r of [smp, fhb]) {
+		g(T, 'init', '-q', '--bare', `${r}.git`);
+		g(T, 'init', '-q', r);
+		g(r, 'remote', 'add', 'origin', `${r}.git`);
+		fs.mkdirSync(path.join(r, 'scripts'), { recursive: true });
+		fs.copyFileSync(script, path.join(r, 'scripts', 'sync-store-engine.mjs'));
+	}
+	fs.mkdirSync(path.join(smp, DEST), { recursive: true });
+	engine('v1'); // SMP main = dev = v1
+	g(smp, 'branch', '-M', 'main');
+	g(smp, 'push', '-q', 'origin', 'main');
+	g(smp, 'checkout', '-qb', 'dev');
+	engine('v2-held-PHUA'); // SMP dev ahead: the engine change HELD for Kevin
+	g(smp, 'push', '-q', 'origin', 'dev');
+	const s1 = node(fhb, '--ref', 'origin/main'); // FHB main copy = SMP main
+	g(fhb, 'add', '-A');
+	g(fhb, 'commit', '-qm', 'engine copy = SMP main');
+	g(fhb, 'branch', '-M', 'main');
+	g(fhb, 'checkout', '-qb', 'dev');
+	node(fhb); // FHB dev: the HELD sync (copy = SMP dev)
+	g(fhb, 'commit', '-qam', 'HELD sync = SMP dev');
+	g(fhb, 'checkout', '-q', 'main');
+	fs.writeFileSync(path.join(fhb, 'listing.md'), 'Beloved Daily\n');
+	g(fhb, 'add', 'listing.md');
+	g(fhb, 'commit', '-qm', 'listing-only commit');
+	g(fhb, 'push', '-q', 'origin', 'main', 'dev');
+	g(fhb, 'fetch', '-q', 'origin');
+	const rows = [];
+	const row = (name, ok, out) => rows.push([name, ok, out]);
+	row('sync --ref origin/main copies SMP main', s1.rc === 0 && s1.out.includes('origin/main'), s1.out);
+	g(fhb, 'checkout', '-q', '--detach', 'origin/main'); // exactly how deploy-live builds production
+	let r = node(fhb, '--check');
+	row('A listing-only FHB main build, engine = SMP main, SMP dev ahead (held): PASSES', r.rc === 0, r.out);
+	g(fhb, 'checkout', '-q', 'dev');
+	r = node(fhb, '--check');
+	row('D preview (dev) build carrying the held SMP dev engine: passes as before', r.rc === 0, r.out);
+	r = sh(fhb, process.execPath, ['scripts/sync-store-engine.mjs', '--check'], { SMP_REPO: smp, STORE_ENGINE_TARGET: 'main' });
+	row('B PRODUCTION build carrying SMP dev (held) engine: REFUSED, named', r.rc === 1 && r.out.includes("carries SMP DEV's engine"), r.out);
+	g(smp, 'checkout', '-q', 'main');
+	engine('v3-sale'); // SMP main moves its engine with no FHB sync (the d1b95a0 case)
+	g(smp, 'push', '-q', 'origin', 'main');
+	g(fhb, 'checkout', '-q', '--detach', 'origin/main');
+	r = node(fhb, '--check');
+	row('C FHB main lags SMP main: REFUSED and NAMED (LAGS SMP main + the command)', r.rc === 1 && r.out.includes('LAGS SMP main') && r.out.includes('--ref origin/main'), r.out);
+	g(fhb, 'checkout', '-q', 'main');
+	const s2 = node(fhb, '--ref', 'origin/main');
+	r = node(fhb, '--check');
+	row('F the named fix (sync --ref origin/main) on main: production check passes', s2.rc === 0 && r.rc === 0, `${s2.out}${r.out}`);
+	fs.appendFileSync(path.join(fhb, 'src', FILES[0]), '// hand edit\n');
+	r = node(fhb, '--check');
+	row('E a hand edit of the copy: REFUSED as before', r.rc === 1 && r.out.includes('edited by hand'), r.out);
+	fs.rmSync(T, { recursive: true, force: true });
+	let bad = 0;
+	for (const [n, ok, out] of rows) {
+		bad += !ok;
+		if (!mutant) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${ok ? '' : `\n       ${String(out).trim().split('\n').slice(-2).join(' / ')}`}`);
+	}
+	if (mutant) return rows;
+	if (script === process.argv[1]) {
+		const M = path.join(os.tmpdir(), `store-engine-mutant-${process.pid}.mjs`);
+		const src = fs.readFileSync(script, 'utf8');
+		fs.writeFileSync(M, src.replace("export const PROD_REFS = ['origin/main'];", "export const PROD_REFS = ['origin/dev'];"));
+		const mrows = selftest(M, true);
+		fs.rmSync(M, { force: true });
+		const caught = !mrows.find(([n]) => n.startsWith('A '))[1];
+		console.log(`  ${caught ? 'ok  ' : 'FAIL'} MUTANT (production compared against SMP dev) fails row A`);
+		bad += !caught;
+	}
+	console.log(`store-engine selftest (${path.basename(script)}): ${bad ? `FAIL (${bad})` : 'PASS'}`);
+	return bad ? 1 : 0;
 }
