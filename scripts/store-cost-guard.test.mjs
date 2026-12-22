@@ -3,6 +3,8 @@
 // (1) Gregson's cart (God's Dream PB x3 to AU, first order) is repriced so what he pays covers the fulfilment cost INCLUDING
 // the 10% GST Ingram adds to AU orders (the shipper's own tax_factor); (2) a US Bible order is unchanged; (3) a book with
 // no measured US cost is refused; (4) a US book whose 15% price is under cost drops the discount, never sells below cost.
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
