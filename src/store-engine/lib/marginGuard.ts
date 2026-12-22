@@ -21,7 +21,7 @@
 //
 // Pure functions, no I/O: functions/dvc-checkout.ts calls them, scripts/margin-guard.test.mjs
 // exercises them (with injected rows, because pending countries are never read by checkout).
-import raw from '../data/ship-countries.json' with { type: 'json' };
+import raw from '../data/ship-countries.json';
 import {
 	BOOK_SKUS,
 	bindingFor,
