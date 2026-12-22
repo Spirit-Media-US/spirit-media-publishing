@@ -9,22 +9,24 @@
 // the fake Stripe below implements Stripe's idempotency rules (same key + same body = replay; same key + other body =
 // 400 idempotency_error; same key while the first is in flight = 409), and the tests prove exactly ONE set of emails.
 // No real Stripe, Mailgun or card is touched.
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
-import {
+const {
 	buyerBrand,
 	CLAIM_BY,
 	claimKey,
 	claimSession,
 	NOTIFY_FROM,
 	SIGNATURE,
-	onRequestPost as webhook,
-} from '../functions/store-webhook.ts';
-import { verifyEbookLink, windowOrigin } from '../src/lib/ebookLink.ts';
+	onRequestPost: webhook,
+} = await import('../functions/store-webhook.ts');
+const { verifyEbookLink, windowOrigin } = await import('../src/lib/ebookLink.ts');
 import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
-import { EBOOK_SKUS, ebookCheckoutForm, ebookForBook, ebookOnSale, familyOf, storeTagErrors, storeTags } from '../src/store-engine/lib/storeEngine.ts';
+const { EBOOK_SKUS, ebookCheckoutForm, ebookForBook, ebookOnSale, familyOf, storeTagErrors, storeTags } = await import('../src/store-engine/lib/storeEngine.ts');
 
 const secret = 'whsec_test';
 const FHB_BY = 'fhb-print-webhook'; // what FHB /print-webhook writes when it claims (the same claimSession, ported back)

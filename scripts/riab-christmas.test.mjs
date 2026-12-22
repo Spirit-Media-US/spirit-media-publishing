@@ -1,3 +1,5 @@
+import { register } from 'tsx/esm/api';
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 const m = await import('../src/lib/riabOrder.ts');
 const base = () => ({ 'shipping_address_collection[allowed_countries][0]': 'US', 'shipping_options[0][shipping_rate_data][display_name]': 'Free shipping', 'shipping_options[1][shipping_rate_data][display_name]': 'Expedited delivery', 'shipping_options[1][shipping_rate_data][fixed_amount][amount]': 999, 'custom_text[submit][message]': "Expedited delivery: your order is printed and dispatched sooner, with faster shipping where available. Delivery dates are estimates from our printer and carriers and can't be guaranteed, as delays outside our control can occur. Raised in a Barn by Van Eure. Sold and shipped by Spirit Media Publishing." });
