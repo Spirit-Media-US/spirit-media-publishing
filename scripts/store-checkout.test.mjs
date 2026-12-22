@@ -1788,6 +1788,27 @@ test('pre-order: a ship_after SKU is charged now, its session says preorder + sh
 	assert.doesNotMatch(o.form.get('shipping_options[0][shipping_rate_data][display_name]'), /release/);
 });
 
+// Beloved Daily PB (Kevin 2026-12-22 16:26Z "There is NO rule anywhere to wait until it is orderable on Ingram. Under the
+// buy now please put To be Shipped after 12/25/26."): sold now at $17.99 on the SAME ship_after mechanism + its own line.
+test('Beloved Daily PB: sold now $17.99, ship_after 2026-12-25 on the session, own "To be shipped after" line until then', async () => {
+	const { preorderShipAfter, shipAfterLine } = await import('../src/store-engine/lib/order-pricing.ts');
+	const before = new Date('2026-12-22T12:00:00Z');
+	const on = new Date('2026-12-25T00:00:00Z');
+	assert.equal(preorderShipAfter('beloved-daily-pb', before), '2026-12-25');
+	assert.equal(shipAfterLine('beloved-daily-pb', before), 'To be shipped after 12/25/26');
+	assert.equal(shipAfterLine('beloved-daily-pb', on), null, 'on the date: an ordinary sale, no line');
+	assert.equal(shipAfterLine('make-me-feel-important-pb', before), null, 'opt-in: MMFI keeps its own pre-order wording');
+	assert.equal(preorderShipAfter('beloved-daily-ebook', before), null, 'the eBook is an ordinary sale');
+	const r = await post({ counts: { 'beloved-daily-pb': 1 }, country: 'US', returnPath: '/books/beloved-daily/' });
+	assert.equal(r.status, 200);
+	assert.equal(r.form.get('mode'), 'payment');
+	assert.equal(r.form.get('line_items[0][price_data][unit_amount]'), '1799');
+	if (preorderShipAfter('beloved-daily-pb')) {
+		assert.equal(r.form.get('metadata[preorder]'), 'true');
+		assert.equal(r.form.get('metadata[ship_after]'), '2026-12-25');
+	}
+});
+
 // ── UKRAINE / NOVA POSHTA FORWARDER ROUTE (Kevin 2026-11-25, brief jobs/pmshipping-ukraine-np-route-20261125.md) ──────
 // Bibles to UA ship Standard Ground to the buyer's Nova Poshta US address: NO first-order 15%, ONE $30.00 "Nova Poshta
 // delivery credit" per order (Stripe amount_off coupon), net per SKU = the measured CSV, and a SKU below $0 is REFUSED.
