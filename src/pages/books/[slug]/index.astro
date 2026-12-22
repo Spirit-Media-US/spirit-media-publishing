@@ -66,6 +66,7 @@ import {
 	isSmpBook,
 	preorderShipAfter,
 	releaseDateText,
+	shipAfterLine,
 	unitAfter,
 } from '../../../store-engine/lib/order-pricing.ts';
 import { LIVE_COUNTRIES } from '../../../store-engine/lib/shipCountries.ts';
@@ -1059,7 +1060,7 @@ const crumbs = {
 			<section class="bg-stone-50 pb-10" aria-label={`${T.order} ${p.title}`}>
 				{/* Buy on Amazon (print, not on Ingram) above our own eBook sale: Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon." */}
 				{ebookOnly && retail?.kind === 'amazon' && <BookRetailer title={p.title} titleStyle={titleStyle} kind="amazon" href={retail.href} store="Amazon" links={retail.links} embedded lang={p.lang ?? 'en'} />}
-				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || (ebookOnly && ebookFirst)} firstOrderPct={firstOrder || ebookFirst ? FIRST_ORDER_PCT : 0} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} />
+				<BookOrder slug={p.slug} title={p.title} titleStyle={titleStyle} formats={orderBox ? sellFormats.map((f) => ({ sku: f.sku, format: f.format, list_cents: f.list_cents as number })) : []} countries={orderBox ? countries : []} feeCfg={feeCfg} firstOrder={firstOrder || (ebookOnly && ebookFirst)} firstOrderPct={firstOrder || ebookFirst ? FIRST_ORDER_PCT : 0} returnDays={RETURN_DAYS} lang={p.lang ?? 'en'} ebook={ebook} ebookDevices={(p.lang ?? 'en') === 'en' && ebook ? (ebookDevices.books as Record<string, string>)[p.slug] : undefined} preorder={preorderDate ? releaseDateText(preorderDate) : undefined} shipAfterLine={sellFormats.map((f) => shipAfterLine(f.sku)).find(Boolean) ?? undefined} />
 				{tblAudio && <BookAudiobookTbl title={p.title} titleStyle={titleStyle} href={tblAudio.href} listCents={tblAudio.list_cents} narrator={tblAudio.narrator} runtime={tblAudio.runtime} square={tblAudio.square} />}
 			</section>
 		)}

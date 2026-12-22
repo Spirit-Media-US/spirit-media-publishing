@@ -17282,5 +17282,102 @@
 				"h": 1200
 			}
 		]
+	},
+	"beloved-daily": {
+		"count": 15,
+		"dir": "beloved-daily",
+		"pages": [
+			{
+				"file": "beloved-daily-00-front.webp",
+				"label": "Front cover",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "beloved-daily-spacer.webp",
+				"label": "Inside cover",
+				"w": 800,
+				"h": 1120,
+				"spacer": true
+			},
+			{
+				"file": "p001.webp",
+				"label": "Title page",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p002.webp",
+				"label": "Copyright",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p003.webp",
+				"label": "About This Devotional",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p004.webp",
+				"label": "The Year at a Glance",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p005.webp",
+				"label": "The Year at a Glance",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p006.webp",
+				"label": "Blank page",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p007.webp",
+				"label": "January, Week 1: The Way Home",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p008.webp",
+				"label": "The Father Who Came Looking",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p009.webp",
+				"label": "The Father Who Runs",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p010.webp",
+				"label": "Home, But Not at Home",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p011.webp",
+				"label": "And We Are",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p012.webp",
+				"label": "He Makes His Home in You",
+				"w": 800,
+				"h": 1120
+			},
+			{
+				"file": "p013.webp",
+				"label": "Rest Day: Sung Over",
+				"w": 800,
+				"h": 1120
+			}
+		]
 	}
 }

@@ -38,6 +38,10 @@ interface Props {
 	/** PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): the release date as text ("January 7, 2027") when a
 	 *  format here sells as a pre-order; the box then says when it ships and the button reads "Preorder Now". English only. */
 	preorder?: string;
+	/** the pre-order row's own line under the Buy button (book-skus.json ship_after_line; Beloved Daily PB, Kevin
+	 *  2026-12-22 "Under the buy now please put To be Shipped after 12/25/26"). When set, the button keeps its Buy label
+	 *  and this line replaces the pre-order paragraph; hidden while the eBook is chosen. */
+	shipAfterLine?: string;
 	/** the eBook row's reading-devices line (src/data/books/ebook-devices.json; Forever Changed only, Kevin 2026-11-28) */
 	ebookDevices?: string;
 }
@@ -54,6 +58,7 @@ const {
 	lang = 'en',
 	ebook,
 	preorder,
+	shipAfterLine,
 	ebookDevices,
 } = Astro.props;
 const ebookOnly = formats.length === 0 && Boolean(ebook);
@@ -330,8 +335,9 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebookFirst ? `bo-${slug}-email-hint` : undefined} data-email />
 		</div>
 		<p class="bo-note" data-note data-print-note={ebookOnly ? undefined : L.note} data-ebook-note={L.ebookNote}>{ebookOnly ? L.ebookNote : L.note}</p>
-		{preorder && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
-		<button type="submit" class="bo-checkout">{preorder ? 'Preorder Now →' : L.checkout}</button>
+		{preorder && !shipAfterLine && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
+		<button type="submit" class="bo-checkout">{preorder && !shipAfterLine ? 'Preorder Now →' : L.checkout}</button>
+		{shipAfterLine && <p class="bo-preorder" data-ship-after-line hidden={ebookOnly}>{shipAfterLine}</p>}
 		<p class="bo-seller">{ebookOnly ? L.sellerEbook : L.seller}</p>
 		<p id="buy-msg" class="bo-msg" role="status"></p>
 		<p class="bo-help"><MailtoLink email="hello@spiritmediapublishing.com" class="bo-help-btn">{L.contact}</MailtoLink></p>
@@ -561,6 +567,8 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			const eb = Boolean(ebookIn && qty(ebookIn) > 0);
 			const ship = form.querySelector<HTMLElement>('[data-ship]');
 			if (ship) ship.hidden = eb;
+			const shipLine = form.querySelector<HTMLElement>('[data-ship-after-line]');
+			if (shipLine) shipLine.hidden = eb;
 			const note = form.querySelector<HTMLElement>('[data-note]');
 			// FORWARDER SHIP-TO (deploy-1 2026-12-03 19:28Z): never "Free standard shipping" beside a handling fee and a
 			// delivery credit. The server's `via` line says how it ships, with the handling and credit the summary shows;
