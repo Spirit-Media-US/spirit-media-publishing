@@ -75,3 +75,15 @@
   ! X-Robots-Tag
   X-Robots-Tag: noindex, nofollow
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://static.cloudflareinsights.com https://mail.spiritmediaone.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://assets.spiritmediapublishing.com; img-src 'self' data: https://cdn.sanity.io https://assets.spiritmediapublishing.com https://*.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com https://pub-95ca7305dcbd45198e93dc04cd8a80d1.r2.dev; connect-src 'self' https://assets.spiritmediapublishing.com https://pmowd8uo.api.sanity.io https://tools-api.spiritmediapublishing.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mail.spiritmediaone.com; media-src 'self' https://cdn.sanity.io https://assets.spiritmediapublishing.com https://pub-95ca7305dcbd45198e93dc04cd8a80d1.r2.dev; object-src 'none'; base-uri 'self'; form-action 'self' https://mail.spiritmediaone.com; frame-ancestors 'self' https://raisedinabarn.org https://www.raisedinabarn.org https://pub-95ca7305dcbd45198e93dc04cd8a80d1.r2.dev
+
+# pages.dev hosts = noindex, nofollow (deploy P0 2026-12-21: seo-lane5-blog-ssr.spirit-media-publishing.pages.dev
+# ranked #3 for "What is SMP" because the /* rule above stamps "index, follow" on EVERY host). Host rules only, so
+# spiritmediapublishing.com keeps exactly "index, follow". The bare production alias also 301s to the .com
+# (functions/_middleware.js); this covers the static paths _routes.json keeps off that Function. `:sub` = one label:
+# dev., <branch>. and <hash>. previews. Same pattern as FHB public/_headers.
+https://spirit-media-publishing.pages.dev/*
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
+https://:sub.spirit-media-publishing.pages.dev/*
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
