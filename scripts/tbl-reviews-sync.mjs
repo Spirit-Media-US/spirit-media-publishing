@@ -68,9 +68,11 @@ async function main() {
 		if (![200, 404, 410].includes(page.status)) throw new Error(`TBL page ${key} HTTP ${page.status}`);
 		out[key] = {
 			tbl_page: page.status === 200,
-			avg: s.avg == null ? null : Number(s.avg),
-			ratings: Number(s.ratings ?? 0),
-			reviews: Number(s.reviews ?? 0),
+			// library_rating_summary returns n_avg / n_ratings / n_reviews (live pg_proc 2026-12-23); the old avg/ratings/reviews
+			// names were never there, so every count read as 0.
+			avg: s.n_avg == null ? null : Number(s.n_avg),
+			ratings: Number(s.n_ratings ?? 0),
+			reviews: Number(s.n_reviews ?? 0),
 			items: revs
 				.filter((x) => (x.review ?? '').trim())
 				.slice(0, 5)
