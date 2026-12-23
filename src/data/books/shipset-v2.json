@@ -2235,7 +2235,7 @@
 						"a": "No. The author explains what is happening without diagnosing and without overwhelming; it is a personal and faith-friendly account, not medical advice or a treatment guide."
 					}
 				],
-				"bio": "John P. Boyle grew up in a small town in the mountains of West Virginia. He went on to boarding school and Harvard and built a career as a business leader while living for nearly four decades with Complex PTSD he could not name. Diagnosed by a trauma-informed therapist, he now writes about childhood trauma, male survivors and the role of faith in recovery. He is a husband and father and the author of Appalachian Kid.",
+				"bio": "John P. Boyle grew up in Kingwood, in the mountains of West Virginia, in a home he describes as a war zone. He started in his family's construction business at thirteen cleaning the machine-shop restroom, was vice president of operations by twenty-five, and was running the company at twenty-eight. A civil engineer educated at West Virginia University and Harvard Business School, he took part in the removal of Baltimore's collapsed Francis Scott Key Bridge. He lived for nearly four decades with Complex PTSD he could not name, and today he writes about adversity, resilience, faith, and family, to help others. He serves as a board member and family business advisor, and he is the father of two sons, Jack and Anthony.",
 				"jsonld": {
 					"book": {
 						"name": "Invisible Wounds",
@@ -2261,7 +2261,7 @@
 					"offer": null,
 					"person": {
 						"name": "John Boyle",
-						"description": "John P. Boyle grew up in a small town in the mountains of West Virginia. He went on to boarding school and Harvard and built a career as a business leader while living for nearly four decades with Complex PTSD he could not name.",
+						"description": "John P. Boyle grew up in Kingwood, in the mountains of West Virginia, in a home he describes as a war zone. He started in his family's construction business at thirteen cleaning the machine-shop restroom, was vice president of operations by twenty-five, and was running the company at twenty-eight. A civil engineer educated at West Virginia University and Harvard Business School, he took part in the removal of Baltimore's collapsed Francis Scott Key Bridge. He lived for nearly four decades with Complex PTSD he could not name, and today he writes about adversity, resilience, faith, and family, to help others. He serves as a board member and family business advisor, and he is the father of two sons, Jack and Anthony.",
 						"url": null,
 						"sameAs": null,
 						"@id": "https://spiritmediapublishing.com/books/invisible-wounds/#author"
@@ -2505,7 +2505,7 @@
 						}
 					],
 					"author": {
-						"bio": "John P. Boyle grew up in a small town in the mountains of West Virginia. He went on to boarding school and Harvard and built a career as a business leader while living for nearly four decades with Complex PTSD he could not name. Diagnosed by a trauma-informed therapist, he now writes about childhood trauma, male survivors and the role of faith in recovery. He is a husband and father and the author of Appalachian Kid."
+						"bio": "John P. Boyle grew up in Kingwood, in the mountains of West Virginia, in a home he describes as a war zone. He started in his family's construction business at thirteen cleaning the machine-shop restroom, was vice president of operations by twenty-five, and was running the company at twenty-eight. A civil engineer educated at West Virginia University and Harvard Business School, he took part in the removal of Baltimore's collapsed Francis Scott Key Bridge. He lived for nearly four decades with Complex PTSD he could not name, and today he writes about adversity, resilience, faith, and family, to help others. He serves as a board member and family business advisor, and he is the father of two sons, Jack and Anthony."
 					},
 					"publisher": {
 						"name": "Spirit Media Publishing",
@@ -3082,7 +3082,7 @@
 						"a": "Ages 4 to 8, as a read-aloud with a parent."
 					}
 				],
-				"bio": "Dana House is the author of I Missed You While You Were Sleeping, a rhyming picture book drawn from her own family's story.",
+				"bio": "Dana House is a homeschool mom, conference speaker, nutrition educator, church play director, and children's and youth ministry leader from Judsonia, Arkansas. She holds a master's degree in Family Life Education and was named the Optimist Club of Searcy's 2025 Citizen of the Year. Her books draw on family, faith, and Scripture, and she shares them through readings at schools, churches, and nursing homes. She and her husband, Matt, married in 2007, have four children and raise animals on their family farm, where for years they raised capuchin monkeys. She and Matt often sing together in nursing-home ministry. Next, she is writing a poetic overview of the Bible for children.",
 				"jsonld": {
 					"book": {
 						"name": "I Missed You While You Were Sleeping",
@@ -3108,7 +3108,7 @@
 					"offer": null,
 					"person": {
 						"name": "Dana House",
-						"description": "Dana House is the author of I Missed You While You Were Sleeping, a rhyming picture book drawn from her own family's story.",
+						"description": "Dana House is a homeschool mom, conference speaker, nutrition educator, church play director, and children's and youth ministry leader from Judsonia, Arkansas. She holds a master's degree in Family Life Education and was named the Optimist Club of Searcy's 2025 Citizen of the Year. Her books draw on family, faith, and Scripture, and she shares them through readings at schools, churches, and nursing homes. She and her husband, Matt, married in 2007, have four children and raise animals on their family farm, where for years they raised capuchin monkeys. She and Matt often sing together in nursing-home ministry. Next, she is writing a poetic overview of the Bible for children.",
 						"url": null,
 						"sameAs": null,
 						"@id": "https://spiritmediapublishing.com/books/i-missed-you-while-you-were-sleeping/#author"
@@ -3358,7 +3358,7 @@
 						}
 					],
 					"author": {
-						"bio": "Dana House is the author of I Missed You While You Were Sleeping, a rhyming picture book drawn from her own family's story."
+						"bio": "Dana House is a homeschool mom, conference speaker, nutrition educator, church play director, and children's and youth ministry leader from Judsonia, Arkansas. She holds a master's degree in Family Life Education and was named the Optimist Club of Searcy's 2025 Citizen of the Year. Her books draw on family, faith, and Scripture, and she shares them through readings at schools, churches, and nursing homes. She and her husband, Matt, married in 2007, have four children and raise animals on their family farm, where for years they raised capuchin monkeys. She and Matt often sing together in nursing-home ministry. Next, she is writing a poetic overview of the Bible for children."
 					},
 					"publisher": {
 						"name": "Spirit Media Publishing",
@@ -5583,7 +5583,7 @@
 						"a": "No. You do not need a title, a pulpit or a perfect story, only open hands and one simple question; it is for believers, parents and professionals who want to pray more boldly."
 					}
 				],
-				"bio": "Ryan Schraffenberger graduated from college in 2010 and spent his early twenties in the Florida Keys, bartending, DJing weddings and fishing. At twenty-four he was elected City Commissioner of Key Colony Beach, Florida, and served one term. In 2014 he started Promotions Guy with screen-printing equipment bought on a credit card; the business now supports ministries around the world. He lives with ADHD. He and his family live as full-time RVers, and he sets out a prayer sign at campgrounds across the country.",
+				"bio": "Ryan Schraffenberger grew up in Royal Oak, Michigan, and earned his bachelor's degree at Saginaw Valley State University. He lived in the Florida Keys for twelve years, where at twenty-four he was elected City Commissioner of Key Colony Beach. In 2014 he started Promotions Guy with screen-printing equipment bought on a credit card, and the business now supports ministries around the world. Ryan lives with ADHD and says writing helps him process the thoughts that roll around in his mind; he writes to encourage, entertain, and motivate. He and his wife, Julie, married twelve years, spent seven years living in an RV with their daughters, Georgia and Delta, setting out a prayer sign at campgrounds across the country. He is now at work on a funny mystery, a book on why Jesus is awesome, and one about sharing a table with unlikely friends.",
 				"jsonld": {
 					"book": {
 						"name": "Can I Pray for You?",
@@ -5608,7 +5608,7 @@
 					"offer": null,
 					"person": {
 						"name": "Ryan Schraffenberger",
-						"description": "Ryan Schraffenberger graduated from college in 2010 and spent his early twenties in the Florida Keys, bartending, DJing weddings and fishing. At twenty-four he was elected City Commissioner of Key Colony Beach, Florida, and served one term.",
+						"description": "Ryan Schraffenberger grew up in Royal Oak, Michigan, and earned his bachelor's degree at Saginaw Valley State University. He lived in the Florida Keys for twelve years, where at twenty-four he was elected City Commissioner of Key Colony Beach. In 2014 he started Promotions Guy with screen-printing equipment bought on a credit card, and the business now supports ministries around the world. Ryan lives with ADHD and says writing helps him process the thoughts that roll around in his mind; he writes to encourage, entertain, and motivate. He and his wife, Julie, married twelve years, spent seven years living in an RV with their daughters, Georgia and Delta, setting out a prayer sign at campgrounds across the country. He is now at work on a funny mystery, a book on why Jesus is awesome, and one about sharing a table with unlikely friends.",
 						"url": null,
 						"sameAs": null,
 						"@id": "https://spiritmediapublishing.com/books/can-i-pray-for-you/#author"
@@ -5851,7 +5851,7 @@
 						}
 					],
 					"author": {
-						"bio": "Ryan Schraffenberger graduated from college in 2010 and spent his early twenties in the Florida Keys, bartending, DJing weddings and fishing. At twenty-four he was elected City Commissioner of Key Colony Beach, Florida, and served one term. In 2014 he started Promotions Guy with screen-printing equipment bought on a credit card, and the business now supports ministries around the world. He lives with ADHD. He and his family live as full-time RVers, and wherever they park he sets out a prayer sign."
+						"bio": "Ryan Schraffenberger grew up in Royal Oak, Michigan, and earned his bachelor's degree at Saginaw Valley State University. He lived in the Florida Keys for twelve years, where at twenty-four he was elected City Commissioner of Key Colony Beach. In 2014 he started Promotions Guy with screen-printing equipment bought on a credit card, and the business now supports ministries around the world. Ryan lives with ADHD and says writing helps him process the thoughts that roll around in his mind; he writes to encourage, entertain, and motivate. He and his wife, Julie, married twelve years, spent seven years living in an RV with their daughters, Georgia and Delta, setting out a prayer sign at campgrounds across the country. He is now at work on a funny mystery, a book on why Jesus is awesome, and one about sharing a table with unlikely friends."
 					},
 					"publisher": {
 						"name": "Spirit Media Publishing",
@@ -11097,7 +11097,7 @@
 						"a": "Yes. It suits a personal season of renewal, a daily quiet time or a small group."
 					}
 				],
-				"bio": "Pastor Andre d'Arden is the author of Forty Days of Prayer and Reflection: Strengthening Your Bond with God, published in 2025. The book grew directly from his prayer life, and he grounds the devotional in Scripture, opening each day with a passage from the New King James Version. His hope is that these prayers will be a blessing to many others.",
+				"bio": "Pastor Andre d'Arden, of St. Louis, Missouri, holds bachelor's, master's, and doctoral degrees. He has been recognized for performing a record number of graveside funerals for veterans. Forty Days of Prayer and Reflection grew from his prayer life, after a member of his church, inspired by his prayers, urged him to collect them in a book. He draws his themes from the everyday circumstances that come up in people's lives, opening each day with Scripture, and his wife's thoughtful contributions helped bring the book to completion. He enjoys studying music theory and is now writing a second volume.",
 				"jsonld": {
 					"book": {
 						"name": "Forty Days of Prayer and Reflection",
@@ -11123,7 +11123,7 @@
 					"offer": null,
 					"person": {
 						"name": "Pastor Andre d'Arden",
-						"description": "Pastor Andre d'Arden is the author of Forty Days of Prayer and Reflection: Strengthening Your Bond with God, published in 2025. The book grew directly from his prayer life, and he grounds the devotional in Scripture, opening each day with a passage from the New King James Version. His hope is that these prayers will be a blessing to many others.",
+						"description": "Pastor Andre d'Arden, of St. Louis, Missouri, holds bachelor's, master's, and doctoral degrees. He has been recognized for performing a record number of graveside funerals for veterans. Forty Days of Prayer and Reflection grew from his prayer life, after a member of his church, inspired by his prayers, urged him to collect them in a book. He draws his themes from the everyday circumstances that come up in people's lives, opening each day with Scripture, and his wife's thoughtful contributions helped bring the book to completion. He enjoys studying music theory and is now writing a second volume.",
 						"url": null,
 						"sameAs": null,
 						"@id": "https://spiritmediapublishing.com/books/forty-days-of-prayer-and-reflection/#author"
@@ -11404,7 +11404,7 @@
 						}
 					],
 					"author": {
-						"bio": "Pastor Andre d'Arden is the author of Forty Days of Prayer and Reflection: Strengthening Your Bond with God, published in 2025. The book grew directly from his prayer life, and he grounds the devotional in Scripture, opening each day with a passage from the New King James Version. He thanks his wife for contributions that helped bring the book to completion. His hope is that these prayers will be a blessing to many others."
+						"bio": "Pastor Andre d'Arden, of St. Louis, Missouri, holds bachelor's, master's, and doctoral degrees. He has been recognized for performing a record number of graveside funerals for veterans. Forty Days of Prayer and Reflection grew from his prayer life, after a member of his church, inspired by his prayers, urged him to collect them in a book. He draws his themes from the everyday circumstances that come up in people's lives, opening each day with Scripture, and his wife's thoughtful contributions helped bring the book to completion. He enjoys studying music theory and is now writing a second volume."
 					},
 					"publisher": {
 						"name": "Spirit Media Publishing",
@@ -15056,7 +15056,7 @@
 						"a": "Yes. It is short, candid and grounded in faith: Scripture runs through the story, along with the author's conviction that God was present even when he could not recognize Him, and a closing word on forgiveness."
 					}
 				],
-				"bio": "John P. Boyle is the author of Appalachian Kid and Invisible Wounds. A businessman whose companies were profitable and whose career was on an upward trajectory, he spent years as what he calls a highly functioning, ultra-successful alcoholic, hiding anxiety and old wounds behind a full calendar. In the spring of 2014, at the lowest point of his life, he left for a treatment facility in Florida, moved by one conviction: his son would not grow up without a father. He wrote this book to help others find the hope he found in God.",
+				"bio": "John P. Boyle grew up in Kingwood, in the mountains of West Virginia, in a home he describes as a war zone. He started in his family's construction business at thirteen cleaning the machine-shop restroom, was vice president of operations by twenty-five, and was running the company at twenty-eight. A civil engineer educated at West Virginia University and Harvard Business School, he took part in the removal of Baltimore's collapsed Francis Scott Key Bridge. He lived for nearly four decades with Complex PTSD he could not name, and today he writes about adversity, resilience, faith, and family, to help others. He serves as a board member and family business advisor, and he is the father of two sons, Jack and Anthony.",
 				"jsonld": {
 					"book": {
 						"name": "Hope That Anchors the Soul",
@@ -15329,7 +15329,7 @@
 						}
 					],
 					"author": {
-						"bio": "John P. Boyle is the author of Appalachian Kid and Invisible Wounds. A businessman whose companies were profitable and whose career was on an upward trajectory, he spent years as what he calls a highly functioning, ultra-successful alcoholic, hiding anxiety and old wounds behind a full calendar. In the spring of 2014, at the lowest point of his life, he left for a treatment facility in Florida, moved by one conviction: his son would not grow up without a father. He wrote this book to help others find the hope he found in God."
+						"bio": "John P. Boyle grew up in Kingwood, in the mountains of West Virginia, in a home he describes as a war zone. He started in his family's construction business at thirteen cleaning the machine-shop restroom, was vice president of operations by twenty-five, and was running the company at twenty-eight. A civil engineer educated at West Virginia University and Harvard Business School, he took part in the removal of Baltimore's collapsed Francis Scott Key Bridge. He lived for nearly four decades with Complex PTSD he could not name, and today he writes about adversity, resilience, faith, and family, to help others. He serves as a board member and family business advisor, and he is the father of two sons, Jack and Anthony."
 					},
 					"publisher": {
 						"name": "Spirit Media Publishing",
@@ -22132,7 +22132,7 @@
 						}
 					],
 					"author": {
-						"bio": "Daniel W. Evans is a Christian author who says that he has traveled through the states as an evangelist and listened to many pastors talk about church growth. In Your Time he writes from that experience and from his home church in Durham, North Carolina, where he counted how many members give their time as volunteers and found the figure to be 36 percent. He uses Scripture and personal observation to urge readers to put God first and to steward every hour well. The back of the book describes two other offerings from him: a one-day process in five steps, and A Commitment to Unleash Your Leader Potential, a program for the leader in each of us."
+						"bio": "Daniel W. Evans is an electrical contractor, pastor, and longtime evangelist from the Durham and Hillsborough area of North Carolina. He studied at Liberty University and is a certified leadership trainer with John Maxwell, where he served as a trainer, teacher, and developer. His writing centers on leadership, holy living, fasting, prayer, spiritual warfare, and salvation, and he creates practical teaching kits, such as his Giant Slaying Kit, that help people know who they are in Christ. He and his wife, Debra, have been married thirty years and have three children. His desire is that his work points past himself, so that Jesus is all that is seen."
 					},
 					"why": {
 						"title": "Why this book exists",
@@ -22432,7 +22432,7 @@
 						}
 					],
 					"author": {
-						"bio": "Daniel W. Evans is a Christian author who says that he has traveled through the states as an evangelist and listened to many pastors talk about church growth. In Your Time he writes from that experience and from his home church in Durham, North Carolina, where he counted how many members give their time as volunteers and found the figure to be 36 percent. He uses Scripture and personal observation to urge readers to put God first and to steward every hour well. The back of the book describes two other offerings from him: a one-day process in five steps, and A Commitment to Unleash Your Leader Potential, a program for the leader in each of us."
+						"bio": "Daniel W. Evans is an electrical contractor, pastor, and longtime evangelist from the Durham and Hillsborough area of North Carolina. He studied at Liberty University and is a certified leadership trainer with John Maxwell, where he served as a trainer, teacher, and developer. His writing centers on leadership, holy living, fasting, prayer, spiritual warfare, and salvation, and he creates practical teaching kits, such as his Giant Slaying Kit, that help people know who they are in Christ. He and his wife, Debra, have been married thirty years and have three children. His desire is that his work points past himself, so that Jesus is all that is seen."
 					},
 					"why": {
 						"title": "Why this book exists",
@@ -27889,7 +27889,7 @@
 				],
 				"who_for_status": "Doc ranked For list (top 8 of 16)",
 				"faq": [],
-				"bio": "Dana House wrote the poem behind Jesus Had a Little Lamb in 2001; the book was published in 2024.",
+				"bio": "Dana House is a homeschool mom, conference speaker, nutrition educator, church play director, and children's and youth ministry leader from Judsonia, Arkansas. She holds a master's degree in Family Life Education and was named the Optimist Club of Searcy's 2025 Citizen of the Year. Her books draw on family, faith, and Scripture, and she shares them through readings at schools, churches, and nursing homes. She and her husband, Matt, married in 2007, have four children and raise animals on their family farm, where for years they raised capuchin monkeys. She and Matt often sing together in nursing-home ministry. Next, she is writing a poetic overview of the Bible for children.",
 				"jsonld": {
 					"book": {
 						"name": "Jesus Had a Little Lamb",
@@ -37643,7 +37643,7 @@
 				"about": "Face it, if you’re human you probably struggle with time management, either most of the time or at least some of it. And it’s not enough to say, “Tomorrow I’ll manage my day better.” Mastering the clock takes forethought and effort—and it starts with a clear understanding of the gift of time in the first place. In Your Time, readers gain perspective on God’s blessing of time, where with each tick of the timer we move closer to eternity.\n\nLending masterly perspective that reads as flowingly as a conversation with a friend, author, businessman, and pastor Daniel W. Evans breaks down what’s really involved in learning to manage and spend our time with intentionality. From issues of time-control, tools to monitor time, setting priorities, investing time, and learning to give the gift of ours, Evans’ message is simple and direct: our earthly time is limited, and only God knows how much of the irreplaceable asset we have left. So we must invest it well! Because if we don’t decide how we’ll spend it, other people will.\n\nIn this concise and compelling booklet—one that takes no more than a single sit-down to complete—the reader is invited to consider time from a Scriptural perspective. And they’re shown an easy formula to manage it, what Evans calls “the ABC’s of investing time.”",
 				"who_for": null,
 				"faq": null,
-				"bio": "Daniel W. Evans is a Christian author who says that he has traveled through the states as an evangelist and listened to many pastors talk about church growth. In Your Time he writes from that experience and from his home church in Durham, North Carolina, where he counted how many members give their time as volunteers and found the figure to be 36 percent. He uses Scripture and personal observation to urge readers to put God first and to steward every hour well. The back of the book describes two other offerings from him: a one-day process in five steps, and A Commitment to Unleash Your Leader Potential, a program for the leader in each of us.",
+				"bio": "Daniel W. Evans is an electrical contractor, pastor, and longtime evangelist from the Durham and Hillsborough area of North Carolina. He studied at Liberty University and is a certified leadership trainer with John Maxwell, where he served as a trainer, teacher, and developer. His writing centers on leadership, holy living, fasting, prayer, spiritual warfare, and salvation, and he creates practical teaching kits, such as his Giant Slaying Kit, that help people know who they are in Christ. He and his wife, Debra, have been married thirty years and have three children. His desire is that his work points past himself, so that Jesus is all that is seen.",
 				"jsonld": {
 					"book": {
 						"name": "Your Time",
