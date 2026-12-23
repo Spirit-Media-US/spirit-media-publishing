@@ -57,6 +57,7 @@ import {
 	forwarderCoupon,
 	isEbookSku,
 	isFirstOrder,
+	mixedCheckoutForm,
 	type OrderPayload,
 	shipQuote,
 	shipToCredit,
@@ -103,6 +104,10 @@ const clip = (v: unknown) =>
 		.replace(/[^\w .:/@-]/g, '')
 		.slice(0, 60);
 
+/** A book sells from any window; a Bible only from the FHB window; anything else is refused before the engine sees it. */
+const sellableIn = (site: string, sku: string) =>
+	Boolean(BOOK_SKUS[sku]) || (site === 'fhb' && familyOfSku(sku) === 'bible');
+
 /** A print order (books from any window, Bibles from the FHB window only) -> the engine's print form, or the refusal. */
 async function printForm(
 	payload: OrderPayload,
@@ -111,10 +116,7 @@ async function printForm(
 	site: string,
 	counts: Record<string, number>,
 ) {
-	// a book sells from any window; a Bible only from the FHB window; anything else is refused before the engine sees it
-	const sellable = (sku: string) =>
-		Boolean(BOOK_SKUS[sku]) || (site === 'fhb' && familyOfSku(sku) === 'bible');
-	if (Object.entries(counts).some(([sku, n]) => Number(n) > 0 && !sellable(sku))) {
+	if (Object.entries(counts).some(([sku, n]) => Number(n) > 0 && !sellableIn(site, sku))) {
 		return { status: 400, body: { error: 'invalid_selection' } } as const;
 	}
 	return checkoutForm(payload, requestUrl, {
@@ -136,16 +138,31 @@ export async function smpCheckoutForm(
 	// EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales"): a cart holding a book's eBook goes to the engine's
 	// eBook form (no shipping; it refuses a cart mixing an eBook with print, and an eBook still in KDP Select).
 	const ebook = Object.entries(counts).some(([sku, n]) => Number(n) > 0 && isEbookSku(sku));
-	const r = ebook
-		? await ebookCheckoutForm(payload, requestUrl, {
-				enabled: Boolean(key),
-				isFirstOrder: (em) => isFirstOrder(em, key as string),
-				firstOrderPromo: () => firstOrderPromo(key as string),
-			})
-		: await printForm(payload, requestUrl, key, site, counts);
+	// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a cart holding both goes to the engine's mixed form (print exactly as
+	// printForm prices it + the eBook line); the print SKUs pass the same window check first.
+	const print = Object.fromEntries(
+		Object.entries(counts).filter(([sku, n]) => Number(n) > 0 && !isEbookSku(sku)),
+	);
+	const mixed = ebook && Object.keys(print).length > 0;
+	const r = mixed
+		? Object.keys(print).some((sku) => !sellableIn(site, sku))
+			? ({ status: 400, body: { error: 'invalid_selection' } } as const)
+			: await mixedCheckoutForm(payload, requestUrl, {
+					enabled: Boolean(key),
+					isFirstOrder: (em) => isFirstOrder(em, key as string),
+					firstOrderPromo: () => firstOrderPromo(key as string),
+					forwarderCoupon: (f) => forwarderCoupon(key as string, f),
+				})
+		: ebook
+			? await ebookCheckoutForm(payload, requestUrl, {
+					enabled: Boolean(key),
+					isFirstOrder: (em) => isFirstOrder(em, key as string),
+					firstOrderPromo: () => firstOrderPromo(key as string),
+				})
+			: await printForm(payload, requestUrl, key, site, counts);
 	if (!('form' in r)) return r;
 
-	if (!ebook) addRiabChristmasShipping(r.form, counts); // RIAB on its SMP book page: same Christmas option (g)
+	if (!ebook || mixed) addRiabChristmasShipping(r.form, print); // RIAB on its SMP book page: same Christmas option (g)
 	// Option C tags first, always (the engine reserves their keys); storeTagErrors refuses the session without them
 	Object.assign(r.form, storeTags(site, familyOf(counts)));
 	const extra: Record<string, string> = {};

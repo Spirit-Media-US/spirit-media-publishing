@@ -1,6 +1,7 @@
 ---
 import { shipsCountText } from '../lib/shipsCount.ts';
 import { destHtml, SISTER_HOST } from '../lib/xsite';
+import { deliveryEstimate } from '../store-engine/lib/shipCountries';
 // THE ORDER AREA ON AN SMP BOOK PAGE (/books/<slug>/#order), mirroring the approved FHB edition-page order area
 // (FHB src/components/EditionOrder.astro + OrderSummary.astro, grandparents-bible, Kevin 2026-11-14/15):
 //   offer line centered -> full-width black country marquee (~2s per country, A-Z, data-nosnippet moving copies,
@@ -33,7 +34,7 @@ interface Props {
 	lang?: 'en' | 'es' | 'fr';
 	/** the book's eBook on sale from our store today (engine ebookForBook), or undefined. With no print formats the box
 	 *  is EBOOK-ONLY: email field + the 15% offer line, no shipping line, no marquee, no Ship to (Kevin 2026-11-16 "We point
-	 *  to our own ebook sales"). Beside print it is one more row, chosen INSTEAD of print (an eBook checks out alone). */
+	 *  to our own ebook sales"). Beside print it is one more row; print + eBook check out together (plan s8d #3). */
 	ebook?: { sku: string; list_cents: number };
 	/** PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): the release date as text ("January 7, 2027") when a
 	 *  format here sells as a pre-order; the box then says when it ships and the button reads "Preorder Now". English only. */
@@ -62,6 +63,12 @@ const {
 	ebookDevices,
 } = Astro.props;
 const ebookOnly = formats.length === 0 && Boolean(ebook);
+// DELIVERY ESTIMATE (plan s8d #1): per ship-to country, [paperback, hardcover] business days from the engine (the same
+// numbers the Stripe estimate shows); the box shows the slowest binding in the cart.
+const eta = Object.fromEntries(
+	countries.map((c) => [c.code, [deliveryEstimate(c.code, false), deliveryEstimate(c.code, true)]]),
+);
+const hcSkus = formats.filter((f) => /hard|case/i.test(f.format)).map((f) => f.sku);
 // THE BOX'S WORDS per language (Kevin 2026-11-15 "2A": "from the wording those pages already use"). es/fr come from the
 // SMP es/fr book pages' own strings (Enviar a, Pagar, Total, Envío y manejo) and FHB's order-strings/{es,fr}.json
 // (offer, shipping, guarantee title, Correo electrónico, messages); the few lines neither had are marked DRAFT for a
@@ -103,6 +110,8 @@ const L = {
 		ebookRow: 'Instant download · DRM-free EPUB',
 		ebookNote: 'Instant download after checkout · tax calculated at checkout',
 		ebookOffer: '{pct}% off first order',
+		// plan s8d #1: standard delivery, business days (engine deliveryEstimate: hardcover = its measured print time)
+		arrive: 'Arrives in about {a}–{b} business days',
 		closed: 'Checkout is not open yet.',
 		error: 'Something went wrong. Please try again.',
 	},
@@ -141,6 +150,7 @@ const L = {
 		ebookRow: 'Descarga inmediata · EPUB sin DRM',
 		ebookNote: 'Descarga inmediata tras el pago · impuestos calculados al pagar',
 		ebookOffer: '{pct} % de descuento en tu primer pedido',
+		arrive: 'Llega en unos {a}–{b} días hábiles', // DRAFT: native reviewer
 		closed: 'El pedido directo se abrirá pronto; vuelve a visitarnos.',
 		error: 'Lo sentimos, algo salió mal. Inténtalo de nuevo.',
 	},
@@ -179,6 +189,7 @@ const L = {
 		ebookRow: 'Téléchargement immédiat · EPUB sans DRM',
 		ebookNote: 'Téléchargement immédiat après le paiement · taxes calculées au paiement',
 		ebookOffer: '{pct} % de réduction sur votre première commande',
+		arrive: 'Livraison en {a} à {b} jours ouvrés environ', // DRAFT: native reviewer
 		closed: 'La commande directe ouvrira bientôt — merci de revenir plus tard.',
 		error: 'Désolé, une erreur s’est produite. Veuillez réessayer.',
 	},
@@ -241,7 +252,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	)}
 </div>
 )}
-<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-ebook-first={ebookFirst ? firstOrderPct : 0} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error })}>
+<form id="order" class="bo-wrap" data-box data-slug={slug} data-status={ebookOnly ? 'ebook' : 'live'} data-ebook={ebook?.sku} data-fees={feeCfg} data-first={firstOrder ? firstOrderPct : 0} data-ebook-first={ebookFirst ? firstOrderPct : 0} data-eta={JSON.stringify(eta)} data-hc={JSON.stringify(hcSkus)} data-msgs={JSON.stringify({ save: L.save, saveFee: L.saveFee, first: L.first, handling: L.handling, choose: L.choose, closed: L.closed, error: L.error, arrive: L.arrive })}>
 	<div class="bo-acc">
 		{!ebookOnly && (
 		<details class="bo-acc__item">
@@ -327,6 +338,7 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			{/* a forwarder country (PH Buyandship / UA Nova Poshta, Kevin 2026-12-03): EMPTY in the page; the server's notice
 			    says the buyer needs the receiver's forwarder US address to continue */}
 			<p class="bo-hint" data-fwd-notice role="status" hidden></p>
+			{!preorder && <p class="bo-hint" data-eta-line hidden></p>}
 			</div>
 			)}
 			{/* a first order can only be recognised by its email (the engine's isFirstOrder): the FHB edition box asks the same way */}
@@ -449,9 +461,10 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 		const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]')];
 		const qty = (i: HTMLInputElement) =>
 			Math.max(0, Math.min(i === ebookIn ? 1 : 999, Math.floor(Number(i.value) || 0)));
-		// An eBook checks out on its own (nothing ships): choosing it clears print, choosing print clears it.
+		// ONE CHECKOUT (plan s8d #3): an eBook and print go in one payment (print ships, the eBook downloads). Only where a
+		// first-order discount is in play do they stay apart (the engine refuses that mix: the code would cut the eBook too).
 		const exclusive = (changed: HTMLInputElement) => {
-			if (!ebookIn || qty(changed) < 1) return;
+			if (!ebookIn || qty(changed) < 1 || !(pct > 0)) return;
 			for (const i of inputs) if ((changed === ebookIn) !== (i === ebookIn)) i.value = '0';
 		};
 		const label = (i: HTMLInputElement) =>
@@ -564,11 +577,21 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 				fwd.hidden = !n;
 			}
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees - creditOff);
-			const eb = Boolean(ebookIn && qty(ebookIn) > 0);
+			// eBook ONLY = nothing ships (an eBook beside print keeps the ship-to and the print note)
+			const printQ = inputs.filter((i) => i !== ebookIn && qty(i) > 0);
+			const eb = Boolean(ebookIn && qty(ebookIn) > 0) && printQ.length === 0;
 			const ship = form.querySelector<HTMLElement>('[data-ship]');
 			if (ship) ship.hidden = eb;
 			const shipLine = form.querySelector<HTMLElement>('[data-ship-after-line]');
 			if (shipLine) shipLine.hidden = eb;
+			const etaLine = form.querySelector<HTMLElement>('[data-eta-line]');
+			if (etaLine) {
+				const all = JSON.parse(form.dataset.eta || '{}') as Record<string, ([number, number] | null)[]>;
+				const hc = new Set(JSON.parse(form.dataset.hc || '[]') as string[]);
+				const e = all[sel?.value ?? 'US']?.[printQ.some((i) => hc.has(i.name)) ? 1 : 0];
+				etaLine.textContent = e && msgs.arrive ? msgs.arrive.replace('{a}', String(e[0])).replace('{b}', String(e[1])) : '';
+				etaLine.hidden = !e || printQ.length === 0;
+			}
 			const note = form.querySelector<HTMLElement>('[data-note]');
 			// FORWARDER SHIP-TO (deploy-1 2026-12-03 19:28Z): never "Free standard shipping" beside a handling fee and a
 			// delivery credit. The server's `via` line says how it ships, with the handling and credit the summary shows;

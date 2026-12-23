@@ -692,6 +692,49 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		return retry();
 	}
 
+	// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a print order that also sold a book's eBook (engine mixedCheckoutForm:
+	// metadata ebook_sku). The buyer gets the eBook's signed link now, in its own email, ONCE (ebook_sent_at on the session,
+	// so a retry of the print notice below never sends it twice); the print part then goes on exactly as any print order.
+	if (kind === 'dvc_print' && m.ebook_sku && !m.ebook_sent_at && email !== '(no email)') {
+		const ebookSku: string = m.ebook_sku;
+		const bookTitle = EBOOK_SKUS[ebookSku]?.title ?? ebookSku;
+		const origin = windowOrigin(buyerBrand(m, amount).window);
+		const link = env.EBOOK_LINK_SECRET
+			? await ebookLinkUrl(env.EBOOK_LINK_SECRET, origin, s.id ?? '', ebookSku)
+			: /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(s.id ?? '')
+				? `${origin}/ebook-download?s=${encodeURIComponent(s.id ?? '')}`
+				: null;
+		if (!link) return retry();
+		const ok = await send(
+			email,
+			buyerBrand(m, amount).tbl
+				? `${TBL_ORDER_LINE} — ${bookTitle} (eBook)`
+				: `Your eBook — ${bookTitle}`,
+			`${buyerBrand(m, amount).heading}Thank you — your eBook is ready.\n\n${bookTitle}\n\n` +
+				`Download it here (the link stays valid, so keep this email):\n${link}\n\n` +
+				`It's a DRM-free EPUB — open it in Apple Books, Google Play Books,\nor any reader. ` +
+				`Your printed copies ship separately; their confirmation comes in its own email.\n\n` +
+				`Order reference: ${s.id ?? '?'}\n\n` +
+				`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
+			BUYER_REPLY_TO,
+		);
+		if (!ok) return retry();
+		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
+			try {
+				await fetch(`https://api.stripe.com/v1/checkout/sessions/${s.id}`, {
+					method: 'POST',
+					headers: {
+						Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}`,
+						'Content-Type': 'application/x-www-form-urlencoded',
+					},
+					body: new URLSearchParams({ 'metadata[ebook_sent_at]': new Date().toISOString() }),
+				});
+			} catch {
+				/* a retry may resend the eBook link once; never a reason to drop the print notice */
+			}
+		}
+	}
+
 	// One store (Kevin 2026-11-20 ~16:07Z): every order notice is headed Spirit Media Publishing; the window is logged below.
 	const text =
 		`New print order — Spirit Media Publishing\n\n` +

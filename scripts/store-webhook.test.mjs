@@ -679,3 +679,23 @@ test('translation_edition NOT paid: nothing starts (no notice, no claim, no stam
 	assert.equal(r.sent.length, 0);
 	assert.equal(r.stripe.calls.length, 0);
 });
+
+// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3, engine mixedCheckoutForm): a print order carrying ebook_sku sends the eBook
+// link in its own buyer email ONCE (ebook_sent_at), then the print confirmation exactly as any print order.
+test('mixed order: eBook email once with a working link, then the usual print confirmation', async () => {
+	const now = new Date('2030-01-01T00:00:00Z');
+	const eb = Object.keys(EBOOK_SKUS).find((k) => EBOOK_SKUS[k].ownerSite === 'smp' && ebookOnSale(k, now));
+	assert.ok(eb);
+	const meta = { site: 'smp', window: 'smp', family: 'smp_book', ebook_sku: eb, ebook_cents: String(EBOOK_SKUS[eb].listCents) };
+	const r = await confirm(meta, { id: 'cs_test_mixedEbook0001' });
+	assert.equal(r.status, 200);
+	const toBuyer = r.sent.filter((m) => m.to === 'buyer@test');
+	assert.equal(toBuyer.length, 2, toBuyer.map((m) => m.subject).join(' | '));
+	const ebm = toBuyer.find((m) => m.subject === `Your eBook — ${EBOOK_SKUS[eb].title}`);
+	assert.ok(ebm, 'the eBook email');
+	assert.match(ebm.text, /\/ebook-download\?/, 'carries a download link');
+	assert.match(ebm.text, /printed copies ship separately/);
+	assert.ok(toBuyer.some((m) => /^Your Spirit Media Publishing order/.test(m.subject)), 'the print confirmation still goes');
+	const again = await confirm({ ...meta, ebook_sent_at: '2030-01-01T00:00:00Z' }, { id: 'cs_test_mixedEbook0002' });
+	assert.equal(again.sent.filter((m) => m.to === 'buyer@test' && /eBook/.test(m.subject)).length, 0, 'never twice');
+});

@@ -424,7 +424,7 @@ test('ebook-only check FAILS on a page with a marquee, a shipping line, no email
 	assert.deepEqual(ebookOnlyErrs('x', smpGood, smpRow), []);
 	assert.ok(ebookOnlyErrs('x', good, smpRow).length, 'a 15% offer on an SMP eBook must fail');
 });
-test('store-checkout routes an eBook cart to the engine eBook form (no shipping) and refuses a mixed cart', async () => {
+test('store-checkout routes an eBook cart to the engine eBook form (no shipping); print + eBook = ONE print checkout', async () => {
 	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
 	EBOOK_SKUS['fixture-book-ebook'] = { title: 'Fixture Book', isbn: '', listCents: 599, bookSlug: 'fixture-book', img: null, selectUntil: null };
 	try {
@@ -435,11 +435,18 @@ test('store-checkout routes an eBook cart to the engine eBook form (no shipping)
 		assert.equal(r.form.get('metadata[family]'), 'smp_ebook');
 		assert.equal(r.form.get('metadata[window]'), 'smp');
 		assert.ok(![...r.form.keys()].some((k) => /shipping/.test(k)), 'no shipping on an eBook');
-		const pb = Object.keys(JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus).find((k) => k.endsWith('-pb'));
-		const mixed = await post({ counts: { 'fixture-book-ebook': 1, [pb]: 1 }, site: 'smp' });
-		assert.equal(mixed.status, 400);
-		assert.equal(mixed.json.error, 'ebook_separate');
-		assert.equal(mixed.form.toString(), '', 'nothing sent to Stripe');
+		// ONE CHECKOUT (plan s8d #3, was refused as ebook_separate): one print session, the eBook as one more line
+		const mixed = await post({ counts: { 'fixture-book-ebook': 1, 'gods-dream-pb': 1 }, country: 'US', email: 'a@example.com', site: 'smp' });
+		assert.equal(mixed.status, 200, JSON.stringify(mixed.json));
+		assert.equal(mixed.form.get('metadata[kind]'), 'dvc_print', 'the shipper desk ingests it');
+		assert.equal(mixed.form.get('metadata[ebook_sku]'), 'fixture-book-ebook');
+		assert.ok(!String(mixed.form.get('metadata[breakdown]')).includes('fixture-book-ebook'), 'print lines only to Ingram');
+		assert.ok([...mixed.form.values()].includes('Fixture Book — eBook'), 'the eBook line');
+		// still refused: two copies of the eBook (nothing sent to Stripe)
+		const two = await post({ counts: { 'fixture-book-ebook': 2, 'gods-dream-pb': 1 }, country: 'US', site: 'smp' });
+		assert.equal(two.status, 400);
+		assert.equal(two.json.error, 'ebook_separate');
+		assert.equal(two.form.toString(), '', 'nothing sent to Stripe');
 	} finally {
 		delete EBOOK_SKUS['fixture-book-ebook'];
 	}

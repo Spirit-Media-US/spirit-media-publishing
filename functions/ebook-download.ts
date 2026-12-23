@@ -149,7 +149,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 	}
 
 	const s = await getSession(env, sid);
-	if (!(s?.payment_status === 'paid' && s.metadata?.kind === 'ebook_direct')) return REFUSED();
+	// a lone eBook sale, or a print order that also sold a book's eBook (one checkout, plan s8d #3: ebook_sku set)
+	const grants =
+		s?.metadata?.kind === 'ebook_direct' ||
+		(s?.metadata?.kind === 'dvc_print' && !!s.metadata?.ebook_sku);
+	if (!(s?.payment_status === 'paid' && grants)) return REFUSED();
 
 	// Stripe's success redirect for a book's eBook carries only the session: sign it here and send the buyer on.
 	if (s.metadata?.ebook_sku) return toSigned(env, sid, s.metadata.ebook_sku);
