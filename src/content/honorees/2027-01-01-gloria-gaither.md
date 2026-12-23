@@ -72,4 +72,11 @@ sources:
     url: "https://en.wikipedia.org/wiki/Gloria_Gaither"
   - label: "Wikidata Q5571383"
     url: "https://www.wikidata.org/wiki/Q5571383"
+# On Behalf of Spirit Media Publishing: APPROVED text verbatim from jobs/year-of-our-father/kevin-testimony-gloria-gaither-20261223.md (Kevin "1 yes" L5596, section L5597).
+onBehalf:
+  paragraphs:
+    - "In the 1980s, as a high school student being called into full-time ministry, I listened to \"It's Beginning to Rain\" every day. Then decades passed without it, until I came across the Gaither Vocal Band's live recording and was reminded of the song all over again."
+    - "On the day of Pentecost, Peter declared that Joel's prophecy had begun to be fulfilled (Acts 2). Since then the church has grown in its revelation of the Son and of the Spirit. Today, believers around the world are being led to the Father. The church is beginning to realize that the Spirit promised in Joel 2, and poured out since Acts 2, is our Father's Spirit. The Father's Heart Bible was given to serve this revelation of our Father and His heart."
+    - "Now, as a beloved son of our Father, \"It's Beginning to Rain\" means even more to me than it did in high school. We honor Gloria Gaither for seeing then what many are only now beginning to see."
+  signature: "Kevin White, Spirit Media Publishing"
 ---

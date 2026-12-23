@@ -78,6 +78,16 @@ const honorees = defineCollection({
 		sameAs: z.array(z.string().url()).default([]),
 		officialLinks: z.array(link).default([]),
 		sources: z.array(link).default([]),
+		/**
+		 * "On Behalf of Spirit Media Publishing" (Kevin L5597): Kevin's personal comment for this honoree,
+		 * APPROVED text only, verbatim. Omitted = the section is not rendered (never invent text).
+		 */
+		onBehalf: z
+			.object({
+				paragraphs: z.array(z.string().min(1)).min(1),
+				signature: z.string(),
+			})
+			.optional(),
 		photo: z
 			.object({
 				src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
