@@ -2654,8 +2654,8 @@ export async function checkoutForm(
 	}
 
 	// BASE SHIPPING RULE (TBL only: deps.baseShipping; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35"): the
-	// standard option is free when the books' subtotal is over the threshold, else the ruled buyer rate. A country the rule
-	// has no rate for (today: every country, nothing ruled yet) keeps its option exactly as before. Never on a forwarder
+	// standard option is free when the books' subtotal is at or over the threshold ($35.00+), else the ruled buyer rate (US
+	// $3.99, L5560 222-10). A country the rule has no rate for (every country but the US) keeps its option exactly as before. Never on a forwarder
 	// route or an order that already pays its own shipping line (SMP books abroad, 1A).
 	const base =
 		deps.baseShipping && !fw && smpShipping <= 0

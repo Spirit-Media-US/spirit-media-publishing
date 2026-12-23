@@ -547,22 +547,26 @@ test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = list - card - (wholesale 
 	assert.equal(M.supplierBuyable({ ...w20, wholesaleUsd: 18 }, 'US', perCopy), true, 'every qty makes money at $18');
 });
 
-test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 02:01Z "we pay base shipping over $35"): free over the threshold, ruled buyer rate at/under it; NOTHING ruled = no change', async () => {
+test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 + L5560 222-10): free at $35.00 and over, US $3.99 under it; an unruled country = no change', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
 	const S = await import('../src/store-engine/lib/shipCountries.ts');
 	const o0 = 'shipping_options[0][shipping_rate_data]';
 	const run = (counts, country, rule) =>
 		E.checkoutForm({ counts, country, returnPath: '/bookstore/' }, 'https://engine.invalid/', { ...stubDeps(false), ...(rule ? { baseShipping: rule } : {}) });
-	// the live rule: threshold $35.00, and NO buyer rate ruled for any country -> every form is byte-identical to today's
-	assert.equal(S.TBL_BASE_SHIPPING.smpPaysOverCents, 3500);
-	assert.deepEqual(S.TBL_BASE_SHIPPING.buyerBaseCents, {});
-	for (const [counts, cc] of [[{ 'gods-dream-pb': 1 }, 'US'], [{ 'gods-dream-pb': 3 }, 'US'], [{ 'raised-in-a-barn-hb': 1 }, 'US'], [{ 'gods-dream-pb': 1 }, 'AU']]) {
+	// the live rule: threshold $35.00 INCLUSIVE, US buyer pays $3.99 under it; no other country ruled -> untouched
+	assert.equal(S.TBL_BASE_SHIPPING.smpPaysFromCents, 3500);
+	assert.deepEqual(S.TBL_BASE_SHIPPING.buyerBaseCents, { US: 399 });
+	for (const [counts, cc] of [[{ 'gods-dream-pb': 1 }, 'AU']]) {
 		const a = await run(counts, cc);
 		const b = await run(counts, cc, S.TBL_BASE_SHIPPING);
-		assert.deepEqual(b, a, `${JSON.stringify(counts)} ${cc}: unruled rule changes nothing`);
+		assert.deepEqual(b, a, `${JSON.stringify(counts)} ${cc}: unruled country changes nothing`);
 	}
-	// with a TEST rate (499 is a test value, NOT a ruling): $13.99 x2 = $27.98 <= $35 -> the buyer pays base shipping
-	const rule = { smpPaysOverCents: 3500, buyerBaseCents: { US: 499 } };
+	const live1 = (await run({ 'gods-dream-pb': 1 }, 'US', S.TBL_BASE_SHIPPING)).form;
+	assert.equal(live1[`${o0}[fixed_amount][amount]`], 399, 'live rule: one $13.99 book in the US pays $3.99');
+	const live3 = (await run({ 'gods-dream-pb': 3 }, 'US', S.TBL_BASE_SHIPPING)).form;
+	assert.equal(live3[`${o0}[fixed_amount][amount]`], 0, 'live rule: $41.97 ships free');
+	// with a TEST rate (499 is a test value): $13.99 x2 = $27.98 < $35 -> the buyer pays base shipping
+	const rule = { smpPaysFromCents: 3500, buyerBaseCents: { US: 499 } };
 	const under = (await run({ 'gods-dream-pb': 2 }, 'US', rule)).form;
 	assert.equal(under[`${o0}[fixed_amount][amount]`], 499);
 	assert.match(under[`${o0}[display_name]`], /^Standard shipping/);
@@ -575,15 +579,18 @@ test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 02:01Z "we pay base shipping ove
 	// the faster option stays the buyer's: identical with and without the rule
 	const plain = (await run({ 'gods-dream-pb': 2 }, 'US')).form;
 	for (const k of Object.keys(plain)) if (k.startsWith('shipping_options[1]')) assert.equal(under[k], plain[k], k);
-	// STRICT "over": a subtotal EQUAL to the threshold is not over it (threshold set to the cart's own $27.98)
-	const equal = (await run({ 'gods-dream-pb': 2 }, 'US', { ...rule, smpPaysOverCents: 2798 })).form;
-	assert.equal(equal[`${o0}[fixed_amount][amount]`], 499, 'exactly the threshold = buyer pays');
+	// INCLUSIVE "$35+": a subtotal EQUAL to the threshold ships free (threshold set to the cart's own $27.98); 1 cent under pays
+	const equal = (await run({ 'gods-dream-pb': 2 }, 'US', { ...rule, smpPaysFromCents: 2798 })).form;
+	assert.equal(equal[`${o0}[fixed_amount][amount]`], 0, 'exactly the threshold = free');
+	const below = (await run({ 'gods-dream-pb': 2 }, 'US', { ...rule, smpPaysFromCents: 2799 })).form;
+	assert.equal(below[`${o0}[fixed_amount][amount]`], 499, '1 cent under the threshold = buyer pays');
 	// a country with no ruled rate is untouched; the rule never rides the buyer's payload
 	assert.deepEqual(await run({ 'gods-dream-pb': 1 }, 'AU', rule), await run({ 'gods-dream-pb': 1 }, 'AU'));
 	const injected = (await E.checkoutForm({ counts: { 'gods-dream-pb': 2 }, country: 'US', returnPath: '/bookstore/', baseShipping: rule }, 'https://engine.invalid/', stubDeps(false))).form;
 	assert.equal(injected[`${o0}[fixed_amount][amount]`], plain[`${o0}[fixed_amount][amount]`]);
 	assert.equal(S.baseShippingCents(rule, 'us', 3501), 0);
-	assert.equal(S.baseShippingCents(rule, 'US', 3500), 499);
+	assert.equal(S.baseShippingCents(rule, 'US', 3500), 0, '$35.00 exactly = free');
+	assert.equal(S.baseShippingCents(rule, 'US', 3499), 499);
 	assert.equal(S.baseShippingCents(rule, 'GB', 100), null);
 });
 

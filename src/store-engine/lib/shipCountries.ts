@@ -300,27 +300,28 @@ export function deliveryEstimate(
 	return [h[0] + c.transitDays[0], h[1] + c.transitDays[1]];
 }
 
-// ── BASE SHIPPING RULE (TBL; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35") ─────────────────────────────────
-// The buyer pays shipping; SMP pays BASE (standard) shipping when the order's book subtotal is OVER the threshold. The
+// ── BASE SHIPPING RULE (TBL; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35"; 2026-12-23 L5560 222-10) ─────
+// The buyer pays shipping; SMP pays BASE (standard) shipping when the order's book subtotal is $35.00 OR MORE. The
 // faster / upgraded option stays the buyer's (checkoutShippingForm option 1, unchanged). Applied by the engine's
 // checkoutForm ONLY for a caller that passes the rule in its deps (TBL's store glue): SMP and FHB windows are untouched.
-// "over $35" = subtotal > $35.00 (strict); "exactly $35.00?" is ASKED of Kevin (tbl-kevin-1219-money-rules-RESULT.md).
-// WHAT THE BUYER PAYS for base shipping at/under the threshold is NOT RULED: buyerBaseCents is EMPTY, so no country's
-// standard option changes (today US standard is free, baked into the price) until Kevin rules a rate per country.
+// Kevin 2026-12-23 L5560 "10 Follow industry best practice." -> ship-222 item 7 "$35+ stays free basic": the threshold is
+// INCLUSIVE (exactly $35.00 ships free, the usual "free shipping on orders $35+"), and the US buyer pays a flat $3.99
+// per order under it (deploy 17:55Z: standard flat book rate; covers Ingram Basic $3.49 + $0.50/book, MEASURED mp23).
+// A country absent from buyerBaseCents is NOT RULED: its standard option is left exactly as checkoutShippingForm made it.
 export interface BaseShippingRule {
-	/** SMP pays base shipping when the order's book subtotal is OVER this many cents (strict >) */
-	smpPaysOverCents: number;
-	/** what the BUYER pays for base shipping at or under the threshold, cents, per country code; a country absent =
+	/** SMP pays base shipping when the order's book subtotal is AT LEAST this many cents (inclusive >=) */
+	smpPaysFromCents: number;
+	/** what the BUYER pays for base shipping under the threshold, cents, per country code; a country absent =
 	 *  not ruled = its standard option is left exactly as checkoutShippingForm made it */
 	buyerBaseCents: Readonly<Record<string, number>>;
 }
 export const TBL_BASE_SHIPPING: BaseShippingRule = {
-	smpPaysOverCents: 3500,
-	buyerBaseCents: {},
+	smpPaysFromCents: 3500,
+	buyerBaseCents: { US: 399 },
 };
 /** The standard option's amount, cents, under `rule` for an order to `country` whose books total `subtotalCents`:
- *  0 = SMP pays (subtotal over the threshold), the ruled buyer rate otherwise; null = the rule has no rate for this
- *  country (leave the option as it is). */
+ *  0 = SMP pays (subtotal at or over the threshold), the ruled buyer rate otherwise; null = the rule has no rate for
+ *  this country (leave the option as it is). */
 export function baseShippingCents(
 	rule: BaseShippingRule,
 	country: unknown,
@@ -329,7 +330,7 @@ export function baseShippingCents(
 	const cc = String(country ?? '').toUpperCase();
 	const rate = Object.hasOwn(rule.buyerBaseCents, cc) ? rule.buyerBaseCents[cc] : undefined;
 	if (typeof rate !== 'number' || !Number.isInteger(rate) || rate < 0) return null;
-	return subtotalCents > rule.smpPaysOverCents ? 0 : rate;
+	return subtotalCents >= rule.smpPaysFromCents ? 0 : rate;
 }
 
 /**
