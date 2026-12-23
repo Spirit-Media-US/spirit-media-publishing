@@ -694,14 +694,14 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 	.tw-stage { position:relative; height:290px; max-width:30rem; width:100%; margin:0 auto 1.5rem; perspective:1200px; }
 	@media (min-width:1024px) { .tw-stage { height:440px; max-width:none; margin:0; } }
 	.tw-pair { position:absolute; width:46%; }
-	.tw-pair-a { left:12%; top:4%; }
+	.tw-pair-a { left:12%; top:4%; z-index:2; }
 	.tw-pair-b { right:0; top:14%; width:40%; }
 	.tw-cv { position:absolute; width:100%; height:auto; border-radius:.5rem; box-shadow:0 20px 45px -12px rgba(0,0,0,.6); }
 	.tw-en { transform:rotate(-12deg) translate(-42%, -4%) scale(.84); opacity:.92; filter:saturate(.85); }
 	.tw-es { position:relative; transform:rotate(4deg) translate(8%, 6%); animation:twFloat 6s ease-in-out infinite; }
 	.tw-pair-b .tw-es { animation-delay:-3s; }
 	@keyframes twFloat { 0%,100% { transform:rotate(4deg) translate(8%, 6%); } 50% { transform:rotate(2deg) translate(8%, 0%); } }
-	.tw-tag { position:absolute; left:50%; bottom:-2.4rem; transform:translateX(-40%); white-space:nowrap; background:#fff; color:var(--color-red-deep); font-weight:700; font-size:.8rem; padding:.3rem .7rem; border-radius:9999px; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+	.tw-tag { position:absolute; z-index:3; left:50%; bottom:-2.4rem; transform:translateX(-40%); white-space:nowrap; background:#fff; color:var(--color-red-deep); font-weight:700; font-size:.8rem; padding:.3rem .7rem; border-radius:9999px; box-shadow:0 6px 18px rgba(0,0,0,.3); }
 	.tw-card { transition:transform .25s, box-shadow .25s; }
 	.tw-card:hover { transform:translateY(-4px); box-shadow:0 18px 40px -18px rgba(0,0,0,.35); }
 	.tw-lift { transition:transform .2s; }
