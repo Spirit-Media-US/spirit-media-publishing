@@ -1,35 +1,75 @@
 ---
-# SAMPLE (pmbuilder 2026-12-23): jobs/year-of-our-father/dossiers/2027-01-01-gloria-gaither.md did not exist when the
-# template was built. Every text field below is a PLACEHOLDER marked SAMPLE; the page is noindex with a SAMPLE banner.
-# pmseoaeo replaces this file from the verified dossier and sets sample: false (Kevin's batch approval = the deploy gate).
+# Built from jobs/year-of-our-father/dossiers/2027-01-01-gloria-gaither.md (pmseoaeo dossier, verified 2026-12-23) by pmbuilder 2026-12-23,
+# T-20261223-YOOF-FIRST14. Only dossier-verified facts; UNVERIFIED or conflicting items are left out.
 date: "2027-01-01"
-name: Gloria Gaither
-slug: gloria-gaither
-sample: true
-role: Songwriter
-summary: "SAMPLE: Gloria Gaither is the Worship Leader of the Day for January 1, 2027, the first day of 2027 The Year of Our Father, honored for \"It's Beginning to Rain.\" The verified summary comes from her research dossier."
-why: "SAMPLE: why her songs point worshippers to our Father, written from the verified dossier."
-life: "SAMPLE: a short verified biography with sources, written from the dossier."
+name: "Gloria Gaither"
+slug: "gloria-gaither"
+role: "Songwriter, lyricist and author"
+summary: "Gloria Gaither is the Worship Leader of the Day for January 1, 2027, the first day of 2027 The Year of Our Father. With Aaron Wilburn she wrote the words of \"It's Beginning to Rain\" (music by Bill Gaither and Aaron Wilburn, © 1979), a song that opens with the voice of our Father calling."
+why: "In 1979, 48 years before this year of honor, Gloria Gaither and Aaron Wilburn wrote a song that does not begin with us. It begins with our Father: the rain is His gift, the voice is His, the invitation is His. Churches have sung it from hymnals such as Worship His Majesty (1987) and Sing His Praise (1991), and the Gaither Vocal Band recorded it again on Then Came the Morning. Over more than six decades of songwriting, Gloria Gaither has kept turning worshippers' ears toward the Father who speaks first."
+life: "Gloria Gaither was born Gloria Lee Sickal on March 4, 1942, in Battle Creek, Michigan. She studied English, French and sociology at Anderson University in Indiana and later earned an M.A. in literature from Ball State University (1991). While teaching French at Alexandria-Monroe High School she met Bill Gaither, and they married in 1962. She toured and recorded with the Bill Gaither Trio from 1965 to 1991, and since 1991 she has been a performer, scriptwriter and narrator for the Gaither Homecoming series. With Bill she has written more than 700 songs, among them \"Because He Lives,\" \"Something Beautiful\" and \"I Am Loved.\" She has written more than 40 books and holds seven honorary doctorates."
 work:
-  - title: "SAMPLE: key songs and albums from the dossier"
+  - title: "\"It's Beginning to Rain\""
+    year: 1979
+    note: "words with Aaron Wilburn; in Worship His Majesty #310 (1987) and Sing His Praise #495 (1991)"
+  - title: "\"Because He Lives\", \"Something Beautiful\" and \"I Am Loved\""
+    note: "with Bill Gaither, among more than 700 songs"
+  - title: "Bill Gaither Trio"
+    note: "1965 to 1991"
+  - title: "Gaither Homecoming series"
+    note: "performer, scriptwriter and narrator since 1991"
 songs:
   - title: "It's Beginning to Rain"
     year: 1979
-    lyricists: ["Gloria Gaither", "Aaron Wilburn"]
-    composers: ["Bill Gaither"]
-    lineCredit: "SAMPLE: credits inferred from Hymnary.org (words Gloria Gaither and Aaron Wilburn, music Bill Gaither, 1979), not yet verified with the publisher. One or two credited lines are added from the dossier."
-    youtubeId: V4RGpOWr1qs
+    lyricists:
+      - "Gloria Gaither"
+      - "Aaron Wilburn"
+    composers:
+      - "Bill Gaither"
+      - "Aaron Wilburn"
+    publisher: "William J. Gaither and First Monday Music"
+    line: "It's beginning to rain; hear the voice of the Father saying"
+    lineCredit: "Gloria Gaither and Aaron Wilburn, © 1979 William J. Gaither and First Monday Music"
+    youtubeId: "V4RGpOWr1qs"
     youtubeTitle: "Gaither Vocal Band - It's Beginning To Rain (Live) (Official)"
+    lyricsUrl: "https://songselect.ccli.com/songs/11074/its-beginning-to-rain"
+    lyricsLabel: "Licensed lyrics on CCLI SongSelect (song #11074)"
     sources:
-      - label: "Official video, GaitherVEVO on YouTube"
+      - label: "Hymnary.org (words, © line, hymnals)"
+        url: "https://hymnary.org/text/its_beginning_to_rain_hear_the_voice"
+      - label: "Hymnary.org tune RAIN (music)"
+        url: "https://hymnary.org/tune/rain_gaither"
+      - label: "CCLI SongSelect #11074"
+        url: "https://songselect.ccli.com/songs/11074/its-beginning-to-rain"
+      - label: "Santa Cruz Public Libraries sheet-music catalog"
+        url: "https://sheetmusic.santacruzpl.org/items/show/52735"
+      - label: "Official video, GaitherVEVO"
         url: "https://www.youtube.com/watch?v=V4RGpOWr1qs"
-awards: []
+awards:
+  - name: "ASCAP Christian Songwriters of the Century (with Bill Gaither)"
+    year: 2000
+  - name: "GMA Dove Award, Songwriter of the Year"
+    year: 1986
+  - name: "GMA Dove Award, Song of the Year, \"Upon This Rock\""
+    year: 1985
+  - name: "GMA Dove Award, Song of the Year, \"In the Name of the Lord\""
+    year: 1988
+  - name: "Southern Gospel Music Hall of Fame"
+    year: 2005
+  - name: "Sachem Award (Indiana)"
+    year: 2008
 sameAs:
+  - "https://en.wikipedia.org/wiki/Gloria_Gaither"
+  - "https://www.wikidata.org/wiki/Q5571383"
   - "https://gaither.com/"
 officialLinks:
   - label: "Gaither Music (official site)"
     url: "https://gaither.com/"
+  - label: "GaitherVEVO on YouTube"
+    url: "https://www.youtube.com/@GaitherVEVO"
 sources:
-  - label: "Gaither Music (official site)"
-    url: "https://gaither.com/"
+  - label: "Wikipedia: Gloria Gaither"
+    url: "https://en.wikipedia.org/wiki/Gloria_Gaither"
+  - label: "Wikidata Q5571383"
+    url: "https://www.wikidata.org/wiki/Q5571383"
 ---

@@ -18,8 +18,9 @@ const link = z.object({ label: z.string(), url: z.string().url() });
 const song = z.object({
 	title: z.string(),
 	year: z.number().int().optional(),
-	lyricists: z.array(z.string()).min(1),
-	composers: z.array(z.string()).min(1),
+	/** Empty only when no writer credit is published (the page then shows the song without a Words/Music line). */
+	lyricists: z.array(z.string()).default([]),
+	composers: z.array(z.string()).default([]),
 	publisher: z.string().optional(),
 	/** One or two lines at most (plan s2.7). */
 	line: z
@@ -43,6 +44,8 @@ const honorees = defineCollection({
 	schema: z.object({
 		date: z.string().regex(/^2027-\d{2}-\d{2}$/),
 		name: z.string(),
+		/** Another verified name the person is credited under (e.g. "Anthony Brown"). */
+		alternateName: z.string().optional(),
 		slug: z
 			.string()
 			.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)

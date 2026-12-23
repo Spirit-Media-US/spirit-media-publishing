@@ -54,8 +54,8 @@ const day = `${monthDay(h.date)}, 2027`;
 const firstName = h.name.split(' ')[0];
 const credits = (s: (typeof h.songs)[number]) =>
 	[
-		`Words: ${s.lyricists.join(', ')}`,
-		`Music: ${s.composers.join(', ')}`,
+		s.lyricists.length ? `Words: ${s.lyricists.join(', ')}` : '',
+		s.composers.length ? `Music: ${s.composers.join(', ')}` : '',
 		s.year ? `© ${s.year}` : '',
 		s.publisher ?? '',
 	]
@@ -67,7 +67,10 @@ const faqs = [
 	{ q: `Why is ${h.name} honored in ${CAMPAIGN}?`, a: h.why },
 	{
 		q: `Which ${h.name} songs point to our Father?`,
-		a: h.songs.map((s) => `"${s.title}" (${credits(s)})`).join('; ') + '.',
+		a:
+			h.songs
+				.map((s) => (credits(s) ? `"${s.title}" (${credits(s)})` : `"${s.title}"`))
+				.join('; ') + '.',
 	},
 ];
 
@@ -102,6 +105,7 @@ const schema = {
 			'@type': 'Person',
 			'@id': personId,
 			name: h.name,
+			...(h.alternateName ? { alternateName: h.alternateName } : {}),
 			jobTitle: h.role,
 			description: h.summary,
 			...(h.sameAs.length ? { sameAs: h.sameAs } : {}),
@@ -114,8 +118,8 @@ const schema = {
 			'@type': 'MusicComposition',
 			'@id': `${url}#song-${i + 1}`,
 			name: s.title,
-			lyricist: s.lyricists.map(person),
-			composer: s.composers.map(person),
+			...(s.lyricists.length ? { lyricist: s.lyricists.map(person) } : {}),
+			...(s.composers.length ? { composer: s.composers.map(person) } : {}),
 			...(s.year ? { dateCreated: String(s.year) } : {}),
 			...(s.publisher ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
 			...(s.lyricsUrl ? { url: s.lyricsUrl } : {}),
@@ -247,7 +251,7 @@ const noindex = YOOF_PREVIEW || h.sample;
 							{h.awards.map((a) => <li>{a.url ? <a href={a.url} class="underline" rel="noopener">{a.name}</a> : a.name}{a.year && ` (${a.year})`}</li>)}
 						</ul>
 					) : (
-						<p class="text-stone-600">{h.sample ? 'SAMPLE: awards come from the dossier.' : 'Listed as verified.'}</p>
+						<p class="text-stone-600">{h.sample ? 'SAMPLE: awards come from the dossier.' : 'No awards listed.'}</p>
 					)}
 				</div>
 				<div>

@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { asOfDate, BASE, easternToday, LAUNCH, published } from '../src/lib/yoof.mjs';
+import { asOfDate, BASE, easternToday, LAUNCH, PREVIEW_INDEX_PATH, PREVIEW_THROUGH, published } from '../src/lib/yoof.mjs';
 import { validate } from '../functions/api/yoof-nomination.js';
 
 test('as-of day: US Eastern, production never time-shifted', () => {
@@ -24,7 +24,9 @@ test('as-of day: US Eastern, production never time-shifted', () => {
 	const now = new Date('2026-12-23T15:00:00Z');
 	assert.equal(asOfDate({}, now), '2026-12-23');
 	assert.equal(asOfDate({ YOOF_AS_OF: '2027-06-01' }, now), '2026-12-23', 'YOOF_AS_OF ignored on production');
-	assert.equal(asOfDate({ PUBLIC_PREVIEW_DRAFTS: '1' }, now), LAUNCH, 'preview before launch holds at LAUNCH');
+	assert.equal(asOfDate({ PUBLIC_PREVIEW_DRAFTS: '1' }, now), PREVIEW_THROUGH, 'preview holds at PREVIEW_THROUGH');
+	assert.ok(PREVIEW_THROUGH >= LAUNCH, 'PREVIEW_THROUGH is on or after LAUNCH');
+	assert.equal(asOfDate({ PUBLIC_PREVIEW_DRAFTS: '0', YOOF_AS_OF: '2027-06-01' }, now), '2026-12-23', 'flag must be exactly 1');
 	assert.equal(asOfDate({ PUBLIC_PREVIEW_DRAFTS: '1', YOOF_AS_OF: '2027-02-03' }, now), '2027-02-03');
 	assert.equal(asOfDate({ PUBLIC_PREVIEW_DRAFTS: '1' }, new Date('2027-03-10T15:00:00Z')), '2027-03-10');
 });
@@ -52,6 +54,29 @@ const honorees = fs
 		const t = fs.readFileSync(path.join(SRC, f), 'utf8');
 		return { file: f, date: t.match(/^date:\s*"?(\d{4}-\d{2}-\d{2})"?/m)?.[1], slug: t.match(/^slug:\s*"?([a-z0-9-]+)"?/m)?.[1] };
 	});
+
+test('the real honoree files: production before launch builds NONE; preview shows every day through PREVIEW_THROUGH', () => {
+	const now = new Date('2026-12-23T15:00:00Z');
+	const prod = asOfDate({ YOOF_AS_OF: '2027-12-31' }, now);
+	assert.equal(published(honorees, prod).length, 0, `production as of ${prod} would publish a future honoree`);
+	// Production on Jan 5 publishes exactly Days 1-5, never Day 6+.
+	const jan5 = asOfDate({}, new Date('2027-01-05T17:00:00Z'));
+	assert.ok(published(honorees, jan5).every((h) => h.date <= '2027-01-05'));
+	assert.equal(published(honorees, jan5).length, honorees.filter((h) => h.date <= '2027-01-05').length);
+	const prev = asOfDate({ PUBLIC_PREVIEW_DRAFTS: '1' }, now);
+	assert.equal(published(honorees, prev).length, honorees.filter((h) => h.date <= PREVIEW_THROUGH).length);
+});
+
+test('Kevin review index exists IFF this is a preview build, and is noindex', { skip: !fs.existsSync(path.join(DIST, 'index.html')) && 'no dist/' }, () => {
+	const f = path.join(DIST, PREVIEW_INDEX_PATH, 'index.html');
+	if (process.env.PUBLIC_PREVIEW_DRAFTS === '1') {
+		assert.ok(fs.existsSync(f), 'preview index missing on a preview build');
+		const t = fs.readFileSync(f, 'utf8');
+		assert.match(t, /<meta name="robots" content="noindex, nofollow"/);
+		const asOf = asOfDate(process.env);
+		for (const h of honorees.filter((x) => x.date <= asOf)) assert.ok(t.includes(`${BASE}${h.slug}/`), `index misses ${h.slug}`);
+	} else assert.ok(!fs.existsSync(f), 'preview index was built on a PRODUCTION build');
+});
 
 test('built site: an honoree page exists IFF its date is on or before this build\'s as-of day', { skip: !fs.existsSync(path.join(DIST, 'index.html')) && 'no dist/' }, () => {
 	const asOf = asOfDate(process.env);

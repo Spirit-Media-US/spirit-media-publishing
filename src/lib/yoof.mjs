@@ -12,8 +12,9 @@
 // 00:00 US Eastern makes that day's page appear (proposed daily rebuild: deploy-live.sh --rebuild-main, see RESULT).
 //
 // PREVIEW ONLY (PUBLIC_PREVIEW_DRAFTS=1, set by git pushd / deploy-preview.sh on dev; production builds never set it):
-// before launch the as-of day is held at LAUNCH so the dev preview shows Day 1. YOOF_AS_OF=YYYY-MM-DD may move it,
-// again on preview builds only. A production build can never be time-shifted: both are ignored without the flag.
+// before PREVIEW_THROUGH the as-of day is held at PREVIEW_THROUGH, so the dev preview shows every day Kevin is reviewing
+// (first batch: Days 1-14). YOOF_AS_OF=YYYY-MM-DD may move it, again on preview builds only. A production build can
+// never be time-shifted: both are ignored without the flag (proved in scripts/yoof-publish.test.mjs).
 
 /** ONE release switch: true = every campaign page is noindex,nofollow, out of the sitemap, with the preview bar.
  * Flip to false only when Kevin approves the campaign release (dev -> main). */
@@ -22,9 +23,14 @@ export const YOOF_PREVIEW = true;
 export const BASE = '/2027-the-year-of-our-father/';
 export const CAMPAIGN = '2027 The Year of Our Father';
 export const LAUNCH = '2027-01-01';
+/** Preview builds only: the last day Kevin's review batch covers (first batch = Days 1-14, T-20261223-YOOF-FIRST14).
+ * Move it forward with each new batch. Production ignores it. */
+export const PREVIEW_THROUGH = '2027-01-14';
 export const TZ = 'America/New_York';
 /** Paths under BASE that are not honorees (nomination form now, private claim page later). */
-export const RESERVED_SLUGS = ['nominate', 'receive'];
+export const RESERVED_SLUGS = ['nominate', 'receive', 'preview'];
+/** Kevin's review index: built on preview builds only (PUBLIC_PREVIEW_DRAFTS=1), never on production. */
+export const PREVIEW_INDEX_PATH = `${BASE}preview/`;
 /** Link target for "Receive your Worship Leader's Bible" (claim page: built LAST, separate task T-20261223-YOOF-CLAIM). */
 export const RECEIVE_PATH = `${BASE}receive/`;
 export const NOMINATE_PATH = `${BASE}nominate/`;
@@ -58,7 +64,7 @@ export function asOfDate(env = {}, now = new Date()) {
 	const today = easternToday(now);
 	if (env.PUBLIC_PREVIEW_DRAFTS !== '1') return today; // production: the real day, never shifted
 	if (env.YOOF_AS_OF && ISO.test(env.YOOF_AS_OF)) return env.YOOF_AS_OF;
-	return today < LAUNCH ? LAUNCH : today;
+	return today < PREVIEW_THROUGH ? PREVIEW_THROUGH : today;
 }
 
 /** Honorees published on or before asOf, oldest first. Items: { date, slug, ... } (dates as YYYY-MM-DD strings). */
