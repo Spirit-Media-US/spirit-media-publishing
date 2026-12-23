@@ -1,11 +1,14 @@
 ---
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
+import LookInside from '../components/LookInside.astro';
 import TranslationQuote from '../components/TranslationQuote.astro';
+import fhbEditions from '../data/fhb-editions.json';
 import { TRANSLATE_PREVIEW } from '../data/translate-release';
 import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
 
+// REBUILT as a sales page 2026-12-23 (Kevin L5559): offer, examples with See inside, checkout, decision material, checkout link.
 // Translate and publish your book (/translate-your-book/). Self-serve offer, Kevin 2026-12-20 00:09Z.
 // Copy, FAQ and schema: pmseoaeo SEO/AEO pack 2026-12-20, adapted to the self-serve model (public prices,
 // per-language price from word count, bundle tiers, instant quote). Facts: the brief and the Translation
@@ -235,38 +238,82 @@ const serviceSchema = {
 	},
 };
 
-const demos = [
+// EXAMPLES (Kevin 2026-12-23 L5559: "The children's book examples should be at the top with see inside offered. We can
+// do the same for Only God Works, Mary's Book and other we have translated."). Covers are the SMP R2 covers the book
+// pages already use; See inside is the live LookInside viewer (src/components/LookInside.astro, as on /books/<slug>/),
+// driven only by slugs that exist in src/data/books/lookinside.json.
+const COVER = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
+const kids = [
 	{
-		es: 'El Gran Sueño de la YiaYia Voula',
-		en: "YiaYia Voula's Big Dream",
+		lang: 'Spanish',
+		title: 'El Gran Sueño de la YiaYia Voula',
+		from: "YiaYia Voula's Big Dream",
 		author: 'Tyler Stavlas',
-		formats: 'Paperback and hardback',
-		esHref: '/books/el-gran-sueno-de-la-yiayia-voula/',
-		enHref: '/books/yiayia-voulas-big-dream/',
-		esCover:
-			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/el-gran-sueno-de-la-yiayia-voula-600.webp',
-		enCover:
-			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/yiayia-voulas-big-dream-600.webp',
-		esAlt:
-			"Cover of El Gran Sueño de la YiaYia Voula, the Spanish edition of YiaYia Voula's Big Dream",
-		enAlt: "Cover of YiaYia Voula's Big Dream, the English edition",
+		slug: 'el-gran-sueno-de-la-yiayia-voula',
+		enSlug: 'yiayia-voulas-big-dream',
+		look: 'el-gran-sueno-de-la-yiayia-voula',
+		lookLabel: 'See inside',
+		w: 600,
+		h: 600,
 	},
 	{
-		es: 'Co-Co, alias la perrita Lázaro',
-		en: 'Co-Co AKA The Lazarus Dog',
+		lang: 'Spanish',
+		title: 'Co-Co, alias la perrita Lázaro',
+		from: 'Co-Co AKA The Lazarus Dog',
 		author: 'Molly Ann Pollock Birth',
-		formats: 'Paperback and eBook',
-		esHref: '/books/co-co-alias-la-perrita-lazaro/',
-		enHref: '/books/co-co-lazarus-dog/',
-		esCover:
-			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-alias-la-perrita-lazaro-600.webp',
-		enCover:
-			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-lazarus-dog-600.webp',
-		esAlt:
-			'Cover of Co-Co, alias la perrita Lázaro, the Spanish edition of Co-Co AKA The Lazarus Dog',
-		enAlt: 'Cover of Co-Co AKA The Lazarus Dog, the English edition',
+		slug: 'co-co-alias-la-perrita-lazaro',
+		enSlug: 'co-co-lazarus-dog',
+		// The Spanish edition has no Look inside set yet; the English one does.
+		look: 'co-co-lazarus-dog',
+		lookLabel: 'See inside (English)',
+		w: 600,
+		h: 750,
+	},
+	{
+		lang: 'Spanish',
+		title: '¿Sabes Qué?',
+		from: 'Do You Know?',
+		author: 'Katherine Robinson',
+		slug: 'sabes-que',
+		enSlug: 'do-you-know',
+		look: 'sabes-que',
+		lookLabel: 'See inside',
+		w: 600,
+		h: 600,
 	},
 ];
+const ogw = [
+	['ogw-spanish', 'Spanish'],
+	['ogw-russian', 'Russian'],
+	['ogw-ukrainian', 'Ukrainian'],
+	['ogw-hindi', 'Hindi'],
+	['ogw-marathi', 'Marathi'],
+	['ogw-nepalese', 'Nepalese'],
+	['ogw-tamil', 'Tamil'],
+	['ogw-telugu', 'Telugu'],
+	['ogw-urdu', 'Urdu'],
+	['ogw-nagese', 'Nagese'],
+].map(([slug, lang]) => ({ slug, lang }));
+
+// LANGUAGES OFFERED: the 80 languages the Father's Heart Bible is already published in, read from the same
+// src/data/fhb-editions.json the homepage marquee uses (never retyped). English is the 80th.
+const langNames = [
+	'English',
+	...fhbEditions.editions
+		.filter((e: { group?: string }) => e.group === 'language')
+		.map((e: { display_title?: string }) =>
+			(e.display_title ?? '')
+				.replace(/^.*—\s*/, '')
+				.replace(/\s*Edition$/, '')
+				.trim(),
+		)
+		.filter(Boolean),
+];
+const langList = [...new Set(langNames)].sort((a, b) =>
+	a === 'English' ? -1 : b === 'English' ? 1 : a.localeCompare(b),
+);
+
 const TBL = {
 	src: 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png',
 	alt: "The Believer's Library by Spirit Media Publishing",
@@ -275,11 +322,13 @@ const ctaPrimary =
 	'rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep';
 const ctaSecondary =
 	'rounded-md border border-stone-400 px-6 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-stone-100';
+const lowestAll = Math.min(lowest(C), lowest(A));
+const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 ---
 
 <Layout
 	title="Translate Your Book: 80 Languages | Spirit Media Publishing"
-	description={`Spirit Media Publishing translates and publishes your Christian book in 80 languages. From ${money(Math.min(lowest(C), lowest(A)))} per language, priced by word count, with bundle savings.`}
+	description={`Spirit Media Publishing translates and publishes your Christian book in 80 languages. From ${money(lowestAll)} per language, priced by word count, with bundle savings.`}
 	robots={isPreview ? 'noindex, nofollow' : undefined}
 >
 	<Fragment slot="head">
@@ -300,26 +349,157 @@ const ctaSecondary =
 			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="ti-preview-bar">
 				<div class="max-w-5xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
 					<strong>Preview for Kevin:</strong>
-					<span class="w-full text-stone-600">Approved by Kevin: {LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over {fmt(LADDER[LADDER.length - 1].max)} add {money(OVER.price)} per {fmt(OVER.per)} words; bundles {tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')}. re-letter step rates {reletterText}, per language. OPEN for Kevin: a part of {fmt(OVER.per)} over {fmt(LADDER[LADDER.length - 1].max)} is charged as a full block. On the preview the upload is a dry run: nothing is sent or saved.</span>
+					<span class="w-full text-stone-600">Approved by Kevin: {LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over {fmt(LADDER[LADDER.length - 1].max)} add {money(OVER.price)} per {fmt(OVER.per)} words; bundles {tiersAsc.map((b) => `${b.min}+ ${b.pct}%`).join(', ')}. The upload is a dry run on this preview: nothing is sent.</span>
 				</div>
 			</div>
 		)}
 
-		<section class="bg-stone-50 px-6 py-12 lg:py-24 lg:px-8 overflow-hidden">
-			<div class="mx-auto max-w-3xl text-center">
-				<p class="eyebrow eyebrow-red mb-4">Translation Editions</p>
-				<h1 class="type-hero text-ink-soft">
-					Translate and publish your book <span class="text-red">in 80 languages</span>
-				</h1>
-				<p class="mt-6 type-body-lg text-stone-700 max-w-2xl mx-auto">
-					Your book is already written, edited and designed. Spirit Media Publishing translates it, publishes it in paperback and eBook, and makes it available to readers around the world through The Believer's Library. Upload your book, get an instant quote, then sign and pay on one screen.
-				</p>
-				<div class="mt-8 flex flex-wrap gap-4 justify-center">
-					<a href="#quote" class={ctaPrimary}>Get your instant quote →</a>
-					<a href="#pricing" class={ctaSecondary}>See prices</a>
+		{/* 1. THE EASY OFFER */}
+		<section class="tw-hero relative overflow-hidden bg-ink-soft text-white px-4 sm:px-6 lg:px-8 min-h-[420px] md:min-h-[65vh] flex items-center">
+			<div class="tw-glow" aria-hidden="true"></div>
+			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center py-12 lg:py-16">
+				<div>
+					<p class="eyebrow eyebrow-on-dark mb-4">Translation Editions</p>
+					<h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.05] text-white">
+						Your book, <span class="tw-shimmer">in their language.</span>
+					</h1>
+					<p class="mt-5 text-lg text-stone-200 max-w-xl">
+						We translate your published book and publish it in paperback and eBook, in any of 80 languages, from <strong class="text-white">{money(lowestAll)} per language</strong>. One easy checkout. Royalties shared 50/50.
+					</p>
+					<ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-stone-100 text-sm">
+						{[
+							'Translated and proofread by a fluent reader',
+							'Your design, your art, your cover',
+							'New ISBNs, copyright in your name',
+							`Save up to ${topBundle}% with 3 or more languages`,
+						].map((t) => (
+							<li class="flex items-start gap-2"><svg class="h-5 w-5 shrink-0 text-[#fca5a5]" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>{t}</li>
+						))}
+					</ul>
+					<div class="mt-8 flex flex-wrap gap-3">
+						<a href="#checkout" class="tw-cta inline-block rounded-md bg-red px-7 py-3.5 text-base font-semibold text-white shadow-lg transition-colors hover:bg-red-deep">Start my translation →</a>
+						<a href="#examples" class="inline-block rounded-md border border-white/40 px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/10">See inside our translations</a>
+					</div>
+				</div>
+				<div class="tw-stage" aria-hidden="true">
+					<div class="tw-pair tw-pair-a">
+						<img src={COVER('yiayia-voulas-big-dream')} alt="" width="600" height="600" class="tw-cv tw-en" decoding="async" fetchpriority="high" />
+						<img src={COVER('el-gran-sueno-de-la-yiayia-voula')} alt="" width="600" height="600" class="tw-cv tw-es" decoding="async" fetchpriority="high" />
+						<span class="tw-tag">English → Español</span>
+					</div>
+					<div class="tw-pair tw-pair-b">
+						<img src={COVER('only-god-works')} alt="" width="600" height="850" class="tw-cv tw-en" loading="lazy" decoding="async" />
+						<img src={COVER('ogw-hindi')} alt="" width="600" height="840" class="tw-cv tw-es" loading="lazy" decoding="async" />
+						<span class="tw-tag">English → हिन्दी</span>
+					</div>
 				</div>
 			</div>
 		</section>
+
+		{/* 2. EXAMPLES, with See inside */}
+		<section id="examples" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Already Translated and Published</p>
+					<h2 class="type-section-heading text-ink-soft">Open the books. See what your readers will hold.</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Real books we have translated and published, with the art, the layout and the heart of the original intact.</p>
+				</div>
+
+				<h3 class="type-card-subheading text-ink-soft text-xl mb-5">Children's books</h3>
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+					{kids.map((b) => (
+						<article class="tw-card tw-look rounded-2xl border border-stone-200 bg-white p-5 shadow-sm flex flex-col">
+							<div class="relative">
+								<a href={`/books/${b.slug}/`} class="flex aspect-[4/5] items-center justify-center rounded-lg bg-stone-100 p-3">
+									<img src={COVER(b.slug)} alt={`Cover of ${b.title}, the ${b.lang} edition of ${b.from}`} width={b.w} height={b.h} loading="lazy" decoding="async" class="max-h-full w-auto max-w-full rounded shadow-md" />
+								</a>
+								<a href={`/books/${b.enSlug}/`} class="tw-mini" title={`English edition: ${b.from}`}>
+									<img src={COVER(b.enSlug)} alt={`Cover of the English edition, ${b.from}`} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded shadow" onerror="this.parentElement.style.display='none'" />
+									<span>English</span>
+								</a>
+							</div>
+							<p class="mt-4 text-xs font-bold uppercase tracking-wider text-red">{b.lang} edition</p>
+							<h4 class="mt-1 font-serif text-xl font-bold text-ink-soft"><a href={`/books/${b.slug}/`} class="hover:text-red">{b.title}</a></h4>
+							<p class="type-body-sm text-stone-600 mt-1">By {b.author}. From <a href={`/books/${b.enSlug}/`} class="text-red hover:underline">{b.from}</a>.</p>
+							<div class="mt-auto pt-4"><LookInside slug={b.look} title={b.title} label={b.lookLabel} size="lg" /></div>
+						</article>
+					))}
+				</div>
+
+				<div class="tw-look mt-14 rounded-3xl bg-white border border-stone-200 p-5 sm:p-8 shadow-sm">
+					<div class="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-8 items-start">
+						<div>
+							<p class="text-xs font-bold uppercase tracking-wider text-red">One book, {ogw.length + 1} languages</p>
+							<h3 class="mt-2 font-serif text-2xl font-bold text-ink-soft">Only God Works</h3>
+							<p class="mt-2 text-stone-700">Kevin White's book on resting in God while He works, now in English and ten more languages, from Spanish and Ukrainian to Hindi, Tamil and Urdu, each with its own script and its own readers.</p>
+							<div class="mt-4 flex flex-wrap gap-3 items-center">
+								<LookInside slug="only-god-works" title="Only God Works" label="See inside (English)" size="lg" />
+							</div>
+						</div>
+						<ul class="grid grid-cols-3 sm:grid-cols-5 gap-3">
+							{ogw.map((b) => (
+								<li class="text-center">
+									<a href={`/books/${b.slug}/`} class="block tw-lift">
+										<img src={COVER(b.slug)} alt={`Cover of Only God Works, ${b.lang} edition`} width="600" height="840" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
+									</a>
+									<span class="mt-1 block text-xs font-semibold text-stone-700">{b.lang}</span>
+									<LookInside slug={b.slug} title={`Only God Works (${b.lang})`} variant="link" label="See inside" />
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+
+				<div class="tw-look mt-8 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center rounded-3xl bg-red-wash border border-red/20 p-5 sm:p-8">
+					<a href="/books/forever-changed/" class="block w-32 sm:w-40 mx-auto md:mx-0 tw-lift">
+						<img src={COVER('forever-changed')} alt="Cover of Forever Changed by Mary Mowoe" width="600" height="927" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
+					</a>
+					<div>
+						<p class="text-xs font-bold uppercase tracking-wider text-red">French edition coming soon</p>
+						<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">Forever Changed <span class="text-stone-500 font-normal">→</span> <em>Plus jamais la même</em></h3>
+						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of coming to faith alone in Paris is being published in French, for the city where her story happened.</p>
+						<div class="mt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside (English)" size="lg" /></div>
+					</div>
+				</div>
+
+				<div class="mt-14 text-center">
+					<p class="eyebrow eyebrow-red mb-3">Languages We Offer</p>
+					<h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink-soft">80 languages, already proven</h3>
+					<p class="mt-3 text-stone-700 max-w-2xl mx-auto">We have published the Father's Heart Bible in every one of these languages. Your book can go into any of them.</p>
+					<ul class="tw-langs mt-6 flex flex-wrap justify-center gap-2">
+						{langList.map((l) => <li>{l}</li>)}
+					</ul>
+				</div>
+
+				<div class="mt-10 text-center"><a href="#checkout" class={`${ctaPrimary} inline-block text-base px-8 py-3.5`}>Start my translation →</a></div>
+			</div>
+		</section>
+
+		{/* 3. CHECKOUT */}
+		<section id="checkout" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div id="quote" class="scroll-mt-24 max-w-3xl mx-auto">
+				<div class="text-center mb-8">
+					<p class="eyebrow eyebrow-red mb-3">Easy Checkout</p>
+					<h2 class="type-section-heading text-ink-soft">Start your translation in a few minutes</h2>
+					<p class="mt-4 text-stone-700">Set up your account, choose your languages, upload your book, then sign and pay on one secure screen. Your price shows as you go, and nothing is charged until you sign.</p>
+				</div>
+				<TranslationQuote pricing={PRICING} preview={isPreview} />
+				<p class="mt-4 text-center type-body-sm text-stone-600">Questions first? <a href="/contact/" class="text-red underline">Contact us</a>.</p>
+			</div>
+		</section>
+
+		{/* 4. EVERYTHING YOU NEED TO DECIDE */}
+		<div class="bg-ink-soft text-center px-6 py-8">
+			<p class="eyebrow eyebrow-on-dark">Everything you need to decide</p>
+			<nav class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold" aria-label="On this page">
+				<a href="#pricing" class="text-white hover:text-[#fca5a5]">Pricing</a>
+				<a href="#book-types" class="text-white hover:text-[#fca5a5]">Children's or full-length</a>
+				<a href="#included" class="text-white hover:text-[#fca5a5]">What you get</a>
+				<a href="#how-it-works" class="text-white hover:text-[#fca5a5]">How it works</a>
+				<a href="#rights" class="text-white hover:text-[#fca5a5]">Rights and royalties</a>
+				<a href="#faq" class="text-white hover:text-[#fca5a5]">FAQ</a>
+			</nav>
+		</div>
 
 		{tlList.map((t) => (
 			<div {...tvAttr(t)}>
@@ -333,44 +513,7 @@ const ctaSecondary =
 			</div>
 		))}
 
-		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
-				<div class="text-center mb-10">
-					<p class="eyebrow eyebrow-red mb-3">Choose Your Door</p>
-					<h2 class="type-section-heading text-ink-soft">Two doors, one simple path</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Choose the door that fits your book. Both follow the same steps, the same agreement and the same 50/50 royalty.</p>
-				</div>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-					<article id="childrens-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">Children's books</h3>
-						<p class="mt-1 font-semibold text-red">From {money(lowest(C))} per language</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Picture books and illustrated children's books. We translate the story into natural, read-aloud language, keep your illustrations and layout, and set the new words on the page so the book still looks like your book. Rhymes and wordplay are adapted so they sound right in the new language, while the meaning stays the same.</p>
-						<p class="mt-4 font-semibold text-ink-soft">When the words are painted into the artwork, you choose:</p>
-						<ul class="mt-2 space-y-3">
-							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
-								<span class="font-semibold text-ink-soft">Overlaid text panels (included)</span>
-								<span class="block type-body-sm text-stone-700 mt-1">We place the translated words in clean text bubbles or panels over the art. Faster, and included in your price.</span>
-							</li>
-							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
-								<span class="font-semibold text-ink-soft">Erase and re-letter (+{money(reletterFrom)} to {money(reletterTo)} per page, per language)</span>
-								<span class="block type-body-sm text-stone-700 mt-1">We remove the painted English words and letter the new language into the art, so the page looks as if it was drawn that way. More work, so it costs more.</span>
-							</li>
-						</ul>
-						<p class="mt-3 type-body-sm text-stone-600">The automatic check shows which pages appear to have painted-in words, so you can decide before you approve.</p>
-						<div class="mt-auto pt-6"><a href="#quote" data-door-pick="childrens" class={`${ctaPrimary} inline-block`}>Quote my children's book →</a></div>
-					</article>
-					<article id="all-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">All other books</h3>
-						<p class="mt-1 font-semibold text-red">From {money(lowest(A))} per language</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Nonfiction, devotionals, Bible studies, memoirs, novels and every other Christian book. We translate your final English text, typeset it in your existing interior design, rebuild the cover in the new language, and publish it in paperback and eBook with new ISBNs.</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and the quote shows it the moment your file is checked.</p>
-						<div class="mt-auto pt-6"><a href="#quote" data-door-pick="all" class={`${ctaPrimary} inline-block`}>Quote my book →</a></div>
-					</article>
-				</div>
-			</div>
-		</section>
-
-		<section id="pricing" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+		<section id="pricing" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-5xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Pricing</p>
@@ -405,22 +548,59 @@ const ctaSecondary =
 							</li>
 						))}
 					</ul>
-					<p class="mt-4 type-body-sm text-stone-700">Example: a {fmt(A.bands[0].max + 1)} to {fmt(A.bands[1]?.max ?? A.bands[0].max)} word book in 5 languages is {money(exSub)}, less {exTier?.pct}% ({money(exSave)}) = <strong>{money(exSub - exSave)}</strong>. You save {money(exSave)}.</p>
+					<p class="mt-4 type-body-sm text-stone-700">Example: a {fmt(A.bands[0].max + 1)} to {fmt(A.bands[1]?.max ?? A.bands[0].max)} word book in 5 languages is {money(exSub)}, less {exTier?.pct}% ({money(exSave)}) = <strong>{money(exSub - exSave)}</strong>. You see your exact total before you approve.</p>
 				</div>
 
 				<div class="mt-8 rounded-2xl border border-stone-200 bg-stone-100 p-6">
 					<h3 class="type-card-subheading text-ink-soft">Extras</h3>
 					<table class="mt-3 w-full text-left text-sm">
 						<tbody>
-							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Overlaid text bubbles or panels for words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">Included</td></tr>
-							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per language</td></tr>
+							<tr class="border-t border-stone-200"><td class="py-2 pr-3 text-stone-700">Overlaid text bubbles or panels for words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">Included</td></tr>
+							<tr class="border-t border-stone-200"><td class="py-2 pr-3 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per language</td></tr>
 						</tbody>
 					</table>
 				</div>
 			</div>
 		</section>
 
-		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+		<section id="book-types" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-5xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Two Kinds of Book</p>
+					<h2 class="type-section-heading text-ink-soft">Children's book or full-length book</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Both follow the same steps, the same agreement and the same 50/50 royalty.</p>
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+					<article id="childrens-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
+						<h3 class="type-card-subheading text-ink-soft text-xl">Children's books</h3>
+						<p class="mt-1 font-semibold text-red">From {money(lowest(C))} per language</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Picture books and illustrated children's books. We translate the story into natural, read-aloud language, keep your illustrations and layout, and set the new words on the page so the book still looks like yours.</p>
+						<p class="mt-4 font-semibold text-ink-soft">When the words are painted into the artwork, you choose:</p>
+						<ul class="mt-2 space-y-3">
+							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
+								<span class="font-semibold text-ink-soft">Overlaid text panels (included)</span>
+								<span class="block type-body-sm text-stone-700 mt-1">We place the translated words in clean text bubbles or panels over the art. Faster, and included in your price.</span>
+							</li>
+							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
+								<span class="font-semibold text-ink-soft">Erase and re-letter (+{money(reletterFrom)} to {money(reletterTo)} per page, per language)</span>
+								<span class="block type-body-sm text-stone-700 mt-1">We remove the painted English words and letter the new language into the art, so the page looks as if it was drawn that way. More work, so it costs more.</span>
+							</li>
+						</ul>
+						<p class="mt-3 type-body-sm text-stone-600">The automatic check shows which pages appear to have painted-in words, so you can decide before you approve.</p>
+						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="childrens" class={`${ctaPrimary} inline-block`}>Start my children's book →</a></div>
+					</article>
+					<article id="all-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
+						<h3 class="type-card-subheading text-ink-soft text-xl">All other books</h3>
+						<p class="mt-1 font-semibold text-red">From {money(lowest(A))} per language</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Nonfiction, devotionals, Bible studies, memoirs, novels and every other Christian book. We translate your final English text, typeset it in your existing interior design, rebuild the cover in the new language and publish it in paperback and eBook.</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and the checkout shows it the moment your file is checked.</p>
+						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="all" class={`${ctaPrimary} inline-block`}>Start my book →</a></div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<section id="included" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto">
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Deliverables</p>
@@ -429,7 +609,7 @@ const ctaSecondary =
 				{tlList.map((t) => (
 					<ul class="space-y-3" {...tvAttr(t)}>
 						{deliverables(t).map((item) => (
-							<li class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-200">
+							<li class="flex items-start gap-3 bg-stone-100 rounded-xl p-4 border border-stone-200">
 								<svg class="h-5 w-5 mt-0.5 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
 								<span class="text-stone-700">{item}</span>
 							</li>
@@ -444,7 +624,7 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+		<section id="how-it-works" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-4xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">The Process</p>
@@ -453,7 +633,7 @@ const ctaSecondary =
 				{tlList.map((t) => (
 					<ol class="space-y-4" {...tvAttr(t)}>
 						{steps(t).map(({ n, t: title, d }) => (
-							<li class="flex items-start gap-4 bg-stone-100 rounded-xl p-5 border border-stone-200">
+							<li class="flex items-start gap-4 bg-stone-50 rounded-xl p-5 border border-stone-200">
 								<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red text-white font-bold text-sm">{n}</span>
 								<div>
 									<h3 class="font-semibold text-ink-soft">{title}</h3>
@@ -466,7 +646,7 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		<section class="bg-ink-soft text-white py-12 lg:py-20 px-6 lg:px-8">
+		<section class="bg-ink-soft text-white py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto">
 				<p class="eyebrow eyebrow-red mb-3 text-center">Our Method</p>
 				<h2 class="font-serif text-3xl font-bold mb-6 text-white text-center">How your book is translated</h2>
@@ -475,40 +655,7 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		<section id="quote" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
-					<p class="eyebrow eyebrow-red mb-3">Instant Quote</p>
-					<h2 class="type-section-heading text-ink-soft">Upload your book and see your price</h2>
-					<p class="mt-4 text-stone-700">Your file is checked right here in your browser for the quote. It is only sent to us when you approve your quote.</p>
-				</div>
-				<TranslationQuote pricing={PRICING} preview={isPreview} />
-			</div>
-		</section>
-
-		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
-				<div class="text-center mb-10">
-					<p class="eyebrow eyebrow-red mb-3">Our Work</p>
-					<h2 class="type-section-heading text-ink-soft">Already translated and published</h2>
-					<p class="mt-4 text-stone-700">Two children's books we have already translated into Spanish and published:</p>
-				</div>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-					{demos.map((b) => (
-						<div class="rounded-2xl border border-stone-200 bg-stone-100 p-6">
-							<div class="grid grid-cols-2 gap-4">
-								<a href={b.enHref}><img src={b.enCover} alt={b.enAlt} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-sm" /></a>
-								<a href={b.esHref}><img src={b.esCover} alt={b.esAlt} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-sm" /></a>
-							</div>
-							<h3 class="mt-4 font-semibold text-ink-soft"><a href={b.esHref} class="hover:text-red">{b.es}</a></h3>
-							<p class="type-body-sm text-stone-700">By {b.author}. The Spanish edition of <a href={b.enHref} class="text-red hover:underline">{b.en}</a>. {b.formats}.</p>
-						</div>
-					))}
-				</div>
-			</div>
-		</section>
-
-		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+		<section id="rights" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto">
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
@@ -519,20 +666,49 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		{tlList.map((t) => (
-			<div {...tvAttr(t)}>
-				<FaqSection heading="Translating your book, answered" faqs={faqs(t)} />
-			</div>
-		))}
+		<div id="faq" class="scroll-mt-24">
+			{tlList.map((t) => (
+				<div {...tvAttr(t)}>
+					<FaqSection heading="Translating your book, answered" faqs={faqs(t)} />
+				</div>
+			))}
+		</div>
 
-		<section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
-			<div class="mx-auto max-w-3xl text-center">
+		{/* 5. BACK TO THE EASY CHECKOUT */}
+		<section class="tw-final relative overflow-hidden bg-red px-6 py-14 lg:py-20 lg:px-8">
+			<div class="relative mx-auto max-w-3xl text-center">
 				<h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to see your book in another language?</h2>
-				<p class="text-stone-200 type-body-lg mb-8">Upload your book and get your instant quote.</p>
-				<a href="#quote" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Get your instant quote</a>
-				<p class="mt-6 text-stone-200">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
+				<p class="text-stone-100 type-body-lg mb-8">From {money(lowestAll)} per language. Set up, choose, upload, sign and pay in one easy checkout.</p>
+				<a href="#checkout" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Start my translation →</a>
+				<p class="mt-6 text-stone-100">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
 			</div>
 		</section>
 
 	</main>
 </Layout>
+
+<style>
+	.tw-glow { position:absolute; inset:-20% -10% auto auto; width:70%; height:140%; background:radial-gradient(closest-side, rgba(220,38,38,.35), transparent 70%); pointer-events:none; }
+	.tw-shimmer { background:linear-gradient(90deg,#fca5a5,#fff,#fca5a5); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:twShine 6s linear infinite; }
+	@keyframes twShine { to { background-position:-200% 0; } }
+	.tw-stage { position:relative; height:290px; max-width:30rem; width:100%; margin:0 auto 1.5rem; perspective:1200px; }
+	@media (min-width:1024px) { .tw-stage { height:440px; max-width:none; margin:0; } }
+	.tw-pair { position:absolute; width:46%; }
+	.tw-pair-a { left:12%; top:4%; }
+	.tw-pair-b { right:0; top:14%; width:40%; }
+	.tw-cv { position:absolute; width:100%; height:auto; border-radius:.5rem; box-shadow:0 20px 45px -12px rgba(0,0,0,.6); }
+	.tw-en { transform:rotate(-12deg) translate(-42%, -4%) scale(.84); opacity:.92; filter:saturate(.85); }
+	.tw-es { position:relative; transform:rotate(4deg) translate(8%, 6%); animation:twFloat 6s ease-in-out infinite; }
+	.tw-pair-b .tw-es { animation-delay:-3s; }
+	@keyframes twFloat { 0%,100% { transform:rotate(4deg) translate(8%, 6%); } 50% { transform:rotate(2deg) translate(8%, 0%); } }
+	.tw-tag { position:absolute; left:50%; bottom:-2.4rem; transform:translateX(-40%); white-space:nowrap; background:#fff; color:var(--color-red-deep); font-weight:700; font-size:.8rem; padding:.3rem .7rem; border-radius:9999px; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+	.tw-card { transition:transform .25s, box-shadow .25s; }
+	.tw-card:hover { transform:translateY(-4px); box-shadow:0 18px 40px -18px rgba(0,0,0,.35); }
+	.tw-lift { transition:transform .2s; }
+	.tw-lift:hover { transform:translateY(-4px) rotate(-1deg); }
+	.tw-mini { position:absolute; right:-.4rem; bottom:-.8rem; width:28%; background:#fff; padding:.25rem; border-radius:.4rem; box-shadow:0 8px 20px rgba(0,0,0,.25); transform:rotate(5deg); text-align:center; }
+	.tw-mini span { display:block; font-size:.65rem; font-weight:700; color:#57534e; margin-top:.15rem; }
+	.tw-langs li { font-size:.8rem; font-weight:600; color:#44403c; background:#fff; border:1px solid #e7e5e4; border-radius:9999px; padding:.3rem .75rem; }
+	.tw-langs li:first-child { background:var(--color-red); border-color:var(--color-red); color:#fff; }
+	@media (prefers-reduced-motion: reduce) { .tw-shimmer, .tw-es { animation:none; } .tw-shimmer { color:#fca5a5; background:none; } }
+</style>
