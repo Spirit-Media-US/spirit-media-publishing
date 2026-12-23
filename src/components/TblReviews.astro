@@ -67,7 +67,7 @@ const loader =
 							<p class="mt-1 text-[0.95rem] text-stone-600">{it.name}{it.date && ` · ${it.date}`}</p>
 							{it.reply && (
 								<div class="mt-3 border-t border-stone-200 pt-3" data-tbl-review-reply={it.reply.role}>
-									<p class="text-[0.95rem] font-semibold text-ink">Reply from {it.reply.name}{it.reply.date && <span class="font-normal text-stone-600"> · {it.reply.date}</span>}</p>
+									<p class="text-[0.95rem] font-semibold text-ink">Reply from {it.reply.role === 'author' ? it.reply.name : 'Spirit Media Publishing'}{it.reply.date && <span class="font-normal text-stone-600"> · {it.reply.date}</span>}</p>
 									<p class="mt-1 leading-relaxed">{it.reply.text}</p>
 								</div>
 							)}
