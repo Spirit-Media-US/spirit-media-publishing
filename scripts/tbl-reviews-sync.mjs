@@ -76,7 +76,16 @@ async function main() {
 			items: revs
 				.filter((x) => (x.review ?? '').trim())
 				.slice(0, 5)
-				.map((x) => ({ name: x.display_name || 'A reader', stars: x.stars, review: x.review, date: (x.updated_at ?? '').slice(0, 10) })),
+				.map((x) => ({
+					name: x.display_name || 'A reader',
+					stars: x.stars,
+					review: x.review,
+					date: (x.updated_at ?? '').slice(0, 10),
+					// M9 (0103): the staff/author reply under the review. Absent until 0103 is live or when none was posted.
+					...((x.reply ?? '').trim()
+						? { reply: { name: x.reply_name || (x.reply_role === 'author' ? 'The author' : 'The Believer’s Library'), role: x.reply_role === 'author' ? 'author' : 'staff', text: x.reply.trim(), date: (x.reply_at ?? '').slice(0, 10) } }
+						: {}),
+				})),
 			praise: praise.map((p) => ({ slug: p.slug, name: p.name, title: p.title, quote: p.quote })),
 			outside: outside
 				.filter((o) => Number(o.ratings_count) > 0)
