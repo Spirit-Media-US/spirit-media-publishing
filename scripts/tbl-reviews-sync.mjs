@@ -16,6 +16,11 @@ import fs from 'node:fs';
 const OUT = new URL('../src/data/books/tbl-reviews.json', import.meta.url);
 const TBL_COMMUNITY = 'fc6e9f33-481a-481e-811f-c6a58e6d16ce'; // public.communities slug=tbl
 const BOOKS = ['raised-in-a-barn']; // RIAB pilot (doc §6 M6); M12 extends to every TBL book
+// M7 second book (deploy 2026-12-23 14:38Z; RIAB is hidden on TBL): listed now, but SWITCHED OFF until its Praise rows
+// exist on TBL. A book in this set gets NO entry (so nothing at all shows on its SMP page) while its praise list is empty.
+// Loading MMFI's rows waits on Kevin item 217 (endorsements public before the 2027-01-07 release + SMP ship).
+const PRAISE_GATED = new Set(['make-me-feel-important']);
+BOOKS.push(...PRAISE_GATED);
 const STRICT = process.argv.includes('--strict');
 
 function env() {
@@ -55,6 +60,7 @@ async function main() {
 			// M8 (Kevin L4284 "A yed"): Amazon/Goodreads average + count + link, shown in their own box (community 0090)
 			rpc(e, 'library_book_outside_ratings', { p_community_id: TBL_COMMUNITY, p_work_key: key }),
 		]);
+		if (PRAISE_GATED.has(key) && praise.length === 0) continue; // switched off until its Praise rows exist
 		const s = sum[0] ?? {};
 		// Is the book's TBL page public? A title hidden on TBL (e.g. #48, SMP non-faith titles) 404s there, so the
 		// component drops its links to TBL but keeps the guest form (guest-review accepts rule-hidden books).
