@@ -19,12 +19,13 @@
 //   redesigned, from /translate-your-book/ on pmbuilder/translate-wow-20261223 (9314981 + 23eb0a0): the same tw-hero
 //   (min-h-[420px] md:min-h-[65vh]), examples with the live LookInside viewer, checkout section, "Everything you need
 //   to decide" strip, decision sections, red closing CTA back to the checkout. Same classes and styles.
-import AnswerBlock from '../components/AnswerBlock.astro';
 import AuthorSignUp from '../components/AuthorSignUp.astro';
 import FaqSection from '../components/FaqSection.astro';
 import LookInside from '../components/LookInside.astro';
+import OfferIcon from '../components/OfferIcon.astro';
 import { AUTHOR_OFFER_PREVIEW } from '../data/translate-release';
 import Layout from '../layouts/Layout.astro';
+import '../styles/offer.css';
 
 const isPreview = AUTHOR_OFFER_PREVIEW;
 
@@ -39,69 +40,91 @@ const decisions = [
 	'7 Wording: a approve as shown / b change (say what)',
 ];
 
+// Photos: SMP author Justin Creasman with his book (homepage photo), the SMP cover wall (homepage) and the portfolio page photo.
 const pillars = [
 	{
 		eyebrow: 'Global impact',
 		t: 'Your book in every nation',
-		d: "Your book goes on The Believer's Library and ships in print to over 220 countries. In developing countries it can be offered free or by low-cost subscription, so readers who could never buy it can still read it. Every month you see where your book was read.",
+		d: "On The Believer's Library, and in print to over 220 countries.",
+		img: 'https://assets.spiritmediapublishing.com/spirit-media-publishing/hero-tablet.webp',
+		alt: 'A wall of books published by Spirit Media Publishing',
+		pos: 'center',
 	},
 	{
 		eyebrow: 'Affordable',
-		t: 'No up-front fee for distribution',
-		d: 'Your book is already written, so there is nothing to create. You keep 50% of what your book earns in stores, 100% of the copies you sell yourself, and 75% of sales through your personal Believer’s Library link.',
+		t: 'No up-front fee',
+		d: 'Your book is already written. We distribute it and share the royalties 50/50.',
+		img: 'https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/justin-creasman-forgotten-witness-1200.webp',
+		alt: 'Justin Creasman holding his book The Forgotten Witness',
+		pos: '50% 22%',
 	},
 	{
 		eyebrow: 'Quick and easy',
-		t: 'Sign up in minutes, no calls',
-		d: 'Set up your account, choose your plan, sign one agreement online, pay only for add-ons, then upload your files. We check and position your book, and it is listed.',
+		t: 'Sign up in minutes',
+		d: 'Sign one agreement online and upload your files. No calls.',
+		img: 'https://cdn.sanity.io/images/pmowd8uo/production/16fb58183a4e32ee38a5f85c32337333108525a1-5402x3601.jpg?w=800&h=600&fit=crop&auto=format',
+		alt: 'A man reading a book at his desk beside a laptop',
+		pos: 'center',
 	},
 ];
 
 const deliverables = [
-	"Your book listed on The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books",
-	'Print copies shipping to over 220 countries, where your files are print-ready',
-	'Positioning: keyword and search research, title and subtitle research, category (BISAC) selection, comparable-title analysis, a new book description, and pricing checked against market data',
-	'Free or low-cost reading in developing countries (World Bank low- and lower-middle-income), so your message reaches readers who could never buy it',
-	'A monthly report of downloads by country, so you can see the impact of your book',
-	'Royalties shared 50/50 on store sales, 100% yours on your own sales, 75% through your personal Believer’s Library link',
-	"Free Believer's Library membership and a reader discount code to share",
-	'Scripture from the Father’s Heart Bible, available for your use at no cost',
+	{ icon: 'book', t: "On The Believer's Library", d: 'One app for believers worldwide' },
+	{ icon: 'globe', t: 'Print to 220+ countries', d: 'Where your files are print-ready' },
+	{ icon: 'search', t: 'Found by readers', d: 'Keyword, title and category research' },
+	{ icon: 'sign', t: 'A new description', d: 'And pricing checked against the market' },
+	{ icon: 'heart', t: 'Reach the poorest', d: 'Free or low-cost in developing countries' },
+	{ icon: 'chart', t: 'Monthly impact report', d: 'See where your book is read' },
+	{ icon: 'user', t: 'Free membership', d: 'Plus a discount code for your readers' },
+	{ icon: 'check', t: 'Scripture included', d: 'Use the Father’s Heart Bible at no cost' },
+] as const;
+
+// Step 2 is "order", as on /translate-your-book/ (Kevin L5621).
+const steps = [
+	{ icon: 'user', t: 'Create your account', d: 'Your name and your email.' },
+	{ icon: 'cart', t: 'Choose your order', d: 'Worldwide distribution, plus any add-ons you want.' },
+	{ icon: 'sign', t: 'Sign online', d: 'One agreement, signed on our secure page.' },
+	{ icon: 'card', t: 'Pay only for add-ons', d: 'Distribution has no up-front fee.' },
+	{ icon: 'upload', t: 'Upload your book', d: 'Your finished files, or a link to them.' },
+	{ icon: 'globe', t: 'Go to the nations', d: 'We check it, position it and list it.' },
+] as const;
+
+const royalties = [
+	{ pct: 50, t: 'Store sales', d: 'Shared 50/50 and paid every month' },
+	{ pct: 75, t: 'Your personal link', d: "Yours on The Believer's Library" },
+	{ pct: 100, t: 'Copies you sell', d: 'Every dollar is yours' },
 ];
 
-const steps = [
+const AUTHOR = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/${slug}-600.webp`;
+const authors = [
+	{ photo: 'mary-mowoe', name: 'Mary Mowoe', book: 'Forever Changed' },
+	{ photo: 'tyler-stavlas', name: 'Tyler Stavlas', book: "YiaYia Voula's Big Dream" },
 	{
-		n: '1',
-		t: 'Create your account.',
-		d: 'Tell us who you are and give us the email you will use for everything that follows.',
+		photo: 'molly-ann-pollock-birth',
+		name: 'Molly Ann Pollock Birth',
+		book: 'Co-Co AKA The Lazarus Dog',
 	},
-	{
-		n: '2',
-		t: 'Choose your plan.',
-		d: 'Worldwide distribution is the plan. Add a translation, an accessible eBook or an audiobook if you want one.',
-	},
-	{
-		n: '3',
-		t: 'Sign your agreement online.',
-		d: 'Fill in your book details and answer the rights questions. You sign your agreement online on our secure signing page, signing in with your email.',
-	},
-	{
-		n: '4',
-		t: 'Pay only for add-ons you choose.',
-		d: 'Distribution itself has no up-front fee. Any add-on is paid on the same secure screen, after you sign.',
-	},
-	{
-		n: '5',
-		t: 'Upload your book.',
-		d: 'Upload the finished files (interior and cover, and your eBook if you have one), or send a link to them.',
-	},
-	{
-		n: '6',
-		t: 'Your book goes to the nations.',
-		d: "We check your files and rights and position your book, free. It is listed on The Believer's Library, print copies ship where your files allow, and your monthly impact report begins.",
-	},
+	{ photo: 'katherine-robinson', name: 'Katherine Robinson', book: 'Do You Know?' },
+	{ photo: 'dana-house', name: 'Dana House', book: 'I Missed You While You Were Sleeping' },
+	{ photo: 'john-vallely', name: 'John Vallely', book: 'The Pyramid Principle' },
 ];
+
+const pageSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	name: 'Publish Your Book with Spirit Media Publishing',
+	url: 'https://spiritmediapublishing.com/publish-your-book/',
+	dateModified: '2026-12-24',
+	publisher: { '@id': 'https://spiritmediapublishing.com/#organization' },
+	isPartOf: { '@id': 'https://spiritmediapublishing.com/#website' },
+};
 
 const faqs = [
+	{
+		q: 'How can I get my Christian book distributed worldwide?',
+		a: "Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Your book is positioned for search, offered free or at low cost in developing countries, and you get a monthly report of where it was read. Distribution has no up-front fee: royalties on store sales are shared 50/50. Set up your account, sign one agreement online, then upload your files.",
+	},
 	{
 		q: 'Can Spirit Media Publishing distribute a book that is already published?',
 		a: "Yes. Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Set up your account, sign one agreement online, then upload your files.",
@@ -201,8 +224,6 @@ const TBL = {
 };
 const ctaPrimary =
 	'rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep';
-const ctaSecondary =
-	'rounded-md border border-stone-400 px-6 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-stone-100';
 ---
 <Layout
 	title="Christian Book Distribution | Spirit Media Publishing"
@@ -219,6 +240,7 @@ const ctaSecondary =
 			]
 		})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(serviceSchema)}></script>
+		<script type="application/ld+json" set:html={JSON.stringify(pageSchema)}></script>
 	</Fragment>
 	<main id="main-content">
 		{isPreview && (
@@ -237,12 +259,13 @@ const ctaSecondary =
 			<div class="tw-glow" aria-hidden="true"></div>
 			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center py-12 lg:py-16">
 				<div>
-					<p class="eyebrow eyebrow-on-dark mb-4">Publish with Spirit Media Publishing</p>
-					<h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.05] text-white">
-						Your book, <span class="tw-shimmer">read in every nation.</span>
+					<p class="eyebrow eyebrow-on-dark mb-4">Publish Your Book</p>
+					<h1 class="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.08] text-white">
+						Partner with SMP to take your book <span class="tw-shimmer">to the nations.</span>
 					</h1>
-					<p class="mt-5 text-lg text-stone-200 max-w-xl">
-						Your book is already written. We publish it on The Believer's Library and ship it in print to <strong class="text-white">over 220 countries</strong>, with <strong class="text-white">no up-front fee</strong>. One easy checkout. Royalties shared 50/50.
+					<p class="mt-5 text-xl font-semibold text-white max-w-xl">Spirit Media Publishing is the #1 Distributor of Bibles and Christian Books to The Nations.</p>
+					<p class="mt-4 text-lg text-stone-200 max-w-xl">
+						Your book is already written. We ship it in print to <strong class="text-white">over 220 countries</strong> with <strong class="text-white">no up-front fee</strong>. Royalties shared 50/50.
 					</p>
 					<ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-stone-100 text-sm">
 						{[
@@ -344,7 +367,7 @@ const ctaSecondary =
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Easy Checkout</p>
 					<h2 class="type-section-heading text-ink-soft">Start your book in a few minutes</h2>
-					<p class="mt-4 text-stone-700">Set up your account, choose your plan, sign your agreement online, pay for any add-on on the same secure screen, then upload your book. Nothing is charged until you sign.</p>
+					<p class="mt-4 text-stone-700">Set up your account, choose your order, sign your agreement online, pay for any add-on on the same secure screen, then upload your book. Nothing is charged until you sign.</p>
 				</div>
 				<AuthorSignUp preview={isPreview} />
 				<p class="mt-4 text-center type-body-sm text-stone-600">Questions first? <a href="/contact/" class="text-red underline">Contact us</a>.</p>
@@ -364,48 +387,50 @@ const ctaSecondary =
 			</nav>
 		</div>
 
-		<AnswerBlock
-			url="/publish-your-book/"
-			name="Publish Your Book with Spirit Media Publishing"
-			question="How can I get my Christian book distributed worldwide?"
-			answer="Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Your book is positioned for search, offered free or at low cost in developing countries, and you get a monthly report of where it was read. Distribution has no up-front fee: royalties on store sales are shared 50/50. Set up your account, sign one agreement online, then upload your files."
-			updated="2026-12-24"
-		/>
-
-		<section id="why" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
+		<section id="why" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Why Spirit Media Publishing</p>
 					<h2 class="type-section-heading text-ink-soft">A publisher that is also a committed distributor</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">"Our Heavenly Father's love compels us to distribute bibles and books of faith to the nations. This is not optional. Eternity is at stake for billions of souls." Kevin White, Founder and CEO</p>
 				</div>
 				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 					{pillars.map((p) => (
-						<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-							<p class="font-semibold text-red">{p.eyebrow}</p>
-							<h3 class="mt-1 type-card-subheading text-ink-soft text-xl">{p.t}</h3>
-							<p class="mt-3 text-stone-700 leading-relaxed">{p.d}</p>
+						<article class="tw-card overflow-hidden rounded-3xl bg-white border border-stone-200 shadow-md">
+							<img src={p.img} alt={p.alt} width="800" height="600" loading="lazy" decoding="async" class="aspect-[4/3] w-full object-cover" style={`object-position:${p.pos}`} />
+							<div class="p-6">
+								<p class="text-xs font-bold uppercase tracking-wider text-red">{p.eyebrow}</p>
+								<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">{p.t}</h3>
+								<p class="mt-2 text-stone-700">{p.d}</p>
+							</div>
 						</article>
 					))}
 				</div>
+				<figure class="mt-10 grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-6 rounded-3xl bg-ink-soft p-6 lg:p-10 text-white">
+					<img src={AUTHOR('kevin-white')} alt="Kevin White, Founder and CEO of Spirit Media Publishing" width="600" height="600" loading="lazy" decoding="async" class="mx-auto h-32 w-32 lg:h-40 lg:w-40 rounded-full object-cover ring-4 ring-white/20" />
+					<div class="text-center sm:text-left">
+						<p class="font-serif text-xl lg:text-2xl leading-snug text-white">"Our Heavenly Father's love compels us to distribute bibles and books of faith to the nations. This is not optional. Eternity is at stake for billions of souls."</p>
+						<figcaption class="mt-3 text-stone-200">Kevin White, Founder and CEO</figcaption>
+					</div>
+				</figure>
 			</div>
 		</section>
 
-		<section id="included" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
+		<section id="included" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">What You Get</p>
 					<h2 class="type-section-heading text-ink-soft">Everything your book needs to be found and read</h2>
 				</div>
-				<ul class="space-y-3">
-					{deliverables.map((item) => (
-						<li class="flex items-start gap-3 bg-stone-100 rounded-xl p-4 border border-stone-200">
-							<svg class="h-5 w-5 mt-0.5 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-							<span class="text-stone-700">{item}</span>
+				<ul class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+					{deliverables.map((x) => (
+						<li class="tw-card rounded-2xl bg-white border border-stone-200 p-4 sm:p-6 text-center shadow-sm">
+							<span class="of-ico mx-auto"><OfferIcon name={x.icon} class="h-7 w-7" /></span>
+							<p class="mt-3 font-serif text-lg font-bold leading-tight text-ink-soft">{x.t}</p>
+							<p class="mt-1 text-sm text-stone-600">{x.d}</p>
 						</li>
 					))}
 				</ul>
-				<div class="mt-8 flex justify-center">
+				<div class="mt-10 flex justify-center">
 					<a href="https://thebelieverslibrary.com/" class="inline-block" rel="noopener">
 						<img src={TBL.src} alt={TBL.alt} width="300" height="46" loading="lazy" decoding="async" class="h-auto w-[260px] sm:w-[300px]" />
 					</a>
@@ -413,47 +438,56 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		<section id="add-ons" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
+		<section id="add-ons" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Add-ons</p>
 					<h2 class="type-section-heading text-ink-soft">Take your book further</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Choose any of these in the checkout. Each is paid on the same secure screen, after you sign.</p>
 				</div>
-				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">Translate your book</h3>
-						<p class="mt-1 font-semibold text-red">From $500 per language</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Translated and published in paperback and eBook in 80 languages, priced per language by word count, with bundle savings of 20%, 25% or 30% on 3, 5 or 10 or more languages.</p>
-						<div class="mt-auto pt-6"><a href="/translate-your-book/" class={`${ctaSecondary} inline-block`}>See translation prices</a></div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+					<article class="md:row-span-2 overflow-hidden rounded-3xl bg-white border border-stone-200 shadow-md flex flex-col">
+						<div class="of-fan bg-[#dcebf2]">
+							<img src={COVER('ogw-hindi')} alt="Only God Works in Hindi" width="600" height="840" loading="lazy" decoding="async" />
+							<img src={COVER('el-gran-sueno-de-la-yiayia-voula')} alt="El Gran Sueño de la YiaYia Voula" width="600" height="600" loading="lazy" decoding="async" />
+							<img src={COVER('ogw-ukrainian')} alt="Only God Works in Ukrainian" width="600" height="840" loading="lazy" decoding="async" />
+						</div>
+						<div class="flex flex-1 flex-col p-6 lg:p-8">
+							<h3 class="font-serif text-2xl font-bold text-ink-soft">Translate your book</h3>
+							<p class="mt-1 font-semibold text-red">From $500 per language</p>
+							<p class="mt-3 text-stone-700">Paperback and eBook in any of 80 languages. Save 20% to 30% on 3 or more.</p>
+							<div class="mt-auto pt-6"><a href="/translate-your-book/" class={`${ctaPrimary} inline-block`}>See translation prices →</a></div>
+						</div>
 					</article>
-					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">Accessible eBook</h3>
-						<p class="mt-1 font-semibold text-red">Price coming soon</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">No eBook yet? We build an accessible eBook edition of your book to recognized accessibility standards.</p>
-					</article>
-					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">Audiobook</h3>
-						<p class="mt-1 font-semibold text-red">Price coming soon</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Your book read aloud, so listeners everywhere can hear your message.</p>
-					</article>
+					{[
+						{ icon: 'tablet', t: 'Accessible eBook', d: 'No eBook yet? We build one to recognized accessibility standards.' },
+						{ icon: 'audio', t: 'Audiobook', d: 'Your book read aloud, for listeners everywhere.' },
+					].map((x) => (
+						<article class="flex items-center gap-5 rounded-3xl bg-white border border-stone-200 p-6 lg:p-8 shadow-md">
+							<span class="of-ico of-ico-lg"><OfferIcon name={x.icon as 'tablet' | 'audio'} class="h-10 w-10" /></span>
+							<div>
+								<h3 class="font-serif text-2xl font-bold text-ink-soft">{x.t}</h3>
+								<p class="mt-1 font-semibold text-red">Price coming soon</p>
+								<p class="mt-2 text-stone-700">{x.d}</p>
+							</div>
+						</article>
+					))}
 				</div>
 			</div>
 		</section>
 
-		<section id="how-it-works" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-4xl mx-auto">
-				<div class="text-center mb-10">
+		<section id="how-it-works" class="scroll-mt-24 bg-red-wash py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-12">
 					<p class="eyebrow eyebrow-red mb-3">The Process</p>
-					<h2 class="type-section-heading text-ink-soft">How it works</h2>
+					<h2 class="type-section-heading text-ink-soft">Six easy steps</h2>
 				</div>
-				<ol class="space-y-4">
-					{steps.map(({ n, t: title, d }) => (
-						<li class="flex items-start gap-4 bg-stone-100 rounded-xl p-5 border border-stone-200">
-							<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red text-white font-bold text-sm">{n}</span>
+				<ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6 sm:gap-y-10">
+					{steps.map((s, i) => (
+						<li class="of-step rounded-2xl bg-white border border-stone-200 p-5 sm:pt-9 shadow-sm">
+							<span class="of-step-i"><OfferIcon name={s.icon} class="h-6 w-6" /></span>
 							<div>
-								<h3 class="font-semibold text-ink-soft">{title}</h3>
-								<p class="type-body-sm text-stone-600 mt-0.5">{d}</p>
+								<h3 class="font-serif text-lg font-bold text-ink-soft">{i + 1}. {s.t}</h3>
+								<p class="mt-1 text-stone-700">{s.d}</p>
 							</div>
 						</li>
 					))}
@@ -461,14 +495,34 @@ const ctaSecondary =
 			</div>
 		</section>
 
-		<section id="rights" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
+		<section id="rights" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
-					<h2 class="type-section-heading text-ink-soft">Your book, your rights, shared royalties</h2>
+					<h2 class="type-section-heading text-ink-soft">Your book. Your rights. Shared royalties.</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership. If the agreement ends, your book is returned to you.</p>
 				</div>
-				<p class="text-stone-700 leading-relaxed mb-4">You keep ownership of your book. Your agreement gives Spirit Media Publishing the right to distribute it through The Believer's Library and our store partners, and if the agreement ends your book is returned to you.</p>
-				<p class="text-stone-700 leading-relaxed">Royalties on store sales are shared 50/50, with statements and payments every month. You keep 100% on copies you sell yourself, and on sales through your personal The Believer's Library link you receive 75%. Not published yet? See our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> and <a href="/publishing-options/" class="text-red hover:underline">publishing options</a>.</p>
+				<ul class="grid grid-cols-3 gap-2 sm:gap-6">
+					{royalties.map((r) => (
+						<li class="rounded-2xl bg-white border border-stone-200 px-2 py-4 sm:p-6 text-center shadow-sm">
+							<span class="of-ring" style={`--p:${r.pct}`}><b>{r.pct}%</b></span>
+							<p class="mt-4 font-serif text-base sm:text-lg font-bold leading-tight text-ink-soft">{r.t}</p>
+							<p class="mt-1 text-sm text-stone-600">{r.d}</p>
+						</li>
+					))}
+				</ul>
+				<p class="mt-8 text-center text-stone-700">Not published yet? See our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> and <a href="/publishing-options/" class="text-red hover:underline">publishing options</a>.</p>
+
+				<h3 class="mt-14 text-center font-serif text-2xl font-bold text-ink-soft">Join authors like these</h3>
+				<ul class="mt-6 grid grid-cols-3 sm:grid-cols-6 gap-4">
+					{authors.map((a) => (
+						<li class="text-center">
+							<img src={AUTHOR(a.photo)} alt={`${a.name}, author`} width="600" height="600" loading="lazy" decoding="async" class="mx-auto h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover ring-4 ring-red-wash" />
+							<p class="mt-2 font-serif font-bold leading-tight text-ink-soft">{a.name}</p>
+							<p class="mt-0.5 text-xs text-stone-600">{a.book}</p>
+						</li>
+					))}
+				</ul>
 			</div>
 		</section>
 

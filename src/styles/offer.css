@@ -1,0 +1,129 @@
+/* Shared pieces of the two author offer pages: /translate-your-book/ and /publish-your-book/ (Kevin L5621). */
+.of-fan {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 230px;
+	padding: 1.25rem 1rem;
+	overflow: hidden;
+}
+.of-fan img {
+	width: auto;
+	height: auto;
+	max-height: 165px;
+	max-width: 34%;
+	border-radius: 0.35rem;
+	box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.45);
+}
+.of-fan img:nth-child(1) {
+	transform: rotate(-7deg) translateX(10%);
+}
+.of-fan img:nth-child(2) {
+	position: relative;
+	z-index: 1;
+	max-height: 195px;
+	max-width: 42%;
+}
+.of-fan img:nth-child(3) {
+	transform: rotate(7deg) translateX(-10%);
+}
+.of-ico {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 3.5rem;
+	height: 3.5rem;
+	border-radius: 9999px;
+	background: var(--color-red-wash);
+	color: var(--color-red);
+}
+.of-ico-sm {
+	width: 2.25rem;
+	height: 2.25rem;
+}
+.of-ico-lg {
+	width: 5rem;
+	height: 5rem;
+}
+.of-ico-dark {
+	width: 3rem;
+	height: 3rem;
+	background: rgba(255, 255, 255, 0.1);
+	color: #fca5a5;
+}
+.of-step {
+	position: relative;
+	display: flex;
+	gap: 1rem;
+	align-items: flex-start;
+}
+.of-step-i {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 3rem;
+	height: 3rem;
+	border-radius: 9999px;
+	background: var(--color-red);
+	color: #fff;
+	box-shadow: 0 8px 18px -6px rgba(192, 57, 43, 0.6);
+}
+@media (min-width: 640px) {
+	.of-step {
+		display: block;
+		text-align: center;
+	}
+	.of-step-i {
+		position: absolute;
+		top: -1.5rem;
+		left: 50%;
+		transform: translateX(-50%);
+	}
+}
+.of-spread {
+	display: flex;
+	justify-content: center;
+	padding: 1rem 0;
+}
+.of-spread img {
+	width: 46%;
+	max-width: 270px;
+	height: auto;
+	background: #fff;
+	border-radius: 0.35rem;
+	box-shadow: 0 24px 50px -14px rgba(0, 0, 0, 0.7);
+}
+.of-spread img:first-child {
+	transform: rotate(-4deg);
+}
+.of-spread img:last-child {
+	transform: rotate(4deg) translateY(1.5rem);
+}
+.of-ring {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 8rem;
+	height: 8rem;
+	border-radius: 9999px;
+	background:
+		radial-gradient(closest-side, #fff 76%, transparent 77%),
+		conic-gradient(var(--color-red) calc(var(--p) * 1%), var(--color-stone-200) 0);
+}
+.of-ring b {
+	font-family: var(--font-serif, "Playfair Display", serif);
+	font-size: 1.9rem;
+	color: var(--color-ink-soft);
+}
+
+@media (max-width: 639px) {
+	.of-ring {
+		width: 5rem;
+		height: 5rem;
+	}
+	.of-ring b {
+		font-size: 1.2rem;
+	}
+}

@@ -27,18 +27,11 @@ const rightsQs = [
 	{ k: 'r_published', q: 'The English edition is already published.' },
 	{ k: 'r_final', q: 'The English text is final, with no changes to make.' },
 ];
-// Guided checkout (Kevin 2026-12-23 L5559: account set-up, purchase decision, agreement with e-sign, payment,
+// Guided checkout (Kevin 2026-12-23 L5559: account set-up, order, agreement with e-sign, payment,
 // file upload, next steps), in EXACTLY that order. Panels 1-5 are on this page, panel 6 is the thank-you. The e-sign and
 // card payment themselves run on the existing signing screen (sign.spiritmediapublishing.com) that the final submit
 // hands off to. Field names and the submit path are unchanged.
-const trackSteps = [
-	'Account',
-	'Purchase',
-	'Agreement & e-sign',
-	'Payment',
-	'File upload',
-	'Next steps',
-];
+const trackSteps = ['Account', 'Order', 'E-sign', 'Payment', 'File upload', 'Next steps'];
 ---
 
 <div class="tq rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="tq-root" data-preview={preview ? '1' : '0'}>
@@ -66,7 +59,7 @@ const trackSteps = [
 		</section>
 
 		<section class="tq-panel hidden" data-panel="2" aria-labelledby="tq-p2">
-			<h3 id="tq-p2" class="tq-ph">Choose your purchase</h3>
+			<h3 id="tq-p2" class="tq-ph">Choose your order</h3>
 			<p class="tq-pd">Pick your book type and your languages. Your price shows as you go.</p>
 			<fieldset class="mb-6">
 				<legend class={label}>Which kind of book?</legend>

@@ -1,12 +1,13 @@
 ---
-import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
 import LookInside from '../components/LookInside.astro';
+import OfferIcon from '../components/OfferIcon.astro';
 import TranslationQuote from '../components/TranslationQuote.astro';
 import fhbEditions from '../data/fhb-editions.json';
 import { TRANSLATE_PREVIEW } from '../data/translate-release';
 import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
+import '../styles/offer.css';
 
 // REBUILT as a sales page 2026-12-23 (Kevin L5559): offer, examples with See inside, checkout, decision material, checkout link.
 // Translate and publish your book (/translate-your-book/). Self-serve offer, Kevin 2026-12-20 00:09Z.
@@ -71,75 +72,105 @@ const tierLabel = (t: { min: number; pct: number }, i: number) => {
 			: `${t.min} or more languages`;
 };
 // Worked bundle example: a full-length book in the middle band, in 5 languages.
+const exWords = 10000;
 const exPrice = A.bands[1]?.price ?? A.bands[0].price;
 const exTier = PRICING.bundles.find((b) => 5 >= b.min);
 const exSub = exPrice * 5;
 const exSave = Math.round((exSub * (exTier?.pct ?? 0)) / 100);
 
-const TIMELINE = {
-	protocol: {
-		answerTail: 'published within 30 days of signing and payment, plus your proof review',
-		stepTitle: 'Published within 30 days.',
-		step: 'Your translated edition is published within 30 days of signing and payment, plus the time you take to review your proofs.',
-		faq: 'Your translated edition is published within 30 days of signing your agreement and paying, plus the time you take to review your proofs. You approve the translated proofs before anything is published.',
-		deliver: 'Published within 30 days of signing and payment, plus your proof review',
-	},
-} as const;
-type TL = keyof typeof TIMELINE;
-// One variant only, so each schema block (WebPage via AnswerBlock, FAQPage via FaqSection) renders once.
-const tlList: TL[] = ['protocol'];
 const isPreview = PREVIEW;
-const tvAttr = (_t: TL) => ({});
+const TIME_LINE =
+	'Your translated edition is published within 30 days of signing and payment, plus the time you take to review your proofs.';
 
-const answerText = (t: TL) =>
-	`Spirit Media Publishing translates and publishes already-published Christian books in 80 languages, in paperback and eBook. Prices are per book, per language, set by word count: children's books from ${money(lowest(C))} and full-length books from ${money(lowest(A))}, with bundle savings on 3 or more languages and royalties shared 50/50. Enter your word count for an instant quote; your translated edition is ${TIMELINE[t].answerTail}.`;
+// The direct answer (was a boxed block with a byline; Kevin L5621 "awkward"): now the first FAQ item and the WebPage schema.
+const whoAnswer = `Spirit Media Publishing translates and publishes already-published Christian books in 80 languages, in paperback and eBook. Prices are per book, per language, set by word count, from ${money(Math.min(lowest(C), lowest(A)))}, with bundle savings on 3 or more languages and royalties shared 50/50. ${TIME_LINE}`;
+const pageSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	name: 'Translate and Publish Your Book — Spirit Media Publishing',
+	url: 'https://spiritmediapublishing.com/translate-your-book/',
+	dateModified: '2026-12-24',
+	publisher: { '@id': 'https://spiritmediapublishing.com/#organization' },
+	isPartOf: { '@id': 'https://spiritmediapublishing.com/#website' },
+};
 
-// ORDER (Kevin L5559): account -> purchase -> agreement e-sign -> payment -> file upload -> next steps.
-const steps = (t: TL) => [
+// ORDER (Kevin L5559): account -> order -> agreement e-sign -> payment -> file upload -> next steps.
+// Step 2 is "order", never "purchase" (Kevin L5621: "purchase and #4 payment will be confused").
+const steps = [
+	{ icon: 'user', t: 'Create your account', d: 'Your name, your email, your book.' },
 	{
-		n: '1',
-		t: 'Create your account.',
-		d: 'Tell us your name, your email and the book you want translated.',
+		icon: 'cart',
+		t: 'Choose your order',
+		d: 'Enter your word count and pick your languages. Your price shows on the spot.',
+	},
+	{ icon: 'sign', t: 'Sign online', d: 'Your agreement is filled in and ready to sign.' },
+	{ icon: 'card', t: 'Pay securely', d: 'By card, right after you sign.' },
+	{ icon: 'upload', t: 'Upload your book', d: 'The finished PDF of your published book.' },
+	{
+		icon: 'globe',
+		t: 'Approve and publish',
+		d: 'Published within 30 days of signing and payment, plus your proof review.',
+	},
+] as const;
+
+const deliverables = [
+	{ icon: 'book', t: 'Paperback and eBook', d: 'Both formats, every language' },
+	{ icon: 'language', t: 'Proofread translation', d: 'Checked by a fluent reader' },
+	{ icon: 'art', t: 'Your design kept', d: 'Your art, your layout, your cover' },
+	{ icon: 'shield', t: 'New ISBNs', d: 'Copyright registered in your name' },
+	{
+		icon: 'globe',
+		t: 'Sold worldwide',
+		d: "The Believer's Library, Amazon, bookstores and eBook stores",
+	},
+	{ icon: 'search', t: 'Found by readers', d: 'Keyword, title and category research' },
+	{ icon: 'chart', t: 'Monthly royalties', d: 'With a statement every month' },
+	{ icon: 'clock', t: 'Ready in 30 days', d: 'After you sign and pay, plus your proof review' },
+] as const;
+
+const method = [
+	{
+		icon: 'language',
+		t: 'Translated',
+		d: 'With modern machine language technology, under strict rules.',
 	},
 	{
-		n: '2',
-		t: 'Choose your purchase.',
-		d: 'Enter your word count and pick your languages and extras. Your price appears on the spot, and bundle savings apply automatically when you choose 3 or more languages.',
+		icon: 'check',
+		t: 'Triple-checked',
+		d: 'Human editing and verification, and a review by a fluent reader.',
 	},
 	{
-		n: '3',
-		t: 'Sign your agreement online.',
-		d: 'Your Translation Edition publishing agreement is filled in with your fee, word count, languages and formats. Sign it online in a few minutes.',
+		icon: 'book',
+		t: 'True to Scripture',
+		d: 'Bible verses come from a published Bible in the new language.',
 	},
-	{
-		n: '4',
-		t: 'Pay securely.',
-		d: 'Pay your fee by card right after you sign, and your project starts automatically.',
-	},
-	{
-		n: '5',
-		t: 'Upload your book.',
-		d: 'Once your payment is confirmed, upload the finished PDF of your published book: interior, and cover if you have it. If your file has a different word count from the one you entered, our team sends you a new quote. Nothing more is ever charged automatically.',
-	},
-	{
-		n: '6',
-		t: 'Next steps.',
-		d: `You review the translated book in digital proofs and approve it before anything is published. ${TIMELINE[t].step}`,
-	},
+	{ icon: 'heart', t: 'Approved by you', d: 'Nothing is published until you approve the proofs.' },
+] as const;
+
+const royalties = [
+	{ pct: 50, t: 'Store sales', d: 'Shared 50/50 and paid every month' },
+	{ pct: 75, t: 'Your personal link', d: "Yours on The Believer's Library" },
+	{ pct: 100, t: 'Copies you sell', d: 'Every dollar is yours' },
 ];
 
-const deliverables = (t: TL) => [
-	'Paperback and eBook in each language you choose',
-	'Translation of your final English text, proofread by a fluent reader of the new language',
-	'Typesetting in your existing interior design, with your illustrations and cover art',
-	'New ISBNs for each format, and copyright registration in your name',
-	"Distribution through The Believer's Library, Amazon in every marketplace, IngramSpark bookstores and the major eBook stores, with print copies shipping to over 220 countries",
-	'Keyword, title and category research and a new book description',
-	'Royalties shared 50/50, with monthly statements and payments',
-	TIMELINE[t].deliver,
-];
+const ogw = [
+	['ogw-spanish', 'Spanish'],
+	['ogw-russian', 'Russian'],
+	['ogw-ukrainian', 'Ukrainian'],
+	['ogw-hindi', 'Hindi'],
+	['ogw-marathi', 'Marathi'],
+	['ogw-nepalese', 'Nepalese'],
+	['ogw-tamil', 'Tamil'],
+	['ogw-telugu', 'Telugu'],
+	['ogw-urdu', 'Urdu'],
+	['ogw-nagese', 'Nagese'],
+].map(([slug, lang]) => ({ slug, lang }));
 
-const faqs = (t: TL) => [
+const faqs = [
+	{
+		q: 'Who translates and publishes Christian books in other languages?',
+		a: whoAnswer,
+	},
 	{
 		q: 'How much does it cost to translate and publish my book?',
 		a: `The price is per book, per language, and is set by word count, the same for children's books and full-length books: ${bandRows(
@@ -158,7 +189,10 @@ const faqs = (t: TL) => [
 		q: 'Do you offer a discount for more than one language?',
 		a: `Yes. Bundle and save: ${tiersAsc.map((b, i) => `${tierLabel(b, i)} save ${b.pct}%`).join(', ')}. The quote shows your total and your savings before you approve.`,
 	},
-	{ q: 'How long does it take to translate and publish a book?', a: TIMELINE[t].faq },
+	{
+		q: 'How long does it take to translate and publish a book?',
+		a: `${TIME_LINE} You approve the translated proofs before anything is published.`,
+	},
 	{
 		q: 'What languages can you translate my book into?',
 		a: 'Spirit Media Publishing translates and publishes books in 80 languages. Enter the languages you want when you request your quote. You can add more languages later, each as its own edition with its own ISBNs.',
@@ -286,24 +320,15 @@ const kids = [
 		author: 'Katherine Robinson',
 		slug: 'sabes-que',
 		enSlug: 'do-you-know',
+		// covers/ has no flat English cover for this title; its LookInside front cover is the same art.
+		enCover:
+			'https://assets.spiritmediapublishing.com/spirit-media-publishing/lookinside/do-you-know/do-you-know-00-front.webp',
 		look: 'sabes-que',
 		lookLabel: 'See inside',
 		w: 600,
 		h: 600,
 	},
 ];
-const ogw = [
-	['ogw-spanish', 'Spanish'],
-	['ogw-russian', 'Russian'],
-	['ogw-ukrainian', 'Ukrainian'],
-	['ogw-hindi', 'Hindi'],
-	['ogw-marathi', 'Marathi'],
-	['ogw-nepalese', 'Nepalese'],
-	['ogw-tamil', 'Tamil'],
-	['ogw-telugu', 'Telugu'],
-	['ogw-urdu', 'Urdu'],
-	['ogw-nagese', 'Nagese'],
-].map(([slug, lang]) => ({ slug, lang }));
 
 // LANGUAGES OFFERED: the 80 languages the Father's Heart Bible is already published in, read from the same
 // src/data/fhb-editions.json the homepage marquee uses (never retyped). English is the 80th.
@@ -323,14 +348,115 @@ const langList = [...new Set(langNames)].sort((a, b) =>
 	a === 'English' ? -1 : b === 'English' ? 1 : a.localeCompare(b),
 );
 
+// PRICING COLUMNS (Kevin L5621): adults in one column, children in the other, each read top to bottom.
+const columns = [
+	{
+		id: 'all-books',
+		door: 'all',
+		d: A,
+		title: 'Books for adults',
+		sub: 'Nonfiction, devotionals, Bible studies, memoirs, novels',
+		cta: 'Start my book',
+		bg: 'bg-stone-200',
+		covers: [
+			{ slug: 'ogw-spanish', alt: 'Only God Works in Spanish', w: 600, h: 840 },
+			{ slug: 'only-god-works', alt: 'Only God Works in English', w: 600, h: 850 },
+			{ slug: 'ogw-hindi', alt: 'Only God Works in Hindi', w: 600, h: 840 },
+		],
+		points: [
+			{ icon: 'language', t: 'Your full text translated and proofread' },
+			{ icon: 'book', t: 'Set in your own interior design' },
+			{ icon: 'art', t: 'Your cover rebuilt in the new language' },
+			{ icon: 'globe', t: 'Paperback and eBook, sold worldwide' },
+		],
+	},
+	{
+		id: 'childrens-books',
+		door: 'childrens',
+		d: C,
+		title: 'Books for children',
+		sub: "Picture books and illustrated children's books",
+		cta: "Start my children's book",
+		bg: 'bg-[#dcebf2]',
+		covers: [
+			{
+				slug: 'co-co-alias-la-perrita-lazaro',
+				alt: 'Co-Co, alias la perrita Lázaro',
+				w: 600,
+				h: 750,
+			},
+			{
+				slug: 'el-gran-sueno-de-la-yiayia-voula',
+				alt: 'El Gran Sueño de la YiaYia Voula',
+				w: 600,
+				h: 600,
+			},
+			{ slug: 'sabes-que', alt: '¿Sabes Qué?', w: 600, h: 600 },
+		],
+		points: [
+			{ icon: 'audio', t: 'Your story translated to be read aloud' },
+			{ icon: 'art', t: 'Your illustrations and layout kept' },
+			{ icon: 'check', t: 'Words painted into the art: clean text panels included' },
+			{
+				icon: 'sign',
+				t: `Or have the art itself re-lettered: ${money(reletterFrom)} to ${money(reletterTo)} a page, per language`,
+			},
+		],
+	},
+] as const;
+
+// Real interior pages, from the live LookInside sets.
+const INSIDE = (slug: string, page: number) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/lookinside/${slug}/p${String(page).padStart(3, '0')}.webp`;
+const samePage = [
+	{
+		src: INSIDE('yiayia-voulas-big-dream', 12),
+		title: "YiaYia Voula's Big Dream",
+		lang: 'English',
+		alt: "A page of YiaYia Voula's Big Dream: Voula studies a recipe book, with the story text in English",
+	},
+	{
+		src: INSIDE('el-gran-sueno-de-la-yiayia-voula', 12),
+		title: 'El Gran Sueño de la YiaYia Voula',
+		lang: 'Español',
+		alt: 'The same page of the Spanish edition, with the same art and the story text in Spanish',
+	},
+];
+const AUTHOR = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/${slug}-600.webp`;
+const authors = [
+	{
+		photo: 'tyler-stavlas',
+		name: 'Tyler Stavlas',
+		book: "YiaYia Voula's Big Dream",
+		langs: 'Now in Spanish',
+	},
+	{
+		photo: 'molly-ann-pollock-birth',
+		name: 'Molly Ann Pollock Birth',
+		book: 'Co-Co AKA The Lazarus Dog',
+		langs: 'Now in Spanish',
+	},
+	{
+		photo: 'katherine-robinson',
+		name: 'Katherine Robinson',
+		book: 'Do You Know?',
+		langs: 'Now in Spanish',
+	},
+	{
+		photo: 'kevin-white',
+		name: 'Kevin White',
+		book: 'Only God Works',
+		langs: `Now in ${ogw.length} more languages`,
+	},
+];
+
 const TBL = {
 	src: 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png',
 	alt: "The Believer's Library by Spirit Media Publishing",
 };
 const ctaPrimary =
 	'rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep';
-const ctaSecondary =
-	'rounded-md border border-stone-400 px-6 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-stone-100';
 const lowestAll = Math.min(lowest(C), lowest(A));
 const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 ---
@@ -351,6 +477,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 			]
 		})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(serviceSchema)}></script>
+		<script type="application/ld+json" set:html={JSON.stringify(pageSchema)}></script>
 	</Fragment>
 	<main id="main-content">
 
@@ -368,12 +495,13 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 			<div class="tw-glow" aria-hidden="true"></div>
 			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center py-12 lg:py-16">
 				<div>
-					<p class="eyebrow eyebrow-on-dark mb-4">Translation Editions</p>
-					<h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.05] text-white">
-						Your book, <span class="tw-shimmer">in their language.</span>
+					<p class="eyebrow eyebrow-on-dark mb-4">Translate Your Book</p>
+					<h1 class="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.08] text-white">
+						Partner with SMP to take your book <span class="tw-shimmer">to the nations.</span>
 					</h1>
-					<p class="mt-5 text-lg text-stone-200 max-w-xl">
-						We translate your published book and publish it in paperback and eBook, in any of 80 languages, from <strong class="text-white">{money(lowestAll)} per language</strong>. One easy checkout. Royalties shared 50/50.
+					<p class="mt-5 text-xl font-semibold text-white max-w-xl">Spirit Media Publishing is the #1 Distributor of Bibles and Christian Books to The Nations.</p>
+					<p class="mt-4 text-lg text-stone-200 max-w-xl">
+						We translate your published book and publish it in paperback and eBook, in any of 80 languages, from <strong class="text-white">{money(lowestAll)} per language</strong>. Royalties shared 50/50.
 					</p>
 					<ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-stone-100 text-sm">
 						{[
@@ -423,7 +551,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 									<img src={COVER(b.slug)} alt={`Cover of ${b.title}, the ${b.lang} edition of ${b.from}`} width={b.w} height={b.h} loading="lazy" decoding="async" class="max-h-full w-auto max-w-full rounded shadow-md" />
 								</a>
 								<a href={`/books/${b.enSlug}/`} class="tw-mini" title={`English edition: ${b.from}`}>
-									<img src={COVER(b.enSlug)} alt={`Cover of the English edition, ${b.from}`} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded shadow" onerror="this.parentElement.style.display='none'" />
+									<img src={b.enCover ?? COVER(b.enSlug)} alt={`Cover of the English edition, ${b.from}`} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded shadow" onerror="this.parentElement.style.display='none'" />
 									<span>English</span>
 								</a>
 							</div>
@@ -478,7 +606,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Easy Checkout</p>
 					<h2 class="type-section-heading text-ink-soft">Start your translation in a few minutes</h2>
-					<p class="mt-4 text-stone-700">Set up your account, choose your purchase, sign your agreement by e-sign, pay, and upload your book. Your price shows as you go, and nothing is charged until you sign.</p>
+					<p class="mt-4 text-stone-700">Set up your account, choose your order, sign your agreement by e-sign, pay, and upload your book. Your price shows as you go, and nothing is charged until you sign.</p>
 				</div>
 				<TranslationQuote pricing={PRICING} preview={isPreview} />
 				<p class="mt-4 text-center type-body-sm text-stone-600">Questions first? <a href="/contact/" class="text-red underline">Contact us</a>.</p>
@@ -490,7 +618,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 			<p class="eyebrow eyebrow-on-dark">Everything you need to decide</p>
 			<nav class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold" aria-label="On this page">
 				<a href="#pricing" class="text-white hover:text-[#fca5a5]">Pricing</a>
-				<a href="#book-types" class="text-white hover:text-[#fca5a5]">Children's or full-length</a>
+				<a href="#same-book" class="text-white hover:text-[#fca5a5]">Same book, new language</a>
 				<a href="#included" class="text-white hover:text-[#fca5a5]">What you get</a>
 				<a href="#how-it-works" class="text-white hover:text-[#fca5a5]">How it works</a>
 				<a href="#rights" class="text-white hover:text-[#fca5a5]">Rights and royalties</a>
@@ -498,122 +626,113 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 			</nav>
 		</div>
 
-		{tlList.map((t) => (
-			<div {...tvAttr(t)}>
-				<AnswerBlock
-					url="/translate-your-book/"
-					name="Translate and Publish Your Book — Spirit Media Publishing"
-					question="Who translates and publishes Christian books in other languages?"
-					answer={answerText(t)}
-					updated="2026-12-24"
-				/>
-			</div>
-		))}
-
+		{/* PRICING (Kevin L5621): two columns, adults top to bottom, children top to bottom. Everything about a kind of
+		    book stays inside its own column. */}
 		<section id="pricing" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
+			<div class="max-w-6xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Pricing</p>
 					<h2 class="type-section-heading text-ink-soft">One price per book, per language</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Every price covers translation and full publishing in paperback and eBook. The translation is included in the fee and is never taken out of your royalties.</p>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Translation and full publishing, paperback and eBook, all in one price.</p>
 				</div>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-					{[{ d: C, id: 'childrens' }, { d: A, id: 'all' }].map(({ d }) => (
-						<div class="rounded-2xl border border-stone-200 bg-stone-100 p-6">
-							<h3 class="type-card-subheading text-ink-soft">{d.label}</h3>
-							<table class="mt-4 w-full text-left text-sm">
-								<thead><tr class="text-stone-500"><th class="py-2 font-semibold">Word count</th><th class="py-2 font-semibold text-right">Per language</th></tr></thead>
-								<tbody>
-									{bandRows(d).map((r) => (
-										<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">{r.range}</td><td class="py-2 text-right font-semibold text-ink-soft">{r.price}</td></tr>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+					{columns.map((c) => (
+						<article id={c.id} class="scroll-mt-24 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-md flex flex-col">
+							<div class={`of-fan ${c.bg}`}>
+								{c.covers.map((s) => <img src={COVER(s.slug)} alt={s.alt} width={s.w} height={s.h} loading="lazy" decoding="async" />)}
+							</div>
+							<div class="flex flex-1 flex-col p-6 lg:p-8">
+								<h3 class="font-serif text-3xl font-bold text-ink-soft">{c.title}</h3>
+								<p class="mt-1 text-stone-600">{c.sub}</p>
+								<p class="mt-5 text-stone-700">From <span class="font-serif text-4xl font-bold text-red">{money(lowest(c.d))}</span> per language</p>
+								<table class="mt-5 w-full text-left">
+									<thead><tr class="text-sm text-stone-600"><th class="py-2 font-semibold">Words in your book</th><th class="py-2 font-semibold text-right">Per language</th></tr></thead>
+									<tbody>
+										{bandRows(c.d).map((r) => (
+											<tr class="border-t border-stone-200"><td class="py-2.5 text-stone-700">{r.range}</td><td class="py-2.5 text-right text-lg font-bold text-ink-soft">{r.price}</td></tr>
+										))}
+										<tr class="border-t border-stone-200"><td class="py-2.5 text-stone-700">Each further {fmt(c.d.over.per)} words</td><td class="py-2.5 text-right text-lg font-bold text-ink-soft">+{money(c.d.over.price)}</td></tr>
+									</tbody>
+								</table>
+								<ul class="mt-6 space-y-3">
+									{c.points.map((p) => (
+										<li class="flex items-start gap-3 text-stone-700"><span class="of-ico of-ico-sm"><OfferIcon name={p.icon} class="h-5 w-5" /></span><span class="pt-1.5">{p.t}</span></li>
 									))}
-								</tbody>
-							</table>
-							<p class="mt-3 type-body-sm text-stone-600">{overLine(d)}</p>
-						</div>
+								</ul>
+								<div class="mt-auto pt-8"><a href="#checkout" data-door-pick={c.door} class={`${ctaPrimary} block text-center text-base py-3.5`}>{c.cta} →</a></div>
+							</div>
+						</article>
 					))}
 				</div>
 
-				<div class="mt-8 rounded-2xl border border-red/30 bg-red-wash p-6">
-					<h3 class="type-card-subheading text-ink-soft">Bundle and save</h3>
-					<p class="mt-2 text-stone-700">Publish in more languages and save on your whole order.</p>
-					<ul class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+				<div class="mt-10 rounded-3xl bg-ink-soft p-6 lg:p-10 text-white">
+					<div class="text-center">
+						<h3 class="font-serif text-2xl sm:text-3xl font-bold text-white">More languages, more savings</h3>
+						<p class="mt-2 text-stone-200">Taken off your whole order.</p>
+					</div>
+					<ul class="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
 						{tiersAsc.map((b, i) => (
-							<li class="rounded-xl bg-stone-50 border border-stone-200 p-4 text-center">
-								<span class="block text-2xl font-bold text-red">{b.pct}% off</span>
-								<span class="block type-body-sm text-stone-700 mt-1">{tierLabel(b, i)}</span>
+							<li class="rounded-2xl bg-white/10 border border-white/15 px-2 py-4 sm:p-5 text-center">
+								<span class="mx-auto flex justify-center gap-1 text-[#fca5a5]">{Array.from({ length: i + 1 }, () => <OfferIcon name="language" class="h-6 w-6" />)}</span>
+								<span class="mt-2 block font-serif text-2xl sm:text-4xl font-bold text-white">{b.pct}% off</span>
+								<span class="mt-1 block text-stone-200">{tierLabel(b, i)}</span>
 							</li>
 						))}
 					</ul>
-					<p class="mt-4 type-body-sm text-stone-700">Example: a {fmt(A.bands[0].max + 1)} to {fmt(A.bands[1]?.max ?? A.bands[0].max)} word book in 5 languages is {money(exSub)}, less {exTier?.pct}% ({money(exSave)}) = <strong>{money(exSub - exSave)}</strong>. You see your exact total before you approve.</p>
-				</div>
-
-				<div class="mt-8 rounded-2xl border border-stone-200 bg-stone-100 p-6">
-					<h3 class="type-card-subheading text-ink-soft">Extras</h3>
-					<table class="mt-3 w-full text-left text-sm">
-						<tbody>
-							<tr class="border-t border-stone-200"><td class="py-2 pr-3 text-stone-700">Overlaid text bubbles or panels for words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">Included</td></tr>
-							<tr class="border-t border-stone-200"><td class="py-2 pr-3 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per language</td></tr>
-						</tbody>
-					</table>
+					<p class="mt-5 text-center text-stone-200">Example: a {fmt(exWords)}-word book in 5 languages is <s>{money(exSub)}</s> <strong class="text-white">{money(exSub - exSave)}</strong>.</p>
 				</div>
 			</div>
 		</section>
 
-		<section id="book-types" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-5xl mx-auto">
+		{/* THE SAME PAGE IN TWO LANGUAGES: real interior pages from the live LookInside sets of the two editions. */}
+		<section id="same-book" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
 				<div class="text-center mb-10">
-					<p class="eyebrow eyebrow-red mb-3">Two Kinds of Book</p>
-					<h2 class="type-section-heading text-ink-soft">Children's book or full-length book</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Both follow the same steps, the same agreement and the same 50/50 royalty.</p>
+					<p class="eyebrow eyebrow-red mb-3">Same Book, New Language</p>
+					<h2 class="type-section-heading text-ink-soft">Your art stays. Your message travels.</h2>
 				</div>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-					<article id="childrens-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">Children's books</h3>
-						<p class="mt-1 font-semibold text-red">From {money(lowest(C))} per language</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Picture books and illustrated children's books. We translate the story into natural, read-aloud language, keep your illustrations and layout, and set the new words on the page so the book still looks like yours.</p>
-						<p class="mt-4 font-semibold text-ink-soft">When the words are painted into the artwork, you choose:</p>
-						<ul class="mt-2 space-y-3">
-							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
-								<span class="font-semibold text-ink-soft">Overlaid text panels (included)</span>
-								<span class="block type-body-sm text-stone-700 mt-1">We place the translated words in clean text bubbles or panels over the art. Faster, and included in your price.</span>
-							</li>
-							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
-								<span class="font-semibold text-ink-soft">Erase and re-letter (+{money(reletterFrom)} to {money(reletterTo)} per page, per language)</span>
-								<span class="block type-body-sm text-stone-700 mt-1">We remove the painted English words and letter the new language into the art, so the page looks as if it was drawn that way. More work, so it costs more.</span>
-							</li>
-						</ul>
-						<p class="mt-3 type-body-sm text-stone-600">Enter how many pages need re-lettering in your quote. After you upload, the automatic check confirms which pages have painted-in words.</p>
-						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="childrens" class={`${ctaPrimary} inline-block`}>Start my children's book →</a></div>
-					</article>
-					<article id="all-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
-						<h3 class="type-card-subheading text-ink-soft text-xl">All other books</h3>
-						<p class="mt-1 font-semibold text-red">From {money(lowest(A))} per language</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Nonfiction, devotionals, Bible studies, memoirs, novels and every other Christian book. We translate your final English text, typeset it in your existing interior design, rebuild the cover in the new language and publish it in paperback and eBook.</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and your quote shows it the moment you enter your word count.</p>
-						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="all" class={`${ctaPrimary} inline-block`}>Start my book →</a></div>
-					</article>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+					{samePage.map((p) => (
+						<figure class="overflow-hidden rounded-3xl bg-white border border-stone-200 shadow-md">
+							<img src={p.src} alt={p.alt} width="800" height="800" loading="lazy" decoding="async" class="w-full h-auto" />
+							<figcaption class="flex items-center justify-between gap-3 px-5 py-4">
+								<span class="font-serif text-lg font-bold text-ink-soft">{p.title}</span>
+								<span class="shrink-0 rounded-full bg-red px-3 py-1 text-xs font-bold text-white">{p.lang}</span>
+							</figcaption>
+						</figure>
+					))}
 				</div>
+
+				<h3 class="mt-14 text-center font-serif text-2xl font-bold text-ink-soft">Our authors in new languages</h3>
+				<ul class="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+					{authors.map((a) => (
+						<li class="rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 text-center shadow-sm">
+							<img src={AUTHOR(a.photo)} alt={`${a.name}, author`} width="600" height="600" loading="lazy" decoding="async" class="mx-auto h-24 w-24 sm:h-32 sm:w-32 rounded-full object-cover ring-4 ring-red-wash" />
+							<p class="mt-3 font-serif text-lg font-bold leading-tight text-ink-soft">{a.name}</p>
+							<p class="mt-1 text-sm text-stone-600">{a.book}</p>
+							<p class="mt-2 text-xs font-bold uppercase tracking-wider text-red">{a.langs}</p>
+						</li>
+					))}
+				</ul>
 			</div>
 		</section>
 
 		<section id="included" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
-					<p class="eyebrow eyebrow-red mb-3">Deliverables</p>
-					<h2 class="type-section-heading text-ink-soft">What you get in every language</h2>
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">What You Get</p>
+					<h2 class="type-section-heading text-ink-soft">Everything, in every language</h2>
 				</div>
-				{tlList.map((t) => (
-					<ul class="space-y-3" {...tvAttr(t)}>
-						{deliverables(t).map((item) => (
-							<li class="flex items-start gap-3 bg-stone-100 rounded-xl p-4 border border-stone-200">
-								<svg class="h-5 w-5 mt-0.5 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-								<span class="text-stone-700">{item}</span>
-							</li>
-						))}
-					</ul>
-				))}
-				<div class="mt-8 flex justify-center">
+				<ul class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+					{deliverables.map((x) => (
+						<li class="tw-card rounded-2xl bg-white border border-stone-200 p-4 sm:p-6 text-center shadow-sm">
+							<span class="of-ico mx-auto"><OfferIcon name={x.icon} class="h-7 w-7" /></span>
+							<p class="mt-3 font-serif text-lg font-bold leading-tight text-ink-soft">{x.t}</p>
+							<p class="mt-1 text-sm text-stone-600">{x.d}</p>
+						</li>
+					))}
+				</ul>
+				<div class="mt-10 flex justify-center">
 					<a href="https://thebelieverslibrary.com/" class="inline-block" rel="noopener">
 						<img src={TBL.src} alt={TBL.alt} width="300" height="46" loading="lazy" decoding="async" class="h-auto w-[260px] sm:w-[300px]" />
 					</a>
@@ -621,54 +740,69 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 			</div>
 		</section>
 
-		<section id="how-it-works" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-4xl mx-auto">
-				<div class="text-center mb-10">
+		<section id="how-it-works" class="scroll-mt-24 bg-red-wash py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-12">
 					<p class="eyebrow eyebrow-red mb-3">The Process</p>
-					<h2 class="type-section-heading text-ink-soft">How it works</h2>
+					<h2 class="type-section-heading text-ink-soft">Six easy steps</h2>
 				</div>
-				{tlList.map((t) => (
-					<ol class="space-y-4" {...tvAttr(t)}>
-						{steps(t).map(({ n, t: title, d }) => (
-							<li class="flex items-start gap-4 bg-stone-50 rounded-xl p-5 border border-stone-200">
-								<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red text-white font-bold text-sm">{n}</span>
-								<div>
-									<h3 class="font-semibold text-ink-soft">{title}</h3>
-									<p class="type-body-sm text-stone-600 mt-0.5">{d}</p>
-								</div>
-							</li>
-						))}
-					</ol>
-				))}
+				<ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6 sm:gap-y-10">
+					{steps.map((s, i) => (
+						<li class="of-step rounded-2xl bg-white border border-stone-200 p-5 sm:pt-9 shadow-sm">
+							<span class="of-step-i"><OfferIcon name={s.icon} class="h-6 w-6" /></span>
+							<div>
+								<h3 class="font-serif text-lg font-bold text-ink-soft">{i + 1}. {s.t}</h3>
+								<p class="mt-1 text-stone-700">{s.d}</p>
+							</div>
+						</li>
+					))}
+				</ol>
 			</div>
 		</section>
 
-		<section class="bg-ink-soft text-white py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<p class="eyebrow eyebrow-red mb-3 text-center">Our Method</p>
-				<h2 class="font-serif text-3xl font-bold mb-6 text-white text-center">How your book is translated</h2>
-				<p class="text-stone-200 leading-relaxed mb-4">Your book is translated proficiently through modern machine language technology, then triple-checked with human editing and verification. In the words of our agreement, the translation is produced through a structured, rule-governed process using modern language technology, and is reviewed by a fluent language reader under the Publisher's supervision.</p>
-				<p class="text-stone-200 leading-relaxed">That is how we make translation affordable without making it careless. Spirit Media Publishing takes responsibility for the accuracy and quality of every translation, and you approve the proofs before your book is published. Scripture quotations are taken from a published Bible in the new language and credited on the copyright page.</p>
+		<section id="quality" class="scroll-mt-24 bg-ink-soft text-white py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+				<div class="of-spread">
+					<img src={INSIDE('only-god-works', 12)} alt="The opening page of chapter 1 of Only God Works in English" width="800" height="1132" loading="lazy" decoding="async" />
+					<img src={INSIDE('ogw-hindi', 13)} alt="The same opening page of chapter 1 of Only God Works in Hindi" width="800" height="1120" loading="lazy" decoding="async" />
+				</div>
+				<div>
+					<p class="eyebrow eyebrow-on-dark mb-3">Our Method</p>
+					<h2 class="font-serif text-3xl sm:text-4xl font-bold text-white">Affordable, and never careless</h2>
+					<ul class="mt-7 space-y-5">
+						{method.map((m) => (
+							<li class="flex items-start gap-4">
+								<span class="of-ico of-ico-dark"><OfferIcon name={m.icon} class="h-6 w-6" /></span>
+								<div><p class="text-lg font-bold text-white">{m.t}</p><p class="text-stone-200">{m.d}</p></div>
+							</li>
+						))}
+					</ul>
+				</div>
 			</div>
 		</section>
 
 		<section id="rights" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
-					<h2 class="type-section-heading text-ink-soft">Your book, your rights, shared royalties</h2>
+					<h2 class="type-section-heading text-ink-soft">Your book. Your rights. Shared royalties.</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership, and the copyright in each translation is registered in your name.</p>
 				</div>
-				<p class="text-stone-700 leading-relaxed mb-4">You keep ownership of your story, your characters and your message. Copyright in the translated edition is registered in your name, and the translator credit reads "Spirit Media Publishing, Translator." Each format gets its own new ISBN, and your English edition does not change.</p>
-				<p class="text-stone-700 leading-relaxed">Royalties on store sales are shared 50/50, with statements and payments every month. You keep 100% on copies you sell yourself, and on sales through your personal The Believer's Library link you receive 75%. In lower-income countries The Believer's Library may offer your book free or at low cost so believers who could never buy it can still read it, and you receive a monthly report of downloads by country. See how the 50/50 Partnership compares on our <a href="/publishing-options/" class="text-red hover:underline">publishing options</a> page.</p>
+				<ul class="grid grid-cols-3 gap-2 sm:gap-6">
+					{royalties.map((r) => (
+						<li class="rounded-2xl bg-white border border-stone-200 px-2 py-4 sm:p-6 text-center shadow-sm">
+							<span class="of-ring" style={`--p:${r.pct}`}><b>{r.pct}%</b></span>
+							<p class="mt-4 font-serif text-base sm:text-lg font-bold leading-tight text-ink-soft">{r.t}</p>
+							<p class="mt-1 text-sm text-stone-600">{r.d}</p>
+						</li>
+					))}
+				</ul>
+				<p class="mt-8 text-center text-stone-700 max-w-3xl mx-auto">In lower-income countries The Believer's Library may offer your book free or at low cost, so believers who could never buy it can still read it. Compare our <a href="/publishing-options/" class="text-red hover:underline">publishing options</a>.</p>
 			</div>
 		</section>
 
 		<div id="faq" class="scroll-mt-24">
-			{tlList.map((t) => (
-				<div {...tvAttr(t)}>
-					<FaqSection heading="Translating your book, answered" faqs={faqs(t)} />
-				</div>
-			))}
+			<FaqSection heading="Translating your book, answered" faqs={faqs} />
 		</div>
 
 		{/* 5. BACK TO THE EASY CHECKOUT */}
