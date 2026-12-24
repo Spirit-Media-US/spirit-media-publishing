@@ -622,7 +622,38 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 	// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a print order that also sold a book's eBook (engine mixedCheckoutForm:
 	// metadata ebook_sku). The buyer gets the eBook's signed link now, in its own email, ONCE (ebook_sent_at on the session,
 	// so a retry of the print notice below never sends it twice); the print part then goes on exactly as any print order.
-	if (kind === 'dvc_print' && m.ebook_sku && !m.ebook_sent_at && email !== '(no email)') {
+	// A Stripe redelivery carries the FROZEN event payload (no ebook_sent_at), so after a print-email failure (5xx below)
+	// the live session is read: the stamp there means the eBook already went (deploy 03:55Z M10: never twice).
+	let ebookSentLive = false;
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		env.STRIPE_STORE_SECRET_KEY &&
+		s.id
+	) {
+		try {
+			const g = await fetch(
+				`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}`,
+				{
+					headers: { Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}` },
+				},
+			);
+			if (g.ok)
+				ebookSentLive = Boolean(
+					((await g.json()) as { metadata?: Record<string, string> }).metadata?.ebook_sent_at,
+				);
+		} catch {
+			/* unreadable: fall through (a duplicate eBook link is a smaller harm than none) */
+		}
+	}
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		!ebookSentLive &&
+		email !== '(no email)'
+	) {
 		const ebookSku: string = m.ebook_sku;
 		const bookTitle = EBOOK_SKUS[ebookSku]?.title ?? ebookSku;
 		const origin = windowOrigin(buyerBrand(m, amount).window);
