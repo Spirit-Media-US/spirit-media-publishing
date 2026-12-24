@@ -10,7 +10,7 @@
 // 400 idempotency_error; same key while the first is in flight = 409), and the tests prove exactly ONE set of emails.
 // No real Stripe, Mailgun or card is touched.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ const {
 	onRequestPost: webhook,
 } = await import('../functions/store-webhook.ts');
 const { verifyEbookLink, windowOrigin } = await import('../src/lib/ebookLink.ts');
-import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
+const bookSkus = (await import('../src/store-engine/data/book-skus.json')).default;
 const { EBOOK_SKUS, ebookCheckoutForm, ebookForBook, ebookOnSale, familyOf, storeTagErrors, storeTags } = await import('../src/store-engine/lib/storeEngine.ts');
 
 const secret = 'whsec_test';
@@ -652,4 +652,220 @@ test('GHL: no token bound -> no GHL call, order fine; a non-reseller order never
 	const b = await resellerRun({ reseller: undefined, reseller_business: undefined });
 	assert.equal(b.status, 200);
 	assert.equal(b.ghlCalls.length, 0);
+});
+
+// ---- Translation Edition (Kevin 2026-12-20 00:15Z: sign + pay -> the project starts automatically) ------------------
+function translationEvent({ paid = true, id = 'cs_test_translation001' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 240000, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'translation_edition', envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'translation_edition' } } },
+	};
+}
+test('translation_edition PAID: one team notice "PROJECT STARTED", stamped notified, no email to the author', async () => {
+	const r = await run(translationEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Translation Edition PROJECT STARTED — \$2,400\.00/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_translation001.notified_at, 'notified_at stamped');
+});
+test('translation_edition NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(translationEvent({ paid: false, id: 'cs_test_translation002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});
+
+// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3, engine mixedCheckoutForm): a print order carrying ebook_sku sends the eBook
+// link in its own buyer email ONCE (ebook_sent_at), then the print confirmation exactly as any print order.
+test('mixed order: eBook email once with a working link, then the usual print confirmation', async () => {
+	const now = new Date('2030-01-01T00:00:00Z');
+	const eb = Object.keys(EBOOK_SKUS).find((k) => EBOOK_SKUS[k].ownerSite === 'smp' && ebookOnSale(k, now));
+	assert.ok(eb);
+	const meta = { site: 'smp', window: 'smp', family: 'smp_book', ebook_sku: eb, ebook_cents: String(EBOOK_SKUS[eb].listCents) };
+	const r = await confirm(meta, { id: 'cs_test_mixedEbook0001' });
+	assert.equal(r.status, 200);
+	const toBuyer = r.sent.filter((m) => m.to === 'buyer@test');
+	assert.equal(toBuyer.length, 2, toBuyer.map((m) => m.subject).join(' | '));
+	const ebm = toBuyer.find((m) => m.subject === `Your eBook — ${EBOOK_SKUS[eb].title}`);
+	assert.ok(ebm, 'the eBook email');
+	assert.match(ebm.text, /\/ebook-download\?/, 'carries a download link');
+	assert.match(ebm.text, /printed copies ship separately/);
+	assert.ok(toBuyer.some((m) => /^Your Spirit Media Publishing order/.test(m.subject)), 'the print confirmation still goes');
+	const again = await confirm({ ...meta, ebook_sent_at: '2030-01-01T00:00:00Z' }, { id: 'cs_test_mixedEbook0002' });
+	assert.equal(again.sent.filter((m) => m.to === 'buyer@test' && /eBook/.test(m.subject)).length, 0, 'never twice');
+	// M30 (Kevin L5209/L5222): the same mixed order sold through TBL opens with the A-70 lockup; the SMP one above never does
+	const IMG = 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png';
+	assert.ok(!ebm.html.includes(IMG), 'SMP mixed eBook mail has no lockup');
+	const t = await confirm({ ...meta, utm_source: 'thebelieverslibrary.com' }, { id: 'cs_test_mixedEbookTbl01' });
+	const tebm = t.sent.find((m) => m.to === 'buyer@test' && /\(eBook\)$/.test(m.subject));
+	assert.ok(tebm, 'the TBL eBook email');
+	assert.ok(tebm.html.startsWith(`<p style="margin:0 0 16px;"><img src="${IMG}" width="300" height="46"`), 'TBL mixed eBook mail opens with the lockup');
+	assert.equal(tebm.html.split(IMG).length - 1, 1, 'exactly once');
+});
+
+// ---- ONE CHECKOUT, END TO END, ALL MOCKED (deploy 03:55Z, master plan M10, Kevin L5607; option A 04:01Z) -------------
+// Kevin L5478: no real or test Stripe checkout is ever opened. This walks 908ffc9's print + eBook order through the code
+// with Stripe, Mailgun and the shipper desk faked: (1) store-checkout makes exactly ONE Stripe session; (2) the desk's
+// intake (desk.py resolve_lines reads metadata.breakdown, the book_N records only enrich) sees ONLY the print line;
+// (3) the eBook is delivered once: the paid session grants its download, the eBook email goes once, and a redelivered
+// webhook (after success, or after a print-email failure) never sends it again.
+const deskLines = (m) =>
+	// the desk's intake rule (shipper-desk/desk.py resolve_lines): every "sku:qty" token of breakdown is one Ingram line
+	String(m.breakdown ?? '').replace(/,/g, ' ').split(/\s+/).filter(Boolean).map((p) => {
+		const i = p.lastIndexOf(':');
+		return { sku: i < 0 ? p : p.slice(0, i), qty: Number(i < 0 ? 1 : p.slice(i + 1)) || 1 };
+	});
+const printOnlyErrs = (m, ebookSku) => {
+	const errs = [];
+	if (m.kind !== 'dvc_print') errs.push(`kind ${m.kind}: the desk ingests dvc_print only`);
+	const lines = deskLines(m);
+	if (!lines.length) errs.push('no print line for the desk');
+	for (const l of lines) {
+		if (l.sku === ebookSku || /ebook/i.test(l.sku)) errs.push(`eBook ${l.sku} reached the desk/Ingram lines`);
+		else if (!bookSkus.skus[l.sku]) errs.push(`${l.sku}: not a print SKU`);
+	}
+	return errs;
+};
+async function mixedSession(ebookSku, printSku) {
+	const calls = [];
+	let body = '';
+	const real = globalThis.fetch;
+	globalThis.fetch = async (url, init) => {
+		calls.push(`${init?.method ?? 'GET'} ${String(url)}`);
+		if (init?.method === 'POST') {
+			body = init.body;
+			return new Response(JSON.stringify({ id: 'cs_test_m10mixed00001', url: 'https://stripe.test/s' }));
+		}
+		return new Response(JSON.stringify({ data: [] }));
+	};
+	try {
+		const { onRequestPost } = await import('../functions/store-checkout.ts');
+		const res = await onRequestPost({
+			request: new Request('https://spiritmediapublishing.com/store-checkout', {
+				method: 'POST',
+				body: JSON.stringify({ counts: { [ebookSku]: 1, [printSku]: 1 }, country: 'US', email: 'buyer@test', site: 'smp' }),
+			}),
+			env: { STRIPE_STORE_SECRET_KEY: 'sk_test_stub' },
+		});
+		const form = new URLSearchParams(body);
+		const meta = {};
+		for (const [k, v] of form) {
+			const mk = /^metadata\[(.+)\]$/.exec(k);
+			if (mk) meta[mk[1]] = v;
+		}
+		return { status: res.status, calls, form, meta };
+	} finally {
+		globalThis.fetch = real;
+	}
+}
+
+test('M10 ONE CHECKOUT (mocked): one Stripe session, the desk gets only the print line, the eBook is delivered once', async () => {
+	const EB = 'm10-fixture-ebook';
+	const PRINT = 'gods-dream-pb';
+	assert.ok(bookSkus.skus[PRINT], 'the print SKU exists');
+	EBOOK_SKUS[EB] = { title: 'M10 Fixture Book', isbn: '', listCents: 599, bookSlug: 'm10-fixture', img: null, selectUntil: null, ownerSite: 'smp' };
+	try {
+		// (1) exactly one payment: one POST, to Stripe's checkout-session endpoint, carrying both lines
+		const co = await mixedSession(EB, PRINT);
+		assert.equal(co.status, 200);
+		const posts = co.calls.filter((c) => c.startsWith('POST '));
+		assert.deepEqual(posts, ['POST https://api.stripe.com/v1/checkout/sessions'], 'ONE checkout session, nothing else POSTed');
+		assert.ok([...co.form.values()].includes('M10 Fixture Book — eBook'), 'the eBook is a line of that same session');
+		assert.equal(co.meta.ebook_sku, EB);
+
+		// (2) the shipper desk: print line only (the eBook never reaches Ingram)
+		assert.deepEqual(printOnlyErrs(co.meta, EB), []);
+		assert.deepEqual(deskLines(co.meta), [{ sku: PRINT, qty: 1 }], 'exactly the print line');
+		// INJECT-DEFECT: break the split (the eBook added to breakdown, or the kind changed) and the check must fail
+		assert.ok(printOnlyErrs({ ...co.meta, breakdown: `${co.meta.breakdown},${EB}:1` }, EB).length, 'eBook in breakdown must fail');
+		assert.ok(printOnlyErrs({ ...co.meta, kind: 'ebook_direct' }, EB).length, 'a non-print kind must fail');
+		assert.ok(printOnlyErrs({ ...co.meta, breakdown: '' }, EB).length, 'a session with no print line must fail');
+
+		// (3) delivery: the paid session grants exactly this eBook's download
+		const { sessionGrantsEbook } = await import('../src/lib/ebookLink.ts');
+		const sid = 'cs_test_m10mixed00001';
+		assert.equal(sessionGrantsEbook({ id: sid, payment_status: 'paid', metadata: co.meta }, sid, EB), true);
+		assert.equal(sessionGrantsEbook({ id: sid, payment_status: 'unpaid', metadata: co.meta }, sid, EB), false);
+
+		// the webhook, with the session's REAL metadata, delivered; then redelivered (Stripe resends the same payload)
+		const ebookMails = (stripe) => stripe.mail.filter((x) => x.to === 'buyer@test' && /eBook/.test(x.subject)).length;
+		const ev = printEvent(co.meta, { id: sid, amount: 3598 });
+		const stripe = fakeStripe();
+		const first = await run(ev, { stripe });
+		assert.equal(first.status, 200);
+		assert.equal(ebookMails(stripe), 1, 'eBook email once');
+		assert.ok(stripe.sessions[sid].ebook_sent_at, 'stamped on the session');
+		assert.equal((await run(ev, { stripe })).status, 200, 'redelivery acknowledged');
+		assert.equal(ebookMails(stripe), 1, 'a redelivered webhook never sends the eBook twice');
+
+		// a redelivery after the PRINT email failed (5xx -> Stripe retries the same frozen payload, which has no
+		// ebook_sent_at): the eBook already went, so it must not go again; the print confirmation is retried
+		const sid2 = 'cs_test_m10mixed00002';
+		const ev2 = printEvent(co.meta, { id: sid2, amount: 3598 });
+		const s2 = fakeStripe();
+		const flaky = async (url, init) => {
+			if (String(url).includes('mailgun') && !/eBook/.test(Object.fromEntries(init.body).subject ?? '') && !flaky.failed) {
+				flaky.failed = true;
+				return new Response('down', { status: 500 });
+			}
+			return s2.handle(url, init);
+		};
+		const failed = await run(ev2, { stripe: { ...s2, handle: flaky } });
+		assert.equal(failed.status >= 500, true, 'a failed print email asks Stripe to redeliver');
+		assert.equal(ebookMails(s2), 1);
+		const retried = await run(ev2, { stripe: s2 });
+		assert.equal(retried.status, 200);
+		assert.equal(ebookMails(s2), 1, 'the retry never resends the eBook');
+		assert.ok(s2.mail.some((x) => x.to === 'buyer@test' && /^Your Spirit Media Publishing order/.test(x.subject)), 'the print confirmation goes on the retry');
+	} finally {
+		delete EBOOK_SKUS[EB];
+	}
+});
+
+// ---- Publishing service (M29, Kevin L5607): same start rule as the Translation Edition -------------------------------
+function publishingEvent({ paid = true, id = 'cs_test_publishing001', service = 'ebook' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 14900, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'publishing_service', service, envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'publishing_service' } } },
+	};
+}
+test('publishing_service PAID: one team notice naming the service, stamped notified, no email to the author', async () => {
+	const r = await run(publishingEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Publishing service \(ebook\) PROJECT STARTED — \$149\.00/);
+	assert.match(r.sent[0].text, /Service: ebook/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_publishing001.notified_at, 'notified_at stamped');
+});
+test('publishing_service NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(publishingEvent({ paid: false, id: 'cs_test_publishing002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});
+test('signed-service notices: translation helper ignores publishing sessions; GHL tag per kind', async () => {
+	const { translationStartedNotice, signedServiceStartedNotice, ghlTranslationStarted, GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG } = await import('../functions/store-webhook.ts');
+	const ps = publishingEvent().data.object;
+	assert.equal(translationStartedNotice(ps), null);
+	assert.ok(signedServiceStartedNotice(ps));
+	assert.equal(signedServiceStartedNotice({ ...ps, metadata: { ...ps.metadata, kind: 'dvc_print' } }), null);
+	const tags = [];
+	const f = async (url, init) => {
+		if (String(url).endsWith('/upsert')) return new Response(JSON.stringify({ contact: { id: 'c1' } }));
+		tags.push(JSON.parse(init.body).tags[0]);
+		return new Response('{}');
+	};
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f, GHL_PUBLISHING_TAG), 'ok');
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f), 'ok');
+	assert.deepEqual(tags, [GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG]);
 });

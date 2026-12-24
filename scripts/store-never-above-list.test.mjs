@@ -3,7 +3,7 @@
 // Stripe charges; (3) AX (Ingram: no ship method) is off sale; (4) the Forever Changed eBook devices line.
 // Engine-only: storeEngine.checkoutForm with stubbed deps (no network, no Stripe, no session). Build-gating (package.json).
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -139,9 +139,11 @@ test('FC eBook row carries the Send to Kindle line, exactly, and no other book p
 	const LINE = 'Reads on any device: open the EPUB in Apple Books (iPhone, iPad, Mac), upload it to Google Play Books (Android), copy it to a Kobo, Nook or other e-reader, or send it to your Kindle with Amazon’s free Send to Kindle (amazon.com/sendtokindle) — including in countries with no Kindle store.';
 	const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;/g, "'").replace(/’/g, "'");
 	const fc = fs.readFileSync(new URL('forever-changed/index.html', dist), 'utf8');
-	const seg = fc.match(/<span class="bo-row__note bo-row__devices"[^>]*data-ebook-devices[^>]*>([\s\S]*?)<\/span>/);
-	assert.ok(seg, 'the devices line sits in the eBook row');
+	// Kevin 2026-12-24 L5621 (252): the eBook row is ONE line; the device text moved into a pop-up opened from it
+	const seg = fc.match(/<div id="bo-ebook-devices"[^>]*popover[^>]*data-ebook-devices[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/);
+	assert.ok(seg, 'the devices text sits in the eBook row pop-up');
 	assert.equal(text(seg[1]).trim(), LINE.replace(/’/g, "'"));
+	assert.match(fc, /popovertarget="bo-ebook-devices"[^>]*>Which devices\?</, 'the one-line eBook row opens it');
 	assert.ok(fc.indexOf('data-ebook-devices') > fc.indexOf('bo-row--ebook'), 'inside the eBook row');
 	const others = fs.readdirSync(dist).filter((d) => d !== 'forever-changed' && fs.existsSync(new URL(`${d}/index.html`, dist)));
 	for (const d of others) assert.doesNotMatch(fs.readFileSync(new URL(`${d}/index.html`, dist), 'utf8'), /data-ebook-devices|sendtokindle/, `${d}: no devices line`);

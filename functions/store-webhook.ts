@@ -186,6 +186,94 @@ export function ghlResellerContact(
 	const tags = [GHL_RESELLER_TAG, ...(m.reseller_cert === 'on_file' ? [] : [GHL_CERT_MISSING_TAG])];
 	return { contact, tags };
 }
+// ── TRANSLATION EDITION started (Kevin 2026-12-20 00:15Z: approved quote -> sign + pay -> the project starts
+// automatically). store-checkout.ts translationCheckout opens these sessions (metadata kind translation_edition +
+// envelope = the signed e-sign envelope). A PAID session = the project starts: the team notice below (same Mailgun
+// path and recipient as every store sale) and the author's GHL contact (created by the intake, author-survey.js)
+// gets GHL_TRANSLATION_TAG. An unpaid session never starts anything. No email to the author from here.
+export const GHL_TRANSLATION_TAG = 'translation-project-started';
+// PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a): the
+// publish-your-book ebook / audiobook fee is paid on the same sign-then-pay path (store-checkout.ts
+// signedServiceCheckout, metadata kind publishing_service + service = the pricing door). Same start rule: PAID only,
+// one team notice, the author's GHL contact tagged GHL_PUBLISHING_TAG, no email to the author.
+export const GHL_PUBLISHING_TAG = 'publishing-project-started';
+export const SIGNED_SERVICE_KINDS: readonly string[] = [
+	'translation_edition',
+	'publishing_service',
+];
+export function translationStartedNotice(s: any): { subject: string; body: string } | null {
+	return s?.metadata?.kind === 'translation_edition' ? signedServiceStartedNotice(s) : null;
+}
+/** The team notice for a PAID signed-service session (either kind); null = not such a session, or not paid. */
+export function signedServiceStartedNotice(s: any): { subject: string; body: string } | null {
+	const kind = s?.metadata?.kind;
+	if (!SIGNED_SERVICE_KINDS.includes(kind) || s?.payment_status !== 'paid') return null;
+	const amount = ((s.amount_total ?? 0) / 100).toLocaleString('en-US', {
+		style: 'currency',
+		currency: (s.currency ?? 'usd').toUpperCase(),
+	});
+	const envelope = String(s.metadata?.envelope ?? '?');
+	if (kind === 'publishing_service') {
+		const service = String(s.metadata?.service ?? '?');
+		return {
+			subject: `Publishing service (${service}) PROJECT STARTED — ${amount}`,
+			body:
+				`A publishing service agreement (${service}) was signed and paid. The project has started.\n\n` +
+				`Paid: ${amount}\nService: ${service}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
+				`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
+				`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
+				`Stripe session: ${s.id ?? '?'}\n`,
+		};
+	}
+	return {
+		subject: `Translation Edition PROJECT STARTED — ${amount}`,
+		body:
+			`A Translation Edition agreement was signed and paid. The project has started.\n\n` +
+			`Paid: ${amount}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
+			`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
+			`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
+			`Stripe session: ${s.id ?? '?'}\n\n` +
+			`Clock: published within 30 days of signing and payment, plus the author's proof review time.\n`,
+	};
+}
+/** Tag the author's existing GHL contact (EMAIL ONLY identity, as author-survey.js). 'skipped' | 'ok' | 'failed'. */
+export async function ghlTranslationStarted(
+	token: string | undefined,
+	email: string | undefined,
+	f: typeof fetch = fetch,
+	tag: string = GHL_TRANSLATION_TAG,
+): Promise<'skipped' | 'ok' | 'failed'> {
+	if (!token || !email || !email.includes('@')) return 'skipped';
+	try {
+		const headers = {
+			Authorization: `Bearer ${token}`,
+			Version: '2021-07-28',
+			'Content-Type': 'application/json',
+		};
+		const signal = AbortSignal.timeout(8000);
+		const up = await f(`${GHL_BASE}/contacts/upsert`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ locationId: GHL_LOCATION_ID, email: email.toLowerCase() }),
+			signal,
+		});
+		const id = up.ok
+			? ((await up.json()) as { contact?: { id?: string } })?.contact?.id
+			: undefined;
+		if (!id) return 'failed';
+		const tg = await f(`${GHL_BASE}/contacts/${encodeURIComponent(id)}/tags`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ tags: [tag] }),
+			signal,
+		});
+		return tg.ok ? 'ok' : 'failed';
+	} catch (e) {
+		console.error('ghl translation tag threw', e);
+		return 'failed';
+	}
+}
+
 /** Upsert + tag. Returns 'skipped' | 'ok' | 'failed'; never throws. */
 export async function ghlResellerUpsert(
 	token: string | undefined,
@@ -449,9 +537,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		kind !== 'print_bulk' &&
 		kind !== 'dvc_print' &&
 		kind !== 'ebook_direct' &&
+		!SIGNED_SERVICE_KINDS.includes(kind) &&
 		!TBL_DELIVERED_KINDS.includes(kind)
 	)
 		return ack();
+	// A Translation Edition / publishing service session that is not PAID starts nothing (acknowledged, no notice,
+	// no tag, no claim).
+	if (SIGNED_SERVICE_KINDS.includes(kind) && !signedServiceStartedNotice(s)) return ack();
 
 	const email = s.customer_details?.email ?? '(no email)';
 	// Stripe moved the collected address to collected_information.shipping_details;
@@ -543,6 +635,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		}
 	};
 
+	if (SIGNED_SERVICE_KINDS.includes(kind)) {
+		const n = signedServiceStartedNotice(s) as { subject: string; body: string };
+		const ok = await send(env.PRINT_ORDER_NOTIFY_TO || NOTIFY_TO_DEFAULT, n.subject, n.body);
+		if (!ok) return retry();
+		await ghlTranslationStarted(
+			env.GHL_API_TOKEN,
+			s.customer_details?.email,
+			fetch,
+			kind === 'publishing_service' ? GHL_PUBLISHING_TAG : GHL_TRANSLATION_TAG,
+		);
+		await markNotified();
+		return ack();
+	}
+
 	if (TBL_DELIVERED_KINDS.includes(kind)) {
 		const label =
 			kind === 'audiobook_direct'
@@ -617,6 +723,81 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			return ack();
 		}
 		return retry();
+	}
+
+	// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a print order that also sold a book's eBook (engine mixedCheckoutForm:
+	// metadata ebook_sku). The buyer gets the eBook's signed link now, in its own email, ONCE (ebook_sent_at on the session,
+	// so a retry of the print notice below never sends it twice); the print part then goes on exactly as any print order.
+	// A Stripe redelivery carries the FROZEN event payload (no ebook_sent_at), so after a print-email failure (5xx below)
+	// the live session is read: the stamp there means the eBook already went (deploy 03:55Z M10: never twice).
+	let ebookSentLive = false;
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		env.STRIPE_STORE_SECRET_KEY &&
+		s.id
+	) {
+		try {
+			const g = await fetch(
+				`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}`,
+				{
+					headers: { Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}` },
+				},
+			);
+			if (g.ok)
+				ebookSentLive = Boolean(
+					((await g.json()) as { metadata?: Record<string, string> }).metadata?.ebook_sent_at,
+				);
+		} catch {
+			/* unreadable: fall through (a duplicate eBook link is a smaller harm than none) */
+		}
+	}
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		!ebookSentLive &&
+		email !== '(no email)'
+	) {
+		const ebookSku: string = m.ebook_sku;
+		const bookTitle = EBOOK_SKUS[ebookSku]?.title ?? ebookSku;
+		const origin = windowOrigin(buyerBrand(m, amount).window);
+		const link = env.EBOOK_LINK_SECRET
+			? await ebookLinkUrl(env.EBOOK_LINK_SECRET, origin, s.id ?? '', ebookSku)
+			: /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(s.id ?? '')
+				? `${origin}/ebook-download?s=${encodeURIComponent(s.id ?? '')}`
+				: null;
+		if (!link) return retry();
+		const ok = await send(
+			email,
+			buyerBrand(m, amount).tbl
+				? `${TBL_ORDER_LINE} — ${bookTitle} (eBook)`
+				: `Your eBook — ${bookTitle}`,
+			`${buyerBrand(m, amount).heading}Thank you — your eBook is ready.\n\n${bookTitle}\n\n` +
+				`Download it here (the link stays valid, so keep this email):\n${link}\n\n` +
+				`It's a DRM-free EPUB — open it in Apple Books, Google Play Books,\nor any reader. ` +
+				`Your printed copies ship separately; their confirmation comes in its own email.\n\n` +
+				`Order reference: ${s.id ?? '?'}\n\n` +
+				`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
+			BUYER_REPLY_TO,
+			{ tblLockup: buyerBrand(m, amount).tbl }, // M30 A-70 lockup on the TBL sale, as the other buyer mails (L5222)
+		);
+		if (!ok) return retry();
+		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
+			try {
+				await fetch(`https://api.stripe.com/v1/checkout/sessions/${s.id}`, {
+					method: 'POST',
+					headers: {
+						Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}`,
+						'Content-Type': 'application/x-www-form-urlencoded',
+					},
+					body: new URLSearchParams({ 'metadata[ebook_sent_at]': new Date().toISOString() }),
+				});
+			} catch {
+				/* a retry may resend the eBook link once; never a reason to drop the print notice */
+			}
+		}
 	}
 
 	// One store (Kevin 2026-11-20 ~16:07Z): every order notice is headed Spirit Media Publishing; the window is logged below.

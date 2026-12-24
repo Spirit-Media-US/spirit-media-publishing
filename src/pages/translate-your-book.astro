@@ -1,0 +1,538 @@
+---
+import AnswerBlock from '../components/AnswerBlock.astro';
+import FaqSection from '../components/FaqSection.astro';
+import TranslationQuote from '../components/TranslationQuote.astro';
+import { TRANSLATE_PREVIEW } from '../data/translate-release';
+import PRICING_DATA from '../data/translation-pricing.json';
+import Layout from '../layouts/Layout.astro';
+
+// Translate and publish your book (/translate-your-book/). Self-serve offer, Kevin 2026-12-20 00:09Z.
+// Copy, FAQ and schema: pmseoaeo SEO/AEO pack 2026-12-20, adapted to the self-serve model (public prices,
+// per-language price from word count, bundle tiers, instant quote). Facts: the brief and the Translation
+// Edition agreement master.
+//
+// ONE CONFIG OBJECT for every price on the page and in the quote tool (PRICING below).
+// APPROVED by Kevin 2026-12-20 00:19Z: word-count ladder (both doors) $500 / $750 / $1,000 / $1,500
+// up to 1,000 / 10,000 / 25,000 / 50,000 words; over 50,000 +$300 per 10,000 words; bundles 20/25/30%
+// at 3/5/10+ languages (00:15Z). OPEN for Kevin: rounding over 50,000 (we charge each STARTED block of
+// 10,000, so 51,000 words = +$300). Re-letter STEP rates APPROVED by Kevin 00:22Z (see extras).
+//
+// TIMELINE SETTLED by Kevin 2026-12-19 23:54Z ("when they agree and pay. Author review windows are
+// addressed in the agreement."): ONE wording only, "within 30 days of signing and payment, plus the time
+// you take to review your proofs". The 'agreement 4.3' variant and the ?timeline toggle are removed.
+// PREVIEW = true keeps the page noindex, shows the preview bar and makes the upload a dry run.
+const PREVIEW = TRANSLATE_PREVIEW; // one switch for this page and its answer pages (src/data/translate-release.ts)
+
+// Kevin 2026-12-20 00:19Z APPROVED word-count bands, per language (one ladder for both doors).
+const LADDER = PRICING_DATA.doors.all.bands;
+// Over 50,000: +$300 per 10,000 words (Kevin 00:19Z). OPEN for Kevin: a part-block is charged as a full
+// block (each STARTED 10,000; 51,000 words = +$300). The quote tool rounds up with Math.ceil.
+const OVER = PRICING_DATA.doors.all.over;
+
+// The PRICING object lives in src/data/translation-pricing.json: ONE copy, read by this page, the quote tool and
+// functions/api/author-survey.js (which re-prices every approved quote on the server before the agreement is made).
+// Its values, as approved: bands above; bundles 3/5/10+ languages = 20/25/30% off the whole order (Kevin 00:15Z);
+// re-letter STEP rates per page per language, pages 1-10 $25, 11-20 $20, 21-30 $15, 31 on $10 (Kevin 00:22Z; overlay
+// panels free); auto-quote limits maxWords 150,000 / minWords 40 / upload 20 MB / children's 80 pages.
+const PRICING = PRICING_DATA;
+
+const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+const RL = PRICING.extras.reletterSteps;
+const reletterText = RL.map((t, i) => {
+	const from = i === 0 ? 1 : RL[i - 1].upTo + 1;
+	return `pages ${from}${t.upTo ? ` to ${t.upTo}` : ' on'} ${money(t.perPage)} each`;
+}).join(', ');
+const reletterFrom = Math.min(...RL.map((t) => t.perPage));
+const reletterTo = Math.max(...RL.map((t) => t.perPage));
+const fmt = (n: number) => n.toLocaleString('en-US');
+const C = PRICING.doors.childrens;
+const A = PRICING.doors.all;
+const lowest = (d: typeof A | typeof C) => d.bands[0].price;
+const bandRows = (d: typeof A | typeof C) =>
+	d.bands.map((b, i) => ({
+		range:
+			i === 0
+				? `Up to ${fmt(b.max)} words`
+				: `${fmt(d.bands[i - 1].max + 1)} to ${fmt(b.max)} words`,
+		price: money(b.price),
+	}));
+const overLine = (d: typeof A | typeof C) =>
+	`Over ${fmt(d.bands[d.bands.length - 1].max)} words: add ${money(d.over.price)} for each further ${fmt(d.over.per)} words.`;
+const tiersAsc = [...PRICING.bundles].sort((a, b) => a.min - b.min);
+const tierLabel = (t: { min: number; pct: number }, i: number) => {
+	const next = tiersAsc[i + 1];
+	return next && next.min - 1 > t.min
+		? `${t.min} to ${next.min - 1} languages`
+		: next
+			? `${t.min} languages`
+			: `${t.min} or more languages`;
+};
+// Worked bundle example: a full-length book in the middle band, in 5 languages.
+const exPrice = A.bands[1]?.price ?? A.bands[0].price;
+const exTier = PRICING.bundles.find((b) => 5 >= b.min);
+const exSub = exPrice * 5;
+const exSave = Math.round((exSub * (exTier?.pct ?? 0)) / 100);
+
+const TIMELINE = {
+	protocol: {
+		answerTail: 'published within 30 days of signing and payment, plus your proof review',
+		stepTitle: 'Published within 30 days.',
+		step: 'Your translated edition is published within 30 days of signing and payment, plus the time you take to review your proofs.',
+		faq: 'Your translated edition is published within 30 days of signing your agreement and paying, plus the time you take to review your proofs. You approve the translated proofs before anything is published.',
+		deliver: 'Published within 30 days of signing and payment, plus your proof review',
+	},
+} as const;
+type TL = keyof typeof TIMELINE;
+// One variant only, so each schema block (WebPage via AnswerBlock, FAQPage via FaqSection) renders once.
+const tlList: TL[] = ['protocol'];
+const isPreview = PREVIEW;
+const tvAttr = (_t: TL) => ({});
+
+const answerText = (t: TL) =>
+	`Spirit Media Publishing translates and publishes already-published Christian books in 80 languages, in paperback and eBook. Prices are per book, per language, set by word count: children's books from ${money(lowest(C))} and full-length books from ${money(lowest(A))}, with bundle savings on 3 or more languages and royalties shared 50/50. Upload your file for an instant quote; your translated edition is ${TIMELINE[t].answerTail}.`;
+
+const steps = (t: TL) => [
+	{
+		n: '1',
+		t: 'Upload your book.',
+		d: 'Upload the finished PDF of your published book: interior, and cover if you have it.',
+	},
+	{
+		n: '2',
+		t: 'Get your instant quote.',
+		d: 'Our automatic check reads your file type and word count, finds pages where the words are painted into the art, and asks a few rights questions. Your price appears on the spot. If anything needs a closer look, a member of our team reviews your book and sends your quote, free.',
+	},
+	{
+		n: '3',
+		t: 'Approve your quote.',
+		d: 'Pick your languages and extras. Bundle savings apply automatically when you choose 3 or more languages.',
+	},
+	{
+		n: '4',
+		t: 'Sign and pay on one screen.',
+		d: 'Your Translation Edition publishing agreement is filled in with your fee, languages and formats. Sign online and pay on the same screen, and your project starts automatically.',
+	},
+	{
+		n: '5',
+		t: 'Review your proofs.',
+		d: 'You see the translated book in digital proofs and approve it before anything is published.',
+	},
+	{ n: '6', t: TIMELINE[t].stepTitle, d: TIMELINE[t].step },
+];
+
+const deliverables = (t: TL) => [
+	'Paperback and eBook in each language you choose',
+	'Translation of your final English text, proofread by a fluent reader of the new language',
+	'Typesetting in your existing interior design, with your illustrations and cover art',
+	'New ISBNs for each format, and copyright registration in your name',
+	"Distribution through The Believer's Library, Amazon in every marketplace, IngramSpark bookstores and the major eBook stores, with print copies shipping to over 220 countries",
+	'Keyword, title and category research and a new book description',
+	'Royalties shared 50/50, with monthly statements and payments',
+	TIMELINE[t].deliver,
+];
+
+const faqs = (t: TL) => [
+	{
+		q: 'How much does it cost to translate and publish my book?',
+		a: `The price is per book, per language, and is set by word count. A children's book starts at ${money(lowest(C))} per language and a full-length book at ${money(lowest(A))} per language, translated and fully published in paperback and eBook. Choose 3 or more languages and bundle savings apply automatically. Upload your file for an instant quote. Royalties are shared 50/50, and the translation is never taken out of your royalties.`,
+	},
+	{
+		q: 'Is there a charge for the quote or the file check?',
+		a: 'No. The automatic check and your quote are free. If your book needs a closer look, a member of our team reviews it and sends your quote, also free.',
+	},
+	{
+		q: 'Do you offer a discount for more than one language?',
+		a: `Yes. Bundle and save: ${tiersAsc.map((b, i) => `${tierLabel(b, i)} save ${b.pct}%`).join(', ')}. The quote shows your total and your savings before you approve.`,
+	},
+	{ q: 'How long does it take to translate and publish a book?', a: TIMELINE[t].faq },
+	{
+		q: 'What languages can you translate my book into?',
+		a: 'Spirit Media Publishing translates and publishes books in 80 languages. Enter the languages you want when you request your quote. You can add more languages later, each as its own edition with its own ISBNs.',
+	},
+	{
+		q: 'How is my book translated, and how accurate is it?',
+		a: "Your book is translated proficiently through modern machine language technology and triple-checked with human editing and verification. The translation is produced through a structured, rule-governed process using modern language technology, and is reviewed by a fluent language reader under Spirit Media Publishing's supervision. Spirit Media Publishing is responsible for the accuracy and quality of the translation, and you approve the proofs before publication.",
+	},
+	{
+		q: 'What happens when the words are painted into the illustrations?',
+		a: `You choose. Overlaid text bubbles or panels are included in your price and are the faster option. Or we erase the painted English words and re-letter the art in the new language, which takes more work and is charged per page, per language, only for pages with painted-in words, at step rates: ${reletterText}. The automatic check shows which pages appear to have painted-in words.`,
+	},
+	{
+		q: "What is the difference between the children's book and full-length book options?",
+		a: "The children's book option is for picture books and illustrated children's books, where the words must fit the art and rhymes are adapted to read aloud naturally. The full-length option is for every other book, such as nonfiction, devotionals, Bible studies and novels. Both follow the same steps, the same agreement and the same 50/50 royalty.",
+	},
+	{
+		q: 'Do I keep the rights to my book?',
+		a: 'Yes. You keep ownership of your original story, characters and message, and copyright in the translated edition is registered in your name. Spirit Media Publishing holds the right to publish that language edition under your agreement, and the translator credit reads "Spirit Media Publishing, Translator."',
+	},
+	{
+		q: 'How do royalties work on a translated edition?',
+		a: "Royalties on store sales are shared 50/50 and paid monthly with a statement. You keep 100% on copies you sell yourself, and you receive 75% on sales through your personal The Believer's Library link. The cost of translation is included in your fee and is never charged against your royalties.",
+	},
+	{
+		q: 'What files do I need to upload?',
+		a: 'Upload the finished PDF your book was published with: the interior, and the cover if you have it. A PDF with selectable text gives an instant quote. Other files, or a PDF made from scanned pages, go to a member of our team, who sends your quote. Your English text must be final, since changes after signing are billed separately.',
+	},
+	{
+		q: 'Has Spirit Media Publishing translated books before?',
+		a: "Yes. Spirit Media Publishing has translated and published Spanish editions of two children's books: El Gran Sueño de la YiaYia Voula by Tyler Stavlas and Co-Co, alias la perrita Lázaro by Molly Ann Pollock Birth. Both are available in the Spirit Media bookstore.",
+	},
+];
+
+const offer = (name: string, anchor: string, price: number, desc: string) => ({
+	'@type': 'Offer',
+	name,
+	url: `https://spiritmediapublishing.com/translate-your-book/#${anchor}`,
+	priceSpecification: {
+		'@type': 'UnitPriceSpecification',
+		minPrice: price,
+		priceCurrency: 'USD',
+		unitText: 'per language',
+	},
+	description: desc,
+});
+const serviceSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'Service',
+	name: 'Book Translation and Publishing — Translation Editions',
+	serviceType: 'Book translation and publishing',
+	provider: {
+		'@type': 'Organization',
+		'@id': 'https://spiritmediapublishing.com/#organization',
+		name: 'Spirit Media Publishing',
+		url: 'https://spiritmediapublishing.com',
+	},
+	description:
+		"Spirit Media Publishing translates already-published Christian books into 80 languages and publishes them in paperback and eBook, priced per language by word count, with bundle savings, an instant quote, a 50/50 royalty split, and distribution through The Believer's Library.",
+	url: 'https://spiritmediapublishing.com/translate-your-book/',
+	areaServed: 'Worldwide',
+	offers: {
+		'@type': 'AggregateOffer',
+		priceCurrency: PRICING.currency,
+		lowPrice: Math.min(...LADDER.map((b) => b.price)),
+		highPrice: Math.max(...LADDER.map((b) => b.price)),
+		offerCount: LADDER.length,
+		url: 'https://spiritmediapublishing.com/translate-your-book/',
+		description: `Per book, per language, by word count: ${LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over ${fmt(LADDER[LADDER.length - 1].max)} words add ${money(OVER.price)} per ${fmt(OVER.per)} words; bundle savings ${tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')} languages.`,
+	},
+	hasOfferCatalog: {
+		'@type': 'OfferCatalog',
+		name: 'Translation Editions',
+		itemListElement: [
+			offer(
+				"Children's book translation and publishing",
+				'childrens-books',
+				lowest(C),
+				'Translated and fully published in paperback and eBook, per language. Overlaid text panels included; re-lettered art priced per page. 50/50 royalty split.',
+			),
+			offer(
+				'Full-length book translation and publishing',
+				'all-books',
+				lowest(A),
+				'Translated and fully published in paperback and eBook, per language, priced by word count. 50/50 royalty split.',
+			),
+		],
+	},
+};
+
+const demos = [
+	{
+		es: 'El Gran Sueño de la YiaYia Voula',
+		en: "YiaYia Voula's Big Dream",
+		author: 'Tyler Stavlas',
+		formats: 'Paperback and hardback',
+		esHref: '/books/el-gran-sueno-de-la-yiayia-voula/',
+		enHref: '/books/yiayia-voulas-big-dream/',
+		esCover:
+			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/el-gran-sueno-de-la-yiayia-voula-600.webp',
+		enCover:
+			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/yiayia-voulas-big-dream-600.webp',
+		esAlt:
+			"Cover of El Gran Sueño de la YiaYia Voula, the Spanish edition of YiaYia Voula's Big Dream",
+		enAlt: "Cover of YiaYia Voula's Big Dream, the English edition",
+	},
+	{
+		es: 'Co-Co, alias la perrita Lázaro',
+		en: 'Co-Co AKA The Lazarus Dog',
+		author: 'Molly Ann Pollock Birth',
+		formats: 'Paperback and eBook',
+		esHref: '/books/co-co-alias-la-perrita-lazaro/',
+		enHref: '/books/co-co-lazarus-dog/',
+		esCover:
+			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-alias-la-perrita-lazaro-600.webp',
+		enCover:
+			'https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/co-co-lazarus-dog-600.webp',
+		esAlt:
+			'Cover of Co-Co, alias la perrita Lázaro, the Spanish edition of Co-Co AKA The Lazarus Dog',
+		enAlt: 'Cover of Co-Co AKA The Lazarus Dog, the English edition',
+	},
+];
+const TBL = {
+	src: 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png',
+	alt: "The Believer's Library by Spirit Media Publishing",
+};
+const ctaPrimary =
+	'rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep';
+const ctaSecondary =
+	'rounded-md border border-stone-400 px-6 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-stone-100';
+---
+
+<Layout
+	title="Translate Your Book: 80 Languages | Spirit Media Publishing"
+	description={`Spirit Media Publishing translates and publishes your Christian book in 80 languages. From ${money(Math.min(lowest(C), lowest(A)))} per language, priced by word count, with bundle savings.`}
+	robots={isPreview ? 'noindex, nofollow' : undefined}
+>
+	<Fragment slot="head">
+		<meta name="keywords" content="translate my book, book translation and publishing, translate a children's book into Spanish, Christian book translation, publish my book in other languages, Spirit Media Publishing" />
+		<script type="application/ld+json" set:html={JSON.stringify({
+			"@context": "https://schema.org",
+			"@type": "BreadcrumbList",
+			"itemListElement": [
+				{ "@type": "ListItem", "position": 1, "name": "Home", "item": "https://spiritmediapublishing.com/" },
+				{ "@type": "ListItem", "position": 2, "name": "Translate Your Book", "item": "https://spiritmediapublishing.com/translate-your-book/" }
+			]
+		})}></script>
+		<script type="application/ld+json" set:html={JSON.stringify(serviceSchema)}></script>
+	</Fragment>
+	<main id="main-content">
+
+		{isPreview && (
+			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="ti-preview-bar">
+				<div class="max-w-5xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+					<strong>Preview for Kevin:</strong>
+					<span class="w-full text-stone-600">Approved by Kevin: {LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over {fmt(LADDER[LADDER.length - 1].max)} add {money(OVER.price)} per {fmt(OVER.per)} words; bundles {tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')}. re-letter step rates {reletterText}, per language. OPEN for Kevin: a part of {fmt(OVER.per)} over {fmt(LADDER[LADDER.length - 1].max)} is charged as a full block. On the preview the upload is a dry run: nothing is sent or saved.</span>
+				</div>
+			</div>
+		)}
+
+		<section class="bg-stone-50 px-6 py-12 lg:py-24 lg:px-8 overflow-hidden">
+			<div class="mx-auto max-w-3xl text-center">
+				<p class="eyebrow eyebrow-red mb-4">Translation Editions</p>
+				<h1 class="type-hero text-ink-soft">
+					Translate and publish your book <span class="text-red">in 80 languages</span>
+				</h1>
+				<p class="mt-6 type-body-lg text-stone-700 max-w-2xl mx-auto">
+					Your book is already written, edited and designed. Spirit Media Publishing translates it, publishes it in paperback and eBook, and makes it available to readers around the world through The Believer's Library. Upload your book, get an instant quote, then sign and pay on one screen.
+				</p>
+				<div class="mt-8 flex flex-wrap gap-4 justify-center">
+					<a href="#quote" class={ctaPrimary}>Get your instant quote →</a>
+					<a href="#pricing" class={ctaSecondary}>See prices</a>
+				</div>
+			</div>
+		</section>
+
+		{tlList.map((t) => (
+			<div {...tvAttr(t)}>
+				<AnswerBlock
+					url="/translate-your-book/"
+					name="Translate and Publish Your Book — Spirit Media Publishing"
+					question="Who translates and publishes Christian books in other languages?"
+					answer={answerText(t)}
+					updated="2026-12-27"
+				/>
+			</div>
+		))}
+
+		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-5xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Choose Your Door</p>
+					<h2 class="type-section-heading text-ink-soft">Two doors, one simple path</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Choose the door that fits your book. Both follow the same steps, the same agreement and the same 50/50 royalty.</p>
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+					<article id="childrens-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
+						<h3 class="type-card-subheading text-ink-soft text-xl">Children's books</h3>
+						<p class="mt-1 font-semibold text-red">From {money(lowest(C))} per language</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Picture books and illustrated children's books. We translate the story into natural, read-aloud language, keep your illustrations and layout, and set the new words on the page so the book still looks like your book. Rhymes and wordplay are adapted so they sound right in the new language, while the meaning stays the same.</p>
+						<p class="mt-4 font-semibold text-ink-soft">When the words are painted into the artwork, you choose:</p>
+						<ul class="mt-2 space-y-3">
+							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
+								<span class="font-semibold text-ink-soft">Overlaid text panels (included)</span>
+								<span class="block type-body-sm text-stone-700 mt-1">We place the translated words in clean text bubbles or panels over the art. Faster, and included in your price.</span>
+							</li>
+							<li class="rounded-xl border border-stone-200 bg-stone-100 p-4">
+								<span class="font-semibold text-ink-soft">Erase and re-letter (+{money(reletterFrom)} to {money(reletterTo)} per page, per language)</span>
+								<span class="block type-body-sm text-stone-700 mt-1">We remove the painted English words and letter the new language into the art, so the page looks as if it was drawn that way. More work, so it costs more.</span>
+							</li>
+						</ul>
+						<p class="mt-3 type-body-sm text-stone-600">The automatic check shows which pages appear to have painted-in words, so you can decide before you approve.</p>
+						<div class="mt-auto pt-6"><a href="#quote" data-door-pick="childrens" class={`${ctaPrimary} inline-block`}>Quote my children's book →</a></div>
+					</article>
+					<article id="all-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
+						<h3 class="type-card-subheading text-ink-soft text-xl">All other books</h3>
+						<p class="mt-1 font-semibold text-red">From {money(lowest(A))} per language</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Nonfiction, devotionals, Bible studies, memoirs, novels and every other Christian book. We translate your final English text, typeset it in your existing interior design, rebuild the cover in the new language, and publish it in paperback and eBook with new ISBNs.</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and the quote shows it the moment your file is checked.</p>
+						<div class="mt-auto pt-6"><a href="#quote" data-door-pick="all" class={`${ctaPrimary} inline-block`}>Quote my book →</a></div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<section id="pricing" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-5xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Pricing</p>
+					<h2 class="type-section-heading text-ink-soft">One price per book, per language</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Every price covers translation and full publishing in paperback and eBook. The translation is included in the fee and is never taken out of your royalties.</p>
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+					{[{ d: C, id: 'childrens' }, { d: A, id: 'all' }].map(({ d }) => (
+						<div class="rounded-2xl border border-stone-200 bg-stone-100 p-6">
+							<h3 class="type-card-subheading text-ink-soft">{d.label}</h3>
+							<table class="mt-4 w-full text-left text-sm">
+								<thead><tr class="text-stone-500"><th class="py-2 font-semibold">Word count</th><th class="py-2 font-semibold text-right">Per language</th></tr></thead>
+								<tbody>
+									{bandRows(d).map((r) => (
+										<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">{r.range}</td><td class="py-2 text-right font-semibold text-ink-soft">{r.price}</td></tr>
+									))}
+								</tbody>
+							</table>
+							<p class="mt-3 type-body-sm text-stone-600">{overLine(d)}</p>
+						</div>
+					))}
+				</div>
+
+				<div class="mt-8 rounded-2xl border border-red/30 bg-red-wash p-6">
+					<h3 class="type-card-subheading text-ink-soft">Bundle and save</h3>
+					<p class="mt-2 text-stone-700">Publish in more languages and save on your whole order.</p>
+					<ul class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+						{tiersAsc.map((b, i) => (
+							<li class="rounded-xl bg-stone-50 border border-stone-200 p-4 text-center">
+								<span class="block text-2xl font-bold text-red">{b.pct}% off</span>
+								<span class="block type-body-sm text-stone-700 mt-1">{tierLabel(b, i)}</span>
+							</li>
+						))}
+					</ul>
+					<p class="mt-4 type-body-sm text-stone-700">Example: a {fmt(A.bands[0].max + 1)} to {fmt(A.bands[1]?.max ?? A.bands[0].max)} word book in 5 languages is {money(exSub)}, less {exTier?.pct}% ({money(exSave)}) = <strong>{money(exSub - exSave)}</strong>. You save {money(exSave)}.</p>
+				</div>
+
+				<div class="mt-8 rounded-2xl border border-stone-200 bg-stone-100 p-6">
+					<h3 class="type-card-subheading text-ink-soft">Extras</h3>
+					<table class="mt-3 w-full text-left text-sm">
+						<tbody>
+							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Overlaid text bubbles or panels for words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">Included</td></tr>
+							<tr class="border-t border-stone-200"><td class="py-2 text-stone-700">Erase and re-letter words painted into the art</td><td class="py-2 text-right font-semibold text-ink-soft">{reletterText}, per language</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+
+		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-3xl mx-auto">
+				<div class="text-center mb-8">
+					<p class="eyebrow eyebrow-red mb-3">Deliverables</p>
+					<h2 class="type-section-heading text-ink-soft">What you get in every language</h2>
+				</div>
+				{tlList.map((t) => (
+					<ul class="space-y-3" {...tvAttr(t)}>
+						{deliverables(t).map((item) => (
+							<li class="flex items-start gap-3 bg-stone-50 rounded-xl p-4 border border-stone-200">
+								<svg class="h-5 w-5 mt-0.5 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+								<span class="text-stone-700">{item}</span>
+							</li>
+						))}
+					</ul>
+				))}
+				<div class="mt-8 flex justify-center">
+					<a href="https://thebelieverslibrary.com/" class="inline-block" rel="noopener">
+						<img src={TBL.src} alt={TBL.alt} width="300" height="46" loading="lazy" decoding="async" class="h-auto w-[260px] sm:w-[300px]" />
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-4xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">The Process</p>
+					<h2 class="type-section-heading text-ink-soft">How it works</h2>
+				</div>
+				{tlList.map((t) => (
+					<ol class="space-y-4" {...tvAttr(t)}>
+						{steps(t).map(({ n, t: title, d }) => (
+							<li class="flex items-start gap-4 bg-stone-100 rounded-xl p-5 border border-stone-200">
+								<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red text-white font-bold text-sm">{n}</span>
+								<div>
+									<h3 class="font-semibold text-ink-soft">{title}</h3>
+									<p class="type-body-sm text-stone-600 mt-0.5">{d}</p>
+								</div>
+							</li>
+						))}
+					</ol>
+				))}
+			</div>
+		</section>
+
+		<section class="bg-ink-soft text-white py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-3xl mx-auto">
+				<p class="eyebrow eyebrow-red mb-3 text-center">Our Method</p>
+				<h2 class="font-serif text-3xl font-bold mb-6 text-white text-center">How your book is translated</h2>
+				<p class="text-stone-200 leading-relaxed mb-4">Your book is translated proficiently through modern machine language technology, then triple-checked with human editing and verification. In the words of our agreement, the translation is produced through a structured, rule-governed process using modern language technology, and is reviewed by a fluent language reader under the Publisher's supervision.</p>
+				<p class="text-stone-200 leading-relaxed">That is how we make translation affordable without making it careless. Spirit Media Publishing takes responsibility for the accuracy and quality of every translation, and you approve the proofs before your book is published. Scripture quotations are taken from a published Bible in the new language and credited on the copyright page.</p>
+			</div>
+		</section>
+
+		<section id="quote" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-3xl mx-auto">
+				<div class="text-center mb-8">
+					<p class="eyebrow eyebrow-red mb-3">Instant Quote</p>
+					<h2 class="type-section-heading text-ink-soft">Upload your book and see your price</h2>
+					<p class="mt-4 text-stone-700">Your file is checked right here in your browser for the quote. It is only sent to us when you approve your quote.</p>
+				</div>
+				<TranslationQuote pricing={PRICING} preview={isPreview} />
+			</div>
+		</section>
+
+		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-5xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Our Work</p>
+					<h2 class="type-section-heading text-ink-soft">Already translated and published</h2>
+					<p class="mt-4 text-stone-700">Two children's books we have already translated into Spanish and published:</p>
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+					{demos.map((b) => (
+						<div class="rounded-2xl border border-stone-200 bg-stone-100 p-6">
+							<div class="grid grid-cols-2 gap-4">
+								<a href={b.enHref}><img src={b.enCover} alt={b.enAlt} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-sm" /></a>
+								<a href={b.esHref}><img src={b.esCover} alt={b.esAlt} width="600" height="600" loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-sm" /></a>
+							</div>
+							<h3 class="mt-4 font-semibold text-ink-soft"><a href={b.esHref} class="hover:text-red">{b.es}</a></h3>
+							<p class="type-body-sm text-stone-700">By {b.author}. The Spanish edition of <a href={b.enHref} class="text-red hover:underline">{b.en}</a>. {b.formats}.</p>
+						</div>
+					))}
+				</div>
+			</div>
+		</section>
+
+		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+			<div class="max-w-3xl mx-auto">
+				<div class="text-center mb-8">
+					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
+					<h2 class="type-section-heading text-ink-soft">Your book, your rights, shared royalties</h2>
+				</div>
+				<p class="text-stone-700 leading-relaxed mb-4">You keep ownership of your story, your characters and your message. Copyright in the translated edition is registered in your name, and the translator credit reads "Spirit Media Publishing, Translator." Each format gets its own new ISBN, and your English edition does not change.</p>
+				<p class="text-stone-700 leading-relaxed">Royalties on store sales are shared 50/50, with statements and payments every month. You keep 100% on copies you sell yourself, and on sales through your personal The Believer's Library link you receive 75%. In lower-income countries The Believer's Library may offer your book free or at low cost so believers who could never buy it can still read it, and you receive a monthly report of downloads by country. See how the 50/50 Partnership compares on our <a href="/publishing-options/" class="text-red hover:underline">publishing options</a> page.</p>
+			</div>
+		</section>
+
+		{tlList.map((t) => (
+			<div {...tvAttr(t)}>
+				<FaqSection heading="Translating your book, answered" faqs={faqs(t)} />
+			</div>
+		))}
+
+		<section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
+			<div class="mx-auto max-w-3xl text-center">
+				<h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to see your book in another language?</h2>
+				<p class="text-stone-200 type-body-lg mb-8">Upload your book and get your instant quote.</p>
+				<a href="#quote" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Get your instant quote</a>
+				<p class="mt-6 text-stone-200">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
+			</div>
+		</section>
+
+	</main>
+</Layout>

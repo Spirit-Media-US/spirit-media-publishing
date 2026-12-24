@@ -38,8 +38,8 @@
 //      a preview host / ?gift=preview, which still posts to the closed server). 2026-11-20 16:45Z MEASURED: the SMP store
 //      account has 0 connected accounts, so both stay closed. Turn-on = bind SMC_CONNECTED_ACCOUNT + flip the constant.
 
-import riabXmasAirGrid from '../data/riab-xmas-air.json' with { type: 'json' };
-import bookSkus from '../store-engine/data/book-skus.json' with { type: 'json' };
+import riabXmasAirGrid from '../data/riab-xmas-air.json';
+import bookSkus from '../store-engine/data/book-skus.json';
 import { packBreakdown, unitAfter } from '../store-engine/lib/order-pricing.ts';
 import { BOOK_TAX_CODE, EBOOK_SKUS } from '../store-engine/lib/storeEngine.ts';
 
