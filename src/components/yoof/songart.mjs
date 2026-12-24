@@ -26,18 +26,24 @@ const RULES = [
 ];
 const FALLBACK = ['record', 'staff', 'hills', 'path', 'rays', 'keys', 'strings', 'waves', 'heart', 'house', 'rain'];
 
-/** Map slug -> motif for honorees in date order. */
+/** Map slug -> motif for honorees in date order. An honoree's own `art` (content frontmatter) wins, and nobody else takes
+ *  that motif within the 10-day window around it (pm2027 2026-12-24: Tony Brown = the guitar art, never the house). */
 export function motifs(list) {
 	const out = new Map();
 	const recent = [];
-	for (const h of list) {
-		if (h.photo) continue;
+	const fixed = list.map((h) => (!h.photo && h.art && PALETTES[h.art] ? h.art : null));
+	list.forEach((h, idx) => {
+		if (h.photo) return;
 		const text = `${h.songs[0].title} ${h.role}`;
 		const wanted = RULES.filter(([, re]) => re.test(text)).map(([m]) => m);
-		const pick = [...wanted, ...FALLBACK].find((m) => !recent.includes(m)) ?? FALLBACK[0];
+		const claimed = fixed.slice(idx + 1, idx + 10).filter(Boolean);
+		const pick =
+			fixed[idx] ??
+			[...wanted, ...FALLBACK].find((m) => !recent.includes(m) && !claimed.includes(m)) ??
+			FALLBACK[0];
 		out.set(h.slug, pick);
 		recent.push(pick);
 		if (recent.length > 9) recent.shift();
-	}
+	});
 	return out;
 }

@@ -86,6 +86,8 @@ const honorees = defineCollection({
 			.refine((s) => !RESERVED_SLUGS.includes(s), 'reserved slug'),
 		/** true = placeholder content: page is noindex and carries a SAMPLE banner. */
 		sample: z.boolean().default(false),
+		/** Drawn song art chosen by hand (songart.mjs PALETTES key), when the song/role rule picks the wrong one. */
+		art: z.string().optional(),
 		role: z.string().default('Worship leader and songwriter'),
 		summary: z.string(),
 		why: z.string(),

@@ -1,0 +1,82 @@
+---
+// SHARE CARD SOURCE, PREVIEW BUILDS ONLY (pm2027 2026-12-24 16:42Z, main-pm2027-1, Kevin's visuals rule): one 1200x630
+// card per honoree + the hub, screenshotted into Sanity as each page's og:image (src/data/yoof-share-images.json).
+// Full-bleed licensed photo with a small credit (only honorees whose photo rights are cleared) or that page's own drawn
+// song art; big name + song; red dove + black "Spirit Media Publishing" on a light strip. No Bible beside a person's photo.
+// Never built in production (getStaticPaths returns nothing unless PUBLIC_PREVIEW_DRAFTS=1); noindex either way.
+import { getCollection } from 'astro:content';
+import SongArt from '../../../../components/yoof/SongArt.astro';
+import { motifs } from '../../../../components/yoof/songart.mjs';
+import { CAMPAIGN, monthDay } from '../../../../lib/yoof.mjs';
+import '../../../../styles/global.css';
+
+export async function getStaticPaths() {
+	if (import.meta.env.PUBLIC_PREVIEW_DRAFTS !== '1') return [];
+	const all = (await getCollection('honorees'))
+		.map((e) => e.data)
+		.sort((a, b) => a.date.localeCompare(b.date));
+	const art = motifs(all);
+	return [
+		{ params: { slug: 'hub' }, props: { h: null, motif: null } },
+		...all.map((h) => ({ params: { slug: h.slug }, props: { h, motif: art.get(h.slug) ?? null } })),
+	];
+}
+const { h, motif } = Astro.props;
+const song = h ? h.songs[0].title.replace(/^"|"$/g, '') : '';
+const date = h ? `${monthDay(h.date)}, 2027` : '';
+const photo = h?.photo ?? null;
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{h ? h.name : CAMPAIGN} share card</title>
+	</head>
+	<body>
+		<div class:list={['card', { photo: !!photo }]} id="card">
+			<div class="bg">
+				{photo && <img src={`${photo.src}?w=1400&auto=format`} alt="" style={`object-position:${photo.focus ?? '50% 25%'}`} />}
+				{!photo && h && motif && <SongArt motif={motif} uid={h.slug} class="art" />}
+				{!h && <SongArt motif="rays" uid="hub" class="art" />}
+			</div>
+			<div class="shade"></div>
+			<div class="copy">
+				<p class="kicker">{CAMPAIGN}</p>
+				<h1 class:list={['name', { long: (h?.name ?? '').length > 18 }]}>{h ? h.name : 'The Year of Our Father'}</h1>
+				{h && <p class="song">Honored for “{song}”</p>}
+				{h && <p class="date">{date}</p>}
+				{!h && <p class="song">Every day of 2027, a songwriter or worship leader who points us to our Father</p>}
+			</div>
+			{photo && <p class="credit">Photo: {photo.credit}</p>}
+			<div class="strip">
+				<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/smp-logo.webp" alt="Spirit Media Publishing" class="logo" />
+				<span class="url">spiritmediapublishing.com</span>
+			</div>
+		</div>
+	</body>
+</html>
+
+<style is:global>
+	html, body { margin: 0; padding: 0; background: #fff; }
+	.card { position: relative; width: 1200px; height: 630px; overflow: hidden; font-family: var(--font-body); }
+	.bg, .bg img, .bg .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+	.bg img { object-fit: cover; }
+	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(10 8 20 / 0.78) 0%, rgb(10 8 20 / 0.55) 45%, rgb(10 8 20 / 0.05) 80%); }
+	.copy { position: absolute; left: 64px; top: 70px; width: 700px; color: #fff; }
+	.kicker { margin: 0 0 18px; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffe3a3; font-weight: 600; }
+	.card .name { margin: 0; color: #fff; font-family: var(--font-display); font-size: 88px; line-height: 1.02; font-weight: 700; text-shadow: 0 2px 18px rgb(0 0 0 / 0.35); }
+	.card .name.long { font-size: 70px; }
+	/* A person's photo sits on the RIGHT, so the words never cover a face; the left is a dark panel that fades into it. */
+	.card.photo { background: #120e1c; }
+	.card.photo .bg img { left: auto; right: 0; width: 58%; }
+	.card.photo .shade { background: linear-gradient(90deg, #120e1c 0%, #120e1c 42%, rgb(18 14 28 / 0) 62%); }
+	.card.photo .copy { width: 560px; }
+	.card.photo .name { font-size: 76px; }
+	.song { margin: 26px 0 0; font-size: 34px; line-height: 1.25; font-weight: 600; }
+	.date { margin: 12px 0 0; font-size: 26px; color: #f3e9ff; }
+	.credit { position: absolute; right: 18px; bottom: 104px; margin: 0; font-size: 14px; color: rgb(255 255 255 / 0.9); background: rgb(0 0 0 / 0.45); padding: 3px 8px; border-radius: 4px; }
+	.strip { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: #faf6ef; display: flex; align-items: center; gap: 24px; padding: 0 64px; }
+	.logo { height: 40px; width: auto; }
+	.url { margin-left: auto; font-size: 24px; color: #2b2233; font-weight: 600; }
+</style>
