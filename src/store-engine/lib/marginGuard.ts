@@ -768,47 +768,105 @@ export function smpOrderPlan(
 }
 
 // ── INGRAM-SUPPLIED PRINT TITLES (plan s7, Kevin L5162; MONEY RULES Kevin 2026-12-19 01:48Z + 02:01Z) ─────────────────────
-// A third-party book TBL would sell at the publisher's LIST PRICE, drop-shipped by Ingram (CDF). It is not one of our POD
+// A third-party book TBL would sell at the publisher's LIST PRICE, drop-shipped by Ingram. It is not one of our POD
 // books, so none of the model above applies, and NOT the 30% rule either: Kevin 2026-12-19 01:48Z "our 30% is on royalty
 // NOT distribution" (MIN_PROFIT_PCT above stays for SMP's OWN books only). Kevin 02:01Z "no Buy on any title that would
 // lose money" + 02:12Z (L5183) "Let's set 20% as the lowest, but we will monitor this." Buy only when BOTH:
 //   (1) the retailer discount 1 - wholesale/list >= SUPPLIER_MIN_DISCOUNT (20%), and
-//   (2) net = list x qty - card fee - (wholesale x qty + drop-ship fee + shipping SMP pays) > 0.
+//   (2) net = what the buyer pays - card fee - (wholesale x qty + Ingram's fees + the shipping SMP pays Ingram) > 0.
 // Below 20% or a loss: no Buy (the title shows "Notify me" instead: community supplier-offers.ts notify_me).
 // WHOLESALE = the title's own cost from the Ingram feed (community supplier_offers.wholesale_cost: USD per copy, the
 // feed's net price or list x (1 - the feed's discount %)). No flat discount is assumed: a title the feed gives no
 // wholesale cost for is NOT buyable (unknown cost cannot be shown not to lose money; asked of Kevin, RESULT Q).
 // NO TAX on the wholesale cost: SMP buys for resale and Ingram charges no tax (relayed by pmsmp 2026-12-19; brief
 // jobs/briefs/tbl-kevin-1219-money-rules-spec.md s1).
-// SHIPPING SMP PAYS = the drop-ship rate, counted IN FULL on every order. TBL's rule (Kevin 02:01Z "1 B we pay base
-// shipping over $35") has SMP pay base shipping over $35 and the buyer below it, so counting it always can only
-// UNDER-state net: never a Buy on a title that loses money.
 //
-// NOT LIVE: the drop-ship fee and rates below are PLACEHOLDERS until the Ingram retailer terms exist and Kevin rules on
-// them (the CDF fee is s15 #3). `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says.
+// REAL INGRAM COST (TBL Buy Now test, Kevin GO 2026-12-24; brief jobs/briefs/tbl-buynow-top100-20261224.md, ADDED 21:05Z
+// item 1). The route is iPage DIRECT TO HOME (DTH), placed by hand after the buyer pays. Its MEASURED terms (study
+// jobs/briefs/dropship-option1-vs-cdf-study-RESULT-20261224.md tables 1.3, 1.4, 1.10):
+//   fee      $0.65 per ITEM; the same title in one order capped at $4.00 (7+ copies); $20.00 cap per shipment.
+//            No per-order fee (the old placeholder $2.00 per order is gone).
+//   shipping charged per shipment, TRACKED WHERE TRACKING EXISTS, to the SAME countries as every other print book
+//            (Kevin 2026-12-24 21:12Z L5648: "No need to change our protocol just because we add more buy now buttons."
+//            = the one Ship-to list, LIVE_COUNTRIES; no country block):
+//            US Ground Residential (tracked) $8.40 first + $1.50 each further copy; never Economy Mail (Media Mail):
+//            no tracking, no claims;
+//            abroad International Mail $15.00 + $10.50: trackable to CA, AU, NZ, MX, GB (UK), JP; elsewhere Ingram
+//            offers no tracking on it (Courier Express, $29.00 + $9.50, is the tracked option there: Kevin's call).
+//   One US copy therefore costs SMP $0.65 + $8.40 = $9.05 on top of the book (was $6.00 in the placeholder).
+// BUYER PAYS SHIPPING (ADDED 21:05Z item 2): the tracked rate is charged at checkout, rounded UP to the next x.99 (so the
+// card fee on the shipping line is covered too). With FREE shipping a $20 book at 40% off loses about $1.93 and the
+// break-even is about $25.20 list; supplierFreeShipNet() below is the check any free-shipping line must pass.
+//
+// NOT LIVE: `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says (ADDED item 4: no live
+// switch and no test order before Kevin's yes to the exact total for a named title). dailyOrderCap is a PROPOSAL for
+// Kevin to set (ADDED item 3); the community checkout enforces it and a runtime stop switch.
 
 /** The lowest retailer discount off list (1 - wholesale/list) a supplier title may have and still show Buy.
  *  Kevin 2026-12-19 02:12Z (kevin-decisions L5183): "Let's set 20% as the lowest, but we will monitor this." */
 export const SUPPLIER_MIN_DISCOUNT = 0.2;
+/** The Buy Now test's margin FLAG (brief tbl-buynow-top100-20261224 Stage C): a title whose one-copy US net is under
+ *  this is flagged for Kevin (internally, never on a page). A flag is a warning, not a refusal; net <= 0 refuses. */
+export const SUPPLIER_FLAG_NET_USD = 3.0;
 
+export interface SupplierRate {
+	/** shipping SMP pays Ingram for the first copy of a shipment, USD */
+	first: number;
+	/** each further copy in the same shipment, USD */
+	each: number;
+	/** the tracked service placed in iPage (shown to the buyer as how it ships) */
+	service?: string;
+}
 export interface SupplierConfig {
 	/** false = no Buy for any supplier title (the switch Kevin's ruling turns on) */
 	live: boolean;
-	/** Ingram's per-ORDER drop-ship fee, USD (PLACEHOLDER) */
+	/** a per-ORDER fee, USD (DTH has none: 0) */
 	dropShipFeeUsd: number;
-	/** per-country drop-ship shipping, USD: first copy + each further copy (PLACEHOLDER); a country absent = refuse */
-	ratesUsd: Readonly<Record<string, { first: number; each: number }>>;
+	/** per-copy processing fee, USD (DTH $0.65) */
+	itemFeeUsd?: number;
+	/** cap on the per-copy fee for the same title in one order, USD (DTH $4.00, reached at 7 copies) */
+	titleFeeCapUsd?: number;
+	/** cap on all per-copy fees in one shipment, USD (DTH $20.00) */
+	shipmentFeeCapUsd?: number;
+	/** shipping per country: first copy + each further copy (a named country wins over intlDefault) */
+	ratesUsd: Readonly<Record<string, SupplierRate>>;
+	/** the rate for every OTHER live ship-to country (LIVE_COUNTRIES); absent = only ratesUsd countries are served */
+	intlDefault?: SupplierRate;
+	/** true = the buyer pays the tracked rate at checkout (rounded up to x.99) */
+	buyerPaysShipping?: boolean;
 	/** the lowest retailer discount off list (default SUPPLIER_MIN_DISCOUNT) */
 	minDiscount?: number;
+	/** most supplier orders taken per UTC day (PROPOSED for Kevin to set); 0 / absent = no orders */
+	dailyOrderCap?: number;
 }
+const DTH_GROUND = 'Ground Residential (tracked)';
+const DTH_INTL = 'International Mail (tracked)';
 export const SUPPLIER_CONFIG: SupplierConfig = {
 	live: false,
-	dropShipFeeUsd: 2.0,
-	ratesUsd: { US: { first: 4.0, each: 1.0 } },
+	dropShipFeeUsd: 0,
+	itemFeeUsd: 0.65,
+	titleFeeCapUsd: 4.0,
+	shipmentFeeCapUsd: 20.0,
+	ratesUsd: {
+		US: { first: 8.4, each: 1.5, service: DTH_GROUND },
+		CA: { first: 15.0, each: 10.5, service: DTH_INTL },
+		AU: { first: 15.0, each: 10.5, service: DTH_INTL },
+		NZ: { first: 15.0, each: 10.5, service: DTH_INTL },
+		MX: { first: 15.0, each: 10.5, service: DTH_INTL },
+		GB: { first: 15.0, each: 10.5, service: DTH_INTL },
+		JP: { first: 15.0, each: 10.5, service: DTH_INTL },
+	},
+	intlDefault: { first: 15.0, each: 10.5, service: 'International Mail' },
+	buyerPaysShipping: true,
 	minDiscount: SUPPLIER_MIN_DISCOUNT,
+	// PROPOSED (not Kevin's number yet): 10 hand-placed DTH orders a day = about 2 seat-hours and, at about $25-45 of
+	// Ingram cost each, at most about $450 a day reaching AutoPay. Kevin sets the real cap.
+	dailyOrderCap: 10,
 };
 /** Card fee by where the card is: US domestic 2.9% + $0.30; elsewhere STRIPE_INTL_PCT + $0.30 (as the order guard). */
 const SUPPLIER_US_CARD_PCT = 0.029;
+const supplierCardPct = (cc: string): number =>
+	cc === 'US' ? SUPPLIER_US_CARD_PCT : STRIPE_INTL_PCT;
 
 export interface SupplierOffer {
 	isbn: string;
@@ -819,9 +877,11 @@ export interface SupplierOffer {
 }
 export interface SupplierNet {
 	ok: boolean;
-	/** what the buyer pays for the books, USD */
+	/** what the buyer pays, USD: the books, plus the shipping line when the buyer pays shipping */
 	total: number;
-	/** what Ingram charges us (wholesale + drop-ship fee + shipping), USD, no tax */
+	/** the shipping line the buyer is charged, cents (0 when SMP pays it) */
+	shippingCents: number;
+	/** what Ingram charges us (wholesale + fees + shipping), USD, no tax */
 	cost: number;
 	/** total - card fee - cost, USD */
 	net: number;
@@ -829,8 +889,8 @@ export interface SupplierNet {
 	pct: number;
 	/** the retailer discount off list, 1 - wholesale/list */
 	discount: number;
-	/** why not ok: no_rate (country not drop-shipped) | bad_offer | no_cost (feed has no wholesale) | under_discount
-	 *  (discount < SUPPLIER_MIN_DISCOUNT) | loses_money (net <= 0) */
+	/** why not ok: no_rate (not a ship-to country) | bad_offer | no_cost (feed has no wholesale) |
+	 *  under_discount (discount < SUPPLIER_MIN_DISCOUNT) | loses_money (net <= 0) */
 	reason?: 'no_rate' | 'bad_offer' | 'no_cost' | 'under_discount' | 'loses_money';
 }
 
@@ -845,9 +905,44 @@ const supplierWholesale = (offer: SupplierOffer): number | null =>
 		? offer.wholesaleUsd
 		: null;
 
+/** Ingram's fees for `n` copies of ONE title in one shipment, USD: per-copy fee under both caps, plus any per-order fee. */
+export function supplierFeeUsd(n: number, cfg: SupplierConfig = SUPPLIER_CONFIG): number {
+	const per = (cfg.itemFeeUsd ?? 0) * n;
+	const capped = Math.min(
+		per,
+		cfg.titleFeeCapUsd ?? Number.POSITIVE_INFINITY,
+		cfg.shipmentFeeCapUsd ?? Number.POSITIVE_INFINITY,
+	);
+	return round2(capped + cfg.dropShipFeeUsd);
+}
+
+const LIVE_CODES = new Set(LIVE_COUNTRIES.map((c) => c.code));
+/** The rate to `country`: its own row, else intlDefault for any live ship-to country; null = not a ship-to country. */
+export function supplierRate(
+	country: string,
+	cfg: SupplierConfig = SUPPLIER_CONFIG,
+): SupplierRate | null {
+	const cc = String(country ?? '').toUpperCase();
+	return cfg.ratesUsd[cc] ?? (cfg.intlDefault && LIVE_CODES.has(cc) ? cfg.intlDefault : null);
+}
+
+/** The shipping line the BUYER is charged for `qty` copies to `country`, cents: the rate rounded up to x.99;
+ *  0 when SMP pays shipping; null = not a ship-to country (refuse). */
+export function supplierShippingCents(
+	country: string,
+	qty: number,
+	cfg: SupplierConfig = SUPPLIER_CONFIG,
+): number | null {
+	const rate = supplierRate(country, cfg);
+	const n = Math.floor(qty);
+	if (!rate || !(n >= 1)) return null;
+	if (!cfg.buyerPaysShipping) return 0;
+	return upToX99(Math.round((rate.first + rate.each * (n - 1)) * 100));
+}
+
 /**
  * Net of selling `qty` copies of an Ingram-supplied title to `country` at list:
- * net = T - (T x card% + $0.30) - (qty x wholesale + drop-ship fee + shipping), T = qty x list.
+ * net = T - (T x card% + $0.30) - (qty x wholesale + fees + shipping SMP pays), T = qty x list (+ the buyer's shipping line).
  * ok = discount (1 - wholesale/list) >= the minimum discount AND net > 0.
  */
 export function supplierOrderNet(
@@ -859,16 +954,25 @@ export function supplierOrderNet(
 	const cc = String(country ?? '').toUpperCase();
 	const n = Math.floor(qty);
 	const list = offer.listCents / 100;
-	const bad = { ok: false, total: 0, cost: 0, net: 0, pct: 0, discount: 0 } as const;
+	const bad = {
+		ok: false,
+		total: 0,
+		shippingCents: 0,
+		cost: 0,
+		net: 0,
+		pct: 0,
+		discount: 0,
+	} as const;
 	if (!Number.isInteger(offer.listCents) || offer.listCents <= 0 || !(n >= 1))
 		return { ...bad, reason: 'bad_offer' };
-	const rate = cfg.ratesUsd[cc];
+	const rate = supplierRate(cc, cfg);
 	if (!rate) return { ...bad, reason: 'no_rate' };
 	const wholesale = supplierWholesale(offer);
 	if (wholesale === null) return { ...bad, reason: 'no_cost' };
-	const total = list * n;
-	const card = total * (cc === 'US' ? SUPPLIER_US_CARD_PCT : STRIPE_INTL_PCT) + STRIPE_FIXED_USD;
-	const cost = wholesale * n + cfg.dropShipFeeUsd + rate.first + rate.each * (n - 1);
+	const shippingCents = supplierShippingCents(cc, n, cfg) as number;
+	const total = list * n + shippingCents / 100;
+	const card = total * supplierCardPct(cc) + STRIPE_FIXED_USD;
+	const cost = wholesale * n + supplierFeeUsd(n, cfg) + rate.first + rate.each * (n - 1);
 	const net = total - card - cost;
 	const pct = net / total;
 	const discount = 1 - wholesale / list;
@@ -878,6 +982,7 @@ export function supplierOrderNet(
 	return {
 		ok,
 		total: round2(total),
+		shippingCents,
 		cost: round2(cost),
 		net: round2(net),
 		pct,
@@ -887,9 +992,9 @@ export function supplierOrderNet(
 }
 
 /** Buy shown for this supplier title to `country`: the switch is on, the discount is at least the minimum, AND every
- *  quantity makes money there. net(qty) is the first copy's net (which carries the per-order fee) plus (qty - 1) further
- *  copies, so checking those two ends covers every qty: one copy ok, and one more copy (list - card % - wholesale -
- *  per-copy shipping) > 0. */
+ *  quantity makes money there. net(qty) is the first copy's net plus (qty - 1) further copies, so checking those two ends
+ *  covers every qty: one copy ok, and one more copy > 0, counted the cautious way (the per-copy fee uncapped; the buyer's
+ *  extra shipping at the bare rate, before the x.99 rounding, which only adds). */
 export function supplierBuyable(
 	offer: SupplierOffer,
 	country: string,
@@ -901,7 +1006,40 @@ export function supplierBuyable(
 	const cc = String(country ?? '').toUpperCase();
 	const list = offer.listCents / 100;
 	const wholesale = supplierWholesale(offer) as number;
-	const cardPct = cc === 'US' ? SUPPLIER_US_CARD_PCT : STRIPE_INTL_PCT;
-	const extra = list * (1 - cardPct) - (wholesale + cfg.ratesUsd[cc].each);
+	const cardPct = supplierCardPct(cc);
+	const each = (supplierRate(cc, cfg) as SupplierRate).each;
+	const paidEach = cfg.buyerPaysShipping ? each * (1 - cardPct) : 0;
+	const extra = list * (1 - cardPct) + paidEach - (wholesale + each + (cfg.itemFeeUsd ?? 0));
 	return extra > 1e-9;
+}
+
+/** FREE-SHIPPING CHECK (ADDED 21:05Z item 2): the one-copy US net when SMP pays the tracked shipping (as a "Free US
+ *  shipping on $35+" line would), and whether the line may apply: only when the list price reaches `thresholdCents` AND
+ *  that net is still > 0. A title under the threshold never gets free shipping, so it passes by construction. */
+export function supplierFreeShipNet(
+	offer: SupplierOffer,
+	thresholdCents = 3500,
+	cfg: SupplierConfig = SUPPLIER_CONFIG,
+): { applies: boolean; net: number | null; ok: boolean } {
+	const applies = offer.listCents >= thresholdCents;
+	const r = supplierOrderNet(offer, 1, 'US', { ...cfg, buyerPaysShipping: false });
+	const net =
+		r.reason === 'no_cost' || r.reason === 'bad_offer' || r.reason === 'no_rate' ? null : r.net;
+	return { applies, net, ok: !applies || (net !== null && net > 1e-9) };
+}
+
+/** The Buy Now test's margin check for one title (US, one copy, buyer pays the tracked shipping): its net, and FLAG
+ *  when net < SUPPLIER_FLAG_NET_USD ($3). Internal only (generator report + RESULT), never shown on a page. */
+export function supplierMarginFlag(
+	offer: SupplierOffer,
+	cfg: SupplierConfig = SUPPLIER_CONFIG,
+): { net: number | null; flag: boolean; reason?: SupplierNet['reason'] } {
+	const r = supplierOrderNet(offer, 1, 'US', cfg);
+	if (r.reason === 'no_cost' || r.reason === 'bad_offer' || r.reason === 'no_rate')
+		return { net: null, flag: true, reason: r.reason };
+	return {
+		net: r.net,
+		flag: r.net < SUPPLIER_FLAG_NET_USD - 1e-9 || !r.ok,
+		...(r.reason ? { reason: r.reason } : {}),
+	};
 }
