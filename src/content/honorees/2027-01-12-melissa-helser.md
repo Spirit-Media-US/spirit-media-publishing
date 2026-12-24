@@ -62,4 +62,5 @@ sources:
     url: "https://en.wikipedia.org/wiki/Jonathan_David_%26_Melissa_Helser"
   - label: "Bethel Music: Raise a Hallelujah"
     url: "https://bethelmusic.com/resources/victory/raise-a-hallelujah"
+art: "path"
 ---

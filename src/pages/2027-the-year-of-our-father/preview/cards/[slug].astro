@@ -36,7 +36,11 @@ const credit = photo?.credit
 const panel =
 	!photo && motif ? (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0] : '#120e1c';
 const title = h ? h.name : CAMPAIGN;
-const imgSrc = photo ? `${photo.src}${photo.src.includes('?') ? '&' : '?'}w=1400&auto=format` : '';
+// never above the photo's real width (Stuart Townend's is 836px)
+const realW = Number(photo?.src.match(/-(\d+)x\d+\.[a-z]+$/i)?.[1] ?? 1400);
+const imgSrc = photo
+	? `${photo.src}${photo.src.includes('?') ? '&' : '?'}w=${Math.min(1400, realW)}&auto=format`
+	: '';
 ---
 
 <html lang="en">

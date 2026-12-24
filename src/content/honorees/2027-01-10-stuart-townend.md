@@ -61,4 +61,12 @@ sources:
     url: "https://en.wikipedia.org/wiki/Stuart_Townend_(musician)"
   - label: "Hymnary.org"
     url: "https://hymnary.org/text/how_deep_the_fathers_love_for_us"
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/ece12a59d3348905f520bce15e1e527e05046254-836x816.jpg"
+  alt: "Stuart Townend singing with his guitar"
+  credit: "Getty Music, public domain"
+  license: "public domain"
+  sourceUrl: "https://commons.wikimedia.org/wiki/File:StuartTownendWK.jpg"
+  focus: "42% 22%"
+  tone: "#24100b"
 ---
