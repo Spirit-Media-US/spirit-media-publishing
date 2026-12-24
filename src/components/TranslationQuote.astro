@@ -24,9 +24,17 @@ const rightsQs = [
 	{ k: 'r_final', q: 'The English text is final, with no changes to make.' },
 ];
 // Guided checkout (Kevin 2026-12-23 L5559: account set-up, purchase decision, agreement with e-sign, payment,
-// file upload, next steps). Panels 1-4 are on this page; e-sign and payment run on the existing signing screen
-// (sign.spiritmediapublishing.com) that the approve step hands off to. Field names and the submit path are unchanged.
-const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'Next steps'];
+// file upload, next steps), in EXACTLY that order. Panels 1-5 are on this page, panel 6 is the thank-you. The e-sign and
+// card payment themselves run on the existing signing screen (sign.spiritmediapublishing.com) that the final submit
+// hands off to. Field names and the submit path are unchanged.
+const trackSteps = [
+	'Account',
+	'Purchase',
+	'Agreement & e-sign',
+	'Payment',
+	'File upload',
+	'Next steps',
+];
 ---
 
 <div class="tq rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="tq-root" data-preview={preview ? '1' : '0'}>
@@ -54,7 +62,7 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 		</section>
 
 		<section class="tq-panel hidden" data-panel="2" aria-labelledby="tq-p2">
-			<h3 id="tq-p2" class="tq-ph">Choose your translation</h3>
+			<h3 id="tq-p2" class="tq-ph">Choose your purchase</h3>
 			<p class="tq-pd">Pick your book type and your languages. Your price shows as you go.</p>
 			<fieldset class="mb-6">
 				<legend class={label}>Which kind of book?</legend>
@@ -71,7 +79,7 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 			<div class="mb-6">
 				<label class={label} for="tq-words">About how many words is your book?</label>
 				<input id="tq-words" type="number" min="1" step="1" inputmode="numeric" class={`${field} max-w-xs`} placeholder="e.g. 45000" />
-				<p class="mt-1 text-xs text-stone-500">An estimate for now. Your exact price comes from your file in the next step.</p>
+				<p class="mt-1 text-xs text-stone-500">An estimate for now. Your exact price comes from your file when you upload it.</p>
 			</div>
 			<fieldset class="mb-2 hidden" id="tq-art">
 				<legend class={label}>Words painted into the art</legend>
@@ -88,20 +96,8 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 		</section>
 
 		<section class="tq-panel hidden" data-panel="3" aria-labelledby="tq-p3">
-			<h3 id="tq-p3" class="tq-ph">Upload your book</h3>
-			<p class="tq-pd">Upload the finished PDF your book was printed from. We read it right here in your browser to confirm your exact price.</p>
-			<div class="mb-6">
-				<label class={label} for="tq-files">Your book (PDF)</label>
-				<input id="tq-files" name="files" type="file" multiple accept=".pdf,application/pdf,.docx,.doc,.epub,.idml,.indd,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
-				<p class="mt-1 text-xs text-stone-500">The interior PDF gives the quote. Add the cover too if you have it. Up to 20 MB.</p>
-				<div id="tq-check" class="mt-3 hidden rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm" aria-live="polite"></div>
-			</div>
-			<div class="mb-4"><label class={label} for="tq-flink">Or a link to your files <span class="font-normal text-stone-500">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
-		</section>
-
-		<section class="tq-panel hidden" data-panel="4" aria-labelledby="tq-p4">
-			<h3 id="tq-p4" class="tq-ph">Your agreement</h3>
-			<p class="tq-pd">These details go into your Translation Edition agreement, filled in with your price and languages. You sign it online.</p>
+			<h3 id="tq-p3" class="tq-ph">Your agreement, signed by e-sign</h3>
+			<p class="tq-pd">These details go into your Translation Edition agreement, filled in with your price and languages. You sign it online with e-sign, no printing or scanning.</p>
 			<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
 				<div><label class={label} for="tq-title">Book title</label><input id="tq-title" name="book_title" class={field} required /></div>
 				<div><label class={label} for="tq-author">Author</label><input id="tq-author" name="book_author" class={field} /></div>
@@ -129,6 +125,23 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 				</div>
 			</fieldset>
 			<div class="mb-6"><label class={label} for="tq-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="tq-notes" name="notes" rows="3" class={field}></textarea></div>
+		</section>
+
+		<section class="tq-panel hidden" data-panel="4" aria-labelledby="tq-p4">
+			<h3 id="tq-p4" class="tq-ph">Payment</h3>
+			<p class="tq-pd">Your order is below. You pay by card on the same secure screen where you sign your agreement. Nothing is charged until you sign.</p>
+		</section>
+
+		<section class="tq-panel hidden" data-panel="5" aria-labelledby="tq-p5">
+			<h3 id="tq-p5" class="tq-ph">Upload your book</h3>
+			<p class="tq-pd">Upload the finished PDF your book was printed from. We read it right here in your browser to confirm your exact price, then open your agreement to sign and pay.</p>
+			<div class="mb-6">
+				<label class={label} for="tq-files">Your book (PDF)</label>
+				<input id="tq-files" name="files" type="file" multiple accept=".pdf,application/pdf,.docx,.doc,.epub,.idml,.indd,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+				<p class="mt-1 text-xs text-stone-500">The interior PDF gives the quote. Add the cover too if you have it. Up to 20 MB.</p>
+				<div id="tq-check" class="mt-3 hidden rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm" aria-live="polite"></div>
+			</div>
+			<div class="mb-4"><label class={label} for="tq-flink">Or a link to your files <span class="font-normal text-stone-500">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
 		</section>
 
 		<div id="tq-quote" class="hidden mb-6 rounded-xl border-2 border-red/40 bg-red-wash p-5" aria-live="polite">
@@ -467,10 +480,7 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('tq-email'))) return say('Please add a valid email.');
 		}
 		if (n === 2 && !val('tq-langs')) return say('Please add at least one language.');
-		if (n === 3) {
-			const f = (g('tq-files') as HTMLInputElement).files;
-			if (!(f && f.length) && !/^https?:\/\//i.test(val('tq-flink'))) return say('Please upload your book or add a link to your files.');
-		}
+		if (n === 3 && !val('tq-title')) return say('Please add the book title.');
 		return say('');
 	};
 	const show = (n: number, focus = true) => {
@@ -498,7 +508,7 @@ const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'N
 			if (ok(at)) show(at + 1);
 		}
 	});
-	// When the submit handler shows the thank-you, the tracker moves to Sign & pay.
+	// When the submit handler shows the thank-you, the tracker moves to Next steps.
 	new MutationObserver(() => {
 		if (!g('tq-done').classList.contains('hidden')) markTrack(LAST + 1);
 	}).observe(g('tq-done'), { attributes: true, attributeFilter: ['class'] });
