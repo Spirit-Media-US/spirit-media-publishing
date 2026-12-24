@@ -149,6 +149,9 @@ const method = [
 
 // WHAT YOU EARN (Kevin L5629: no rings). Words follow the agreement masters 10.1-10.4 / 12.1-12.4 exactly in basis:
 // 50% of NET REVENUES, 75% of the PUBLISHER PAYMENT, 100% of royalties on copies the author sells direct.
+// Translation Edition agreement 1.1 (sole right) + 12.1 (term).
+const RIGHT_TERM =
+	'Your agreement gives us the sole right to publish that language edition for as long as its copyright lasts, unless the agreement ends earlier, and it is expected to last at least 3 years.';
 const royalties = [
 	{ pct: 50, d: 'of net revenues when a store sells your book' },
 	{
@@ -216,7 +219,7 @@ const faqs = [
 	},
 	{
 		q: 'Do I keep the rights to my book?',
-		a: 'Yes. You keep ownership of your original story, characters and message, and copyright in the translated edition is registered in your name. Spirit Media Publishing holds the right to publish that language edition under your agreement, and the translator credit reads "Spirit Media Publishing, Translator."',
+		a: `Yes. You keep ownership of your original story, characters and message, and copyright in the translated edition is registered in your name. ${RIGHT_TERM} The translator credit reads "Spirit Media Publishing, Translator."`,
 	},
 	{
 		q: 'How do royalties work on a translated edition?',
@@ -810,7 +813,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
 					<h2 class="type-section-heading text-ink-soft">Your book. Your rights. Shared royalties.</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership, and the copyright in each translation is registered in your name.</p>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership, and the copyright in each translation is registered in your name. {RIGHT_TERM}</p>
 				</div>
 				<h3 class="mb-5 text-center font-serif text-2xl font-bold text-ink-soft">What you earn</h3>
 				<ul class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">

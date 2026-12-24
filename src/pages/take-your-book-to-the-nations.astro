@@ -46,7 +46,11 @@ const ebRows = [
 	},
 	{ t: 'Picture book', p: usd(SERVICE.doors['ebook-picture'].bands[0].draft_cents) },
 ];
-const TERM = 'Your agreement runs for 3 years, then renews one year at a time.';
+// Distribution agreement v1 (registered 2026-12-24): 10.1 term + notice, 4.1 add-ons.
+const TERM =
+	"Your agreement runs for 3 years, then renews one year at a time. You or we can stop the renewal by giving 30 days' written notice before the renewal date.";
+const ADDON_TERM =
+	'Each add-on has its own order or agreement, and work on it begins once that is signed and paid.';
 
 // Photos: SMP author Justin Creasman with his book (homepage photo), the SMP cover wall (homepage) and the portfolio page photo.
 const pillars = [
@@ -453,6 +457,7 @@ const ctaPrimary =
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Add-ons</p>
 					<h2 class="type-section-heading text-ink-soft">Take your book further</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">{ADDON_TERM}</p>
 				</div>
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 					<article class="md:row-span-2 overflow-hidden rounded-3xl bg-white border border-stone-200 shadow-md flex flex-col">
