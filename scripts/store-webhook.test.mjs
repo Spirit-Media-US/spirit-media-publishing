@@ -698,6 +698,14 @@ test('mixed order: eBook email once with a working link, then the usual print co
 	assert.ok(toBuyer.some((m) => /^Your Spirit Media Publishing order/.test(m.subject)), 'the print confirmation still goes');
 	const again = await confirm({ ...meta, ebook_sent_at: '2030-01-01T00:00:00Z' }, { id: 'cs_test_mixedEbook0002' });
 	assert.equal(again.sent.filter((m) => m.to === 'buyer@test' && /eBook/.test(m.subject)).length, 0, 'never twice');
+	// M30 (Kevin L5209/L5222): the same mixed order sold through TBL opens with the A-70 lockup; the SMP one above never does
+	const IMG = 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png';
+	assert.ok(!ebm.html.includes(IMG), 'SMP mixed eBook mail has no lockup');
+	const t = await confirm({ ...meta, utm_source: 'thebelieverslibrary.com' }, { id: 'cs_test_mixedEbookTbl01' });
+	const tebm = t.sent.find((m) => m.to === 'buyer@test' && /\(eBook\)$/.test(m.subject));
+	assert.ok(tebm, 'the TBL eBook email');
+	assert.ok(tebm.html.startsWith(`<p style="margin:0 0 16px;"><img src="${IMG}" width="300" height="46"`), 'TBL mixed eBook mail opens with the lockup');
+	assert.equal(tebm.html.split(IMG).length - 1, 1, 'exactly once');
 });
 
 // ---- ONE CHECKOUT, END TO END, ALL MOCKED (deploy 03:55Z, master plan M10, Kevin L5607; option A 04:01Z) -------------
