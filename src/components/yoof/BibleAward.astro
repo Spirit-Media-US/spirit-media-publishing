@@ -1,0 +1,55 @@
+---
+// The Worship Leader's Bible on soft pink. Default slot = the text, slot "actions" = buttons.
+// By rule: no price and no buy link here; the Bible is awarded.
+import { PICS } from './images.mjs';
+
+interface Props {
+	heading: string;
+	eyebrow?: string;
+	id?: string;
+}
+const { heading, eyebrow, id = 'bible-award' } = Astro.props;
+---
+
+<section class="award overflow-hidden px-6 py-14 lg:px-8 lg:py-20" aria-labelledby={`${id}-heading`}>
+	<div class="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2 lg:gap-16">
+		<div class="award-stage relative mx-auto flex w-full max-w-md justify-center">
+			<svg class="award-rays" viewBox="0 0 400 400" aria-hidden="true">
+				{Array.from({ length: 24 }, (_, i) => (
+					<path d="M200 200 L192 0 L208 0 Z" transform={`rotate(${i * 15} 200 200)`} fill="#fff" fill-opacity={i % 2 ? 0.45 : 0.85} />
+				))}
+				<circle cx="200" cy="200" r="118" fill="#fff" fill-opacity="0.75" />
+			</svg>
+			<img src={PICS.wlBible} alt="The Father's Heart Bible, Worship Leader's Bible, with a deep teal cover" width="1200" height="1528" loading="lazy" decoding="async" class="award-cover relative" />
+		</div>
+		<div class="text-center md:text-left">
+			{eyebrow && <p class="eyebrow award-eyebrow">{eyebrow}</p>}
+			<h2 id={`${id}-heading`} class="font-serif text-4xl font-bold leading-tight text-ink-soft lg:text-5xl">{heading}</h2>
+			<div class="mt-5 space-y-4 text-lg leading-relaxed text-stone-800"><slot /></div>
+			{Astro.slots.has('actions') && (
+				<div class="mt-8 flex flex-col justify-center gap-4 sm:flex-row md:justify-start"><slot name="actions" /></div>
+			)}
+		</div>
+	</div>
+</section>
+
+<style>
+	.award {
+		background: radial-gradient(circle at 28% 50%, #fff3ee 0%, #fbe3e4 55%, #f8d6d9 100%);
+	}
+	.award-eyebrow {
+		color: var(--color-red-deep);
+	}
+	.award-rays {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: 150%;
+		max-width: none;
+		transform: translate(-50%, -50%);
+	}
+	.award-cover {
+		width: min(72%, 330px);
+		height: auto;
+		transform: rotate(-4deg);
+	}
+</style>
