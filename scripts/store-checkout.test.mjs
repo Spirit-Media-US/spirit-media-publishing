@@ -1,6 +1,6 @@
 // node --test scripts/store-checkout.test.mjs — /store-checkout (plan 3fb Phase 3) with Stripe mocked.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -1476,7 +1476,7 @@ test('OL FAILURE: a pending SKU cannot check out (store + engine), an unknown SK
 
 test('per-book tier in the ENGINE (ladder injected on a sold SKU): own quantity only, never with the first-order 15%, margin floor holds', async () => {
 	const { BOOK_BULK_TIERS } = await import('../src/store-engine/lib/order-pricing.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	const { checkoutForm, bookTierFor, usBookNet } = await import('../src/store-engine/lib/storeEngine.ts');
 	const S = 'the-pyramid-principle-pb'; // list $18.99, measured US cost
 	const savedCost = costs[S];

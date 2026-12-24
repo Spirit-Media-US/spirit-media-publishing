@@ -7,16 +7,16 @@
 // no secret); the Bible eBook v1 session path; and that a LEGACY link FHB signed before the move (a key SMP never
 // holds) still delivers, through Stripe, for the paid session only. Stripe and R2 are stubbed; no card, no real file.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
-import EBOOK from '../functions/ebook-current.json' with { type: 'json' };
+const EBOOK = (await import('../functions/ebook-current.json')).default;
 const { onRequestGet: download } = await import('../functions/ebook-download.ts');
-import ebookFiles from '../src/data/ebook-files.json' with { type: 'json' };
+const ebookFiles = (await import('../src/data/ebook-files.json')).default;
 const { PURPOSE_V1, sessionGrantsEbook, signEbookLink } = await import('../src/lib/ebookLink.ts');
-import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
+const bookSkus = (await import('../src/store-engine/data/book-skus.json')).default;
 const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/ebook-session-completed.json', import.meta.url), 'utf8'));

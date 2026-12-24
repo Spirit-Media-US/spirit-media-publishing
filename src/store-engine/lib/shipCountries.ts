@@ -1,7 +1,7 @@
 // ONE shipping-country list (src/data/ship-countries.json) drives checkout, JSON-LD, the Merchant
 // feed and the visible "ships to" copy (unit 2js, Kevin 2026-11-08). Imported, never retyped.
 // Only `live` rows are exported for output; `pending` is exposed solely for the guard test.
-import raw from '../data/ship-countries.json' with { type: 'json' };
+import raw from '../data/ship-countries.json';
 import { EXPEDITED_DISCLAIMER } from './order-pricing.ts';
 
 export interface ShipCountry {

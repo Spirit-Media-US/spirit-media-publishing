@@ -24,7 +24,7 @@
 // NOT-REUSED-BECAUSE: this IS that code, MOVED into SMP (a Pages project cannot import another's files or bindings).
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
 
-import ebookFiles from '../src/data/ebook-files.json' with { type: 'json' };
+import ebookFiles from '../src/data/ebook-files.json';
 import {
 	SID_RE,
 	sessionGrantsEbook,
@@ -32,7 +32,7 @@ import {
 	verifyEbookLink,
 } from '../src/lib/ebookLink.ts';
 import { EBOOK_SKUS } from '../src/store-engine/lib/storeEngine.ts';
-import EBOOK from './ebook-current.json' with { type: 'json' };
+import EBOOK from './ebook-current.json';
 
 interface Env {
 	STRIPE_STORE_SECRET_KEY?: string;
