@@ -179,7 +179,25 @@ const publishingFaqs = [
 			"serviceType": "Book Publishing",
 			"description": "Full-service Christian book publishing including ghostwriting, editing, cover design, ISBN, global distribution, and audiobook production.",
 			"url": "https://spiritmediapublishing.com/publishing/",
-			"areaServed": "Worldwide"
+			"areaServed": "Worldwide",
+			// Prices = ONLY the ones visible on this page (compare table + FAQ): "An eBook starts at $300 to $600,
+			// and a print book is $3,000 or more." Change the visible text and these together.
+			"offers": [
+				{
+					"@type": "Offer",
+					"name": "eBook first",
+					"url": "https://spiritmediapublishing.com/publishing/",
+					"priceSpecification": { "@type": "PriceSpecification", "minPrice": 300, "maxPrice": 600, "priceCurrency": "USD" },
+					"description": "eBook publishing: $300 to $600."
+				},
+				{
+					"@type": "Offer",
+					"name": "Print book",
+					"url": "https://spiritmediapublishing.com/publishing/",
+					"priceSpecification": { "@type": "PriceSpecification", "minPrice": 3000, "priceCurrency": "USD" },
+					"description": "Print book publishing in paperback: $3,000 or more."
+				}
+			]
 		})}></script>
 	</Fragment>
 	<main id="main-content">

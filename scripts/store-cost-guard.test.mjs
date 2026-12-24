@@ -4,7 +4,7 @@
 // the 10% GST Ingram adds to AU orders (the shipper's own tax_factor); (2) a US Bible order is unchanged; (3) a book with
 // no measured US cost is refused; (4) a US book whose 15% price is under cost drops the discount, never sells below cost.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -42,7 +42,7 @@ test('every live country x every sold book: first-order checkout price covers fu
 	const M = await import('../src/store-engine/lib/marginGuard.ts');
 	const S = await import('../src/store-engine/lib/shipCountries.ts');
 	const P = await import('../src/store-engine/lib/order-pricing.ts');
-	const skus = (await import('../src/store-engine/data/book-skus.json', { with: { type: 'json' } })).default.skus;
+	const skus = (await import('../src/store-engine/data/book-skus.json')).default.skus;
 	const bad = [];
 	for (const c of S.LIVE_COUNTRIES) {
 		if (c.code === 'US' || !c.landed_cost_usd) continue;
@@ -100,7 +100,7 @@ test('unknown fulfilment cost for a product+country is refused (fail closed): Go
 
 test('US book with no measured US cost: refused only when Kevin turns US_REFUSE_UNMEASURED_BOOKS on (pending decision)', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	assert.equal(costs['sms-ultimate-book-marketing-guide-pb'], undefined, 'fixture: still unmeasured');
 	const r = await form(E, { 'sms-ultimate-book-marketing-guide-pb': 1 }, 'US');
 	if (E.US_REFUSE_UNMEASURED_BOOKS) assert.equal(r.body?.error, 'country_not_served');
@@ -109,7 +109,7 @@ test('US book with no measured US cost: refused only when Kevin turns US_REFUSE_
 
 test('a measured US book whose cost exceeds even list price is refused, never sold at a loss', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	const saved = costs['the-pyramid-principle-pb'];
 	costs['the-pyramid-principle-pb'] = 100;
 	try {
@@ -122,7 +122,7 @@ test('a measured US book whose cost exceeds even list price is refused, never so
 
 test('Maggio class: a measured US book whose 15% first-order price is under cost drops the coupon and sells at list', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	const S = 'the-pyramid-principle-pb'; // list $18.99
 	const saved = costs[S];
 	costs[S] = 15.5 / 1.0825; // nets > 0 at list $18.99, < 0 at $16.14
@@ -138,7 +138,7 @@ test('Maggio class: a measured US book whose 15% first-order price is under cost
 
 test('a measured US book still sells; its net after the charged price clears the tax-loaded cost', async () => {
 	const E = await import('../src/store-engine/lib/storeEngine.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	const r = await form(E, { 'the-pyramid-principle-pb': 1 }, 'US');
 	assert.ok(r.form, JSON.stringify(r.body ?? ''));
 	const t = totals(r.form);
@@ -426,4 +426,58 @@ test('FHB-only 15%: an SMP eBook first order is list price; an FHB eBook keeps t
 	const b = await E.ebookCheckoutForm({ counts: { [fhb]: 1 }, email: 'new@buyer.co' }, 'https://example.test/x', deps1A(true), now);
 	assert.equal(b.form['discounts[0][promotion_code]'], 'promo_1', `${fhb}: FHB eBook keeps the 15%`);
 	assert.equal(b.form['metadata[offer]'], 'first_order');
+});
+
+test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged + one eBook line; desk sees only print', async () => {
+	const [E] = await engine();
+	const now = new Date('2030-01-01T00:00:00Z');
+	const eb = Object.keys(E.EBOOK_SKUS).find((k) => E.EBOOK_SKUS[k].ownerSite === 'smp' && E.ebookOnSale(k, now));
+	assert.ok(eb, 'an SMP eBook on sale');
+	const quiet = async (fn) => {
+		const log = console.log;
+		console.log = () => {};
+		try {
+			return await fn();
+		} finally {
+			console.log = log;
+		}
+	};
+	const pay = (counts, first = false) =>
+		quiet(() =>
+			E.mixedCheckoutForm(
+				{ counts, country: 'US', email: 'buyer@example.com', returnPath: '/print/' },
+				'https://example.test/x',
+				deps1A(first),
+				now,
+			),
+		);
+	const printOnly = await form1A(E, { [GODS]: 2 }, 'US', false);
+	const m = await pay({ [GODS]: 2, [eb]: 1 });
+	assert.ok(m.form, JSON.stringify(m.body ?? m));
+	const f = m.form;
+	// the print part is exactly checkoutForm's: every print line + every non-eBook key identical
+	const pl = lines1A(printOnly);
+	const ml = lines1A(f);
+	assert.deepEqual(ml.slice(0, pl.length), pl, 'print lines unchanged');
+	assert.equal(ml.length, pl.length + 1, 'one more line');
+	assert.deepEqual(ml.at(-1).slice(1), [E.EBOOK_SKUS[eb].listCents, 1], 'eBook at list, qty 1');
+	assert.equal(f['metadata[kind]'], 'dvc_print', 'still a print order: the shipper desk ingests it');
+	assert.equal(f['metadata[breakdown]'], printOnly['metadata[breakdown]'], 'breakdown = print SKUs only');
+	assert.ok(!String(f['metadata[breakdown]']).includes(eb), 'the eBook never reaches the Ingram lines');
+	assert.equal(f['metadata[ebook_sku]'], eb);
+	assert.equal(Number(f['metadata[ebook_cents]']), E.EBOOK_SKUS[eb].listCents);
+	const k = Number(f['metadata[book_lines]']);
+	assert.equal(k, Number(printOnly['metadata[book_lines]'] ?? 0) + 1, 'one more author line');
+	assert.match(f[`metadata[book_${k}]`], /format=eBook\|qty=1\|/);
+	assert.equal(f.success_url, printOnly.success_url, 'lands on /order, which offers the download');
+	assert.ok(Object.keys(f).filter((x) => x.startsWith('metadata[')).length <= 50);
+	// refusals: two eBooks / two copies -> check out the eBook alone; not a mixed cart -> invalid
+	const eb2 = Object.keys(E.EBOOK_SKUS).find((x) => x !== eb && E.ebookOnSale(x, now));
+	if (eb2) assert.equal((await pay({ [GODS]: 1, [eb]: 1, [eb2]: 1 })).body.error, 'ebook_separate');
+	assert.equal((await pay({ [GODS]: 1, [eb]: 2 })).body.error, 'ebook_separate');
+	assert.equal((await pay({ [eb]: 1 })).body.error, 'invalid_selection');
+	assert.equal((await pay({ [GODS]: 1 })).body.error, 'invalid_selection');
+	// an order-wide discount (FHB first-order code) would also cut the eBook: refused, never silently discounted
+	const fhbBook = await pay({ 'who-am-i-pb': 1, [eb]: 1 }, true);
+	assert.equal(fhbBook.body?.error, 'ebook_separate', JSON.stringify(fhbBook.body ?? 'form'));
 });

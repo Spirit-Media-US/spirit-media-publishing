@@ -8,11 +8,11 @@
 // request for 11 fixed carts is byte-identical to the pre-extraction golden.
 // MASTER = SMP src/store-engine/ (Kevin 2026-11-16 "1 store SMP. 2 shop windows FHB and SMP"). FHB's src/lib + src/data
 // copy is byte-identical, written ONLY by FHB's node scripts/sync-store-engine.mjs; its prebuild fails on drift.
-import bookSkus from '../data/book-skus.json' with { type: 'json' };
+import bookSkus from '../data/book-skus.json';
 // SERVER-ONLY measured US costs (kept out of book-skus.json, which order-pricing.ts carries into the browser).
-import bookUsCosts from '../data/book-us-costs.json' with { type: 'json' };
-import booksCatalog from '../data/books.json' with { type: 'json' };
-import isbnList from '../data/isbn-list.json' with { type: 'json' };
+import bookUsCosts from '../data/book-us-costs.json';
+import booksCatalog from '../data/books.json';
+import isbnList from '../data/isbn-list.json';
 
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {
@@ -2904,5 +2904,88 @@ export async function ebookCheckoutForm(
 	if (validEmail) form.customer_email = email;
 	// pre-applied, so Stripe shows WELCOME15 on the summary and counts its redemptions (the line stays at list price)
 	if (promo) form['discounts[0][promotion_code]'] = promo;
+	return { form };
+}
+
+/** Metadata keys a mixed cart may use before the eBook's 3 are added: Stripe allows 50, and the window/family tags and
+ *  utm keys (functions/store-checkout.ts) are added after the engine. */
+const MIXED_META_MAX = 40;
+
+/**
+ * ONE CHECKOUT FOR PRINT + EBOOK (SMP Master Plan s8d #3, Kevin L5162): one payment, print shipped by the shipper desk and
+ * the eBook delivered by its own signed link. The print part is EXACTLY checkoutForm's order (same prices, shipping,
+ * margin guard, breakdown); the eBook is one more line at its list price. Nothing else changes:
+ *  - `metadata[kind]` stays `dvc_print` and `breakdown` holds the print SKUs only, so desk.py places only the print lines;
+ *  - `metadata[ebook_sku]` + `metadata[ebook_cents]` say which eBook was sold and for how much (desk.py subtracts it from
+ *    the print budget; /ebook-download, sessionGrantsEbook and the webhook deliver it);
+ *  - the eBook's author line is one more `book_N` (format=eBook), as a lone eBook sale records it.
+ * Refused, with `ebook_separate` (the buyer checks the eBook out alone, as before): more than one eBook or more than one
+ * copy, an eBook not on sale, or an order-wide discount on the print form (a promotion code or coupon would also cut the
+ * eBook line, and an SMP eBook is never discounted). A cart with only print or only an eBook is not a mixed cart.
+ */
+export async function mixedCheckoutForm(
+	payload: OrderPayload,
+	requestUrl: string,
+	deps: EngineDeps,
+	now = new Date(),
+): Promise<EngineResult> {
+	const reply = (body: unknown, status = 200): EngineResult => ({ status, body });
+	const separate = () =>
+		reply(
+			{
+				error: 'ebook_separate',
+				message: 'Please check out the eBook on its own; print copies ship separately.',
+			},
+			400,
+		);
+	const lines = Object.entries(payload.counts ?? {}).filter(([, n]) => Number(n) > 0);
+	const ebooks = lines.filter(([sku]) => isEbookSku(sku));
+	const print = lines.filter(([sku]) => !isEbookSku(sku));
+	if (!ebooks.length || !print.length) return reply({ error: 'invalid_selection' }, 400);
+	if (ebooks.length !== 1 || Number(ebooks[0][1]) !== 1) return separate();
+	const sku = ebooks[0][0];
+	const e = EBOOK_SKUS[sku];
+	if (!ebookOnSale(sku, now)) return reply({ error: 'not_on_sale' }, 400);
+
+	const r = await checkoutForm(
+		{ ...payload, counts: Object.fromEntries(print.map(([k, n]) => [k, Number(n)])) },
+		requestUrl,
+		deps,
+	);
+	if (!('form' in r)) return r;
+	const form = r.form;
+	if ('discounts[0][promotion_code]' in form || 'discounts[0][coupon]' in form) return separate();
+	if (Object.keys(form).filter((k) => k.startsWith('metadata[')).length > MIXED_META_MAX)
+		return separate();
+
+	let li = 0;
+	while (`line_items[${li}][quantity]` in form) li += 1;
+	form[`line_items[${li}][quantity]`] = 1;
+	form[`line_items[${li}][price_data][currency]`] = 'usd';
+	form[`line_items[${li}][price_data][unit_amount]`] = e.listCents;
+	form[`line_items[${li}][price_data][tax_behavior]`] = 'exclusive';
+	form[`line_items[${li}][price_data][product_data][name]`] = `${e.title} — eBook`;
+	form[`line_items[${li}][price_data][product_data][description]`] =
+		'eBook · instant download · DRM-free EPUB (delivered by email; print copies ship separately)';
+	form[`line_items[${li}][price_data][product_data][tax_code]`] = EBOOK_TAX_CODE;
+	if (e.img) form[`line_items[${li}][price_data][product_data][images][0]`] = e.img;
+
+	const k = Number(form['metadata[book_lines]'] ?? 0) + 1;
+	form[`metadata[book_${k}]`] = [
+		`title=${e.title}`,
+		`isbn=${e.isbn || 'none'}`,
+		'format=eBook',
+		'qty=1',
+		`unit_cents=${e.listCents}`,
+		'fee_cents=0',
+		'country=billing_address',
+		`date=${now.toISOString().slice(0, 10)}`,
+		`net_usd=${(e.listCents / 100 - (e.listCents / 100) * US_CARD_PCT).toFixed(2)}`,
+	]
+		.join('|')
+		.slice(0, META_VALUE_MAX);
+	form['metadata[book_lines]'] = String(k);
+	form['metadata[ebook_sku]'] = sku;
+	form['metadata[ebook_cents]'] = e.listCents;
 	return { form };
 }

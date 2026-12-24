@@ -3,7 +3,7 @@
 // logistics like magic link, etc"; text = claude-config/templates/kevin-signature-corporate.txt). Imports the constant
 // only: no Stripe, no Mailgun, no network.
 import { register } from 'tsx/esm/api';
-if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
