@@ -21,9 +21,9 @@
 		},
 		"beloved-daily-ebook": {
 			"bucket": "fhb-ebook",
-			"key": "beloved-daily-v1.epub",
+			"key": "beloved-daily-v2.epub",
 			"filename": "Beloved-Daily.epub",
-			"sha256": "90368946da03aabdab72836beaefaa8d7fd7a465509efff14bd8f4fd4a02a8d3"
+			"sha256": "dd8ad66fca69350aeaf8d155121048d5e9d04fd3731ccbc735db53346928b820"
 		},
 		"beloved-identity-ebook": {
 			"bucket": "fhb-ebook",
