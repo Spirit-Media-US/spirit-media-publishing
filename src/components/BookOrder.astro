@@ -294,11 +294,18 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 						<span class="bo-row__binding">{L.ebook}</span>
 						<b class="bo-row__list">{money(ebook.list_cents)}</b>
 						{firstOrderPct > 0 && <span class="bo-row__first">{fill(L.first, { p: money(firstUnit(ebook.list_cents)) })}</span>}
-						<span class="bo-row__note">{L.ebookRow}</span>
+						<span class="bo-row__note">
+							{L.ebookRow}
+							{ebookDevices && (
+								<button type="button" class="bo-dev__btn" popovertarget="bo-ebook-devices">Which devices?</button>
+							)}
+						</span>
+						{/* Kevin 2026-12-24 L5621 (252): eBook text = ONE line; device instructions in a pop-up */}
 						{ebookDevices && (
-							<span class="bo-row__note bo-row__devices" data-ebook-devices>
-								{ebookDevices}
-							</span>
+							<div id="bo-ebook-devices" class="bo-dev__pop" popover data-ebook-devices>
+								<p>{ebookDevices}</p>
+								<button type="button" class="bo-dev__close" popovertarget="bo-ebook-devices" popovertargetaction="hide">Close</button>
+							</div>
 						)}
 					</div>
 					<div class="bo-qty">
@@ -386,7 +393,10 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	.bo-row__first { color: #9d174d; font-size: 0.8rem; font-weight: 600; }
 	.bo-row__first[hidden] { display: none; }
 	.bo-row__note { color: #57534e; font-size: 0.78rem; }
-	.bo-row__devices { margin-top: 0.2rem; }
+	.bo-dev__btn { margin-left: 0.35rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+	.bo-dev__pop { max-width: min(26rem, calc(100vw - 32px)); margin: auto; padding: 1.1rem 1.2rem; border: 1px solid #d9d0c4; border-radius: 0.9rem; background: #fff; color: var(--color-ink); font-size: 0.95rem; line-height: 1.5; box-shadow: 0 12px 40px rgb(0 0 0 / 0.18); }
+	.bo-dev__pop::backdrop { background: rgb(0 0 0 / 0.35); }
+	.bo-dev__close { margin-top: 0.8rem; min-height: 44px; padding: 0 1.1rem; border: 1.5px solid #d9d0c4; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 	[data-ship][hidden] { display: none; }
 	.bo-qty { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; }
 	.bo-step { width: 44px; height: 44px; border: 1.5px solid #d9d0c4; border-radius: 999px; background: #fff; color: var(--color-ink); font-size: 1.2rem; line-height: 1; cursor: pointer; }
