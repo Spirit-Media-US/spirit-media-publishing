@@ -1,0 +1,60 @@
+---
+// Calendar picture card: the honoree's cleared photo with its credit, else drawn song art. Never a stand-in person.
+import { BASE, monthDay } from '../../lib/yoof.mjs';
+import { crop } from './images.mjs';
+import SongArt from './SongArt.astro';
+
+const { h, motif = 'record' } = Astro.props;
+---
+
+<article class="flex h-full flex-col">
+	<a href={`${BASE}${h.slug}/`} class="honoree-card group relative block overflow-hidden rounded-xl bg-ink-soft text-white">
+		{h.photo ? (
+			<img src={crop(h.photo.src, 480, 640, 0.5, 0.35)} alt={h.photo.alt} width="480" height="640" loading="lazy" decoding="async" class="honoree-art" />
+		) : (
+			<SongArt motif={motif} uid={h.slug} class="honoree-art" />
+		)}
+		<div class="honoree-text">
+			<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
+			<h4 class="mt-1 font-serif text-lg font-bold leading-tight text-white sm:text-2xl">{h.name}</h4>
+			<p class="mt-1 text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</p>
+		</div>
+	</a>
+	{h.photo && (
+		<p class="mt-2 text-xs leading-snug text-stone-700">
+			Photo: {h.photo.sourceUrl ? <a href={h.photo.sourceUrl} class="underline" rel="noopener">{h.photo.credit}</a> : h.photo.credit}, {h.photo.license}, cropped
+		</p>
+	)}
+</article>
+
+<style>
+	.honoree-card {
+		aspect-ratio: 3 / 4;
+		box-shadow: 0 10px 26px -14px rgb(26 23 20 / 0.55);
+	}
+	.honoree-card :global(.honoree-art) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.6s ease;
+	}
+	.honoree-card:hover :global(.honoree-art) {
+		transform: scale(1.05);
+	}
+	.honoree-text {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 5rem 1rem 1rem;
+		background: linear-gradient(180deg, rgb(15 10 8 / 0) 0%, rgb(15 10 8 / 0.78) 48%, rgb(15 10 8 / 0.92) 100%);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.honoree-card :global(.honoree-art) {
+			transition: none;
+		}
+		.honoree-card:hover :global(.honoree-art) {
+			transform: none;
+		}
+	}
+</style>

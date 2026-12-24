@@ -1,0 +1,119 @@
+---
+// Drawn artwork for a song (decorative, no person is ever pictured). Motifs + colours: songart.mjs.
+import { PALETTES } from './songart.mjs';
+
+interface Props {
+	motif: string;
+	uid: string;
+	class?: string;
+}
+const { motif, uid, class: cls = '' } = Astro.props;
+const [dark, light] = PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record;
+const g = `sa-${uid}`;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const wave = (y: number, a: number) =>
+	`M-40 ${y} ${range(6)
+		.map((i) => `q50 ${i % 2 ? a : -a} 100 0`)
+		.join(' ')} V520 H-40 Z`;
+const gold = '#ffd98a';
+---
+
+<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class={cls}>
+	<defs>
+		<linearGradient id={g} x1="0" y1="0" x2="0.35" y2="1">
+			<stop offset="0" stop-color={light} /><stop offset="1" stop-color={dark} />
+		</linearGradient>
+		<radialGradient id={`${g}-glow`}><stop offset="0" stop-color="#fff3cf" stop-opacity="0.95" /><stop offset="1" stop-color="#fff3cf" stop-opacity="0" /></radialGradient>
+	</defs>
+	<rect width="400" height="500" fill={`url(#${g})`} />
+	{motif === 'rain' && (
+		<g>
+			<circle cx="290" cy="90" r="150" fill={`url(#${g}-glow)`} opacity="0.55" />
+			<path d="M70 165a48 48 0 0 1 20-92 70 70 0 0 1 132-14 56 56 0 0 1 72 54 30 30 0 0 1-6 52Z" fill="#fff" fill-opacity="0.92" />
+			<g stroke="#dfe7ff" stroke-width="5" stroke-linecap="round">
+				{range(34).map((i) => { const x = 20 + ((i * 67) % 370); const y = 185 + ((i * 53) % 150); return <path d={`M${x} ${y}l-9 ${22 + (i % 4) * 7}`} opacity={0.45 + (i % 3) * 0.25} />; })}
+			</g>
+			<g fill="none" stroke="#dfe7ff" stroke-width="3" opacity="0.6">{range(4).map((i) => <ellipse cx={70 + i * 90} cy={362 + (i % 2) * 14} rx="34" ry="8" />)}</g>
+		</g>
+	)}
+	{motif === 'house' && (
+		<g>
+			<circle cx="200" cy="215" r="200" fill={`url(#${g}-glow)`} opacity="0.6" />
+			{range(14).map((i) => <circle cx={(i * 83) % 400} cy={14 + ((i * 47) % 90)} r={1.5 + (i % 3)} fill="#fff" opacity="0.8" />)}
+			<path d="M80 205 200 105 320 205V340H80Z" fill="#08282a" />
+			<path d="M58 213 200 92 342 213" fill="none" stroke={gold} stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+			<path d="M170 340v-72a30 30 0 0 1 60 0v72Z" fill={gold} />
+			<path d="M105 235h42v42h-42ZM253 235h42v42h-42Z" fill={gold} />
+			<circle cx="200" cy="178" r="17" fill={gold} />
+			<path d="M170 340h60l70 160H100Z" fill={gold} opacity="0.32" />
+		</g>
+	)}
+	{motif === 'rays' && (
+		<g>
+			{range(26).map((i) => <path d="M200 190 192-250h16Z" transform={`rotate(${i * 13.85} 200 190)`} fill="#fff6dc" opacity={i % 2 ? 0.25 : 0.5} />)}
+			<circle cx="200" cy="190" r="150" fill={`url(#${g}-glow)`} />
+			<circle cx="200" cy="190" r="66" fill="#fff6dc" />
+		</g>
+	)}
+	{motif === 'waves' && (
+		<g>
+			<circle cx="280" cy="110" r="130" fill={`url(#${g}-glow)`} opacity="0.7" /><circle cx="280" cy="110" r="42" fill="#fff6dc" />
+			{range(6).map((i) => <path d={wave(170 + i * 44, 34 - i * 2)} fill={i % 2 ? '#0d5674' : '#5fc0d2'} opacity={0.42 + i * 0.05} stroke="#e6fbff" stroke-width="2.5" />)}
+		</g>
+	)}
+	{motif === 'keys' && (
+		<g transform="rotate(-14 200 200)">
+			<rect x="-60" y="90" width="540" height="235" fill="#160619" opacity="0.5" />
+			{range(11).map((i) => <rect x={-50 + i * 48} y="80" width="45" height="230" rx="5" fill={i === 5 ? gold : '#fffaf2'} />)}
+			{range(10).filter((i) => ![2, 6, 9].includes(i)).map((i) => <rect x={-18 + i * 48} y="80" width="29" height="140" rx="4" fill="#1d0a21" />)}
+		</g>
+	)}
+	{motif === 'strings' && (
+		<g transform="rotate(12 200 220)">
+			<circle cx="200" cy="200" r="142" fill="none" stroke="#f0c98b" stroke-width="3" stroke-dasharray="7 6" />
+			<circle cx="200" cy="200" r="128" fill="none" stroke="#f0c98b" stroke-width="9" />
+			<circle cx="200" cy="200" r="112" fill="#170c04" />
+			{range(6).map((i) => <path d={`M${150 + i * 20} -80V600`} stroke="#ffe9c4" stroke-width={4.4 - i * 0.55} />)}
+			<path d="M250 236q34-4 30 20-6 32-36 44-22-18-18-42 2-18 24-22Z" fill={gold} />
+		</g>
+	)}
+	{motif === 'record' && (
+		<g>
+			<circle cx="200" cy="190" r="168" fill="#0b0a0e" />
+			{range(9).map((i) => <circle cx="200" cy="190" r={72 + i * 11} fill="none" stroke="#fff" stroke-opacity={i % 3 ? 0.12 : 0.28} stroke-width="1.5" />)}
+			<path d="M200 190 60 97a168 168 0 0 1 62-56ZM200 190l140 93a168 168 0 0 1-62 56Z" fill="#fff" opacity="0.12" />
+			<circle cx="200" cy="190" r="58" fill={gold} /><circle cx="200" cy="190" r="8" fill="#0b0a0e" />
+			<path d="M372 20 352 190 292 268" fill="none" stroke="#e9e4f2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+		</g>
+	)}
+	{motif === 'staff' && (
+		<g>
+			{range(5).map((i) => <path d={`M-20 ${130 + i * 32}q110-70 220 0t220 0`} fill="none" stroke="#dbe8fb" stroke-width="3" opacity="0.75" />)}
+			{[[70, 178, 0], [140, 176, 1], [215, 208, 0], [285, 268, 1], [345, 205, 0]].map(([x, y, a]) => (
+				<g fill={a ? gold : '#fff'}><ellipse cx={x} cy={y} rx="19" ry="14" transform={`rotate(-20 ${x} ${y})`} /><path d={`M${Number(x) + 14} ${Number(y) - 4}v-92h5v92Z`} /></g>
+			))}
+		</g>
+	)}
+	{motif === 'hills' && (
+		<g>
+			<circle cx="200" cy="200" r="210" fill={`url(#${g}-glow)`} opacity="0.8" /><circle cx="200" cy="205" r="74" fill="#fff1cf" />
+			<path d="M-10 300 90 190l70 78 90-110 160 150v200H-10Z" fill="#7a4668" />
+			<path d="M-10 340q120-90 220-20t200-30v230H-10Z" fill="#4c2a55" />
+			<g fill="none" stroke="#3d2147" stroke-width="4" stroke-linecap="round">{[[70, 90], [110, 66], [300, 80], [338, 112]].map(([x, y]) => <path d={`M${Number(x) - 15} ${y}q9-10 15 3 6-13 15-3`} />)}</g>
+		</g>
+	)}
+	{motif === 'path' && (
+		<g>
+			<circle cx="230" cy="130" r="170" fill={`url(#${g}-glow)`} opacity="0.85" /><circle cx="230" cy="130" r="40" fill="#fff6dc" />
+			<path d="M-10 200q130-80 230-20t190-20v350H-10Z" fill="#2f6f42" /><path d="M-10 280q150-70 260-10t170-30v270H-10Z" fill="#1c4b2d" />
+			<path d="M225 172q-60 40-10 78t-20 90-80 170h200q-20-90 0-150t-32-108-22-80Z" fill="#ffe7ad" />
+			{[[60, 215, 1], [105, 232, 0.8], [330, 200, 1], [368, 226, 1.2]].map(([x, y, s]) => <g transform={`translate(${x} ${y}) scale(${s})`}><path d="M0-62 26 0H-26Z" fill="#0f2c1a" /><path d="M-4 0h8v16h-8Z" fill="#0f2c1a" /></g>)}
+		</g>
+	)}
+	{motif === 'heart' && (
+		<g>
+			<circle cx="200" cy="190" r="200" fill={`url(#${g}-glow)`} opacity="0.55" />
+			{range(5).map((i) => <path d="M0 95C-150-10-88-120 0-55 88-120 150-10 0 95Z" transform={`translate(200 195) scale(${1.5 - i * 0.26})`} fill={i === 4 ? '#fff1cf' : 'none'} stroke="#fff" stroke-width={5} opacity={0.5 + i * 0.12} />)}
+		</g>
+	)}
+</svg>
