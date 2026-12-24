@@ -142,7 +142,13 @@ const deliverables = (t: TL) => [
 const faqs = (t: TL) => [
 	{
 		q: 'How much does it cost to translate and publish my book?',
-		a: `The price is per book, per language, and is set by word count. A children's book starts at ${money(lowest(C))} per language and a full-length book at ${money(lowest(A))} per language, translated and fully published in paperback and eBook. Choose 3 or more languages and bundle savings apply automatically. Enter your word count for an instant quote. Royalties are shared 50/50, and the translation is never taken out of your royalties.`,
+		a: `The price is per book, per language, and is set by word count, the same for children's books and full-length books: ${bandRows(
+			A,
+		)
+			.map((r) => `${r.range.toLowerCase()} ${r.price}`)
+			.join(
+				'; ',
+			)}; ${overLine(A).charAt(0).toLowerCase()}${overLine(A).slice(1, -1)}. Each price includes translation and full publishing in paperback and eBook. Bundle savings apply automatically: ${tiersAsc.map((b, i) => `${tierLabel(b, i)} save ${b.pct}%`).join(', ')}. Enter your word count for an instant quote. Royalties are shared 50/50, and the translation is never taken out of your royalties.`,
 	},
 	{
 		q: 'Is there a charge for the quote or the file check?',
@@ -183,7 +189,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'Has Spirit Media Publishing translated books before?',
-		a: "Yes. Spirit Media Publishing has translated and published Spanish editions of two children's books: El Gran Sueño de la YiaYia Voula by Tyler Stavlas and Co-Co, alias la perrita Lázaro by Molly Ann Pollock Birth. Both are available in the Spirit Media bookstore.",
+		a: `Yes. Spirit Media Publishing has translated and published Spanish editions of three children's books: El Gran Sueño de la YiaYia Voula by Tyler Stavlas, Co-Co, alias la perrita Lázaro by Molly Ann Pollock Birth, and ¿Sabes Qué?, the Spanish edition of Do You Know? by Katherine Robinson. Only God Works is published in 10 languages: ${ogw.map((o) => o.lang).join(', ')}. You can see inside them on this page.`,
 	},
 ];
 
@@ -218,8 +224,6 @@ const serviceSchema = {
 		'@type': 'AggregateOffer',
 		priceCurrency: PRICING.currency,
 		lowPrice: Math.min(...LADDER.map((b) => b.price)),
-		highPrice: Math.max(...LADDER.map((b) => b.price)),
-		offerCount: LADDER.length,
 		url: 'https://spiritmediapublishing.com/translate-your-book/',
 		description: `Per book, per language, by word count: ${LADDER.map((b) => `up to ${fmt(b.max)} words ${money(b.price)}`).join(', ')}; over ${fmt(LADDER[LADDER.length - 1].max)} words add ${money(OVER.price)} per ${fmt(OVER.per)} words; bundle savings ${tiersAsc.map((b) => `${b.pct}% at ${b.min}+`).join(', ')} languages.`,
 	},
