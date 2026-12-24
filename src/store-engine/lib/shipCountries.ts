@@ -128,6 +128,33 @@ export const PENDING_COUNTRIES = raw.pending as unknown as readonly PendingCount
 export const PRINT_SITE_NAMES = raw.printSites as Record<string, string>;
 export const DELIVERY_ROUTES = raw.deliveryRoutes as unknown as Record<string, DeliveryRoute>;
 
+/** M10 LINE 1: a cart's format for the delivery estimate. Any hardcover ('-hb') makes it a hardcover cart: a mixed
+ * cart is quoted at the slower format. */
+export type CartFormat = 'paperback' | 'hardcover';
+export const cartFormat = (slugs: readonly string[]): CartFormat =>
+	slugs.some((s) => s.endsWith('-hb')) ? 'hardcover' : 'paperback';
+type Days = readonly [number, number];
+const FORMAT_EXTRA = (
+	raw as unknown as { formatDispatchExtra: { hardcover: { standard: Days; fast: Days } } }
+).formatDispatchExtra;
+const NO_EXTRA = { standard: [0, 0] as Days, fast: [0, 0] as Days };
+const plus = (a: Days, b: Days): [number, number] => [a[0] + b[0], a[1] + b[1]];
+/** Dispatch days for one format (transit is the carrier's and does not change with the binding). */
+const handlingFor = (hd: Days, format: CartFormat, which: 'standard' | 'fast') =>
+	plus(hd, (format === 'hardcover' ? FORMAT_EXTRA.hardcover : NO_EXTRA)[which]);
+/** The business-day range the Stripe shipping step shows, per format (pure; unit-tested). */
+export function deliveryEstimate(
+	c: Pick<ShipCountry, 'handlingDays' | 'transitDays' | 'fast'>,
+	format: CartFormat = 'paperback',
+): { standard: [number, number]; fast: [number, number] | null } {
+	return {
+		standard: plus(handlingFor(c.handlingDays, format, 'standard'), c.transitDays),
+		fast: c.fast
+			? plus(handlingFor(c.fast.handlingDays, format, 'fast'), c.fast.transitDays)
+			: null,
+	};
+}
+
 /**
  * THE LIVE SWITCH. `liveWave` in ship-countries.json lists the PENDING country codes that are live;
  * adding a code is the whole launch (one-line data change). Everything else (checkout, JSON-LD,
@@ -286,6 +313,8 @@ export function checkoutShippingForm(
 	code: unknown,
 	copies = 1,
 	countries: readonly ShipCountry[] = LIVE_COUNTRIES,
+	/** M10 LINE 1: the cart's format (cartFormat); a hardcover cart is quoted with the slower dispatch */
+	format: CartFormat = 'paperback',
 ): Record<string, string | number> | null {
 	const c =
 		typeof code === 'string' ? countries.find((x) => x.code === code.toUpperCase()) : undefined;
@@ -322,7 +351,7 @@ export function checkoutShippingForm(
 			0,
 			free ? (c.code === 'US' ? 'Free shipping' : 'Free standard shipping') : 'Shipping',
 			cents(c.shippingRate.value),
-			c.handlingDays,
+			handlingFor(c.handlingDays, format, 'standard'),
 			c.transitDays,
 		),
 		...(c.fast
@@ -330,7 +359,7 @@ export function checkoutShippingForm(
 					1,
 					c.fast.displayName ?? c.fast.label,
 					fastPriceCents(c.fast.extra_usd, copies),
-					c.fast.handlingDays,
+					handlingFor(c.fast.handlingDays, format, 'fast'),
 					c.fast.transitDays,
 				)
 			: {}),
