@@ -182,12 +182,12 @@ const trackSteps = [
 	.tq-seg { display:flex; align-items:center; justify-content:center; text-align:center; min-height:3rem; padding:.6rem; border:2px solid #d6d3d1; border-radius:.6rem; background:#fff; font-weight:700; color:#44403c; cursor:pointer; }
 	.tq-seg:has(input:checked) { border-color: var(--color-red); background: var(--color-red-wash); color: var(--color-red-deep); }
 	.tq-seg:has(input:focus-visible) { outline: 2px solid var(--color-red); outline-offset: 2px; }
-	.tq-track { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.25rem; margin:0 0 1.5rem; padding:0; list-style:none; counter-reset:none; }
+	.tq-track { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; margin:0 0 1.5rem; padding:0; list-style:none; counter-reset:none; }
 	.tq-track-i { display:flex; flex-direction:column; align-items:center; gap:.35rem; text-align:center; position:relative; }
 	.tq-track-i::before { content:''; position:absolute; top:1rem; left:-50%; width:100%; height:2px; background:#d6d3d1; z-index:0; }
 	.tq-track-i:first-child::before { display:none; }
 	.tq-track-n { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:9999px; background:#fff; border:2px solid #d6d3d1; font-weight:700; font-size:.85rem; color:#78716c; transition:all .25s; }
-	.tq-track-t { font-size:.7rem; line-height:1.15; font-weight:600; color:#78716c; }
+	.tq-track-t { font-size:.6rem; line-height:1.15; font-weight:600; color:#78716c; }
 	.tq-track-i[data-state='done'] .tq-track-n { background:var(--color-red); border-color:var(--color-red); color:#fff; }
 	.tq-track-i[data-state='done']::before, .tq-track-i[data-state='now']::before { background:var(--color-red); }
 	.tq-track-i[data-state='now'] .tq-track-n { border-color:var(--color-red); color:var(--color-red); box-shadow:0 0 0 4px var(--color-red-wash); }
