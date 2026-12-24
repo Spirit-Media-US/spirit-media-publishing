@@ -16,6 +16,13 @@ const rainy = motifFor(h.date) === 'rain';
 		{h.songs.map((s) => (
 			<article>
 				<h3>"{s.title}"</h3>
+				{s.line && (
+					<figure class="lyric">
+						<span class="orn" aria-hidden="true" style={`color:${pal.line}`}>&ldquo;</span>
+						<blockquote>{s.line.split('\n').map((l) => <span class="ln">{l}</span>)}</blockquote>
+						{s.lineCredit && <figcaption>{s.lineCredit}</figcaption>}
+					</figure>
+				)}
 				{s.youtubeId && (
 					<div class="video">
 						<iframe
@@ -28,10 +35,6 @@ const rainy = motifFor(h.date) === 'rain';
 					</div>
 				)}
 				<div class="notes">
-					<div>
-						{s.line && <p class="line whitespace-pre-line">{s.line}</p>}
-						{s.lineCredit && <p class="small">{s.lineCredit}</p>}
-					</div>
 					<div class="small">
 						<p class="who">{credits(s)}</p>
 						{s.lyricsUrl && <p><a href={s.lyricsUrl} rel="noopener">{s.lyricsLabel ?? 'Read the licensed lyrics'} →</a></p>}
@@ -53,10 +56,15 @@ const rainy = motifFor(h.date) === 'rain';
 	.video { aspect-ratio: 16 / 9; border-radius: 0.75rem; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / 0.55); }
 	iframe { width: 100%; height: 100%; border: 0; display: block; }
 	.notes { display: grid; gap: 1.5rem; margin-top: 2rem; }
-	.line { font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.35; margin-bottom: 0.6rem; }
+	/* the lyric reads as a song sheet: its own block above the video (Kevin L5675 2026-12-24) */
+	.lyric { text-align: center; margin: 0 auto 2.5rem; max-width: 52rem; }
+	.orn { display: block; font-family: var(--font-display); font-size: clamp(4rem, 9vw, 6rem); line-height: 0.6; height: 0.45em; opacity: 0.9; }
+	blockquote { font-family: var(--font-display); font-style: italic; font-size: clamp(2rem, 5.6vw, 3.4rem); line-height: 1.45; color: #fff; }
+	.ln { display: block; text-wrap: balance; }
+	figcaption { margin-top: 1.1rem; font-size: 0.92rem; line-height: 1.5; color: rgb(255 255 255 / 0.8); }
 	.small { font-size: 0.98rem; line-height: 1.6; color: rgb(255 255 255 / 0.85); }
 	.small p + p { margin-top: 0.5rem; }
 	.who { font-weight: 600; color: #fff; }
 	a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-	@media (min-width: 1024px) { .song { padding: 3.5rem 2rem 5rem; } .notes { grid-template-columns: 1.1fr 1fr; gap: 3.5rem; } }
+	@media (min-width: 1024px) { .song { padding: 3.5rem 2rem 5rem; } .notes { max-width: 52rem; margin-inline: auto; text-align: center; } }
 </style>

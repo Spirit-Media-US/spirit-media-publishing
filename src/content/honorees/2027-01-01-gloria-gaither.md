@@ -28,7 +28,7 @@ songs:
       - "Bill Gaither"
       - "Aaron Wilburn"
     publisher: "William J. Gaither and First Monday Music"
-    line: "It's beginning to rain; hear the voice of the Father saying"
+    line: "It's beginning to rain;\nhear the voice of the Father saying"
     lineCredit: "Gloria Gaither and Aaron Wilburn, © 1979 William J. Gaither and First Monday Music"
     youtubeId: "V4RGpOWr1qs"
     youtubeTitle: "Gaither Vocal Band - It's Beginning To Rain (Live) (Official)"
