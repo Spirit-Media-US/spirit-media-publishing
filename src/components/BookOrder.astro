@@ -33,7 +33,7 @@ interface Props {
 	lang?: 'en' | 'es' | 'fr';
 	/** the book's eBook on sale from our store today (engine ebookForBook), or undefined. With no print formats the box
 	 *  is EBOOK-ONLY: email field + the 15% offer line, no shipping line, no marquee, no Ship to (Kevin 2026-11-16 "We point
-	 *  to our own ebook sales"). Beside print it is one more row, chosen INSTEAD of print (an eBook checks out alone). */
+	 *  to our own ebook sales"). Beside print it is one more row; print + eBook check out together (plan s8d #3). */
 	ebook?: { sku: string; list_cents: number };
 	/** PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): the release date as text ("January 7, 2027") when a
 	 *  format here sells as a pre-order; the box then says when it ships and the button reads "Preorder Now". English only. */
@@ -459,9 +459,10 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 		const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]')];
 		const qty = (i: HTMLInputElement) =>
 			Math.max(0, Math.min(i === ebookIn ? 1 : 999, Math.floor(Number(i.value) || 0)));
-		// An eBook checks out on its own (nothing ships): choosing it clears print, choosing print clears it.
+		// ONE CHECKOUT (plan s8d #3): an eBook and print go in one payment (print ships, the eBook downloads). Only where a
+		// first-order discount is in play do they stay apart (the engine refuses that mix: the code would cut the eBook too).
 		const exclusive = (changed: HTMLInputElement) => {
-			if (!ebookIn || qty(changed) < 1) return;
+			if (!ebookIn || qty(changed) < 1 || !(pct > 0)) return;
 			for (const i of inputs) if ((changed === ebookIn) !== (i === ebookIn)) i.value = '0';
 		};
 		const label = (i: HTMLInputElement) =>
@@ -574,7 +575,9 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 				fwd.hidden = !n;
 			}
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees - creditOff);
-			const eb = Boolean(ebookIn && qty(ebookIn) > 0);
+			// eBook ONLY = nothing ships (an eBook beside print keeps the ship-to and the print note)
+			const printQ = inputs.filter((i) => i !== ebookIn && qty(i) > 0);
+			const eb = Boolean(ebookIn && qty(ebookIn) > 0) && printQ.length === 0;
 			const ship = form.querySelector<HTMLElement>('[data-ship]');
 			if (ship) ship.hidden = eb;
 			const shipLine = form.querySelector<HTMLElement>('[data-ship-after-line]');
