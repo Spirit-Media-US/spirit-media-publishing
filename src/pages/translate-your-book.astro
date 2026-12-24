@@ -147,10 +147,15 @@ const method = [
 	{ icon: 'heart', t: 'Approved by you', d: 'Nothing is published until you approve the proofs.' },
 ] as const;
 
+// WHAT YOU EARN (Kevin L5629: no rings). Words follow the agreement masters 10.1-10.4 / 12.1-12.4 exactly in basis:
+// 50% of NET REVENUES, 75% of the PUBLISHER PAYMENT, 100% of royalties on copies the author sells direct.
 const royalties = [
-	{ pct: 50, t: 'Store sales', d: 'Shared 50/50 and paid every month' },
-	{ pct: 75, t: 'Your personal link', d: "Yours on The Believer's Library" },
-	{ pct: 100, t: 'Copies you sell', d: 'Every dollar is yours' },
+	{ pct: 50, d: 'of net revenues when a store sells your book' },
+	{
+		pct: 75,
+		d: "of the publisher payment when a reader buys through your personal link on The Believer's Library",
+	},
+	{ pct: 100, d: 'of the royalties on copies you sell yourself' },
 ];
 
 const ogw = [
@@ -709,7 +714,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 				</div>
 
 				<h3 class="mt-14 text-center font-serif text-2xl font-bold text-ink-soft">Our authors in new languages</h3>
-				<a href="https://fathersheartbible.com/" class="mt-6 block rounded-3xl bg-white border border-stone-200 p-5 sm:p-8 text-center shadow-md">
+				<a href="https://fathersheartbible.com/" aria-label={`Father's Heart Bible, now in ${langList.length} languages, fathersheartbible.com`} class="mt-6 block rounded-3xl bg-white border border-stone-200 p-5 sm:p-8 text-center shadow-md">
 					<span class="flex justify-center gap-2 sm:gap-5">
 						{fhbCovers.map((c) => <img src={c.src} alt={`Father's Heart Bible, ${c.lang} edition`} width="600" height="764" loading="lazy" decoding="async" class="h-auto w-[18%] max-w-[9.5rem]" />)}
 					</span>
@@ -800,15 +805,16 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 					<h2 class="type-section-heading text-ink-soft">Your book. Your rights. Shared royalties.</h2>
 					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership, and the copyright in each translation is registered in your name.</p>
 				</div>
-				<ul class="grid grid-cols-3 gap-2 sm:gap-6">
+				<h3 class="mb-5 text-center font-serif text-2xl font-bold text-ink-soft">What you earn</h3>
+				<ul class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
 					{royalties.map((r) => (
-						<li class="rounded-2xl bg-white border border-stone-200 px-2 py-4 sm:p-6 text-center shadow-sm">
-							<span class="of-ring" style={`--p:${r.pct}`}><b>{r.pct}%</b></span>
-							<p class="mt-4 font-serif text-base sm:text-lg font-bold leading-tight text-ink-soft">{r.t}</p>
-							<p class="mt-1 text-sm text-stone-600">{r.d}</p>
+						<li class="rounded-2xl bg-white border border-stone-200 p-6 text-center shadow-sm">
+							<p class="font-serif text-3xl font-bold leading-tight text-red">You keep {r.pct}%</p>
+							<p class="mt-2 text-stone-700">{r.d}</p>
 						</li>
 					))}
 				</ul>
+				<p class="mt-5 text-center text-sm text-stone-600 max-w-3xl mx-auto">Net revenues are what we receive for sales of your book after returns, shipping, customs, insurance, currency exchange and collection costs. Royalties are worked out every month and paid once they reach $100.</p>
 				<p class="mt-8 text-center text-stone-700 max-w-3xl mx-auto">In lower-income countries The Believer's Library may offer your book free or at low cost, so believers who could never buy it can still read it. Compare our <a href="/publishing-options/" class="text-red hover:underline">publishing options</a>.</p>
 			</div>
 		</section>

@@ -101,29 +101,3 @@
 .of-spread img:last-child {
 	transform: rotate(4deg) translateY(1.5rem);
 }
-.of-ring {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 8rem;
-	height: 8rem;
-	border-radius: 9999px;
-	background:
-		radial-gradient(closest-side, #fff 76%, transparent 77%),
-		conic-gradient(var(--color-red) calc(var(--p) * 1%), var(--color-stone-200) 0);
-}
-.of-ring b {
-	font-family: var(--font-serif, "Playfair Display", serif);
-	font-size: 1.9rem;
-	color: var(--color-ink-soft);
-}
-
-@media (max-width: 639px) {
-	.of-ring {
-		width: 5rem;
-		height: 5rem;
-	}
-	.of-ring b {
-		font-size: 1.2rem;
-	}
-}
