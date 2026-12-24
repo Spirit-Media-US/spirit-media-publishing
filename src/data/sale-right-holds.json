@@ -1,0 +1,92 @@
+{
+	"_readme": "Kevin item 271 (no Buy button without a right to sell, L5133 R31b). One switch per group: off=false keeps the Buy buttons; set off=true ONLY on Kevin's answer for that group, and cite it in the commit's Approved-By. The book stays listed either way; only Buy (and checkout) for these SKUs stop. Lists MEASURED 2026-12-24 by pmbuilder (projects/pmbuilder/r7-sale-rights-20261224).",
+	"groups": {
+		"g1_sponsored": {
+			"label": "271-1: books Kevin said we sponsored (A Shepherd's Story, Untouchable); agreements say the author owns all rights",
+			"off": false,
+			"skus": [
+				"a-shepherds-story-audiobook",
+				"a-shepherds-story-ebook",
+				"a-shepherds-story-hb",
+				"a-shepherds-story-pb",
+				"untouchable-audiobook",
+				"untouchable-ebook",
+				"untouchable-hb",
+				"untouchable-pb"
+			]
+		},
+		"g2_no_agreement": {
+			"label": "271-2: no signed agreement found",
+			"off": false,
+			"skus": [
+				"12-days-of-crazy-audiobook",
+				"a-journey-through-grief-pb",
+				"dear-church-people-audiobook",
+				"faithful-in-small-things-audiobook",
+				"healing-with-hope-audiobook",
+				"heart-journey-accompanying-journal-audiobook",
+				"home-audiobook",
+				"honky-tonk-nights-to-christian-lights-audiobook",
+				"strength-to-conceive-audiobook",
+				"the-blessing-trail-ebook-bundle",
+				"the-creation-of-the-world-pb",
+				"the-miracles-of-jesus-christ-and-his-apostles-audiobook",
+				"whatever-it-takes-audiobook"
+			]
+		},
+		"g3_no_sale_clause": {
+			"label": "271-3: signed agreement that does not say we may sell",
+			"off": false,
+			"skus": [
+				"escaping-anxiety-audiobook",
+				"escaping-anxiety-ebook",
+				"faith-in-action-audiobook",
+				"from-jesus-til-now-audiobook",
+				"from-jesus-til-now-ebook",
+				"monday-morning-preacher-audiobook",
+				"monday-morning-preacher-ebook",
+				"my-first-deployment-audiobook",
+				"potters-child-audiobook",
+				"potters-child-ebook",
+				"raising-parents-is-tough-audiobook",
+				"the-sunday-scaries-audiobook",
+				"walking-with-barbara-audiobook"
+			]
+		},
+		"g4_your_time": {
+			"label": "271-4: Your Time (Daniel Evans); the 2022 agreement names only 'Time is Ticking'",
+			"off": false,
+			"skus": [
+				"smp-your-time-christmas-ebook",
+				"smp-your-time-church-leaders-ebook",
+				"smp-your-time-dads-ebook",
+				"smp-your-time-healthcare-ebook",
+				"smp-your-time-law-enforcement-ebook",
+				"smp-your-time-moms-ebook",
+				"smp-your-time-teachers-ebook",
+				"smp-your-time-veterans-ebook",
+				"smp-your-time-volunteers-ebook",
+				"your-time-anniversary-ebook",
+				"your-time-anniversary-pb",
+				"your-time-audiobook",
+				"your-time-christmas-pb",
+				"your-time-church-leaders-pb",
+				"your-time-dads-pb",
+				"your-time-first-responders-pb",
+				"your-time-graduates-ebook",
+				"your-time-graduates-pb",
+				"your-time-healthcare-pb",
+				"your-time-law-enforcement-pb",
+				"your-time-mens-birthday-ebook",
+				"your-time-mens-birthday-pb",
+				"your-time-moms-pb",
+				"your-time-teachers-pb",
+				"your-time-veterans-pb",
+				"your-time-volunteers-pb",
+				"your-time-womens-birthday-ebook",
+				"your-time-womens-birthday-pb",
+				"your-time-work-staff-pb"
+			]
+		}
+	}
+}

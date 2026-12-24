@@ -17,6 +17,7 @@
 // as for FHB orders (metadata[kind]=dvc_print). Every session carries site + window + family (storeTagErrors gates it).
 
 import publishingPricing from '../src/data/publishing-service-pricing.json';
+import saleRightHoldsData from '../src/data/sale-right-holds.json';
 import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
 import {
 	addRiabChristmasShipping,
@@ -105,6 +106,15 @@ const clip = (v: unknown) =>
 		.replace(/[^\w .:/@-]/g, '')
 		.slice(0, 60);
 
+// Kevin item 271 (L5133 R31b): the SAME four group switches and SKU lists as TBL (community src/data/sale-right-holds.json,
+// kept identical by community's parity test). A SKU in a group switched off is never sold here either; the book page
+// hides it from the order box (src/pages/books/[slug]/index.astro). All switches off = no change.
+type SaleRightGroup = { label: string; off: boolean; skus: string[] };
+export const SALE_RIGHT_HOLDS = (saleRightHoldsData as { groups: Record<string, SaleRightGroup> })
+	.groups;
+export const saleRightHeld = (sku: string): boolean =>
+	Object.values(SALE_RIGHT_HOLDS).some((g) => g.off && g.skus.includes(sku));
+
 /** A book sells from any window; a Bible only from the FHB window; anything else is refused before the engine sees it. */
 const sellableIn = (site: string, sku: string) =>
 	Boolean(BOOK_SKUS[sku]) || (site === 'fhb' && familyOfSku(sku) === 'bible');
@@ -136,6 +146,8 @@ export async function smpCheckoutForm(
 ) {
 	const counts = payload.counts ?? {};
 	const site = SITES[String(payload.site)] ? String(payload.site) : 'smp';
+	if (Object.entries(counts).some(([sku, n]) => Number(n) > 0 && saleRightHeld(sku)))
+		return { status: 400, body: { error: 'not_for_sale' } } as const;
 	// EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales"): a cart holding a book's eBook goes to the engine's
 	// eBook form (no shipping; it refuses a cart mixing an eBook with print, and an eBook still in KDP Select).
 	const ebook = Object.entries(counts).some(([sku, n]) => Number(n) > 0 && isEbookSku(sku));

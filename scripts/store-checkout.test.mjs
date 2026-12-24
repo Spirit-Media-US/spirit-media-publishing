@@ -2642,3 +2642,36 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 	});
 	assert.equal(calls, 0, 'Stripe never called');
 });
+
+// Kevin item 271 (L5133 R31b): the same 4 group switches as TBL. All OFF = nothing refused that sells today; each group
+// switched on refuses exactly its SMP-sold SKUs and nothing else. Stripe is never called (fetch stubbed; form only).
+test('item 271: sale-right switches: all off = no change; each group on = exactly its own SKUs refused', async () => {
+	const { SALE_RIGHT_HOLDS, smpCheckoutForm } = await import('../functions/store-checkout.ts');
+	const { BOOK_SKUS } = await import('../src/store-engine/lib/order-pricing.ts');
+	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
+	let stripe = 0;
+	globalThis.fetch = async () => (stripe++, new Response(JSON.stringify({ data: [] })));
+	const held = Object.values(SALE_RIGHT_HOLDS).flatMap((g) => g.skus);
+	assert.equal(held.length, 63);
+	assert.ok(Object.values(SALE_RIGHT_HOLDS).every((g) => g.off === false), 'all switches OFF on this branch');
+	const sold = Object.keys(BOOK_SKUS).concat(Object.keys(EBOOK_SKUS));
+	const smpHeld = held.filter((s) => sold.includes(s));
+	const refused = async (sku) => {
+		const r = await smpCheckoutForm({ counts: { [sku]: 1 }, country: 'US', site: 'smp' }, 'https://spiritmediapublishing.com/store-checkout', 'sk_test');
+		return !('form' in r) && r.body?.error === 'not_for_sale';
+	};
+	const controls = ['humble-influence-pb', 'only-god-works-pb'].filter((s) => BOOK_SKUS[s]);
+	const universe = [...new Set([...smpHeld, ...controls])];
+	const snap = async () => Object.fromEntries(await Promise.all(universe.map(async (s) => [s, await refused(s)])));
+	const before = await snap();
+	assert.ok(Object.values(before).every((v) => v === false), 'switches off: nothing refused');
+	for (const [name, g] of Object.entries(SALE_RIGHT_HOLDS)) {
+		g.off = true;
+		const after = await snap();
+		const changed = Object.keys(after).filter((s) => after[s] !== before[s]).sort();
+		assert.deepEqual(changed, g.skus.filter((s) => sold.includes(s)).sort(), name);
+		g.off = false;
+	}
+	assert.equal(smpHeld.length, 31, 'SMP sells 31 of the 63 (MEASURED 2026-12-24)');
+	assert.equal(stripe, 0, 'Stripe never called');
+});

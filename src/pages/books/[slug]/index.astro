@@ -43,6 +43,7 @@ import seoTitleData from '../../../data/books/seo-titles.json';
 import set from '../../../data/books/shipset-v2.json';
 import tblAudiobooks from '../../../data/books/tbl-audiobooks.json';
 import fhbEditions from '../../../data/fhb-editions.json';
+import saleRightHoldsData from '../../../data/sale-right-holds.json';
 import Layout from '../../../layouts/Layout.astro';
 import { authorLd } from '../../../lib/author-sites.mjs';
 import { heroSizes, heroSrcset, heroStyle } from '../../../lib/cover-hero.mjs';
@@ -478,8 +479,14 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 // paperback first, then hardback (the FHB box's order), then anything else
 const FORMAT_ORDER = ['Paperback', 'Hardback', 'Hardcover'];
 const rank = (f: { format: string }) => (FORMAT_ORDER.indexOf(f.format) + 99) % 99;
+// Kevin item 271 (L5133 R31b): a SKU whose group is switched off (src/data/sale-right-holds.json) leaves the order box and
+// the Offer markup; the page and the book's other formats stay. All switches off = no change.
+const heldSku = (sku: string) =>
+	Object.values(
+		(saleRightHoldsData as { groups: Record<string, { off: boolean; skus: string[] }> }).groups,
+	).some((g) => g.off && g.skus.includes(sku));
 const sellFormats = p.formats
-	.filter((f) => f.list_cents != null && BOOK_SKUS[f.sku])
+	.filter((f) => f.list_cents != null && BOOK_SKUS[f.sku] && !heldSku(f.sku))
 	.sort((a, b) => rank(a) - rank(b));
 const servedRows = LIVE_COUNTRIES.filter((c) => p.served.includes(c.code));
 // the latest release date among the formats on sale as a pre-order (null = none): the order box says when it ships
@@ -492,7 +499,10 @@ const preorderDate =
 const countries = servedRows.map((c) => ({ code: c.code, name: c.name }));
 // The FHB-standard order area (BookOrder) on English pages that sell; es/fr keep their reviewed-string form for now.
 // es/fr pages get the same box in their language (Kevin 2026-11-15 "2A")
-const orderBox = p.orderable && countries.length > 0;
+// Kevin item 271: every store format of this book is switched off (no right to sell on file) -> no order box, no
+// fallback order form, no outside retailer box; the page stays up. False whenever all switches are off.
+const heldAll = sellFormats.length === 0 && p.formats.some((f) => heldSku(f.sku));
+const orderBox = p.orderable && countries.length > 0 && !heldAll;
 // DIGITAL-ONLY (Kevin 2026-11-16 17:15Z): a book with no store SKU but a live eBook / audiobook listing gets the retailer
 // box in place of the order box (src/data/books/retailer-links.json); a store SKU always wins.
 // EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales"): the book's eBook when our store sells it today (a current
@@ -502,7 +512,8 @@ const orderBox = p.orderable && countries.length > 0;
 const ownAccount = (authorAccounts.books as Record<string, any>)[p.slug] as
 	| { href: string; store: string }
 	| undefined;
-const ebookSku = ownAccount ? null : ebookForBook(p.slug);
+const ebookSku0 = ownAccount ? null : ebookForBook(p.slug);
+const ebookSku = ebookSku0 && !heldSku(ebookSku0) ? ebookSku0 : null;
 const ebook = ebookSku ? { sku: ebookSku, list_cents: EBOOK_SKUS[ebookSku].listCents } : undefined;
 const ebookOnly = !orderBox && Boolean(ebook);
 // TBL AUDIOBOOK (Kevin 2026-11-28): a book whose audiobook The Believer's Library sells gets one audiobook box under the
@@ -953,7 +964,7 @@ const crumbs = {
 					<div class="flex justify-center">
 						{/* ONE common cover height, width by its own aspect (Kevin 2026-11-16 "Perfer larger as possible"):
 						    src/lib/cover-hero.mjs holds the numbers; scripts/cover-hero.test.mjs + cover-hero-measure.mjs check them */}
-						<a href="#order" aria-label={`${T.order} ${p.title}`} class="block w-full">
+						<a href={heldAll ? undefined : "#order"} aria-label={heldAll ? undefined : `${T.order} ${p.title}`} class="block w-full">
 							<img
 								src={p.cover.src}
 								srcset={heroSrcset(p.cover)}
@@ -983,10 +994,10 @@ const crumbs = {
 						)}
 						{p.page?.hero?.offer_line && <p class="mt-4 text-sm font-semibold text-stone-700">{p.page.hero.offer_line}</p>}
 						{/* Kevin 2026-11-24: an optional hero button under the offer line, to the page's own order box (MMFI "Reserve your copy today"). */}
-						{p.page?.hero?.offer_cta && <div class="mt-4"><a href="#order" class="btn btn-primary min-h-12 px-7">{p.page.hero.offer_cta}</a></div>}
-						{(hasViewer || p.page?.look_inside?.length > 0 || p.page?.look_inside_text?.blocks?.length > 0 || (!orderBox && !retail && !ebookOnly)) && (
+						{p.page?.hero?.offer_cta && !heldAll && <div class="mt-4"><a href="#order" class="btn btn-primary min-h-12 px-7">{p.page.hero.offer_cta}</a></div>}
+						{(hasViewer || p.page?.look_inside?.length > 0 || p.page?.look_inside_text?.blocks?.length > 0 || (!orderBox && !retail && !ebookOnly && !heldAll)) && (
 							<div class="mt-5 flex flex-wrap gap-3">
-								{!orderBox && !retail && !ebookOnly && <a href="#order" class="btn btn-primary min-h-12 px-7">{pendingTiers.length > 0 ? 'Bulk pricing' : T.order}</a>}
+								{!orderBox && !retail && !ebookOnly && !heldAll && <a href="#order" class="btn btn-primary min-h-12 px-7">{pendingTiers.length > 0 ? 'Bulk pricing' : T.order}</a>}
 								{/* Kevin 2026-11-14: the SAME Look inside as FHB: the button opens the page viewer (front through Chapter 1). */}
 								{hasViewer ? <LookInside slug={p.slug} title={p.title} size="lg" label={T.look} /> : (p.page?.look_inside?.length > 0 || p.page?.look_inside_text?.blocks?.length > 0) && <a href="#look-inside" class="book-look">{T.look}</a>}
 							</div>
@@ -995,8 +1006,8 @@ const crumbs = {
 					</div>
 				</div>
 			</div>
-			{!orderBox && retail && !(retail.kind === 'amazon' && ebookOnly) && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} links={retail.links} lang={p.lang ?? 'en'} />}
-			{!orderBox && !retail && !ebookOnly && (
+			{!orderBox && !heldAll && retail && !(retail.kind === 'amazon' && ebookOnly) && <BookRetailer title={p.title} titleStyle={titleStyle} kind={retail.kind} href={retail.href} store={retail.store} links={retail.links} lang={p.lang ?? 'en'} />}
+			{!orderBox && !retail && !ebookOnly && !heldAll && (
 				<div class="mx-auto mt-10 max-w-xl">
 {p.orderable ? (
 							<form id="order" class="scroll-mt-28 rounded-lg border border-stone-300 bg-white p-4 sm:p-5" data-slug={p.slug} data-status="live" data-fees={feeCfg}>
