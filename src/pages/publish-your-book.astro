@@ -33,11 +33,10 @@ const decisions = [
 	'1 Agreement for authors SMP did not publish: a new stand-alone Global Impact Distribution Agreement (we draft it for your review) / b existing print or eBook master + Global Impact Addendum',
 	'2 Up-front fee for distribution: a none, SMP earns its 50% / b a set fee (amount yours)',
 	'3 eBook and audiobook add-on prices: a "price coming soon" until you set them / b show the draft eBook prices ($149 to $249) marked draft / c hide both add-ons until priced',
-	'4 Checkout order: a as /translate-your-book/ (account, choose, upload, agreement, sign and pay, next steps) / b upload after payment, as listed in your note',
-	'5 Who it is for: a any Christian author / b books not reachable through Ingram only',
-	'6 Base formats: a TBL eBook + print where files are print-ready / b TBL eBook only, print as an add-on',
-	'7 Address: a its own page /publish-your-book/, linked from /publishing/ at release / b a section on /publishing/',
-	'8 Wording: a approve as shown / b change (say what)',
+	'4 Who it is for: a any Christian author / b books not reachable through Ingram only',
+	'5 Base formats: a TBL eBook + print where files are print-ready / b TBL eBook only, print as an add-on',
+	'6 Address: a its own page /publish-your-book/, linked from /publishing/ at release / b a section on /publishing/',
+	'7 Wording: a approve as shown / b change (say what)',
 ];
 
 const pillars = [
@@ -54,7 +53,7 @@ const pillars = [
 	{
 		eyebrow: 'Quick and easy',
 		t: 'Sign up in minutes, no calls',
-		d: 'Upload your files and answer a few rights questions. We check the book, position it, send one agreement to sign online, and your book is listed.',
+		d: 'Set up your account, choose your plan, sign one agreement online, pay only for add-ons, then upload your files. We check and position your book, and it is listed.',
 	},
 ];
 
@@ -77,35 +76,35 @@ const steps = [
 	},
 	{
 		n: '2',
-		t: 'Upload your book.',
-		d: 'Upload the finished files (interior and cover, and your eBook if you have one) and answer the rights questions.',
+		t: 'Choose your plan.',
+		d: 'Worldwide distribution is the plan. Add a translation, an accessible eBook or an audiobook if you want one.',
 	},
 	{
 		n: '3',
-		t: 'We check and position it, free.',
-		d: 'We check the files and the rights, then prepare your book’s positioning: description, categories, keywords and pricing against the market.',
+		t: 'Sign your agreement online.',
+		d: 'Fill in your book details and answer the rights questions. You sign your agreement online on our secure signing page, signing in with your email.',
 	},
 	{
 		n: '4',
-		t: 'Sign your agreement online.',
-		d: 'Your agreement arrives by email with a secure link. Sign in with your email and sign online. Review windows are set in the agreement.',
+		t: 'Pay only for add-ons you choose.',
+		d: 'Distribution itself has no up-front fee. Any add-on is paid on the same secure screen, after you sign.',
 	},
 	{
 		n: '5',
-		t: 'Pay only for add-ons you choose.',
-		d: 'Distribution itself has no up-front fee. If you add a translation, you sign and pay for it on one screen, at the prices on our translation page.',
+		t: 'Upload your book.',
+		d: 'Upload the finished files (interior and cover, and your eBook if you have one), or send a link to them.',
 	},
 	{
 		n: '6',
 		t: 'Your book goes to the nations.',
-		d: "Your book is listed on The Believer's Library, print copies ship where your files allow, and your monthly impact report begins.",
+		d: "We check your files and rights and position your book, free. It is listed on The Believer's Library, print copies ship where your files allow, and your monthly impact report begins.",
 	},
 ];
 
 const faqs = [
 	{
 		q: 'Can Spirit Media Publishing distribute a book that is already published?',
-		a: "Yes. Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Upload your files, answer a few rights questions, and sign one agreement online.",
+		a: "Yes. Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Set up your account, sign one agreement online, then upload your files.",
 	},
 	{
 		q: 'What does it cost to distribute my book with Spirit Media Publishing?',
@@ -330,7 +329,7 @@ const ctaSecondary =
 					<div>
 						<p class="text-xs font-bold uppercase tracking-wider text-red">A testimony for the nations</p>
 						<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">Forever Changed</h3>
-						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of coming to faith alone in Paris, published in English, with a French edition coming for the city where her story happened.</p>
+						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of coming to faith alone in Paris, published in English for readers everywhere.</p>
 						<div class="mt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside" size="lg" /></div>
 					</div>
 				</div>
@@ -345,7 +344,7 @@ const ctaSecondary =
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Easy Checkout</p>
 					<h2 class="type-section-heading text-ink-soft">Start your book in a few minutes</h2>
-					<p class="mt-4 text-stone-700">Set up your account, choose your plan, upload your book and fill in your agreement. You sign online, and any add-on is paid on the same secure screen. Nothing is charged until you sign.</p>
+					<p class="mt-4 text-stone-700">Set up your account, choose your plan, sign your agreement online, pay for any add-on on the same secure screen, then upload your book. Nothing is charged until you sign.</p>
 				</div>
 				<AuthorSignUp preview={isPreview} />
 				<p class="mt-4 text-center type-body-sm text-stone-600">Questions first? <a href="/contact/" class="text-red underline">Contact us</a>.</p>
@@ -369,7 +368,7 @@ const ctaSecondary =
 			url="/publish-your-book/"
 			name="Publish Your Book with Spirit Media Publishing"
 			question="How can I get my Christian book distributed worldwide?"
-			answer="Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Your book is positioned for search, offered free or at low cost in developing countries, and you get a monthly report of where it was read. Distribution has no up-front fee: royalties on store sales are shared 50/50. Upload your files, answer a few rights questions and sign one agreement online."
+			answer="Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Your book is positioned for search, offered free or at low cost in developing countries, and you get a monthly report of where it was read. Distribution has no up-front fee: royalties on store sales are shared 50/50. Set up your account, sign one agreement online, then upload your files."
 			updated="2026-12-24"
 		/>
 
@@ -481,7 +480,7 @@ const ctaSecondary =
 		<section class="tw-final relative overflow-hidden bg-red px-6 py-14 lg:py-20 lg:px-8">
 			<div class="relative mx-auto max-w-3xl text-center">
 				<h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to bring your book to the nations?</h2>
-				<p class="text-stone-100 type-body-lg mb-8">No up-front fee. Set up, choose, upload and sign in one easy checkout.</p>
+				<p class="text-stone-100 type-body-lg mb-8">No up-front fee. Set up, choose, sign, pay and upload in one easy checkout.</p>
 				<a href="#checkout" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Start my book →</a>
 				<p class="mt-6 text-stone-100">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
 			</div>
