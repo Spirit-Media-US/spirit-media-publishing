@@ -1,12 +1,14 @@
 ---
-// SHARE CARD SOURCE, PREVIEW BUILDS ONLY (pm2027 2026-12-24 16:42Z, main-pm2027-1, Kevin's visuals rule): one 1200x630
-// card per honoree + the hub, screenshotted into Sanity as each page's og:image (src/data/yoof-share-images.json).
-// Full-bleed licensed photo with a small credit (only honorees whose photo rights are cleared) or that page's own drawn
-// song art; big name + song; red dove + black "Spirit Media Publishing" on a light strip. No Bible beside a person's photo.
+// SHARE CARD SOURCE, PREVIEW BUILDS ONLY (pm2027 2026-12-24 16:42Z + 16:53Z, main-pm2027-1, Kevin's visuals rule): one
+// 1200x630 card per honoree + the hub, screenshotted into Sanity as each page's og:image (src/data/yoof-share-images.json).
+// Words on the LEFT panel only. Right side: a cleared photo with its credit + licence (fading into the panel), or that
+// page's own drawn song art in full colour on the right half with nothing over it. The hub uses its own hero picture.
+// Red dove + black "Spirit Media Publishing" on a light strip. Square corners. No Bible beside a person's photo.
 // Never built in production (getStaticPaths returns nothing unless PUBLIC_PREVIEW_DRAFTS=1); noindex either way.
 import { getCollection } from 'astro:content';
+import { PICS } from '../../../../components/yoof/images.mjs';
 import SongArt from '../../../../components/yoof/SongArt.astro';
-import { motifs } from '../../../../components/yoof/songart.mjs';
+import { motifs, PALETTES } from '../../../../components/yoof/songart.mjs';
 import { CAMPAIGN, monthDay } from '../../../../lib/yoof.mjs';
 import '../../../../styles/global.css';
 
@@ -24,31 +26,40 @@ export async function getStaticPaths() {
 const { h, motif } = Astro.props;
 const song = h ? h.songs[0].title.replace(/^"|"$/g, '') : '';
 const date = h ? `${monthDay(h.date)}, 2027` : '';
-const photo = h?.photo ?? null;
+// The hub uses its own hero picture (main-pm2027-1 16:53Z); it is our asset, so no credit line.
+const photo = h
+	? (h.photo ?? null)
+	: { src: PICS.heroWorship, focus: '50% 35%', credit: '', license: '' };
+const credit = photo?.credit
+	? `${photo.credit}${photo.credit.includes(photo.license) ? '' : `, ${photo.license}`}`
+	: '';
+const panel =
+	!photo && motif ? (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0] : '#120e1c';
+const title = h ? h.name : CAMPAIGN;
+const imgSrc = photo ? `${photo.src}${photo.src.includes('?') ? '&' : '?'}w=1400&auto=format` : '';
 ---
 
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="robots" content="noindex, nofollow" />
-		<title>{h ? h.name : CAMPAIGN} share card</title>
+		<title>{title} share card</title>
 	</head>
 	<body>
-		<div class:list={['card', { photo: !!photo }]} id="card">
+		<div class:list={['yoof-share', photo ? 'photo' : 'art']} id="card" style={`--panel:${panel}`}>
 			<div class="bg">
-				{photo && <img src={`${photo.src}?w=1400&auto=format`} alt="" style={`object-position:${photo.focus ?? '50% 25%'}`} />}
-				{!photo && h && motif && <SongArt motif={motif} uid={h.slug} class="art" />}
-				{!h && <SongArt motif="rays" uid="hub" class="art" />}
+				{photo && <img src={imgSrc} alt="" style={`object-position:${photo.focus ?? '50% 25%'}`} />}
+				{!photo && h && motif && <SongArt motif={motif} uid={h.slug} class="songart" />}
 			</div>
-			<div class="shade"></div>
+			{photo && <div class="shade" />}
 			<div class="copy">
-				<p class="kicker">{CAMPAIGN}</p>
-				<h1 class:list={['name', { long: (h?.name ?? '').length > 18 }]}>{h ? h.name : 'The Year of Our Father'}</h1>
+				{h && <p class="kicker">{CAMPAIGN}</p>}
+				<h1 class:list={['name', { long: title.length > 18 }]}>{title}</h1>
 				{h && <p class="song">Honored for “{song}”</p>}
 				{h && <p class="date">{date}</p>}
 				{!h && <p class="song">Every day of 2027, a songwriter or worship leader who points us to our Father</p>}
 			</div>
-			{photo && <p class="credit">Photo: {photo.credit}</p>}
+			{credit && <p class="credit">Photo: {credit}</p>}
 			<div class="strip">
 				<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/smp-logo.webp" alt="Spirit Media Publishing" class="logo" />
 				<span class="url">spiritmediapublishing.com</span>
@@ -59,24 +70,24 @@ const photo = h?.photo ?? null;
 
 <style is:global>
 	html, body { margin: 0; padding: 0; background: #fff; }
-	.card { position: relative; width: 1200px; height: 630px; overflow: hidden; font-family: var(--font-body); }
-	.bg, .bg img, .bg .art { position: absolute; inset: 0; width: 100%; height: 100%; }
-	.bg img { object-fit: cover; }
-	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(10 8 20 / 0.78) 0%, rgb(10 8 20 / 0.55) 45%, rgb(10 8 20 / 0.05) 80%); }
-	.copy { position: absolute; left: 64px; top: 70px; width: 700px; color: #fff; }
-	.kicker { margin: 0 0 18px; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffe3a3; font-weight: 600; }
-	.card .name { margin: 0; color: #fff; font-family: var(--font-display); font-size: 88px; line-height: 1.02; font-weight: 700; text-shadow: 0 2px 18px rgb(0 0 0 / 0.35); }
-	.card .name.long { font-size: 70px; }
-	/* A person's photo sits on the RIGHT, so the words never cover a face; the left is a dark panel that fades into it. */
-	.card.photo { background: #120e1c; }
-	.card.photo .bg img { left: auto; right: 0; width: 58%; }
-	.card.photo .shade { background: linear-gradient(90deg, #120e1c 0%, #120e1c 42%, rgb(18 14 28 / 0) 62%); }
-	.card.photo .copy { width: 560px; }
-	.card.photo .name { font-size: 76px; }
-	.song { margin: 26px 0 0; font-size: 34px; line-height: 1.25; font-weight: 600; }
-	.date { margin: 12px 0 0; font-size: 26px; color: #f3e9ff; }
-	.credit { position: absolute; right: 18px; bottom: 104px; margin: 0; font-size: 14px; color: rgb(255 255 255 / 0.9); background: rgb(0 0 0 / 0.45); padding: 3px 8px; border-radius: 4px; }
-	.strip { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: #faf6ef; display: flex; align-items: center; gap: 24px; padding: 0 64px; }
-	.logo { height: 40px; width: auto; }
-	.url { margin-left: auto; font-size: 24px; color: #2b2233; font-weight: 600; }
+	.yoof-share { position: relative; width: 1200px; height: 630px; overflow: hidden; border-radius: 0; font-family: var(--font-body); background: var(--panel); }
+	/* the picture area is everything above the strip */
+	.yoof-share .bg { position: absolute; top: 0; right: 0; bottom: 92px; }
+	.yoof-share .bg img, .yoof-share .bg .songart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+	.yoof-share .bg img { object-fit: cover; }
+	/* ART: the right half, full colour, nothing over it, nothing under the words */
+	.yoof-share.art .bg { left: 600px; }
+	/* PHOTO: right 58%, fading into the left panel (approved as is) */
+	.yoof-share.photo .bg { left: 504px; }
+	.yoof-share .shade { position: absolute; top: 0; bottom: 92px; left: 0; right: 0; background: linear-gradient(90deg, var(--panel) 0%, var(--panel) 42%, rgb(18 14 28 / 0) 62%); }
+	.yoof-share .copy { position: absolute; left: 64px; top: 66px; width: 496px; color: #fff; }
+	.yoof-share .kicker { margin: 0 0 18px; font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffe3a3; font-weight: 600; }
+	.yoof-share .name { margin: 0; color: #fff; font-family: var(--font-display); font-size: 72px; line-height: 1.04; font-weight: 700; }
+	.yoof-share .name.long { font-size: 58px; }
+	.yoof-share .song { margin: 24px 0 0; font-size: 29px; line-height: 1.25; font-weight: 600; color: #fff; }
+	.yoof-share .date { margin: 12px 0 0; font-size: 24px; color: #f3e9ff; }
+	.yoof-share .credit { position: absolute; right: 16px; bottom: 104px; margin: 0; font-size: 14px; color: rgb(255 255 255 / 0.92); background: rgb(0 0 0 / 0.5); padding: 3px 8px; border-radius: 0; }
+	.yoof-share .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: #faf6ef; display: flex; align-items: center; gap: 24px; padding: 0 64px; }
+	.yoof-share .logo { height: 40px; width: auto; }
+	.yoof-share .url { margin-left: auto; font-size: 24px; color: #2b2233; font-weight: 600; }
 </style>
