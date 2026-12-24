@@ -39,6 +39,10 @@ const json = (obj, status = 200) =>
 	});
 
 export async function onRequestPost({ request, env }) {
+	// Author offer sign-up (/publish-your-book/, master plan M12) posts multipart to ?offer=author.
+	if (new URL(request.url).searchParams.get('offer') === 'author') {
+		return authorOfferIntake(request, env);
+	}
 	// Translation Edition intake (/translate-your-book/) arrives here as multipart form data
 	// (it carries files). The JSON survey path below is unchanged.
 	if ((request.headers.get('content-type') || '').includes('multipart/form-data')) {
@@ -435,13 +439,178 @@ async function translationIntake(request, env) {
 	return json({ ok: true, emailOk, ghlOk, ...(signUrl ? { signUrl } : {}) });
 }
 
-async function tiGhl(token, { name, email, phone, door, subject, text }) {
+// ── Author offer sign-up (/publish-your-book/, master plan M12, pmpublish 2026-12-24) ─────────────────────────────
+// Same shape as translationIntake above (ported): one team notice with the files attached, Reply-To = the author,
+// one tagged GHL contact + note, identity = EMAIL ONLY, never emails the author. The GHL tag `author-offer-signup`
+// + its note IS the machine record of every sign-up; the sign-up log on Bethel
+// (/home/deploy/projects/pmpublish/author-offer/signup-log.md) is filled from it. Off the production host = DRY RUN.
+const AO_STATUS = {
+	in_print: 'In print with another publisher',
+	self: 'Self-published',
+	out_of_print: 'Out of print',
+	not_published: 'Not published yet (creation publishing, /publishing/)',
+};
+const AO_RIGHTS = [
+	'Text rights',
+	'Cover/art rights',
+	'Free to grant distribution',
+	'Christian book',
+];
+
+/** Notice rows for one sign-up. Pure. */
+export function aoRows(val, fd, files) {
+	const rights = AO_RIGHTS.map((k, i) => `${k}: ${val(`r${i + 1}`) || '?'}`).join('; ');
+	return [
+		['Name', val('name')],
+		['Email', val('email').toLowerCase()],
+		['Phone', val('phone')],
+		['Book title', val('book_title')],
+		['Author (as printed)', val('book_author')],
+		['Book status', AO_STATUS[val('book_status')] || ''],
+		['Where it is published (link or ISBN)', val('book_link')],
+		['Formats the book has today', fd.getAll('have_formats').map(String).join(', ')],
+		['Add-ons wanted', fd.getAll('addons').map(String).join(', ')],
+		['Translation languages', val('languages')],
+		['Link to files', val('files_link')],
+		[
+			'Files attached',
+			files.map((f) => `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`).join('; '),
+		],
+		['Rights answers', rights],
+		['Notes', val('notes')],
+	].filter((r) => r[1]);
+}
+
+/** -> error text for a sign-up that cannot be accepted, else ''. Pure. */
+export function aoMissing(val, files) {
+	const missing = [];
+	if (!val('name')) missing.push('your name');
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email').toLowerCase())) missing.push('a valid email');
+	if (!val('book_title')) missing.push('the book title');
+	if (!AO_STATUS[val('book_status')]) missing.push('where your book stands today');
+	if (!files.length && !/^https?:\/\//i.test(val('files_link')))
+		missing.push('your files or a link to them');
+	if ([1, 2, 3, 4].some((i) => !['yes', 'no'].includes(val(`r${i}`))))
+		missing.push('answers to the rights questions');
+	return missing.length ? `Please add ${missing.join(', ')}.` : '';
+}
+
+async function authorOfferIntake(request, env) {
+	const dryRun = !TI_PROD_HOSTS.has(new URL(request.url).hostname);
+	let fd;
+	try {
+		fd = await request.formData();
+	} catch {
+		return json({ ok: false, error: 'Invalid request.' }, 400);
+	}
+	const val = (k) => String(fd.get(k) || '').trim();
+	if (val('website_hp')) return json({ ok: true });
+	const name = val('name');
+	const email = val('email').toLowerCase();
+	const title = val('book_title');
+	const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
+	const total = files.reduce((n, f) => n + f.size, 0);
+	const bad = aoMissing(val, files);
+	if (bad) return json({ ok: false, error: bad }, 400);
+	if (total > TI_MAX_BYTES) {
+		return json(
+			{
+				ok: false,
+				error:
+					'Your files are over 20 MB. Please share them with a link (Google Drive, Dropbox or WeTransfer) instead.',
+			},
+			413,
+		);
+	}
+	const review = [1, 2, 3, 4].every((i) => val(`r${i}`) === 'yes') ? '' : 'RIGHTS REVIEW';
+	const rows = aoRows(val, fd, files);
+	const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
+	const subject = `Author offer SIGN-UP${review ? ` (${review})` : ''} — ${title} — ${name}`;
+	if (dryRun) {
+		return json({
+			ok: true,
+			dryRun: true,
+			next: 'free check and positioning, then the agreement by e-sign (sign.spiritmediapublishing.com)',
+			subject,
+			fields: Object.fromEntries(rows.filter(([k]) => k !== 'Email')),
+			fileCount: files.length,
+			totalBytes: total,
+		});
+	}
+	let emailOk = false;
+	let ghlOk = false;
+	if (env.MAILGUN_API_KEY) {
+		try {
+			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
+				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
+				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
+				</table>
+				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free check and positioning, then the agreement (e-sign). Record it in the author offer sign-up log.</p>
+			</div>`;
+			const mg = new FormData();
+			mg.append('from', 'SMP Author Offer <survey@notify.spiritmediapublishing.com>');
+			for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());
+			mg.append('subject', subject);
+			mg.append('text', text);
+			mg.append('html', html);
+			mg.append('h:Reply-To', email);
+			for (const f of files) mg.append('attachment', f, f.name);
+			const r = await fetch(`https://api.mailgun.net/v3/${MAILGUN_DOMAIN}/messages`, {
+				method: 'POST',
+				headers: { Authorization: 'Basic ' + btoa('api:' + env.MAILGUN_API_KEY) },
+				body: mg,
+			});
+			emailOk = r.ok;
+			if (!r.ok) console.log('author offer mailgun', r.status, (await r.text()).slice(0, 200));
+		} catch (e) {
+			console.log('author offer mailgun error', e);
+		}
+	}
+	if (env.GHL_API_TOKEN) {
+		try {
+			ghlOk = await tiGhl(env.GHL_API_TOKEN, {
+				name,
+				email,
+				phone: val('phone'),
+				subject,
+				text,
+				tags: [
+					'author-offer',
+					'author-offer-signup',
+					...(review ? ['author-offer-rights-review'] : []),
+				],
+				source: 'Author offer sign-up (website)',
+			});
+		} catch (e) {
+			console.log('author offer ghl error', e);
+		}
+	}
+	if (!emailOk && !ghlOk) {
+		return json({ ok: false, error: 'We could not receive your sign-up. Please try again.' }, 502);
+	}
+	return json({ ok: true, emailOk, ghlOk });
+}
+
+async function tiGhl(
+	token,
+	{
+		name,
+		email,
+		phone,
+		door,
+		subject,
+		text,
+		tags: tagsIn,
+		source = 'Translation Edition upload (website)',
+	},
+) {
 	const headers = {
 		Authorization: `Bearer ${token}`,
 		Version: '2021-07-28',
 		'Content-Type': 'application/json',
 	};
-	const tags = ['translation-offer', `translation-offer-${door}`];
+	const tags = tagsIn || ['translation-offer', `translation-offer-${door}`];
 	const api = 'https://services.leadconnectorhq.com';
 	let contactId = null;
 	const look = await fetch(
@@ -473,7 +642,7 @@ async function tiGhl(token, { name, email, phone, door, subject, text }) {
 			email,
 			firstName,
 			lastName: rest.join(' ') || undefined,
-			source: 'Translation Edition upload (website)',
+			source,
 		};
 		let c = await fetch(`${api}/contacts/`, {
 			method: 'POST',

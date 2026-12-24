@@ -1,0 +1,175 @@
+---
+// AuthorSignUp.astro — the sign-up form on /publish-your-book/ (master plan M12, pmpublish 2026-12-24).
+// BUILD-CHECK: searched what the part DOES (author uploads book files + rights answers -> team notice + GHL) across
+//   SMP src/components + src/pages, FHB, TBL; approved-parts list (feedback_reuse_the_approved_build: BookOrder only).
+// NEAREST: SMP src/components/TranslationQuote.astro (/translate-your-book/ upload + rights block + dry-run panel).
+// NOT-REUSED-BECAUSE: TranslationQuote is a word-count PRICE tool (pdf.js check, bands, bundles, sign-then-pay hand-off);
+//   distribution has no per-word price, so its quote machinery cannot apply. Its markup is PORTED here as is (same field/
+//   label classes, rights block, honeypot, done state, dry-run panel) and it posts to the SAME intake function
+//   (functions/api/author-survey.js, ?offer=author branch), which is a dry run off the production host.
+// APPROVED-BY: Kevin L5347 (2026-12-20 "build out our offering for our Global Impact Addendum") + L5607 (run master plan
+//   to 50%; M12 brief jobs/briefs/mp24-pmpublish-author-offer-20261224.md). PREVIEW ONLY until Kevin's yes to the release.
+interface Props {
+	preview?: boolean;
+}
+const { preview = false } = Astro.props;
+const field =
+	'w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-ink-soft focus:border-red focus:outline-none focus:ring-2 focus:ring-red/20';
+const label = 'block text-sm font-semibold text-ink-soft mb-1';
+const rightsQs = [
+	{ k: 'r1', q: 'I am the author, or I hold the rights to the text of this book.' },
+	{
+		k: 'r2',
+		q: 'I hold the rights to the cover and any illustrations, or have permission to use them.',
+	},
+	{
+		k: 'r3',
+		q: 'I am free to let Spirit Media Publishing distribute this book (no other publisher holds those rights), or I can get that permission.',
+	},
+	{ k: 'r4', q: 'This is a Christian book.' },
+];
+const statuses = [
+	{ v: 'in_print', t: 'In print with another publisher' },
+	{ v: 'self', t: 'Self-published' },
+	{ v: 'out_of_print', t: 'Out of print' },
+	{ v: 'not_published', t: 'Not published yet' },
+];
+---
+
+<div class="rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="as-root" data-preview={preview ? '1' : '0'}>
+	<form id="as-form" novalidate>
+		<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+
+		<p class="eyebrow eyebrow-red mb-2">1. Your account</p>
+		<div class="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+			<div><label class={label} for="as-name">Your name</label><input id="as-name" name="name" autocomplete="name" class={field} required /></div>
+			<div><label class={label} for="as-email">Email</label><input id="as-email" name="email" type="email" autocomplete="email" class={field} required /></div>
+			<div><label class={label} for="as-phone">Phone <span class="font-normal text-stone-500">(optional)</span></label><input id="as-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
+		</div>
+		<p class="-mt-3 mb-6 text-xs text-stone-500">Use the same email for everything that follows: you sign in with it to sign your agreement.</p>
+
+		<p class="eyebrow eyebrow-red mb-2">2. Your book</p>
+		<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+			<div><label class={label} for="as-title">Book title</label><input id="as-title" name="book_title" class={field} required /></div>
+			<div><label class={label} for="as-author">Author, as printed on the book</label><input id="as-author" name="book_author" class={field} /></div>
+			<div class="sm:col-span-2"><label class={label} for="as-link">Where it is published <span class="font-normal text-stone-500">(link or ISBN, if it has one)</span></label><input id="as-link" name="book_link" class={field} /></div>
+		</div>
+		<fieldset class="mb-4">
+			<legend class={label}>Where does your book stand today?</legend>
+			<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-stone-700">
+				{statuses.map(({ v, t }) => (
+					<label class="flex items-center gap-2"><input type="radio" name="book_status" value={v} /> {t}</label>
+				))}
+			</div>
+			<p class="mt-2 hidden text-sm text-stone-700" id="as-new">Not published yet? Our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> take a new manuscript from editing to print. You can still sign up here and we will guide you.</p>
+		</fieldset>
+		<fieldset class="mb-6">
+			<legend class={label}>Formats your book has today</legend>
+			<div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
+				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Paperback or hardcover" /> Paperback or hardcover</label>
+				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="eBook" /> eBook</label>
+				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Audiobook" /> Audiobook</label>
+			</div>
+		</fieldset>
+
+		<p class="eyebrow eyebrow-red mb-2">3. Upload your files</p>
+		<div class="mb-4">
+			<label class={label} for="as-files">Your finished book files <span class="font-normal text-stone-500">(interior and cover: PDF, EPUB or Word)</span></label>
+			<input id="as-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+		</div>
+		<div class="mb-6"><label class={label} for="as-flink">Or a link to your files <span class="font-normal text-stone-500">(if over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="as-flink" name="files_link" class={field} placeholder="https://" /></div>
+
+		<p class="eyebrow eyebrow-red mb-2">4. Add-ons <span class="normal-case font-normal text-stone-500">(optional)</span></p>
+		<fieldset class="mb-4">
+			<legend class="sr-only">Add-ons</legend>
+			<div class="space-y-2 text-sm text-stone-700">
+				<label class="flex items-start gap-2"><input type="checkbox" name="addons" value="Translation" id="as-tr" class="mt-1" /> <span><strong>Translate my book</strong> into other languages (priced per language; see <a href="/translate-your-book/" class="text-red hover:underline">translation prices</a>)</span></label>
+				<div class="ml-6 hidden" id="as-langs-wrap"><label class="block text-sm text-stone-700" for="as-langs">Which languages?</label><textarea id="as-langs" name="languages" rows="2" class={`${field} mt-1`} placeholder="e.g. Spanish, French, Portuguese"></textarea></div>
+				<label class="flex items-start gap-2"><input type="checkbox" name="addons" value="Accessible eBook" class="mt-1" /> <span><strong>Make an accessible eBook</strong> of my book (price coming soon)</span></label>
+			</div>
+		</fieldset>
+
+		<fieldset class="mb-6">
+			<legend class={label}>5. Rights questions</legend>
+			<div class="mt-2 space-y-3">
+				{rightsQs.map(({ k, q }) => (
+					<div class="rounded-lg border border-stone-200 bg-white p-3">
+						<p class="text-sm text-stone-700">{q}</p>
+						<div class="mt-2 flex gap-5 text-sm">
+							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
+							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+						</div>
+					</div>
+				))}
+			</div>
+			<p class="mt-2 text-xs text-stone-500">A "No" does not stop your sign-up. A member of our team looks at it with you.</p>
+		</fieldset>
+
+		<div class="mb-6"><label class={label} for="as-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="as-notes" name="notes" rows="3" class={field}></textarea></div>
+
+		<p class="text-sm text-red mb-3 hidden" id="as-err" role="alert"></p>
+		<button type="submit" id="as-submit" class="w-full sm:w-auto rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Sign up my book →</button>
+		<p class="mt-2 text-xs text-stone-500">Next: we check and position your book, free, then send your agreement to sign online.</p>
+	</form>
+	<div id="as-done" class="hidden text-center py-6" aria-live="polite">
+		<h3 class="font-serif text-2xl font-bold text-ink-soft" id="as-done-h">Thank you</h3>
+		<p class="mt-3 text-stone-700">Your book is with us. We check it and prepare its positioning, free. Your agreement comes next by email, with a secure link to sign online.</p>
+		<pre id="as-dry" class="mt-4 hidden max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-100 p-3 text-left text-xs text-stone-700"></pre>
+	</div>
+</div>
+
+<script>
+	const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+	const form = $<HTMLFormElement>('as-form');
+	const MAX_MB = 20;
+	const show = (m: string) => {
+		const e = $('as-err');
+		e.textContent = m;
+		e.classList.remove('hidden');
+	};
+	form.addEventListener('change', () => {
+		const st = (form.querySelector('input[name="book_status"]:checked') as HTMLInputElement | null)?.value;
+		$('as-new').classList.toggle('hidden', st !== 'not_published');
+		$('as-langs-wrap').classList.toggle('hidden', !$<HTMLInputElement>('as-tr').checked);
+	});
+	form.addEventListener('submit', async (ev) => {
+		ev.preventDefault();
+		$('as-err').classList.add('hidden');
+		const v = (id: string) => $<HTMLInputElement>(id).value.trim();
+		const files = Array.from($<HTMLInputElement>('as-files').files || []);
+		const size = files.reduce((n, f) => n + f.size, 0);
+		const link = v('as-flink');
+		if (!v('as-name') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('as-email'))) return show('Please add your name and a valid email.');
+		if (!v('as-title')) return show('Please add the book title.');
+		if (!form.querySelector('input[name="book_status"]:checked')) return show('Please tell us where your book stands today.');
+		if (!files.length && !/^https?:\/\//i.test(link)) return show('Please upload your book or add a link to your files.');
+		if (size > MAX_MB * 1048576 && !/^https?:\/\//i.test(link)) return show(`Your files are over ${MAX_MB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+		if (['r1', 'r2', 'r3', 'r4'].some((k) => !form.querySelector(`input[name="${k}"]:checked`))) return show('Please answer the rights questions.');
+		if ($<HTMLInputElement>('as-tr').checked && !v('as-langs')) return show('Please add the languages you want, or untick translation.');
+		const fd = new FormData(form);
+		fd.delete('files');
+		if (size <= MAX_MB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
+		const btn = $<HTMLButtonElement>('as-submit');
+		btn.disabled = true;
+		const old = btn.textContent;
+		btn.textContent = 'Sending...';
+		try {
+			const res = await fetch('/api/author-survey?offer=author', { method: 'POST', body: fd });
+			const out = await res.json().catch(() => ({}));
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your sign-up. Please try again.');
+			form.classList.add('hidden');
+			$('as-done').classList.remove('hidden');
+			if (out.dryRun) {
+				$('as-done-h').textContent = 'Preview: dry run, nothing was sent';
+				const pre = $('as-dry');
+				pre.textContent = JSON.stringify(out, null, 2);
+				pre.classList.remove('hidden');
+			}
+			$('as-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+		} catch (e2: any) {
+			show(e2.message);
+			btn.disabled = false;
+			btn.textContent = old;
+		}
+	});
+</script>
