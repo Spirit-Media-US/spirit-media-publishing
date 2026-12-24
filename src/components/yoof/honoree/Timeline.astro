@@ -1,0 +1,91 @@
+---
+// Illustrated history, two threads: the person and the song. A photo appears only as its own dated entry.
+import { paletteFor, pixels, sized } from './art.mjs';
+import Credit from './Credit.astro';
+import Rain from './Rain.astro';
+import TimelineArt from './TimelineArt.astro';
+
+const { h } = Astro.props;
+const first = h.name.split(' ')[0];
+const pal = paletteFor(h.date);
+---
+
+<section class="tl" aria-labelledby="timeline-heading">
+	<header>
+		<h2 id="timeline-heading">{h.timelineHeading ?? `${h.name}, year by year`}</h2>
+		<p class="key"><span class="k person">{first}</span><span class="k song">The song</span></p>
+	</header>
+	<ol>
+		{h.timeline.map((e, i) => {
+			const px = e.photo ? pixels(e.photo.src) : null;
+			return e.feature ? (
+				<li class="feature" style={`background:${pal.bg}`}>
+					<Rain color={pal.line} count={90} />
+					<div class="f-in">
+						<p class="year">{e.year}</p>
+						<div>
+							<h3>{e.title}</h3>
+							<p>{e.text}</p>
+							{e.source && <p class="src">Source: <a href={e.source.url} rel="noopener">{e.source.label}</a></p>}
+						</div>
+					</div>
+				</li>
+			) : (
+				<li class:list={['e', e.thread, { flip: i % 2 }]}>
+					<div class="pic">
+						{e.photo ? (
+							<figure style={`max-width:${px.w}px`}>
+								<img src={sized(e.photo.src, 1024)} alt={e.photo.alt} width={px.w} height={px.h} loading="lazy" />
+								<figcaption><Credit photo={e.photo} /></figcaption>
+							</figure>
+						) : e.art && <TimelineArt art={e.art} label={e.artAlt} />}
+					</div>
+					<div class="txt">
+						<p class="year">{e.year}</p>
+						<h3>{e.title}</h3>
+						<p>{e.text}</p>
+						{e.source && <p class="src">Source: <a href={e.source.url} rel="noopener">{e.source.label}</a></p>}
+					</div>
+				</li>
+			);
+		})}
+	</ol>
+</section>
+
+<style>
+	.tl { --person: #8a5a12; --songc: #2f4a8a; background: #fdfaf7; padding: 3.5rem 0; overflow: hidden; }
+	header { text-align: center; padding: 0 1.5rem; max-width: 60rem; margin: 0 auto 2.5rem; }
+	h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); font-weight: 800; line-height: 1.1; }
+	.key { display: flex; justify-content: center; gap: 1.75rem; margin-top: 1.1rem; font-weight: 600; color: var(--color-ink-soft); }
+	.k { display: inline-flex; align-items: center; gap: 0.55rem; }
+	.k::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--person); }
+	.k.song::before { background: var(--songc); }
+	.e { position: relative; display: grid; gap: 1.1rem; padding: 0 1.5rem 3rem; }
+	.year { font-family: var(--font-display); font-weight: 800; line-height: 1; font-size: clamp(2.8rem, 6vw, 4.8rem); letter-spacing: -0.02em; }
+	.person .year { color: var(--person); }
+	.song .year { color: var(--songc); }
+	h3 { font-size: 1.5rem; font-weight: 700; line-height: 1.25; margin: 0.6rem 0 0.4rem; }
+	.txt p:not(.year) { font-size: 1.08rem; line-height: 1.7; color: var(--color-stone-700); }
+	.txt .src { font-size: 0.9rem !important; margin-top: 0.4rem; }
+	.src a { text-decoration: underline; text-underline-offset: 3px; color: inherit; }
+	figure img { display: block; width: 100%; height: auto; border-radius: 0.75rem; }
+	figcaption { margin-top: 0.5rem; font-size: 0.88rem; color: var(--color-stone-700); }
+	.feature { position: relative; overflow: hidden; color: #fff; padding: 3.5rem 1.5rem; margin-bottom: 3rem; }
+	.f-in { position: relative; max-width: 72rem; margin-inline: auto; display: grid; gap: 1.25rem; align-items: center; }
+	.feature .year { font-size: clamp(6.6rem, 21vw, 15rem); color: #f3d9a4; line-height: 0.85; }
+	.feature h3 { color: #fff; font-size: clamp(1.7rem, 3vw, 2.5rem); margin-top: 0; }
+	.feature p { font-size: 1.15rem; line-height: 1.7; }
+	.feature .src { font-size: 0.95rem; margin-top: 0.75rem; }
+	@media (min-width: 900px) {
+		.tl { padding: 5.5rem 0; }
+		header { margin-bottom: 4rem; }
+		.e { max-width: 76rem; margin-inline: auto; grid-template-columns: 1fr 1fr; gap: 7rem; align-items: center; padding: 0 2rem 4.5rem; }
+		.e::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--color-stone-300); }
+		.e::after { content: ""; position: absolute; left: 50%; top: calc(50% - 2.25rem); width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--person); border: 5px solid #fdfaf7; box-shadow: 0 0 0 3px var(--person); }
+		.e.song::after { background: var(--songc); box-shadow: 0 0 0 3px var(--songc); }
+		.flip .pic { order: 2; }
+		figure { margin-inline: auto; }
+		.feature { padding: 5.5rem 2rem; margin-bottom: 4.5rem; }
+		.f-in { grid-template-columns: auto 1fr; gap: 4rem; }
+	}
+</style>

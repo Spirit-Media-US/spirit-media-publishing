@@ -83,7 +83,7 @@ export function monthDay(iso) {
 	});
 }
 
-/** Kevin's title pattern (plan s3). */
+/** Page title. The daily honor has no name yet (Kevin 2026-12-23), so none is used. `iso` stays for callers. */
 export function honoreeTitle(name, iso) {
-	return `${name}, Worship Leader of the Day, ${monthDay(iso)} · ${CAMPAIGN}`;
+	return `${name} | ${CAMPAIGN}`;
 }

@@ -1,6 +1,7 @@
 ---
-// Calendar picture card: the honoree's cleared photo with its credit, else drawn song art. Never a stand-in person.
 import { BASE, monthDay } from '../../lib/yoof.mjs';
+// Calendar picture card: the honoree's cleared photo with its credit, else drawn song art. Never a stand-in person.
+import Credit from './honoree/Credit.astro';
 import { crop } from './images.mjs';
 import SongArt from './SongArt.astro';
 
@@ -22,7 +23,7 @@ const { h, motif = 'record' } = Astro.props;
 	</a>
 	{h.photo && (
 		<p class="mt-2 text-xs leading-snug text-stone-700">
-			Photo: {h.photo.sourceUrl ? <a href={h.photo.sourceUrl} class="underline" rel="noopener">{h.photo.credit}</a> : h.photo.credit}, {h.photo.license}, cropped
+			<Credit photo={h.photo} cropped />
 		</p>
 	)}
 </article>

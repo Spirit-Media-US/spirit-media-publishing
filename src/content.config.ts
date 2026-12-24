@@ -39,6 +39,40 @@ const song = z.object({
 	sources: z.array(link).default([]),
 });
 
+/** A cleared photo of the real person: Sanity only, with credit + licence. Never displayed above its real size. */
+const photo = z.object({
+	src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
+	alt: z.string(),
+	credit: z.string(),
+	license: z.string(),
+	sourceUrl: z.string().url().optional(),
+	/** CSS object-position that keeps the face in view when a layout crops, e.g. "45% 20%". */
+	focus: z.string().optional(),
+	/** Hero background that matches the photo's own background, so its edge can fade out. */
+	tone: z
+		.string()
+		.regex(/^#[0-9a-f]{6}$/i)
+		.optional(),
+	/** Only what the photo record confirms. Give a year only when the record dates the photo. */
+	caption: z.string().optional(),
+});
+
+/** One dated moment. thread = whose history it belongs to; the art is drawn, and a photo is its own dated entry. */
+const moment = z.object({
+	year: z.string(),
+	thread: z.enum(['person', 'song']),
+	title: z.string(),
+	text: z.string(),
+	art: z
+		.enum(['church', 'school', 'mics', 'laurel', 'medals', 'hymnal', 'stage', 'play'])
+		.optional(),
+	artAlt: z.string().optional(),
+	photo: photo.optional(),
+	/** Full-width moment (the year the song was written). */
+	feature: z.boolean().default(false),
+	source: link.optional(),
+});
+
 const honorees = defineCollection({
 	loader: glob({ pattern: '*.md', base: './src/content/honorees' }),
 	schema: z.object({
@@ -88,15 +122,13 @@ const honorees = defineCollection({
 				signature: z.string(),
 			})
 			.optional(),
-		photo: z
-			.object({
-				src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
-				alt: z.string(),
-				credit: z.string(),
-				license: z.string(),
-				sourceUrl: z.string().url().optional(),
-			})
-			.optional(),
+		photo: photo.optional(),
+		/** Optional, for the illustrated page: a second photo, the dated history, and a photo gallery. */
+		whyPhoto: photo.optional(),
+		timelineHeading: z.string().optional(),
+		timeline: z.array(moment).default([]),
+		galleryHeading: z.string().optional(),
+		gallery: z.array(photo).default([]),
 	}),
 });
 

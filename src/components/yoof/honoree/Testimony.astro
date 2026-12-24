@@ -1,0 +1,34 @@
+---
+// Kevin's approved comment, word for word, on soft pink. Rendered only when the honoree file has one.
+import Rain from './Rain.astro';
+
+const { t, rain = false } = Astro.props;
+const [first, ...rest] = t.paragraphs;
+---
+
+<section id="on-behalf" class="t">
+	{rain && <Rain color="#e2a9b1" count={40} />}
+	<div class="grid-t">
+		<figure>
+			<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/kevin-white-600.webp" alt="Kevin White, Spirit Media Publishing" width="600" height="600" loading="lazy" />
+		</figure>
+		<div>
+			<h2>On Behalf of Spirit Media Publishing</h2>
+			<p class="first">{first}</p>
+			{rest.map((p) => <p class="rest">{p}</p>)}
+			<p class="sig">{t.signature}</p>
+		</div>
+	</div>
+</section>
+
+<style>
+	.t { position: relative; overflow: hidden; background: #fbe3e4; padding: 3.5rem 1.5rem; }
+	.grid-t { position: relative; max-width: 72rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
+	figure { width: 220px; }
+	img { display: block; width: 100%; height: auto; border-radius: 999px; }
+	h2 { font-size: 1.35rem; font-weight: 700; }
+	.first { font-family: var(--font-display); color: var(--color-ink-soft); font-size: clamp(1.4rem, 2.5vw, 1.95rem); line-height: 1.4; margin: 1rem 0 1.5rem; }
+	.rest { font-size: 1.1rem; line-height: 1.75; color: var(--color-ink-soft); margin-bottom: 1rem; }
+	.sig { font-weight: 700; color: var(--color-ink-soft); margin-top: 1.5rem; }
+	@media (min-width: 1024px) { .t { padding: 5.5rem 2rem; } .grid-t { grid-template-columns: 340px 1fr; gap: 4.5rem; } figure { width: 340px; } }
+</style>
