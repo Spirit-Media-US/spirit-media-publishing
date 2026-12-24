@@ -29,17 +29,6 @@ import '../styles/offer.css';
 
 const isPreview = AUTHOR_OFFER_PREVIEW;
 
-// Open decisions shown on the preview only (the numbered ask to Kevin, via pmsmp). The page shows the "a" option.
-const decisions = [
-	'1 Agreement for authors SMP did not publish: a new stand-alone Global Impact Distribution Agreement (we draft it for your review) / b existing print or eBook master + Global Impact Addendum',
-	'2 Up-front fee for distribution: a none, SMP earns its 50% / b a set fee (amount yours)',
-	'3 eBook and audiobook add-on prices: a "price coming soon" until you set them / b show the draft eBook prices ($149 to $249) marked draft / c hide both add-ons until priced',
-	'4 Who it is for: a any Christian author / b books not reachable through Ingram only',
-	'5 Base formats: a TBL eBook + print where files are print-ready / b TBL eBook only, print as an add-on',
-	'6 Address: a its own page /publish-your-book/, linked from /publishing/ at release / b a section on /publishing/',
-	'7 Wording: a approve as shown / b change (say what)',
-];
-
 // Photos: SMP author Justin Creasman with his book (homepage photo), the SMP cover wall (homepage) and the portfolio page photo.
 const pillars = [
 	{
@@ -244,14 +233,7 @@ const ctaPrimary =
 	</Fragment>
 	<main id="main-content">
 		{isPreview && (
-			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="ao-preview-bar">
-				<div class="max-w-5xl mx-auto">
-					<strong>Preview for Kevin (not live). The checkout is a dry run: nothing is sent, signed or charged. Settled: royalties 50/50, worldwide distribution. Open choices, the page shows each "a":</strong>
-					<ol class="mt-1 space-y-0.5 text-stone-700">
-						{decisions.map((d) => <li>{d}</li>)}
-					</ol>
-				</div>
-			</div>
+			<div class="bg-amber-50 border-b border-amber-300 px-6 py-2 text-center text-sm text-stone-800">Preview, not live. Nothing is sent, signed or charged.</div>
 		)}
 
 		{/* 1. THE EASY OFFER */}
