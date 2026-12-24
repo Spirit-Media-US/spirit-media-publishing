@@ -48,6 +48,7 @@ import {
 	unitAfter,
 } from './order-pricing.ts';
 import {
+	cartFormat,
 	checkoutShippingForm,
 	countryFor,
 	type Forwarder,
@@ -2368,7 +2369,13 @@ export async function checkoutForm(
 		);
 	}
 	// `copies` = physical volumes (a Large Print set is three), which scales the expedited price.
-	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies);
+	// M10 LINE 1: a hardcover (or mixed) cart is quoted with the hardcover dispatch at the shipping step only.
+	const shipForm = checkoutShippingForm(
+		payload.country ?? 'US',
+		copies,
+		undefined,
+		cartFormat(Object.keys(counts).filter((k) => counts[k] > 0)),
+	);
 	if (!shipForm) {
 		return reply(
 			{ error: 'country_not_served', message: 'We do not ship to that country yet.' },

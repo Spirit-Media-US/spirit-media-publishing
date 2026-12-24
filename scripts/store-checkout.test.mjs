@@ -194,6 +194,22 @@ test('item 2: FHB Bible box carts -> /store-checkout send the IDENTICAL Stripe r
 			// Kevin 2026-11-24 ~19:4xZ ("d b"): the ONE intended addition since the golden = the seller line on the checkout page.
 			assert.match(got.body, SELLER, `${c.id}: seller line on the Stripe page`);
 			got.body = got.body.replace(SELLER, '');
+			// M10 LINE 1 (2026-12-24): the second intended change = a hardcover cart's shipping-step estimate uses the
+			// hardcover dispatch. Assert the hardcover numbers are there, then map them back to the paperback ones.
+			const S = await import('../src/store-engine/lib/shipCountries.ts');
+			const keys = Object.keys(c.counts).filter((k) => c.counts[k] > 0);
+			const country = S.LIVE_COUNTRIES.find((x) => x.code === c.country);
+			if (country && S.cartFormat(keys) === 'hardcover') {
+				const pb = S.deliveryEstimate(country, 'paperback');
+				const hb = S.deliveryEstimate(country, 'hardcover');
+				const est = (i, k, v) => `shipping_options%5B${i}%5D%5Bshipping_rate_data%5D%5Bdelivery_estimate%5D%5B${k}%5D%5Bvalue%5D=${v}&`;
+				const pairs = [[0, 'minimum', 0, hb.standard, pb.standard], [0, 'maximum', 1, hb.standard, pb.standard]];
+				if (hb.fast) pairs.push([1, 'minimum', 0, hb.fast, pb.fast], [1, 'maximum', 1, hb.fast, pb.fast]);
+				for (const [i, k, j, h, p] of pairs) {
+					assert.ok(got.body.includes(est(i, k, h[j])), `${c.id}: hardcover estimate option ${i} ${k} = ${h[j]}`);
+					got.body = got.body.replace(est(i, k, h[j]), est(i, k, p[j]));
+				}
+			}
 		}
 		assert.deepEqual(day(got), day(want[c.id]), `cart ${c.id}: Stripe request differs from /dvc-checkout`);
 	}
@@ -2037,8 +2053,25 @@ test('UA unchanged byte-for-byte vs the pre-PH-change golden: forms, $30 credit 
 		{ 'soar-to-success-pb': 3, 'moms-hb': 1 },
 	];
 	assert.equal(gold.forms.length, carts.length);
+	// M10 LINE 1 (2026-12-24): a hardcover cart's shipping-step estimate uses the hardcover dispatch; assert it, then map
+	// it back to the paperback numbers so the rest of the golden still compares byte for byte.
+	const S10 = await import('../src/store-engine/lib/shipCountries.ts');
+	const toPb = (form, counts) => {
+		const c = S10.countryFor('UA');
+		if (!c?.handlingDays || S10.cartFormat(Object.keys(counts)) !== 'hardcover') return form;
+		const pb = S10.deliveryEstimate(c, 'paperback');
+		const hb = S10.deliveryEstimate(c, 'hardcover');
+		let json = JSON.stringify(form);
+		for (const [i, h, p] of [[0, hb.standard, pb.standard], ...(hb.fast ? [[1, hb.fast, pb.fast]] : [])])
+			for (const [j, k] of [[0, 'minimum'], [1, 'maximum']]) {
+				const key = (v) => `"shipping_options[${i}][shipping_rate_data][delivery_estimate][${k}][value]":${v}`;
+				if (!json.includes(key(h[j]))) continue; // a route without that option
+				json = json.replace(key(h[j]), key(p[j]));
+			}
+		return JSON.parse(json);
+	};
 	for (const [i, counts] of carts.entries())
-		assert.deepEqual(norm(await checkoutForm({ counts, country: 'UA', email: 'new@y.co' }, A_SMP, deps)), gold.forms[i], JSON.stringify(counts));
+		assert.deepEqual(toPb(norm(await checkoutForm({ counts, country: 'UA', email: 'new@y.co' }, A_SMP, deps)), counts), gold.forms[i], JSON.stringify(counts));
 	assert.deepEqual(shipToCredit('UA', ['the-pyramid-principle-hb', 'moms-hb', 'soar-to-success-pb']), gold.credit);
 	assert.equal(gold.credit.cents, 3000);
 	const ua = countryFor('UA');
@@ -2486,4 +2519,86 @@ test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shar
 	assert.match(src, /rs && copies > 0 \? riabResellerShipping\(copies\)/);
 	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
+});
+
+// ── M10 LINE 1 (pmsmp brief mp24-pmbuilder-m10-smp-halves, 2026-12-24): the SHIPPING-STEP estimate knows the format. ──
+// US paperback 8-12 business days; hardcover MEASURED 14-17 (pmshipping m10 recheck). A mixed cart shows the slower
+// one. Only the Stripe shipping options change (Kevin L2066): never the order box, never the page data.
+const optsOf = (get) => {
+	const g = (i, k) => get(`shipping_options[${i}][shipping_rate_data][delivery_estimate][${k}][value]`);
+	return { standard: [g(0, 'minimum'), g(0, 'maximum')], fast: g(1, 'minimum') == null ? null : [g(1, 'minimum'), g(1, 'maximum')] };
+};
+test('M10 cartFormat: any hardcover in the cart makes it a hardcover cart (the slower one wins)', async () => {
+	const S = await import('../src/store-engine/lib/shipCountries.ts');
+	assert.equal(typeof S.cartFormat, 'function');
+	assert.equal(S.cartFormat(['raised-in-a-barn-pb']), 'paperback');
+	assert.equal(S.cartFormat(['raised-in-a-barn-hb']), 'hardcover');
+	assert.equal(S.cartFormat(['raised-in-a-barn-pb', 'who-am-i-hb']), 'hardcover');
+	assert.equal(S.cartFormat([]), 'paperback');
+});
+test('M10 deliveryEstimate US: paperback 8-12 (unchanged) / expedited 6-9; hardcover 14-17 / expedited 7-9', async () => {
+	const S = await import('../src/store-engine/lib/shipCountries.ts');
+	assert.equal(typeof S.deliveryEstimate, 'function');
+	const us = S.LIVE_COUNTRIES.find((c) => c.code === 'US');
+	assert.deepEqual(S.deliveryEstimate(us, 'paperback'), { standard: [8, 12], fast: [6, 9] });
+	assert.deepEqual(S.deliveryEstimate(us, 'hardcover'), { standard: [14, 17], fast: [7, 9] });
+});
+test('M10 deliveryEstimate abroad: every live country quotes a hardcover later than its paperback', async () => {
+	const S = await import('../src/store-engine/lib/shipCountries.ts');
+	for (const c of S.LIVE_COUNTRIES) {
+		const pb = S.deliveryEstimate(c, 'paperback');
+		const hb = S.deliveryEstimate(c, 'hardcover');
+		assert.ok(hb.standard[0] > pb.standard[0] && hb.standard[1] > pb.standard[1], c.code);
+		if (pb.fast) assert.ok(hb.fast[1] >= pb.fast[1], c.code);
+	}
+});
+test('M10 checkoutShippingForm: Stripe shipping options carry the format estimate; the default stays paperback', async () => {
+	const S = await import('../src/store-engine/lib/shipCountries.ts');
+	const f = (...a) => { const o = S.checkoutShippingForm(...a); return (k) => o[k]; };
+	assert.deepEqual(optsOf(f('US', 1)), { standard: [8, 12], fast: [6, 9] });
+	assert.deepEqual(optsOf(f('US', 1, S.LIVE_COUNTRIES, 'hardcover')), { standard: [14, 17], fast: [7, 9] });
+	// the page data is untouched (estimate at the shipping step only)
+	const d = S.offerShippingDetails(S.LIVE_COUNTRIES.find((c) => c.code === 'US'));
+	assert.deepEqual([d.deliveryTime.handlingTime.minValue, d.deliveryTime.handlingTime.maxValue], [3, 5]);
+});
+test('M10 store checkout (Stripe mocked): paperback 8-12, hardcover 14-17, mixed cart 14-17', async () => {
+	const pb = await post({ counts: { 'raised-in-a-barn-pb': 1 }, country: 'US' });
+	assert.equal(pb.status, 200);
+	assert.deepEqual(optsOf((k) => pb.form.get(k)).standard, ['8', '12']);
+	const hb = await post({ counts: { 'raised-in-a-barn-hb': 1 }, country: 'US' });
+	assert.deepEqual(optsOf((k) => hb.form.get(k)).standard, ['14', '17']);
+	const mixed = await post({ counts: { 'raised-in-a-barn-pb': 1, 'raised-in-a-barn-hb': 1 }, country: 'US' });
+	assert.deepEqual(optsOf((k) => mixed.form.get(k)).standard, ['14', '17']);
+});
+
+// ── M10 LINE 8 (2026-12-24): SMP book-page stock from Ingram, PORTED from TBL (community/src/lib/ingram-availability.ts +
+// scripts/gen-ingram-availability.mjs, same rule and cases as community's ingram-availability.test.ts). ──
+test('M10 stock: gen-ingram-availability = the desk.py rule (expired/cancelled/Processing out; Revision Incomplete sells)', async () => {
+	const { availabilityFrom } = await import('./gen-ingram-availability.mjs');
+	const titles = { titles: [
+		{ id: 'A1', isbn: '979-8-89307-121-4' }, { id: 'B1', isbn: '9798893070132' }, { id: 'B2', isbn: '9798893070132' },
+		{ id: 'C1', isbn: '9781958304358' }, { id: 'D1', isbn: '9798893075946' }, { id: 'E1', isbn: '9798893073645' },
+		{ id: 'F1', isbn: '9798893072914' }, { id: 'G1', isbn: '9781111111111' } ] };
+	const state = { A1: { status: 'Title has expired' }, B1: { status: 'Title has expired' }, B2: { status: 'Title Available' },
+		C1: { status: 'Revision Incomplete' }, D1: { status: 'Processing' }, E1: { status: 'Title has been cancelled' },
+		F1: { status: 'Title has been cancelled' } };
+	const r = availabilityFrom(titles, state, { '9798893073645': { status: 'Title Available' } });
+	assert.deepEqual(r.outOfStock, { '9798893071214': 'Title has expired', '9798893072914': 'Title has been cancelled', '9798893075946': 'Processing' });
+	assert.deepEqual(availabilityFrom(null, null, null).outOfStock, {});
+});
+test('M10 stock: page availability PreOrder > OutOfStock > InStock; an unreadable file (ok:false) marks nothing out', async () => {
+	const A = await import('../src/lib/ingram-availability.ts');
+	const t = A.outOfStockTable({ ok: true, outOfStock: { '9798893072914': 'Title has been cancelled' } });
+	assert.equal(A.printAvailability(null, '979-8-89307-291-4', t), 'https://schema.org/OutOfStock');
+	assert.equal(A.printAvailability('2027-02-01', '979-8-89307-291-4', t), 'https://schema.org/PreOrder');
+	assert.equal(A.printAvailability(null, '9781958304358', t), 'https://schema.org/InStock');
+	assert.deepEqual(A.outOfStockTable({ ok: false, outOfStock: { '9798893072914': 'x' } }), {});
+	assert.deepEqual(A.outOfStockTable(undefined), {});
+});
+test('M10 stock: the book page no longer hard-codes InStock for print offers (it asks printAvailability)', async () => {
+	const fs = await import('node:fs');
+	const src = fs.readFileSync(new URL('../src/pages/books/[slug]/index.astro', import.meta.url), 'utf8');
+	const offer = src.slice(src.indexOf('const offerFor'), src.indexOf('const offerFor') + 600);
+	assert.match(offer, /printAvailability\(preorderShipAfter\(f\.sku\), f\.isbn, INGRAM_OUT\)/);
+	assert.doesNotMatch(offer, /:\s*'https:\/\/schema\.org\/InStock'/);
 });

@@ -1,5 +1,9 @@
 {
 	"_readme": "ONE list that drives checkout (allowed_countries + shipping_options), Offer/OfferShippingDetails/MerchantReturnPolicy JSON-LD, the Merchant Center feed and the visible 'ships to' lines. Only `live` is ever emitted. `pending` is a candidate list: it is NEVER read by checkout, schema, feed or pages (a test fails the build if it leaks). To launch a country now: add its code to `liveWave` (one-line data change; its row stays in `pending`, shipping + delivery estimate + faster option come from its `route` in `deliveryRoutes`). Legacy manual way: fill printSite, shippingRate, handlingDays, transitDays from IngramSpark's ship-to data (pmpublish 2026-11-09, /home/deploy/aeo-state/fhb-ingram-shipto-20261108.json), set status live, and move the row from `pending` to `live`. Rates are fixed per order (Stripe shipping rates cannot vary by item count). shippingRate.value is a decimal string in `currency`.",
+	"formatDispatchExtra": {
+		"_readme": "M10 LINE 1 (pmsmp brief mp24-pmbuilder-m10-smp-halves, 2026-12-24): business days ADDED to a route's handlingDays when the cart holds a hardcover (a mixed cart takes the slower format). Shown ONLY in the Stripe shipping-step estimate (Kevin L2066), never the order box or page data. standard: MEASURED US hardcover 14-17 vs paperback 8-12 (pmshipping m10 recheck 24 Dec, RIAB hardcover; Ingram economy dispatch 10 hardcover vs 5 paperback, deliveryRoutes._readme). fast: Ingram rush dispatch 2 hardcover vs 1 paperback (same readme).",
+		"hardcover": { "standard": [6, 5], "fast": [1, 0] }
+	},
 	"live": [
 		{
 			"code": "US",
