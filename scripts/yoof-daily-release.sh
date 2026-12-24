@@ -1,0 +1,65 @@
+#!/bin/bash
+# BUILD-CHECK: tool-inventory.py "scheduled rebuild production daily" + "indexnow sitemap resubmit" (2026-12-24, pmbuilder);
+#   read bin/deploy-live.sh (--rebuild-main), bin/fhb-index-submit.py (--site=smp --indexnow-urls), bin/aeo-gsc-submit-sitemap.py,
+#   bin/alert.sh, scripts/yoof-publish.test.mjs.
+# NEAREST: bin/deploy-live.sh --rebuild-main — it rebuilds + uploads SMP origin/main AS-IS (no merge), which is exactly what a
+#   date-gated page needs (src/lib/yoof.mjs emits an honoree only when its date <= the build's Eastern day).
+# NOT-REUSED-BECAUSE: nothing runs that rebuild once a day, checks the new day's page answers 200 live, and pings IndexNow +
+#   Google for it. This file is ONLY that glue: every step CALLS the existing tool; it has no build, upload or submit code.
+# APPROVED-BY: pm2027 brief jobs/year-of-our-father/brief-pmbuilder-jan1-preview-fixes-20261224.md item 8 (Kevin L5589-L5593,
+#   L5621): "WRITE it ... Do NOT enable it." Go-live needs Kevin's separate yes.
+#
+# 2027 The Year of Our Father — daily release (NOT ENABLED: no cron, no timer. Enable only on Kevin's go-live yes.)
+#   scripts/yoof-daily-release.sh            run once (as the deploy user, from anywhere)
+#   scripts/yoof-daily-release.sh --dry-run  print the plan for today, change nothing
+#   YOOF_RELEASE_DAY=2027-01-06 ...          act as if today were that Eastern day (dry runs / tests only)
+# Steps: lock -> refuse while YOOF_PREVIEW is true on SMP origin/main (pages not released) -> today's honoree (none = exit 0)
+#   -> deploy-live.sh --rebuild-main (clean: it builds origin/main detached; refuses a dirty tree or production not on main),
+#   up to 3 tries with backoff -> live 200 check of the day's page + hub (cache-busted, retried) -> IndexNow (day page + hub)
+#   -> Google sitemap resubmit. Any failure: alert.sh + exit 1. Log: /home/deploy/aeo-logs/yoof-daily-release.log
+set -uo pipefail
+SMP=${YOOF_SMP_DIR:-/srv/sites/spirit-media-publishing}
+LOG=${YOOF_RELEASE_LOG:-/home/deploy/aeo-logs/yoof-daily-release.log}
+LIVE=https://spiritmediapublishing.com/2027-the-year-of-our-father
+DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+case "${1:-}" in ''|--dry-run) ;; *) echo "usage: yoof-daily-release.sh [--dry-run]" >&2; exit 2 ;; esac
+say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+fail() { say "FAILED: $*"; [ $DRY = 1 ] || /home/deploy/bin/alert.sh "YOOF daily release FAILED" "$* (log: $LOG)" high dev >/dev/null 2>&1; exit 1; }
+
+exec 9>/tmp/yoof-daily-release.lock
+flock -n 9 || { say "another release run holds the lock — exiting"; exit 0; }
+
+cd "$SMP" || fail "no SMP repo at $SMP"
+git fetch -q origin || fail "git fetch failed"
+git show origin/main:src/lib/yoof.mjs | grep -qE '^export const YOOF_PREVIEW = false;' || {
+  say "YOOF_PREVIEW is not false on SMP origin/main: the campaign is not released. Nothing to do."; exit 0; }
+
+DAY=${YOOF_RELEASE_DAY:-$(TZ=America/New_York date +%F)}
+F=$(git ls-tree --name-only origin/main src/content/honorees/ | grep "/${DAY}-" | head -1)
+[ -n "$F" ] || { say "no honoree dated $DAY on origin/main — nothing to release"; exit 0; }
+SLUG=$(basename "$F" .md); SLUG=${SLUG#"$DAY"-}
+URL="$LIVE/$SLUG/"
+say "release $DAY: $SLUG ($URL)"
+[ $DRY = 1 ] && { say "DRY RUN: would run deploy-live.sh --rebuild-main, check $URL + hub = 200, IndexNow both, resubmit the smp sitemap"; exit 0; }
+
+ok=0
+for i in 1 2 3; do
+  if /home/deploy/bin/deploy-live.sh --rebuild-main "YOOF daily release $DAY ($SLUG)" >> "$LOG" 2>&1; then ok=1; break; fi
+  say "rebuild-main try $i failed"; [ $i -lt 3 ] && sleep $((i * 600))
+done
+[ $ok = 1 ] || fail "deploy-live --rebuild-main failed 3 times for $DAY"
+
+for u in "$URL" "$LIVE/"; do
+  c=000
+  for i in 1 2 3 4 5; do
+    c=$(curl -s -o /dev/null -w '%{http_code}' "$u?c=$(date +%s%N)")
+    [ "$c" = 200 ] && break; sleep 60
+  done
+  [ "$c" = 200 ] || fail "$u answered $c after the rebuild"
+  say "live 200: $u"
+done
+
+/usr/bin/python3 /home/deploy/bin/fhb-index-submit.py --site=smp --indexnow-urls="$URL,$LIVE/" >> "$LOG" 2>&1 \
+  || fail "IndexNow submit failed for $URL"
+/usr/bin/python3 /home/deploy/bin/aeo-gsc-submit-sitemap.py smp >> "$LOG" 2>&1 || fail "Google sitemap resubmit failed"
+say "DONE $DAY: $SLUG live, IndexNow + Google sitemap sent"

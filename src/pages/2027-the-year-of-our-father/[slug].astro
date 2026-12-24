@@ -20,11 +20,14 @@ import Testimony from '../../components/yoof/honoree/Testimony.astro';
 import Timeline from '../../components/yoof/honoree/Timeline.astro';
 import WhyHonor from '../../components/yoof/honoree/WhyHonor.astro';
 import NationsBand from '../../components/yoof/NationsBand.astro';
+import shareCards from '../../data/yoof-share-images.json';
+import videoDates from '../../data/yoof-video-dates.json';
 import Layout from '../../layouts/Layout.astro';
 import {
 	asOfDate,
 	BASE,
 	CAMPAIGN,
+	goLiveDate,
 	honoreeTitle,
 	monthDay,
 	NOMINATE_PATH,
@@ -33,6 +36,7 @@ import {
 	RECEIVE_PATH,
 	YOOF_PREVIEW,
 } from '../../lib/yoof.mjs';
+import { modifiedDate } from '../../lib/yoof-dates.mjs';
 
 export async function getStaticPaths() {
 	const all = (await getCollection('honorees')).map((e) => e.data);
@@ -72,9 +76,13 @@ const credits = (s: (typeof h.songs)[number]) =>
 		.filter(Boolean)
 		.join(' · ');
 
+// NO WORD-FOR-WORD REPEATS (pm2027 Jan 1 brief item 6): the hero already shows h.summary and the Why section h.why, so the
+// Q&A answers with its own short fact and does not restate either.
 const faqs = [
-	{ q: `Who is honored in 2027 The Year of Our Father on ${day}?`, a: h.summary },
-	{ q: `Why is ${h.name} honored in ${CAMPAIGN}?`, a: h.why },
+	{
+		q: `Who is honored in 2027 The Year of Our Father on ${day}?`,
+		a: `${h.name} (${h.role.toLowerCase()}).`,
+	},
 	{
 		q: `Which ${h.name} songs point to our Father?`,
 		a:
@@ -84,6 +92,16 @@ const faqs = [
 	},
 ];
 
+// True dates (pm2027 Jan 1 brief item 3): go-live, never a future honor date; modified = last commit to this page's files.
+const pubDate = goLiveDate(h.date);
+const modDate = modifiedDate(
+	[
+		`src/content/honorees/${h.date}-${h.slug}.md`,
+		'src/pages/2027-the-year-of-our-father/[slug].astro',
+		'src/components/yoof',
+	],
+	pubDate,
+);
 const personId = `${url}#person`;
 const person = (n: string) => (n === h.name ? { '@id': personId } : { '@type': 'Person', name: n });
 const schema = {
@@ -96,7 +114,8 @@ const schema = {
 			name: title,
 			description: h.summary,
 			inLanguage: 'en',
-			datePublished: h.date,
+			datePublished: pubDate,
+			dateModified: modDate,
 			isPartOf: { '@id': `${site}/#website` },
 			about: { '@id': personId },
 			publisher: ORG,
@@ -134,6 +153,20 @@ const schema = {
 			...(s.publisher ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
 			...(s.lyricsUrl ? { url: s.lyricsUrl } : {}),
 		})),
+		// VideoObject for each embedded YouTube video (pm2027 Jan 1 brief item 4): only with its TRUE upload date
+		// (src/data/yoof-video-dates.json, read from YouTube); no date known = no VideoObject.
+		...h.songs
+			.filter((s) => s.youtubeId && (videoDates.dates as Record<string, string>)[s.youtubeId])
+			.map((s, i) => ({
+				'@type': 'VideoObject',
+				'@id': `${url}#video-${i + 1}`,
+				name: s.youtubeTitle ?? `${s.title} (${h.name})`,
+				description: `"${s.title}", the song ${h.name} is honored for in ${CAMPAIGN}.`,
+				thumbnailUrl: `https://i.ytimg.com/vi/${s.youtubeId}/hqdefault.jpg`,
+				uploadDate: (videoDates.dates as Record<string, string>)[s.youtubeId as string],
+				embedUrl: `https://www.youtube.com/embed/${s.youtubeId}`,
+				url: `https://www.youtube.com/watch?v=${s.youtubeId}`,
+			})),
 		{
 			'@type': 'BreadcrumbList',
 			'@id': `${url}#breadcrumb`,
@@ -148,7 +181,7 @@ const schema = {
 const noindex = YOOF_PREVIEW || h.sample;
 ---
 
-<Layout title={title} description={h.summary} robots={noindex ? 'noindex, nofollow' : undefined} ogType="article">
+<Layout title={title} description={h.summary} robots={noindex ? 'noindex, nofollow' : undefined} ogType="article" ogImage={(shareCards.cards as Record<string, string>)[h.slug]}>
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify(schema)} />
 	</Fragment>

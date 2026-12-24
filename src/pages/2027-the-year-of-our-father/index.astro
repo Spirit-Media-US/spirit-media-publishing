@@ -12,11 +12,13 @@ import { crop, PICS, sized, srcset } from '../../components/yoof/images.mjs';
 import NationsBand from '../../components/yoof/NationsBand.astro';
 import SongArt from '../../components/yoof/SongArt.astro';
 import { motifs } from '../../components/yoof/songart.mjs';
+import shareCards from '../../data/yoof-share-images.json';
 import Layout from '../../layouts/Layout.astro';
 import {
 	asOfDate,
 	BASE,
 	CAMPAIGN,
+	goLiveDate,
 	LAUNCH,
 	monthDay,
 	NOMINATE_PATH,
@@ -27,6 +29,7 @@ import {
 	REV_REF,
 	YOOF_PREVIEW,
 } from '../../lib/yoof.mjs';
+import { modifiedDate } from '../../lib/yoof-dates.mjs';
 
 const asOf = asOfDate(import.meta.env);
 const all = (await getCollection('honorees')).map((e) => e.data);
@@ -76,12 +79,23 @@ const schema = {
 			name: CAMPAIGN,
 			description,
 			inLanguage: 'en',
+			// True dates (pm2027 Jan 1 brief item 3): go-live (launch day, never in the future) and the last commit to the
+			// hub or any honoree it lists, so the sitemap's lastmod is true.
+			datePublished: goLiveDate(LAUNCH),
+			dateModified: modifiedDate(
+				[
+					'src/pages/2027-the-year-of-our-father/index.astro',
+					'src/components/yoof',
+					...shown.map((h) => `src/content/honorees/${h.date}-${h.slug}.md`),
+				],
+				goLiveDate(LAUNCH),
+			),
 			isPartOf: { '@id': `${site}/#website` },
 			publisher: ORG,
 			breadcrumb: { '@id': `${url}#breadcrumb` },
 			mainEntity: {
 				'@type': 'ItemList',
-				name: `${CAMPAIGN}: Worship Leaders of the Day`,
+				name: `${CAMPAIGN}: honorees`, // 'Worship Leader of the Day' is not a decided name (Kevin 12-23 23:49Z)
 				itemListOrder: 'https://schema.org/ItemListOrderAscending',
 				numberOfItems: shown.length,
 				itemListElement: shown.map((h, i) => ({
@@ -108,6 +122,7 @@ const schema = {
 	title={`${CAMPAIGN} | Spirit Media Publishing`}
 	description={description}
 	robots={YOOF_PREVIEW ? 'noindex, nofollow' : undefined}
+	ogImage={shareCards.cards.hub}
 >
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify(schema)} />

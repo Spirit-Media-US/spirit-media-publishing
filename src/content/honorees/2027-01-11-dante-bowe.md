@@ -58,10 +58,12 @@ sources:
     url: "https://www.grammy.com/artists/dante-bowe/37949/"
   - label: "Wikipedia: Circles"
     url: "https://en.wikipedia.org/wiki/Circles_(Dante_Bowe_album)"
+# Photo: pm2027 brief 14:45Z prefers "File:Dante Bowe.jpg" (singing on stage, 1736x1670, own work, CC BY-SA 4.0, read from
+# the Commons API 2026-12-24) over the WBLS interview frame. Stored uncropped in Sanity.
 photo:
-  src: "https://cdn.sanity.io/images/pmowd8uo/production/58a4451572dd877476cb6e6d7c3920615e521279-864x1080.png"
-  alt: "Dante Bowe"
-  credit: "Dante Bowe, 2023, WBLS, via Wikimedia Commons"
-  license: "CC BY 3.0"
-  sourceUrl: "https://commons.wikimedia.org/wiki/File:Dante_Bowe_WBLS_interview_2023_01.png"
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/99ecd9dfaa01fa38733ceb00732a5e35d122a2f4-1736x1670.jpg"
+  alt: "Dante Bowe singing on stage"
+  credit: "Minnie Bannister, CC BY-SA 4.0, via Wikimedia Commons"
+  license: "CC BY-SA 4.0"
+  sourceUrl: "https://commons.wikimedia.org/wiki/File:Dante_Bowe.jpg"
 ---

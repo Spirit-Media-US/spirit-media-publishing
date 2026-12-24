@@ -87,3 +87,12 @@ export function monthDay(iso) {
 export function honoreeTitle(name, iso) {
 	return `${name} | ${CAMPAIGN}`;
 }
+
+// ── TRUE DATES (pm2027 Jan 1 brief item 3, 2026-12-24): datePublished is the real go-live day, never a future honor
+// date (the honor date stays in the page text); dateModified is the last git commit to the page's own files, never
+// before go-live. The sitemap's lastmod reads dateModified from the built HTML (astro.config.mjs lastmodFor).
+/** In production a page is built only on or after its date, so go-live = that date; a preview build (date ahead) uses the build day. */
+export function goLiveDate(iso, now = new Date()) {
+	const today = easternToday(now);
+	return ISO.test(iso) && iso <= today ? iso : today;
+}
