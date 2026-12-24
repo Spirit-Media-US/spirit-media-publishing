@@ -564,39 +564,66 @@ test('INGRAM DIRECT TO HOME real cost (TBL Buy Now, brief 2026-12-24 ADDED item 
 	// Ingram rate AND a buyer charge
 	for (const c of S.LIVE_COUNTRIES) {
 		assert.ok(M.supplierRate(c.code), `${c.code} has an Ingram rate`);
-		assert.notEqual(M.supplierShippingCents(c.code, 1000), null, `${c.code} served`);
+		assert.notEqual(M.supplierShippingCents({ isbn: 'x', listCents: 1000 }, 1, c.code), null, `${c.code} served`);
 	}
-	assert.equal(M.supplierShippingCents('XX', 1000), null, 'not a ship-to country = refused');
+	assert.equal(M.supplierShippingCents({ isbn: 'x', listCents: 1000 }, 1, 'XX'), null, 'not a ship-to country = refused');
 	assert.ok(C.dailyOrderCap > 0, 'a proposed daily cap exists (Kevin sets the number)');
 	assert.equal('buyerPaysShipping' in C, false, 'no separate buyer shipping rule (L5648)');
 });
 
-test("BUYER SHIPPING = THE STORE'S CURRENT SHIPPING (Kevin 21:12Z L5648): US $3.99 under $35, free at $35+, every other country its standard option; never the Ingram rate, never x.99-rounded", async () => {
+test('BUYER SHIPPING (pmsmp correction 21:36Z, L4312 1A): US unchanged ($3.99 under $35, free at $35+); abroad ONE buyer-paid line at Ingram DTH cost (the 1A arithmetic), 30% line reported, never free', async () => {
 	const [, M, S] = await engine();
 	const live = { ...M.SUPPLIER_CONFIG, live: true };
 	const o = (listCents, wholesaleUsd) => ({ isbn: '9780000000001', listCents, wholesaleUsd });
-	// the exact TBL base rule (the same function the checkout uses), both sides of $35.00
-	assert.deepEqual([3499, 3500, 9000].map((c) => M.supplierShippingCents('us', c)), [399, 0, 0]);
-	assert.equal(M.supplierShippingCents('US', 3499), S.baseShippingCents(S.TBL_BASE_SHIPPING, 'US', 3499));
-	// abroad: the country's own standard option as checkoutShippingForm makes it (free standard today), no new line
-	for (const cc of ['DE', 'CA', 'JP', 'BR']) {
-		const c = S.LIVE_COUNTRIES.find((x) => x.code === cc);
-		if (!c) continue;
-		const f = S.checkoutShippingForm(cc, 1);
-		assert.equal(M.supplierShippingCents(cc, 2000), Number(f['shipping_options[0][shipping_rate_data][fixed_amount][amount]']), cc);
-	}
-	// the qty that crosses $35 drops the shipping charge: a $20 book, 1 copy pays 3.99, 2 copies ship free
+	// US: the exact TBL base rule (the same function the checkout uses), both sides of $35.00; no upgrade, no 30% line
+	assert.deepEqual([3499, 3500, 9000].map((c) => M.supplierShippingCents(o(c, 1), 1, 'us')), [399, 0, 0]);
+	assert.equal(M.supplierShippingCents(o(3499, 1), 1, 'US'), S.baseShippingCents(S.TBL_BASE_SHIPPING, 'US', 3499));
+	assert.equal(M.supplierShipLine(o(2000, 12), 1, 'US', 'upgrade'), null, 'no upgrade in the US');
+	assert.equal(M.supplierShipLine(o(2000, 12), 1, 'US').at30Cents, null);
+	assert.deepEqual(M.supplierServices('US'), ['standard']);
 	assert.equal(M.supplierOrderNet(o(2000, 12), 1, 'US', live).shippingCents, 399);
 	assert.equal(M.supplierOrderNet(o(2000, 12), 2, 'US', live).shippingCents, 0);
-	// Kevin's example: free shipping at $35+ at the 20% minimum discount LOSES money (35 - 1.32 - (28 + 0.65 + 8.40))
+	// Kevin's example: free shipping at $35+ at the 20% minimum discount LOSES money in the US (35 - 1.32 - 37.05)
 	const k = M.supplierOrderNet(o(3500, 28), 1, 'US', live);
-	assert.equal(k.shippingCents, 0);
-	assert.equal(k.net, -3.36);
-	assert.equal(k.reason, 'loses_money');
-	// at 40% off the same $35 book nets 3.64
-	assert.equal(M.supplierOrderNet(o(3500, 21), 1, 'US', live).net, 3.64);
-	// abroad the buyer pays $0 shipping and Ingram's International Mail is $15: a $30 / 40% book to CA loses 5.27
-	assert.equal(M.supplierOrderNet(o(3000, 18), 1, 'CA', live).net, -5.27);
+	assert.deepEqual([k.shippingCents, k.net, k.reason], [0, -3.36, 'loses_money']);
+	// ABROAD: standard = International Mail $15.00 + $10.50 each + $0.65 an item, up to x.99 (the 1A rounding)
+	const ca = M.supplierShipLine(o(2000, 12), 1, 'CA');
+	assert.deepEqual([ca.cents, ca.costUsd, ca.service, ca.tracked], [1599, 15.65, 'standard', true]);
+	const de3 = M.supplierShipLine(o(2000, 12), 3, 'DE');
+	assert.deepEqual([de3.cents, de3.costUsd, de3.tracked], [3799, 37.95, false], '15 + 2 x 10.50 + 3 x 0.65');
+	// upgrade = Courier Express $29.00 + $9.50 + the item fee, tracked everywhere abroad
+	const up = M.supplierShipLine(o(2000, 12), 2, 'KE', 'upgrade');
+	assert.deepEqual([up.cents, up.costUsd, up.tracked], [3999, 39.8, true]);
+	assert.deepEqual(M.supplierServices('DE'), ['standard', 'upgrade']);
+	// it IS the 1A arithmetic: atCost = the pass-through, at30 = what lifts net to 30% of the total after the intl card fee
+	const L = M.shippingLinesCents(12 + 15.65, 15.65, 20);
+	assert.equal(Math.round(L.atCost), 1565);
+	assert.equal(M.supplierShipLine(o(2000, 12), 1, 'GB').at30Cents, Math.ceil((L.at30 - 99) / 100) * 100 + 99);
+	// the 30% line is REPORTED, never charged: charge stays the cost line
+	assert.ok(M.supplierShipLine(o(2000, 12), 1, 'GB').at30Cents > 1599);
+	assert.equal(M.supplierOrderNet(o(2000, 12), 1, 'GB', live).shippingCents, 1599);
+	// no wholesale = no 30% line (cannot be computed), the charge is still known
+	assert.equal(M.supplierShipLine(o(2000, null), 1, 'GB').at30Cents, null);
+	// NEVER FREE ABROAD and never less for more: every non-US live country charges > 0, rising with copies
+	for (const c of S.LIVE_COUNTRIES.filter((x) => x.code !== 'US')) {
+		const a = [1, 2, 3].map((n) => M.supplierShippingCents(o(4000, 24), n, c.code));
+		assert.ok(a[0] > 0 && a[1] > a[0] && a[2] > a[1], `${c.code} ${a}`);
+	}
+	// the $30 / 40% book to CA that LOST 5.27 under free shipping now nets 10.02 (paying 15.99)
+	assert.equal(M.supplierOrderNet(o(3000, 18), 1, 'CA', live).net, 10.02);
+	// BOTH SIDES OF BREAK-EVEN abroad at the 20% floor (net = list + 15.99 - 4.4% card - 0.30 - wholesale - 15.65):
+	// a $4.00 book (wholesale 3.20) loses 0.04; a $5.00 book (4.00) makes 0.12
+	const lose = M.supplierOrderNet(o(400, 3.2), 1, 'DE', live);
+	const win = M.supplierOrderNet(o(500, 4), 1, 'DE', live);
+	assert.deepEqual([lose.ok, lose.net, lose.reason], [false, -0.04, 'loses_money']);
+	assert.deepEqual([win.ok, win.net], [true, 0.12]);
+	// the upgrade is checked too: the $5.00 book makes money on International Mail but loses on Courier (the card fee on
+	// a $29.99 line), so no Buy; a $9.99 / 40% book makes money on both
+	assert.equal(M.supplierOrderNet(o(500, 4), 1, 'DE', live, 'upgrade').ok, false);
+	assert.equal(M.supplierBuyable(o(500, 4), 'DE', live), false);
+	assert.equal(M.supplierBuyable(o(999, 5.994), 'DE', live), true);
+	// FHB untouched: the SMP 1A line for an SMP book still charges max(cost, 30%) exactly as before (paysOrderShipping)
+	assert.equal(M.paysOrderShipping('beloved-identity-pb', { code: 'DE' }), false, 'FHB product: no order line');
 });
 
 test('MARGIN FLAG (Buy Now Stage C): every title x country that loses money or nets under $3 is FLAGGED, both sides of each line; flags never change a charge', async () => {
@@ -625,13 +652,16 @@ test('MARGIN FLAG (Buy Now Stage C): every title x country that loses money or n
 	assert.deepEqual([two.qty, two.flag, two.net, two.shippingCents], [2, 'loss', -0.04, 0]);
 	// no wholesale cost = flagged as a loss (cannot be shown to make money)
 	assert.equal(M.supplierMarginFlag({ isbn: '9780000000001', listCents: 2000 }).flag, 'loss');
-	// supplierFlags walks the ONE Ship-to list: abroad (free standard, $15 International Mail) a $30 / 40% book is flagged
-	// in every non-US country, and the US is not flagged
-	const fl = M.supplierFlags(o(3000, 18));
-	assert.equal(fl.length, S.LIVE_COUNTRIES.length - 1);
-	assert.ok(!fl.some((f) => f.country === 'US'));
+	// supplierFlags walks the ONE Ship-to list: with the buyer paying Ingram's cost abroad a $30 / 40% book is flagged
+	// nowhere; a $9.99 / 40% book is flagged everywhere (US loss, abroad under $3)
+	assert.equal(M.supplierFlags(o(3000, 18)).length, 0);
+	const fl = M.supplierFlags(o(999, 5.994));
+	assert.equal(fl.length, S.LIVE_COUNTRIES.length);
+	assert.equal(fl.find((f) => f.country === 'US').flag, 'loss');
+	const de = fl.find((f) => f.country === 'DE');
+	assert.deepEqual([de.flag, de.service], ['under_3', 'upgrade'], 'the worse service (Courier) is reported');
 	// a flag never alters the charge: the US still pays the base rule's 3.99 on a flagged title
-	assert.equal(M.supplierShippingCents('US', 2250), 399);
+	assert.equal(M.supplierShippingCents(o(2250, 13.5), 1, 'US'), 399);
 });
 
 test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 + L5560 222-10): free at $35.00 and over, US $3.99 under it; an unruled country = no change', async () => {
