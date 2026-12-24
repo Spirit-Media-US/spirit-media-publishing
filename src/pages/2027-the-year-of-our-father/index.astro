@@ -126,7 +126,7 @@ const schema = {
 			<img
 				src={sized(PICS.heroWorship, 1200)}
 				srcset={srcset(PICS.heroWorship, [640, 960, 1536])}
-				sizes="(max-width: 1023px) 100vw, 1060px"
+				sizes="(max-width: 1023px) 100vw, (max-width: 1439px) 960px, 60vw"
 				alt="A worship leader with a guitar, seen from behind, lifts both hands before a singing church and tall golden windows"
 				width="1536"
 				height="1024"
@@ -137,10 +137,10 @@ const schema = {
 				<div class="hero-stagger yh-copy">
 					<p class="eyebrow yh-gold">Spirit Media Publishing declares</p>
 					<h1 class="font-serif font-extrabold"><span class="yh-year">2027</span> <span class="yh-title">The Year of Our Father</span></h1>
-					<p class="mt-6 text-lg leading-relaxed text-stone-100 lg:text-xl lg:leading-relaxed">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. Nothing is asked in return.</p>
+					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. Nothing is asked in return.</p>
 					<div class="mt-8 flex flex-col gap-4 sm:flex-row">
-						<a href={NOMINATE_PATH} class="rounded-md bg-red px-6 py-3.5 text-center font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
-						<a href="#today" class="rounded-md border border-[#ffd98a] px-6 py-3.5 text-center font-semibold text-white transition-colors hover:bg-white/10">Today's honoree</a>
+						<a href={NOMINATE_PATH} class="rounded-md bg-red px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
+						<a href="#today" class="rounded-md border border-[#ffd98a] px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white transition-colors hover:bg-white/10">Today's honoree</a>
 					</div>
 				</div>
 			</div>
@@ -169,7 +169,7 @@ const schema = {
 		</section>
 
 		<!-- TODAY'S HONOREE -->
-		<section id="today" class="yt relative overflow-hidden px-6 py-14 text-white lg:px-8 lg:py-24">
+		<section id="today" class="yt relative scroll-mt-20 overflow-hidden px-6 py-14 text-white lg:px-8 lg:py-24">
 			<div class="mx-auto max-w-6xl">
 				{today ? (
 					<>
@@ -218,13 +218,13 @@ const schema = {
 								))}
 								{m === byMonth.size - 1 && (
 									<li class="col-span-2">
-										<a href={NOMINATE_PATH} class="yn relative flex h-full min-h-[240px] flex-col justify-end overflow-hidden rounded-xl p-6 text-ink-soft lg:p-8">
-											<svg viewBox="0 0 400 200" aria-hidden="true" preserveAspectRatio="xMidYMin slice" class="absolute inset-0 h-full w-full">
+										<a href={NOMINATE_PATH} class="yn flex h-full flex-col justify-between overflow-hidden rounded-xl text-ink-soft">
+											<svg viewBox="0 0 400 125" aria-hidden="true" class="block h-auto w-full">
 												{Array.from({ length: 5 }, (_, i) => <path d={`M-20 ${40 + i * 17}q110-50 220 0t220 0`} fill="none" stroke="#9b2d20" stroke-opacity="0.35" stroke-width="1.5" />)}
 												{[[60, 52], [128, 40], [196, 78], [262, 104], [330, 82]].map(([x, y]) => <g fill="#9b2d20"><ellipse cx={x} cy={y} rx="9" ry="6.5" transform={`rotate(-20 ${x} ${y})`} /><path d={`M${Number(x) + 6.6} ${Number(y) - 2}v-40h2.4v40Z`} /></g>)}
 											</svg>
-											<span class="relative font-serif text-2xl font-bold leading-tight lg:text-3xl">Do you know a worship leader or songwriter whose lyrics point worshippers to our Father?</span>
-											<span class="relative mt-3 font-semibold text-red-deep underline underline-offset-4">Tell us about them →</span>
+											<span class="px-6 font-serif text-2xl font-bold leading-tight lg:text-3xl">Do you know a worship leader or songwriter whose lyrics point worshippers to our Father?</span>
+											<span class="px-6 pb-6 pt-3 font-semibold text-red-deep underline underline-offset-4">Tell us about them →</span>
 										</a>
 									</li>
 								)}
@@ -260,7 +260,7 @@ const schema = {
 		<!-- FAQ beside a hymnal -->
 		<div class="bg-stone-50">
 			<div class="mx-auto grid max-w-7xl lg:grid-cols-[5fr_7fr]">
-				<img src={crop(PICS.hymnal, 1000, 1000, 0.4, 0.6)} alt="Hands holding an open hymnal in church, stained glass windows behind" width="1000" height="1000" loading="lazy" decoding="async" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-full" />
+				<img src={crop(PICS.hymnal, 1000, 1000, 0.33, 0.6)} alt="Hands holding an open hymnal in church, stained glass windows behind" width="1000" height="1000" loading="lazy" decoding="async" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-[560px] lg:self-center lg:rounded-r-3xl" />
 				<FaqSection heading={`${CAMPAIGN}, answered`} faqs={faqs} />
 			</div>
 		</div>
@@ -279,7 +279,7 @@ const schema = {
 	.yh-photo {
 		display: block;
 		width: 100%;
-		height: 320px;
+		height: 290px;
 		object-fit: cover;
 		object-position: 50% 30%;
 		-webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
@@ -292,7 +292,7 @@ const schema = {
 	}
 	.yh-year {
 		display: block;
-		font-size: 6.5rem;
+		font-size: 5.75rem;
 		line-height: 0.95;
 		letter-spacing: -0.03em;
 		color: #ffd98a;
@@ -300,36 +300,49 @@ const schema = {
 	.yh-title {
 		display: block;
 		margin-top: 0.35rem;
-		font-size: 2.4rem;
+		font-size: 2.2rem;
 		line-height: 1.08;
+		color: #fff;
 	}
 	@media (min-width: 1024px) {
 		.yh-inner {
 			display: flex;
-			min-height: 680px;
+			min-height: 640px;
 			align-items: center;
 		}
 		.yh-photo {
 			position: absolute;
 			top: 0;
-			right: max(0px, calc(50vw - 768px));
+			right: -170px;
 			z-index: -1;
-			width: 1060px;
+			width: 900px;
 			height: 100%;
 			object-position: 50% 40%;
-			-webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.35) 24%, #000 46%);
-			mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.35) 24%, #000 46%);
+			-webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
+			mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
 		}
 		.yh-copy {
-			max-width: 600px;
+			max-width: 570px;
 			margin-top: 0;
-			padding-block: 3rem;
+			padding-block: 2.5rem;
 		}
 		.yh-year {
-			font-size: 10.5rem;
+			font-size: 8.5rem;
 		}
 		.yh-title {
-			font-size: 3.6rem;
+			font-size: 2.85rem;
+			white-space: nowrap;
+		}
+	}
+	@media (min-width: 1280px) {
+		.yh-photo {
+			right: -40px;
+		}
+	}
+	@media (min-width: 1440px) {
+		.yh-photo {
+			right: 0;
+			width: 60vw;
 		}
 	}
 	.yt {
