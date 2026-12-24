@@ -5,7 +5,7 @@ date: "2027-01-09"
 name: "Chandler Moore"
 slug: "chandler-moore"
 role: "Worship leader, singer and songwriter"
-summary: "Chandler Moore is the Worship Leader of the Day for January 9, 2027. He is honored for \"I Have a Father\" (Chandler Moore, Israel Houghton), from Chandler Moore: Live in Los Angeles, the 2025 GMA Dove Gospel Worship Album of the Year."
+summary: "Chandler Moore is honored on January 9, 2027. He is honored for \"I Have a Father\" (Chandler Moore, Israel Houghton), from Chandler Moore: Live in Los Angeles, the 2025 GMA Dove Gospel Worship Album of the Year."
 why: "Few worship leaders of this generation have sung in as many rooms as Chandler Moore: with Maverick City Music, with Elevation Worship and on his own. On his live album from Los Angeles, he and Israel Houghton wrote a simple confession of belonging: I have a Father. The song tells every listener that our Father in heaven is present and faithful."
 life: "Chandler David Moore was born March 21, 1995, in Charleston, South Carolina. He is a worship leader, singer, songwriter, pianist and guitarist. He was a member of Maverick City Music from 2019 to 2025, and he is part of Sons of Sunday. He has collaborated with Elevation Worship on songs including \"Jireh\" and \"Wait on You.\" His debut solo project, the visual album Feelings, came out on November 13, 2020, followed by Chandler Moore: Live in Los Angeles, which won Gospel Worship Album of the Year at the 2025 GMA Dove Awards. With Maverick City Music and Kirk Franklin he won Grammy Awards in 2023 for \"Kingdom\" and Kingdom Book One. He records on the Tribl label."
 work:

@@ -5,7 +5,7 @@ date: "2027-01-10"
 name: "Stuart Townend"
 slug: "stuart-townend"
 role: "Hymn writer and worship leader"
-summary: "Stuart Townend, the English hymn writer, is the Worship Leader of the Day for January 10, 2027. In 1995 he wrote \"How Deep the Father's Love for Us,\" a hymn that looks at the cross through the heart of our Father, who gave His Son."
+summary: "Stuart Townend, the English hymn writer, is honored on January 10, 2027. In 1995 he wrote \"How Deep the Father's Love for Us,\" a hymn that looks at the cross through the heart of our Father, who gave His Son."
 why: "Townend had been meditating on the cross, and in particular on \"what it cost the Father to give up his beloved Son,\" as he writes on his own site. The tune came quickly; the words took much longer. More than thirty years later the hymn appears in dozens of hymnals and is still on the CCLI Top 100. Every time it is sung, worshippers stand where Townend stood, amazed at the love of our Father."
 life: "Stuart Townend (born 1963) is an English hymn writer and worship leader who grew up in West Yorkshire, the youngest son of an Anglican vicar. He studied literature at the University of Sussex, started playing piano at seven and began writing songs at 22. He lives in Brighton. His hymns include \"In Christ Alone\" (2001, with Keith Getty), \"How Deep the Father's Love for Us\" (1995) and \"The Power of the Cross.\" He has released ten solo albums, the most recent listed being Courage (2018), and appears regularly on BBC Songs of Praise. In June 2017 the Archbishop of Canterbury gave him the Thomas Cranmer Award for Worship."
 work:

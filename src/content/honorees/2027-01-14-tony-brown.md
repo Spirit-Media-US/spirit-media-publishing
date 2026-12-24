@@ -6,7 +6,7 @@ name: "Tony Brown"
 alternateName: "Anthony Brown"
 slug: "tony-brown"
 role: "Worship leader, guitarist and songwriter (Housefires)"
-summary: "Tony Brown (Anthony Brown), co-founder of the Atlanta worship band Housefires, is the Worship Leader of the Day for January 14, 2027. With Pat Barrett he wrote \"Good Good Father,\" the song that taught a generation of churches to sing who our Father is."
+summary: "Tony Brown (Anthony Brown), co-founder of the Atlanta worship band Housefires, is honored on January 14, 2027. With Pat Barrett he wrote \"Good Good Father,\" the song that taught a generation of churches to sing who our Father is."
 why: "In 2014 in Atlanta, Tony Brown and Pat Barrett finished a simple song that Housefires recorded on Housefires II. Its chorus is a plain confession of who our Father is. Chris Tomlin recorded it in 2015, and in 2016 it was the No. 1 song on the CCLI Top 100 and the GMA Dove Song of the Year. Its answer to every question about what He is like is our Father's own character."
 life: "Tony Brown is a co-founder of Housefires, a worship band formed in 2014 at Grace Midtown Church in Atlanta, Georgia, where he sings and plays guitar. With Pat Barrett he wrote \"Good Good Father,\" which Housefires released on Housefires II (September 9, 2014). Chris Tomlin's version, featuring Barrett, came out on October 2, 2015. It spent seven weeks at No. 1 on Billboard Hot Christian Songs, was certified 2x Platinum by the RIAA, and won Song of the Year at the 47th GMA Dove Awards in 2016. Housefires has released albums from Housefires (2014) through How To Start A Housefire, Pt. III (2023) and Chapel Sessions, Vol. I (2024)."
 work:

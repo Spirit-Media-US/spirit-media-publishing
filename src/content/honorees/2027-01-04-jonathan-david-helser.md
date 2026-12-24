@@ -5,7 +5,7 @@ date: "2027-01-04"
 name: "Jonathan David Helser"
 slug: "jonathan-david-helser"
 role: "Worship leader and songwriter"
-summary: "Jonathan David Helser is the Worship Leader of the Day for January 4, 2027. He co-wrote \"No Longer Slaves\" with Joel Case and Brian Johnson, the 2016 GMA Dove Worship Song of the Year, a song that tells worshippers they are children of our Father."
+summary: "Jonathan David Helser is honored on January 4, 2027. He co-wrote \"No Longer Slaves\" with Joel Case and Brian Johnson, the 2016 GMA Dove Worship Song of the Year, a song that tells worshippers they are children of our Father."
 why: "Recorded live on Bethel Music's We Will Not Be Shaken in 2015 and led by Jonathan and Melissa Helser, \"No Longer Slaves\" names the moment a slave becomes a son or daughter. From a farm community in North Carolina, the Helsers have kept calling people out of fear and into the Father's family."
 life: "Jonathan David Helser and his wife, Melissa Helser, are a worship duo from Sophia, North Carolina, recording together and signed to Bethel Music. With Bethel they released Endless Ocean, Bottomless Sea (2014), re-released On the Shores (2015) and made Beautiful Surrender (2016), which reached No. 1 on Billboard's Christian Albums chart. The live album The Land I'm Livin' In followed in 2022. They lead the Cageless Birds collective, founded in 2013, and the 18 Inch Journey discipleship schools in North Carolina. Their singles \"No Longer Slaves\" (2015) and \"Raise a Hallelujah\" (2019) were both certified by the RIAA."
 work:

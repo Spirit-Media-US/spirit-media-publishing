@@ -5,7 +5,7 @@ date: "2027-01-11"
 name: "Dante Bowe"
 slug: "dante-bowe"
 role: "Worship leader, singer and songwriter"
-summary: "Dante Bowe, the Grammy- and Dove-winning worship leader, is the Worship Leader of the Day for January 11, 2027. His live \"Abba\" at Bethel Church, a song by Jonathan David Helser, turns a room full of worshippers toward our Father."
+summary: "Dante Bowe, the Grammy- and Dove-winning worship leader, is honored on January 11, 2027. His live \"Abba\" at Bethel Church, a song by Jonathan David Helser, turns a room full of worshippers toward our Father."
 why: "\"Abba\" is the word Jesus used in Gethsemane, and the cry the Spirit puts in our hearts (Romans 8:15; Galatians 4:6). In May 2021 Bethel Music released Dante Bowe singing Jonathan David Helser's \"Abba\" live at Bethel Church. For a young man from Rockingham, North Carolina, who gave his life to Christ at 16, it is simply the song of a child calling his Father."
 life: "Dante Bowe was born on May 10, 1993, in Rockingham, North Carolina. He grew up in a Christian community where his grandparents were ministers, and became a Christian at 16. He led worship for Eddie James Ministries before joining the Bethel Music collective in 2019, and he is a founding member of Maverick City Music. His solo album Circles was released on March 26, 2021, and its single \"Joyful\" won a 2021 GMA Dove Award. He was a worship leader on Elevation Worship and Maverick City Music's Old Church Basement, which won Best Contemporary Christian Music Album at the 64th Grammy Awards (2022). In 2023 he began releasing music on his own TRUE Music label."
 work:

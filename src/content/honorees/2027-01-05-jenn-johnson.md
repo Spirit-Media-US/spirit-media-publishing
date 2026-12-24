@@ -5,7 +5,7 @@ date: "2027-01-05"
 name: "Jenn Johnson"
 slug: "jenn-johnson"
 role: "Worship leader, songwriter and worship pastor"
-summary: "Jenn Johnson is the Worship Leader of the Day for January 5, 2027. She is honored for leading Bethel Music's \"Our Father\" (written by Marcus Meier; For the Sake of the World, 2012), which turns the prayer Jesus taught into a song of worship to our Father."
+summary: "Jenn Johnson is honored on January 5, 2027. She is honored for leading Bethel Music's \"Our Father\" (written by Marcus Meier; For the Sake of the World, 2012), which turns the prayer Jesus taught into a song of worship to our Father."
 why: "When the disciples asked Jesus how to pray, He began with two words: \"Our Father.\" Marcus Meier set that prayer to music, and Jenn Johnson led it live with Bethel Music in 2012, carrying it to churches worldwide. Jenn later co-wrote \"Goodness of God,\" the 2023 GMA Dove Song of the Year."
 life: "Jennifer \"Jenn\" Johnson was born April 15, 1982. She married Brian Johnson in 2000, and the two lead worship as Brian and Jenn Johnson. She is a co-founding member of Bethel Music, a senior worship pastor at Bethel Church in Redding, California, and a Senior Overseer of WorshipU, Bethel's online worship school. The duo's albums include Undone (2001), We Believe (2006), Where You Go I Go (2008) and After All These Years (2017). She leads widely on Bethel Music collective albums, including \"Our Father\" on For the Sake of the World (2012). She co-wrote \"Goodness of God,\" which won Song of the Year at the 2023 GMA Dove Awards."
 work:
@@ -55,10 +55,4 @@ sources:
     url: "https://en.wikipedia.org/wiki/Jenn_Johnson"
   - label: "Wikidata Q29574936"
     url: "https://www.wikidata.org/wiki/Q29574936"
-photo:
-  src: "https://cdn.sanity.io/images/pmowd8uo/production/c4dc869ed8d7f0e50bc6d4ebc2685c9e7bcf1a11-1200x1600.webp"
-  alt: "Jenn Johnson"
-  credit: "Jenn Johnson (2025), by BM.abshreve, via Wikimedia Commons"
-  license: "CC BY-SA 4.0"
-  sourceUrl: "https://commons.wikimedia.org/wiki/File:Jenn_Johnson_Bethel_Music.webp"
 ---

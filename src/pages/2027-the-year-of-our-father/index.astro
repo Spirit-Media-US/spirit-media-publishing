@@ -182,7 +182,7 @@ const schema = {
 							)}
 						</div>
 						<div>
-							<p class="eyebrow yh-gold">Worship Leader of the Day</p>
+							<p class="eyebrow yh-gold">Today we honor</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
@@ -194,7 +194,7 @@ const schema = {
 					{today.photo && <p class="mt-4 text-sm text-stone-200">Photo: {today.photo.credit}, {today.photo.license}, cropped</p>}
 					</>
 				) : (
-					<p class="text-center font-serif text-3xl">The first Worship Leader of the Day is honored on {monthDay(LAUNCH)}, 2027.</p>
+					<p class="text-center font-serif text-3xl">The first worship leader or songwriter is honored on {monthDay(LAUNCH)}, 2027.</p>
 				)}
 			</div>
 		</section>

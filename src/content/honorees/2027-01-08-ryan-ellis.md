@@ -5,7 +5,7 @@ date: "2027-01-08"
 name: "Ryan Ellis"
 slug: "ryan-ellis"
 role: "Worship leader and songwriter"
-summary: "Ryan Ellis is the Worship Leader of the Day for January 8, 2027. He is honored for \"Heart of the Father\" (Ryan Ellis, Mitch Wong, Mac Montgomery, 2021), a song about the grace and love of our Father waiting for every heart that comes home."
+summary: "Ryan Ellis is honored on January 8, 2027. He is honored for \"Heart of the Father\" (Ryan Ellis, Mitch Wong, Mac Montgomery, 2021), a song about the grace and love of our Father waiting for every heart that comes home."
 why: "Ryan Ellis served in the U.S. Navy and danced with Jabbawockeez before he met Jesus and became a worship pastor in Isla Vista, California. He has said the song \"was written in a season where I was really discovering the grace of God and His kindness, patience, and mercy\" (CCM Magazine, 2021). It points worshippers to the heart of the Father: kindness, patience, mercy and grace."
 life: "Ryan Ellis was born in San Diego, California, and raised by a single mother. He served five years in the U.S. Navy, including a tour of duty in Afghanistan, and was a founding member of the dance crew Jabbawockeez. After a personal encounter with Jesus he became worship pastor at Isla Vista Upper Room in California. He has written songs for Matt Redman, Natalie Grant, Meredith Andrews, Steven Malcolm and Housefires, and co-wrote Chris Tomlin's \"Resurrection Power.\" On June 30, 2021, he released \"Heart of the Father\" as his first single with Provident Label Group / Sony Music, followed by his self-titled album."
 work:

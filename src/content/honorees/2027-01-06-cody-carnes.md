@@ -5,7 +5,7 @@ date: "2027-01-06"
 name: "Cody Carnes"
 slug: "cody-carnes"
 role: "Worship pastor, singer and songwriter"
-summary: "Cody Carnes is the Worship Leader of the Day for January 6, 2027. He is honored for \"Run to the Father\" (Cody Carnes, Matt Maher, Ran Jackson, 2019), a prodigal's song of coming home to our Father."
+summary: "Cody Carnes is honored on January 6, 2027. He is honored for \"Run to the Father\" (Cody Carnes, Matt Maher, Ran Jackson, 2019), a prodigal's song of coming home to our Father."
 why: "Jesus told of a son who came to his senses and went home, and of a father who saw him far off and ran. \"Run to the Father\" puts that homecoming in the worshipper's mouth. The song gave its name to Cody Carnes's 2020 album, which was nominated for a Grammy, and it keeps sending people back to the Father's arms."
 life: "Cody Jay Carnes was born March 25, 1989. He began his solo career in 2017 after signing with Capitol Christian Music Group and released his debut album, The Darker the Night / The Brighter the Morning. His second album, Run to the Father (2020, Sparrow Records / Capitol CMG), reached No. 12 on Billboard's Top Christian Albums chart and was nominated for Best Contemporary Christian Music Album at the 63rd Grammy Awards. He sang with Kari Jobe and Elevation Worship on \"The Blessing,\" which won Worship Recorded Song of the Year at the 2020 GMA Dove Awards. He and Kari Jobe also minister together as a duo."
 work:

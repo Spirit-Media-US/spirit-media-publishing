@@ -5,7 +5,7 @@ date: "2027-01-02"
 name: "Cory Asbury"
 slug: "cory-asbury"
 role: "Worship leader, worship pastor and songwriter"
-summary: "Cory Asbury is the Worship Leader of the Day for January 2, 2027. He is honored for \"The Father's House\" (Cory Asbury, Benjamin Hastings, Ethan Hulse, 2020), a song that calls every wanderer home to our Father's house."
+summary: "Cory Asbury is honored on January 2, 2027. He is honored for \"The Father's House\" (Cory Asbury, Benjamin Hastings, Ethan Hulse, 2020), a song that calls every wanderer home to our Father's house."
 why: "After years leading worship in Kansas City and Colorado Springs, Cory Asbury became known for songs about the Father's relentless love. In January 2020 he released \"The Father's House,\" a song about the welcome waiting at our Father's door. It reached No. 1 on Billboard's Christian AC chart and was nominated for Song of the Year at the 2021 GMA Dove Awards."
 life: "Cory Hunter Asbury was born October 15, 1985. He began in 2005 as an intern with the International House of Prayer in Kansas City, where he released Holy (2008, with Matt Gilman) and his first solo album, Let Me See Your Eyes (2009). In 2012 he moved to Colorado Springs as associate worship pastor at New Life Church, where he joined Desperation Band and New Life Worship. He signed with Bethel Music in 2015. His 2017 single \"Reckless Love\" and the 2018 album of the same name brought him wide recognition and a Grammy nomination. His third album, To Love a Fool (2020), carried the singles \"The Father's House,\" \"Sparrows\" and \"Dear God.\""
 work:
