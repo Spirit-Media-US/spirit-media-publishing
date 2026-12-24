@@ -2725,6 +2725,18 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 		assert.equal(psPrice(P, 'ebook', 40000, { draft: true }), 19900, '25,001-50,000 words band (draft)');
 		assert.equal(psPrice(P, 'ebook', 120000, { draft: true }), 24900 + 5000, 'over the top band adds per 25,000');
 		assert.ok(psSelfServe(valOf(fd), fd, { prod: true }).person, 'production: price_cents null = a person quotes');
+		assert.equal(dev.payload.price_approved, false, 'a DRAFT price is never sent as approved');
+		// production with a price but approved:false (file or door) = a person; the e-sign host refuses it too
+		const priced = structuredClone(P);
+		for (const b of priced.doors.ebook.bands) b.price_cents = b.draft_cents;
+		priced.doors.ebook.over.price_cents = priced.doors.ebook.over.draft_cents;
+		assert.equal(psSelfServe(valOf(fd), fd, { prod: true, P: priced }).person, 'price not approved');
+		priced.approved = true;
+		assert.equal(psSelfServe(valOf(fd), fd, { prod: true, P: priced }).person, 'price not approved', 'door still unapproved');
+		priced.doors.ebook.approved = true;
+		const ok = psSelfServe(valOf(fd), fd, { prod: true, P: priced });
+		assert.equal(ok.payload.price_approved, true, 'approved file + door: approved price travels to the agreement');
+		assert.equal(ok.payload.total_usd, 199);
 		const ab = await mp(DEV, AO({ addons: 'Audiobook', words: '40000' })).formData();
 		assert.ok(psSelfServe(valOf(ab), ab, { prod: false }).person, 'audiobook has no number');
 	});

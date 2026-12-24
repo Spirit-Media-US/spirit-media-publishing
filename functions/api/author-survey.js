@@ -556,6 +556,10 @@ export function psSelfServe(val, fd, { prod = false, P = PS_PRICING } = {}) {
 	const service = PS_ADDON_DOOR[paid[0]];
 	const words = Math.floor(Number(val('words')) || 0);
 	if (words < 1) return { person: 'no word count' };
+	// Production: only an APPROVED price (file + door approved:true, as store-checkout.ts publishingServiceApproved).
+	// The e-sign host refuses an eBook add-on agreement without price_approved:true (community core.ts ebookAddonEnvelope).
+	const approved = P.approved === true && P.doors[service]?.approved === true;
+	if (prod && !approved) return { person: 'price not approved' };
 	const cents = psPrice(P, service, words, { draft: !prod });
 	if (cents == null || cents < 10000) return { person: 'price not set' };
 	return {
@@ -568,6 +572,7 @@ export function psSelfServe(val, fd, { prod = false, P = PS_PRICING } = {}) {
 			book_byline: val('book_author') || val('name'),
 			words,
 			total_usd: Math.round(cents / 100),
+			price_approved: prod && approved,
 		},
 	};
 }
