@@ -699,3 +699,122 @@ test('mixed order: eBook email once with a working link, then the usual print co
 	const again = await confirm({ ...meta, ebook_sent_at: '2030-01-01T00:00:00Z' }, { id: 'cs_test_mixedEbook0002' });
 	assert.equal(again.sent.filter((m) => m.to === 'buyer@test' && /eBook/.test(m.subject)).length, 0, 'never twice');
 });
+
+// ---- ONE CHECKOUT, END TO END, ALL MOCKED (deploy 03:55Z, master plan M10, Kevin L5607; option A 04:01Z) -------------
+// Kevin L5478: no real or test Stripe checkout is ever opened. This walks 908ffc9's print + eBook order through the code
+// with Stripe, Mailgun and the shipper desk faked: (1) store-checkout makes exactly ONE Stripe session; (2) the desk's
+// intake (desk.py resolve_lines reads metadata.breakdown, the book_N records only enrich) sees ONLY the print line;
+// (3) the eBook is delivered once: the paid session grants its download, the eBook email goes once, and a redelivered
+// webhook (after success, or after a print-email failure) never sends it again.
+const deskLines = (m) =>
+	// the desk's intake rule (shipper-desk/desk.py resolve_lines): every "sku:qty" token of breakdown is one Ingram line
+	String(m.breakdown ?? '').replace(/,/g, ' ').split(/\s+/).filter(Boolean).map((p) => {
+		const i = p.lastIndexOf(':');
+		return { sku: i < 0 ? p : p.slice(0, i), qty: Number(i < 0 ? 1 : p.slice(i + 1)) || 1 };
+	});
+const printOnlyErrs = (m, ebookSku) => {
+	const errs = [];
+	if (m.kind !== 'dvc_print') errs.push(`kind ${m.kind}: the desk ingests dvc_print only`);
+	const lines = deskLines(m);
+	if (!lines.length) errs.push('no print line for the desk');
+	for (const l of lines) {
+		if (l.sku === ebookSku || /ebook/i.test(l.sku)) errs.push(`eBook ${l.sku} reached the desk/Ingram lines`);
+		else if (!bookSkus.skus[l.sku]) errs.push(`${l.sku}: not a print SKU`);
+	}
+	return errs;
+};
+async function mixedSession(ebookSku, printSku) {
+	const calls = [];
+	let body = '';
+	const real = globalThis.fetch;
+	globalThis.fetch = async (url, init) => {
+		calls.push(`${init?.method ?? 'GET'} ${String(url)}`);
+		if (init?.method === 'POST') {
+			body = init.body;
+			return new Response(JSON.stringify({ id: 'cs_test_m10mixed00001', url: 'https://stripe.test/s' }));
+		}
+		return new Response(JSON.stringify({ data: [] }));
+	};
+	try {
+		const { onRequestPost } = await import('../functions/store-checkout.ts');
+		const res = await onRequestPost({
+			request: new Request('https://spiritmediapublishing.com/store-checkout', {
+				method: 'POST',
+				body: JSON.stringify({ counts: { [ebookSku]: 1, [printSku]: 1 }, country: 'US', email: 'buyer@test', site: 'smp' }),
+			}),
+			env: { STRIPE_STORE_SECRET_KEY: 'sk_test_stub' },
+		});
+		const form = new URLSearchParams(body);
+		const meta = {};
+		for (const [k, v] of form) {
+			const mk = /^metadata\[(.+)\]$/.exec(k);
+			if (mk) meta[mk[1]] = v;
+		}
+		return { status: res.status, calls, form, meta };
+	} finally {
+		globalThis.fetch = real;
+	}
+}
+
+test('M10 ONE CHECKOUT (mocked): one Stripe session, the desk gets only the print line, the eBook is delivered once', async () => {
+	const EB = 'm10-fixture-ebook';
+	const PRINT = 'gods-dream-pb';
+	assert.ok(bookSkus.skus[PRINT], 'the print SKU exists');
+	EBOOK_SKUS[EB] = { title: 'M10 Fixture Book', isbn: '', listCents: 599, bookSlug: 'm10-fixture', img: null, selectUntil: null, ownerSite: 'smp' };
+	try {
+		// (1) exactly one payment: one POST, to Stripe's checkout-session endpoint, carrying both lines
+		const co = await mixedSession(EB, PRINT);
+		assert.equal(co.status, 200);
+		const posts = co.calls.filter((c) => c.startsWith('POST '));
+		assert.deepEqual(posts, ['POST https://api.stripe.com/v1/checkout/sessions'], 'ONE checkout session, nothing else POSTed');
+		assert.ok([...co.form.values()].includes('M10 Fixture Book — eBook'), 'the eBook is a line of that same session');
+		assert.equal(co.meta.ebook_sku, EB);
+
+		// (2) the shipper desk: print line only (the eBook never reaches Ingram)
+		assert.deepEqual(printOnlyErrs(co.meta, EB), []);
+		assert.deepEqual(deskLines(co.meta), [{ sku: PRINT, qty: 1 }], 'exactly the print line');
+		// INJECT-DEFECT: break the split (the eBook added to breakdown, or the kind changed) and the check must fail
+		assert.ok(printOnlyErrs({ ...co.meta, breakdown: `${co.meta.breakdown},${EB}:1` }, EB).length, 'eBook in breakdown must fail');
+		assert.ok(printOnlyErrs({ ...co.meta, kind: 'ebook_direct' }, EB).length, 'a non-print kind must fail');
+		assert.ok(printOnlyErrs({ ...co.meta, breakdown: '' }, EB).length, 'a session with no print line must fail');
+
+		// (3) delivery: the paid session grants exactly this eBook's download
+		const { sessionGrantsEbook } = await import('../src/lib/ebookLink.ts');
+		const sid = 'cs_test_m10mixed00001';
+		assert.equal(sessionGrantsEbook({ id: sid, payment_status: 'paid', metadata: co.meta }, sid, EB), true);
+		assert.equal(sessionGrantsEbook({ id: sid, payment_status: 'unpaid', metadata: co.meta }, sid, EB), false);
+
+		// the webhook, with the session's REAL metadata, delivered; then redelivered (Stripe resends the same payload)
+		const ebookMails = (stripe) => stripe.mail.filter((x) => x.to === 'buyer@test' && /eBook/.test(x.subject)).length;
+		const ev = printEvent(co.meta, { id: sid, amount: 3598 });
+		const stripe = fakeStripe();
+		const first = await run(ev, { stripe });
+		assert.equal(first.status, 200);
+		assert.equal(ebookMails(stripe), 1, 'eBook email once');
+		assert.ok(stripe.sessions[sid].ebook_sent_at, 'stamped on the session');
+		assert.equal((await run(ev, { stripe })).status, 200, 'redelivery acknowledged');
+		assert.equal(ebookMails(stripe), 1, 'a redelivered webhook never sends the eBook twice');
+
+		// a redelivery after the PRINT email failed (5xx -> Stripe retries the same frozen payload, which has no
+		// ebook_sent_at): the eBook already went, so it must not go again; the print confirmation is retried
+		const sid2 = 'cs_test_m10mixed00002';
+		const ev2 = printEvent(co.meta, { id: sid2, amount: 3598 });
+		const s2 = fakeStripe();
+		const flaky = async (url, init) => {
+			if (String(url).includes('mailgun') && !/eBook/.test(Object.fromEntries(init.body).subject ?? '') && !flaky.failed) {
+				flaky.failed = true;
+				return new Response('down', { status: 500 });
+			}
+			return s2.handle(url, init);
+		};
+		const failed = await run(ev2, { stripe: { ...s2, handle: flaky } });
+		assert.equal(failed.status >= 500, true, 'a failed print email asks Stripe to redeliver');
+		assert.equal(ebookMails(s2), 1);
+		const retried = await run(ev2, { stripe: s2 });
+		assert.equal(retried.status, 200);
+		assert.equal(ebookMails(s2), 1, 'the retry never resends the eBook');
+		assert.ok(s2.mail.some((x) => x.to === 'buyer@test' && /^Your Spirit Media Publishing order/.test(x.subject)), 'the print confirmation goes on the retry');
+	} finally {
+		delete EBOOK_SKUS[EB];
+	}
+});
