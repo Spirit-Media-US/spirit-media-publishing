@@ -2856,6 +2856,7 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 				request: new Request(`https://${PROD}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut, session: sid }) }),
 				env: { TRANSLATION_PAY_SECRET: SECRET },
 			});
+			assert.equal(st.status, 402, 'status refuses (4xx) before payment');
 			assert.deepEqual(await st.json(), { ok: true, open: false, reason: 'not_paid' });
 		});
 		assert.equal(calls, 0);
@@ -2979,6 +2980,15 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 			assert.equal(j.ticket, 'valid');
 			const up = await onRequestPost({ request: mp(DEV, { ut, session: 'cs_test_x' }, [pdf()], '/api/author-survey?upload=files'), env: ENV });
 			assert.equal((await up.json()).dryRun, true);
+			// no ticket / forged ticket = refused (403) on the preview too
+			const bad = await onRequestPost({
+				request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut: 'tu1.forged.forged', session: '' }) }),
+				env: ENV,
+			});
+			assert.equal(bad.status, 403);
+			assert.equal((await bad.json()).open, false);
+			const badUp = await onRequestPost({ request: mp(DEV, { ut: '' }, [pdf()], '/api/author-survey?upload=files'), env: ENV });
+			assert.equal(badUp.status, 403);
 		});
 		assert.equal(calls, 0);
 	});

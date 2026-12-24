@@ -675,14 +675,17 @@ export async function uploadStatus(request, env, deps = {}) {
 	} catch {
 		return json({ ok: false, error: 'Invalid request.' }, 400);
 	}
-	if (dryRun) return json(await dryGate(env, b.ut));
+	if (dryRun) {
+		const d = await dryGate(env, b.ut);
+		return json(d, d.ticket === 'valid' ? 200 : 403); // a missing or forged ticket is refused outright
+	}
 	const g = await uploadGate({
 		secret: env.TRANSLATION_PAY_SECRET,
 		ticket: b.ut,
 		sessionId: b.session,
 		getSession: deps.getSession ?? sessionReader(env),
 	});
-	if (!g.ok) return json({ ok: true, open: false, reason: g.error }, 200);
+	if (!g.ok) return json({ ok: true, open: false, reason: g.error }, g.status); // 402 / 403 / 409: refused
 	return json({ ok: true, open: true, kind: g.kind, quotedWords: g.quotedWords });
 }
 
@@ -763,6 +766,15 @@ export async function uploadIntake(request, env, deps = {}) {
 	}
 	if (dryRun) {
 		const g = await dryGate(env, val('ut'));
+		if (g.ticket !== 'valid')
+			return json(
+				{
+					...g,
+					ok: false,
+					error: 'This upload link is not valid. Please use the link from your payment page.',
+				},
+				403,
+			);
 		return json({
 			...g,
 			wouldSend:
