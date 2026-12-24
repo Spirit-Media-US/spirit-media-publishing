@@ -65,6 +65,7 @@ import {
 	storeTagErrors,
 	storeTags,
 } from '../src/store-engine/lib/storeEngine.ts';
+import { mintUploadTicket, quotedWordsFromTitle, uploadReturnUrl } from './_lib/signed-order.js';
 
 interface Env extends RiabGateEnv {
 	STRIPE_STORE_SECRET_KEY?: string;
@@ -510,15 +511,24 @@ export function claimFitsKind(c: PayClaim, kind: SignedServiceKind): boolean {
 export function translationCheckoutForm(
 	c: PayClaim,
 	returnUrl: string,
+	successUrl?: string,
 ): Record<string, string | number> {
-	return serviceCheckoutForm('translation_edition', c, returnUrl);
+	return serviceCheckoutForm('translation_edition', c, returnUrl, successUrl);
 }
 
+// ORDER (Kevin L5559, deploy 2026-12-24 06:28Z: sign, pay, THEN upload): the author pays here, then Stripe returns them
+// to the SMP page (successUrl = functions/_lib/signed-order.js uploadReturnUrl: ?session={CHECKOUT_SESSION_ID}&ut=tu1)
+// whose upload panel opens only once the webhook has stamped the session PAID. Cancel returns to the signing page.
+// metadata[quoted_words] = the word count the price was set from (read from the signed envelope title), so the upload
+// can flag a file that differs for a NEW QUOTE (never an automatic charge).
 export function serviceCheckoutForm(
 	kind: SignedServiceKind,
 	c: PayClaim,
 	returnUrl: string,
+	successUrl?: string,
 ): Record<string, string | number> {
+	const words = quotedWordsFromTitle(c.t);
+	const quoted: Record<string, string> = words ? { 'metadata[quoted_words]': String(words) } : {};
 	const service: Record<string, string> =
 		kind === 'publishing_service'
 			? {
@@ -532,7 +542,7 @@ export function serviceCheckoutForm(
 		'line_items[0][price_data][currency]': 'usd',
 		'line_items[0][price_data][unit_amount]': c.a,
 		'line_items[0][price_data][product_data][name]': String(c.t).slice(0, 250),
-		success_url: `${returnUrl}?pay=done`,
+		success_url: successUrl || `${returnUrl}?pay=done`,
 		cancel_url: `${returnUrl}?pay=cancelled`,
 		'metadata[kind]': kind,
 		'metadata[envelope]': c.e,
@@ -542,6 +552,7 @@ export function serviceCheckoutForm(
 		'payment_intent_data[description]': String(c.t).slice(0, 250),
 		'payment_intent_data[metadata][kind]': kind,
 		'payment_intent_data[metadata][envelope]': c.e,
+		...quoted,
 		...service,
 	};
 }
@@ -573,7 +584,16 @@ export async function signedServiceCheckout(
 			'This payment link is not valid or has expired. Please reload your agreement page and try again.',
 			403,
 		);
-	const form = serviceCheckoutForm(kind, claim, returnUrl);
+	const ticket = await mintUploadTicket(env.TRANSLATION_PAY_SECRET as string, {
+		e: claim.e,
+		k: kind,
+	});
+	const form = serviceCheckoutForm(
+		kind,
+		claim,
+		returnUrl,
+		uploadReturnUrl(new URL(request.url).origin, kind, ticket),
+	);
 	const key = env.STRIPE_STORE_SECRET_KEY || '';
 	const prod = TE_PROD_HOSTS.has(new URL(request.url).hostname);
 	if (kind === 'publishing_service' && prod && !publishingServiceApproved(claim.s))

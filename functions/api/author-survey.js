@@ -9,7 +9,15 @@
 // root) because a root-level functions/ directory is compiled into the Pages
 // Worker alongside the static assets. Route: POST /api/author-survey
 
+import PS_PRICING from '../../src/data/publishing-service-pricing.json';
 import TI_PRICING from '../../src/data/translation-pricing.json';
+import {
+	requoteCheck,
+	stripeGetSession,
+	uploadGate,
+	uploadNotice,
+	verifyUploadTicket,
+} from '../_lib/signed-order.js';
 
 const GHL_LOCATION_ID = 'oPP9m0hKJpU6cFB7yD9w';
 const MAILGUN_DOMAIN = 'notify.spiritmediapublishing.com';
@@ -39,6 +47,11 @@ const json = (obj, status = 200) =>
 	});
 
 export async function onRequestPost({ request, env }) {
+	// ORDER (Kevin L5559): the book files come LAST, after e-sign and a PAID, webhook-confirmed payment.
+	// ?upload=status (JSON {session, ut}) answers whether the upload is open; ?upload=files takes the files.
+	const upload = new URL(request.url).searchParams.get('upload');
+	if (upload === 'status') return uploadStatus(request, env);
+	if (upload === 'files') return uploadIntake(request, env);
 	// Author offer sign-up (/publish-your-book/, master plan M12) posts multipart to ?offer=author.
 	if (new URL(request.url).searchParams.get('offer') === 'author') {
 		return authorOfferIntake(request, env);
@@ -181,8 +194,9 @@ export async function onRequestPost({ request, env }) {
 
 // ---------------------------------------------------------------------------
 // Translation Edition intake — POST /api/author-survey (multipart/form-data)
-// From the upload form on /translate-your-book/. Sends the team one Mailgun notice with
-// the author's files attached (Reply-To = the author) and adds a tagged GHL contact + note.
+// From the checkout on /translate-your-book/ (ORDER step, Kevin L5559: account, purchase, agreement; NO files: the
+// book is uploaded after e-sign + a PAID session, ?upload=files below). Sends the team one notice (Reply-To = the
+// author) and adds a tagged GHL contact + note.
 // Identity is the EMAIL ONLY (same rule as smp-forms submit.js: /contacts/upsert also matches
 // on phone and once overwrote an unrelated contact). Existing contact = additive only.
 // Never emails the author. PHASE 2 (Kevin 2026-12-20 00:15Z, SIGN then PAY on one screen): a clean auto quote for a
@@ -223,30 +237,30 @@ export function tiPrice(P, { door, words, langCount, reletterPages }) {
 	return sub - save;
 }
 
-/** The self-serve hand-off payload, or { person: reason }. Pure. */
+/** The self-serve hand-off payload, or { person: reason }. Pure.
+ *  ORDER (Kevin L5559, deploy 2026-12-24 06:28Z): the price is set from the WORD COUNT the author entered (field
+ *  `words`), re-priced here from translation-pricing.json; the file comes after payment, and a file that differs gets a
+ *  NEW QUOTE from the team (signed-order.js requoteCheck), never an automatic charge. */
 export function tiSelfServe(val, fd) {
 	if (val('review') !== 'auto' || val('rights') !== 'yes')
 		return { person: 'exception or rights review' };
 	if (val('smp_published') !== 'yes') return { person: 'not published by SMP' };
 	let q;
-	let chk;
 	try {
 		q = JSON.parse(val('quote') || 'null');
-		chk = JSON.parse(val('auto_check') || 'null');
 	} catch {
 		return { person: 'quote unreadable' };
 	}
-	if (!q || !chk || chk.kind !== 'pdf' || q.source !== 'file')
-		return { person: 'no instant file quote' };
+	if (!q) return { person: 'no quote' };
 	const door = val('door') === 'childrens' ? 'childrens' : 'all';
 	const languages = val('languages')
 		.split(/[,\n;]+/)
 		.map((x) => x.trim())
 		.filter(Boolean);
-	const words = Math.floor(Number(chk.words) || 0);
+	const words = Math.floor(Number(val('words')) || 0);
 	const reletterPages =
 		door === 'childrens' && val('art_text') === 'reletter'
-			? Math.max(0, Math.floor(Number(q.reletterPages) || 0))
+			? Math.max(0, Math.floor(Number(val('reletter_pages')) || 0))
 			: 0;
 	if (!languages.length || words < TI_PRICING.auto.minWords || words > TI_PRICING.auto.maxWords)
 		return { person: 'outside auto limits' };
@@ -261,6 +275,7 @@ export function tiSelfServe(val, fd) {
 			book_byline: val('book_author') || val('name'),
 			languages,
 			formats: fd.getAll('formats').map(String).filter(Boolean),
+			words,
 			total_usd: total,
 			smp_published: true,
 		},
@@ -283,9 +298,18 @@ async function translationIntake(request, env) {
 	const email = val('email').toLowerCase();
 	const title = val('book_title');
 	const languages = val('languages');
-	const link = val('files_link');
 	const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
-	const total = files.reduce((n, f) => n + f.size, 0);
+	// ORDER (Kevin L5559): no file before e-sign + payment. The upload step (?upload=files) takes it after a PAID session.
+	if (files.length || val('files_link'))
+		return json(
+			{
+				ok: false,
+				error:
+					'Your book is uploaded after you sign and pay. Please continue to your agreement first.',
+			},
+			400,
+		);
+	const words = Math.floor(Number(val('words')) || 0);
 
 	const missing = [];
 	if (!door) missing.push("which door (children's book or other book)");
@@ -293,19 +317,9 @@ async function translationIntake(request, env) {
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('a valid email');
 	if (!title) missing.push('the book title');
 	if (!languages) missing.push('the language(s) you want');
-	if (!files.length && !/^https?:\/\//i.test(link)) missing.push('your files or a link to them');
+	if (words < 1) missing.push('the number of words in your book');
 	if (!['yes', 'review'].includes(val('rights'))) missing.push('answers to the rights questions');
 	if (missing.length) return json({ ok: false, error: `Please add ${missing.join(', ')}.` }, 400);
-	if (total > TI_MAX_BYTES) {
-		return json(
-			{
-				ok: false,
-				error:
-					'Your files are over 20 MB. Please share them with a link (Google Drive, Dropbox or WeTransfer) instead.',
-			},
-			413,
-		);
-	}
 
 	const rows = [
 		['Door', TI_DOORS[door]],
@@ -316,15 +330,11 @@ async function translationIntake(request, env) {
 		['Author', val('book_author')],
 		['Where it is published (link or ISBN)', val('book_link')],
 		['Language(s) wanted', languages],
+		['Word count entered by the author (the price is set from it)', String(words)],
 		['Formats wanted', fd.getAll('formats').map(String).join(', ')],
 		[
 			"Words painted into the art (children's)",
 			door === 'childrens' ? TI_ART[val('art_text')] || '' : '',
-		],
-		['Link to files', link],
-		[
-			'Files attached',
-			files.map((f) => `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`).join('; '),
 		],
 		['Notes', val('notes')],
 		['Rights answers', val('rights_answers') || (val('rights') === 'yes' ? 'All yes' : '')],
@@ -339,7 +349,7 @@ async function translationIntake(request, env) {
 			'Quote shown to the author (JSON, browser-computed: re-check before the agreement)',
 			val('quote'),
 		],
-		['Automatic file check', val('auto_check')],
+		['Files', 'Uploaded by the author after signing and payment (a second notice).'],
 	].filter((r) => r[1]);
 	const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
 	const tag = val('review') === 'person' ? 'QUOTE NEEDED' : 'QUOTE APPROVED';
@@ -359,8 +369,6 @@ async function translationIntake(request, env) {
 				: { next: 'a person will contact you', reason: ss.person },
 			subject,
 			fields: Object.fromEntries(rows),
-			fileCount: files.length,
-			totalBytes: total,
 		});
 	}
 
@@ -368,29 +376,17 @@ async function translationIntake(request, env) {
 	let ghlOk = false;
 	if (env.MAILGUN_API_KEY) {
 		try {
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
-				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
-				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
-				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
-				</table>
-				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free inspection, then the Translation Edition agreement (e-sign).</p>
-			</div>`;
-			const mg = new FormData();
-			mg.append('from', 'SMP Translation Editions <survey@notify.spiritmediapublishing.com>');
-			for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());
-			mg.append('subject', subject);
-			mg.append('text', text);
-			mg.append('html', html);
-			mg.append('h:Reply-To', email);
-			for (const f of files) mg.append('attachment', f, f.name);
-			const r = await fetch(`https://api.mailgun.net/v3/${MAILGUN_DOMAIN}/messages`, {
-				method: 'POST',
-				headers: { Authorization: 'Basic ' + btoa('api:' + env.MAILGUN_API_KEY) },
-				body: mg,
+			emailOk = await teamMail(env, {
+				from: 'SMP Translation Editions <survey@notify.spiritmediapublishing.com>',
+				subject,
+				text,
+				html: rowsHtml(
+					subject,
+					rows,
+					'Next: the author signs the agreement and pays, then uploads the book.',
+				),
+				replyTo: email,
 			});
-			emailOk = r.ok;
-			if (!r.ok)
-				console.log('translation intake mailgun', r.status, (await r.text()).slice(0, 200));
 		} catch (e) {
 			console.log('translation intake mailgun error', e);
 		}
@@ -413,30 +409,65 @@ async function translationIntake(request, env) {
 		return json({ ok: false, error: 'We could not receive your upload. Please try again.' }, 502);
 	}
 	// Self-serve: the agreement + signing link (fails soft: the team notice above already has everything).
-	let signUrl = '';
-	if (ss.payload && env.ESIGN_SELFSERVE_URL && env.ESIGN_SELFSERVE_SECRET) {
-		try {
-			const r = await fetch(env.ESIGN_SELFSERVE_URL, {
-				method: 'POST',
-				headers: {
-					'content-type': 'application/json',
-					'x-selfserve-key': env.ESIGN_SELFSERVE_SECRET,
-				},
-				body: JSON.stringify(ss.payload),
-			});
-			const out = await r.json().catch(() => ({}));
-			if (
-				r.ok &&
-				typeof out.signUrl === 'string' &&
-				out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')
-			)
-				signUrl = out.signUrl;
-			else console.log('translation selfserve refused', r.status, out.error || '');
-		} catch (e) {
-			console.log('translation selfserve error', e);
-		}
-	}
+	const signUrl = ss.payload ? await esignSelfServe(env, ss.payload) : '';
 	return json({ ok: true, emailOk, ghlOk, ...(signUrl ? { signUrl } : {}) });
+}
+
+/** The SMP e-sign host makes the agreement (community /api/esign/selfserve) and returns the signing link. '' = none. */
+async function esignSelfServe(env, payload) {
+	if (!env.ESIGN_SELFSERVE_URL || !env.ESIGN_SELFSERVE_SECRET) return '';
+	try {
+		const r = await fetch(env.ESIGN_SELFSERVE_URL, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				'x-selfserve-key': env.ESIGN_SELFSERVE_SECRET,
+			},
+			body: JSON.stringify(payload),
+		});
+		const out = await r.json().catch(() => ({}));
+		if (
+			r.ok &&
+			typeof out.signUrl === 'string' &&
+			out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')
+		)
+			return out.signUrl;
+		console.log('esign selfserve refused', r.status, out.error || '');
+	} catch (e) {
+		console.log('esign selfserve error', e);
+	}
+	return '';
+}
+
+const rowsHtml = (
+	subject,
+	rows,
+	foot,
+) => `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
+				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
+				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
+				</table>
+				<p style="color:#78716c;font-size:12px;margin-top:12px;">${esc(foot)}</p>
+			</div>`;
+
+/** One team notice (Mailgun, Reply-To = the author, files attached). Never emails the author. -> sent? */
+async function teamMail(env, { from, subject, text, html, replyTo, files = [] }) {
+	const mg = new FormData();
+	mg.append('from', from);
+	for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());
+	mg.append('subject', subject);
+	mg.append('text', text);
+	mg.append('html', html);
+	if (replyTo) mg.append('h:Reply-To', replyTo);
+	for (const f of files) mg.append('attachment', f, f.name);
+	const r = await fetch(`https://api.mailgun.net/v3/${MAILGUN_DOMAIN}/messages`, {
+		method: 'POST',
+		headers: { Authorization: 'Basic ' + btoa('api:' + env.MAILGUN_API_KEY) },
+		body: mg,
+	});
+	if (!r.ok) console.log('team notice mailgun', r.status, (await r.text()).slice(0, 200));
+	return r.ok;
 }
 
 // ── Author offer sign-up (/publish-your-book/, master plan M12, pmpublish 2026-12-24) ─────────────────────────────
@@ -471,28 +502,74 @@ export function aoRows(val, fd, files) {
 		['Formats the book has today', fd.getAll('have_formats').map(String).join(', ')],
 		['Add-ons wanted', fd.getAll('addons').map(String).join(', ')],
 		['Translation languages', val('languages')],
-		['Link to files', val('files_link')],
+		['Word count entered by the author', val('words')],
+		['E-sign consent', val('esign_consent') === 'yes' ? 'Yes, agrees to sign and pay online' : ''],
 		[
-			'Files attached',
-			files.map((f) => `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`).join('; '),
+			'Files',
+			'Uploaded by the author after signing (and paying for any add-on), in a second notice.',
 		],
 		['Rights answers', rights],
 		['Notes', val('notes')],
 	].filter((r) => r[1]);
 }
 
-/** -> error text for a sign-up that cannot be accepted, else ''. Pure. */
-export function aoMissing(val, files) {
+/** -> error text for a sign-up that cannot be accepted, else ''. Pure.
+ *  esign_consent is checked HERE, on the server (the page's tick box alone was not enough: coordinator 2026-12-24). */
+export function aoMissing(val, _files) {
 	const missing = [];
 	if (!val('name')) missing.push('your name');
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email').toLowerCase())) missing.push('a valid email');
 	if (!val('book_title')) missing.push('the book title');
 	if (!AO_STATUS[val('book_status')]) missing.push('where your book stands today');
-	if (!files.length && !/^https?:\/\//i.test(val('files_link')))
-		missing.push('your files or a link to them');
 	if ([1, 2, 3, 4].some((i) => !['yes', 'no'].includes(val(`r${i}`))))
 		missing.push('answers to the rights questions');
+	if (val('esign_consent') !== 'yes') missing.push('your agreement to sign electronically');
 	return missing.length ? `Please add ${missing.join(', ')}.` : '';
+}
+
+// ── Publishing service self-serve (M29 kind publishing_service, Kevin L5559 order) ─────────────────────────────────────
+// The add-on that has a word-count price (the accessible eBook, door `ebook` of publishing-service-pricing.json) goes
+// to the e-sign host like a Translation Edition: agreement -> pay -> upload. Price = the WORD COUNT the author entered.
+// price_cents only on production (all null today = a person sends the quote); draft_cents only off production (DRAFT).
+// Audiobook tiers carry no number at all, so an audiobook always goes to a person.
+export const PS_ADDON_DOOR = { 'Accessible eBook': 'ebook' };
+export function psPrice(P, door, words, { draft = false } = {}) {
+	const d = P.doors[door];
+	if (!d || !words) return null;
+	const cents = (x) => (x ? (draft ? (x.draft_cents ?? null) : (x.price_cents ?? null)) : null);
+	const hit = d.bands.find((b) => !b.max || words <= b.max);
+	if (hit) return cents(hit);
+	const last = d.bands[d.bands.length - 1];
+	const base = cents(last);
+	const over = cents(d.over);
+	if (base == null || over == null) return null;
+	return base + Math.ceil((words - last.max) / d.over.per) * over;
+}
+/** The publishing-service hand-off payload, or { person: reason }. Pure. */
+export function psSelfServe(val, fd, { prod = false, P = PS_PRICING } = {}) {
+	const addons = fd.getAll('addons').map(String);
+	const paid = addons.filter((a) => PS_ADDON_DOOR[a]);
+	if (!paid.length)
+		return { person: addons.length ? 'add-on without a set price' : 'no paid add-on' };
+	if (paid.length > 1) return { person: 'more than one paid add-on' };
+	if ([1, 2, 3, 4].some((i) => val(`r${i}`) !== 'yes')) return { person: 'rights review' };
+	const service = PS_ADDON_DOOR[paid[0]];
+	const words = Math.floor(Number(val('words')) || 0);
+	if (words < 1) return { person: 'no word count' };
+	const cents = psPrice(P, service, words, { draft: !prod });
+	if (cents == null || cents < 10000) return { person: 'price not set' };
+	return {
+		payload: {
+			kind: 'publishing_service',
+			service,
+			author_name: val('name'),
+			email: val('email').toLowerCase(),
+			book_title: val('book_title'),
+			book_byline: val('book_author') || val('name'),
+			words,
+			total_usd: Math.round(cents / 100),
+		},
+	};
 }
 
 async function authorOfferIntake(request, env) {
@@ -509,19 +586,18 @@ async function authorOfferIntake(request, env) {
 	const email = val('email').toLowerCase();
 	const title = val('book_title');
 	const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
-	const total = files.reduce((n, f) => n + f.size, 0);
 	const bad = aoMissing(val, files);
 	if (bad) return json({ ok: false, error: bad }, 400);
-	if (total > TI_MAX_BYTES) {
+	// ORDER (Kevin L5559): no file before the agreement (and any add-on payment). ?upload=files takes it afterwards.
+	if (files.length || val('files_link'))
 		return json(
 			{
 				ok: false,
-				error:
-					'Your files are over 20 MB. Please share them with a link (Google Drive, Dropbox or WeTransfer) instead.',
+				error: 'Your book is uploaded after you sign. Please continue to your agreement first.',
 			},
-			413,
+			400,
 		);
-	}
+	const ps = psSelfServe(val, fd, { prod: !dryRun });
 	const review = [1, 2, 3, 4].every((i) => val(`r${i}`) === 'yes') ? '' : 'RIGHTS REVIEW';
 	const rows = aoRows(val, fd, files);
 	const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -530,39 +606,31 @@ async function authorOfferIntake(request, env) {
 		return json({
 			ok: true,
 			dryRun: true,
-			next: 'free check and positioning, then the agreement by e-sign (sign.spiritmediapublishing.com)',
+			next: ps.payload
+				? 'sign the add-on agreement, pay on the same screen, then upload (the e-sign host would make the agreement from this)'
+				: 'the team prepares the agreement by e-sign (sign.spiritmediapublishing.com); the upload follows the signature',
+			selfServe: ps.payload
+				? { quote: (({ email: _e, ...shown }) => shown)(ps.payload), priceIsDraft: true }
+				: { reason: ps.person },
 			subject,
 			fields: Object.fromEntries(rows.filter(([k]) => k !== 'Email')),
-			fileCount: files.length,
-			totalBytes: total,
 		});
 	}
 	let emailOk = false;
 	let ghlOk = false;
 	if (env.MAILGUN_API_KEY) {
 		try {
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
-				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
-				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
-				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
-				</table>
-				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free check and positioning, then the agreement (e-sign). Record it in the author offer sign-up log.</p>
-			</div>`;
-			const mg = new FormData();
-			mg.append('from', 'SMP Author Offer <survey@notify.spiritmediapublishing.com>');
-			for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());
-			mg.append('subject', subject);
-			mg.append('text', text);
-			mg.append('html', html);
-			mg.append('h:Reply-To', email);
-			for (const f of files) mg.append('attachment', f, f.name);
-			const r = await fetch(`https://api.mailgun.net/v3/${MAILGUN_DOMAIN}/messages`, {
-				method: 'POST',
-				headers: { Authorization: 'Basic ' + btoa('api:' + env.MAILGUN_API_KEY) },
-				body: mg,
+			emailOk = await teamMail(env, {
+				from: 'SMP Author Offer <survey@notify.spiritmediapublishing.com>',
+				subject,
+				text,
+				html: rowsHtml(
+					subject,
+					rows,
+					'Next step: free check and positioning, then the agreement (e-sign); the author uploads after signing. Record it in the author offer sign-up log.',
+				),
+				replyTo: email,
 			});
-			emailOk = r.ok;
-			if (!r.ok) console.log('author offer mailgun', r.status, (await r.text()).slice(0, 200));
 		} catch (e) {
 			console.log('author offer mailgun error', e);
 		}
@@ -589,7 +657,163 @@ async function authorOfferIntake(request, env) {
 	if (!emailOk && !ghlOk) {
 		return json({ ok: false, error: 'We could not receive your sign-up. Please try again.' }, 502);
 	}
-	return json({ ok: true, emailOk, ghlOk });
+	const signUrl = ps.payload ? await esignSelfServe(env, ps.payload) : '';
+	return json({ ok: true, emailOk, ghlOk, ...(signUrl ? { signUrl } : {}) });
+}
+
+// ── UPLOAD (step 5 of Kevin's L5559 order) — only after a PAID, webhook-confirmed session ────────────────────────────
+// The author returns from Stripe to the SMP page with ?session=<id>&ut=<tu1 ticket> (store-checkout.ts). The page asks
+// ?upload=status, then posts the files to ?upload=files. Both run uploadGate (functions/_lib/signed-order.js): ticket
+// valid + session paid + webhook stamp notified_at + same envelope/kind. A file whose word count differs from the
+// quoted count goes to the team as NEW QUOTE NEEDED; nothing is charged (this path only READS Stripe).
+// Off the production host = DRY RUN: the ticket is checked, Stripe is never called, nothing is sent.
+export async function uploadStatus(request, env, deps = {}) {
+	const dryRun = !TI_PROD_HOSTS.has(new URL(request.url).hostname);
+	let b;
+	try {
+		b = await request.json();
+	} catch {
+		return json({ ok: false, error: 'Invalid request.' }, 400);
+	}
+	if (dryRun) return json(await dryGate(env, b.ut));
+	const g = await uploadGate({
+		secret: env.TRANSLATION_PAY_SECRET,
+		ticket: b.ut,
+		sessionId: b.session,
+		getSession: deps.getSession ?? sessionReader(env),
+	});
+	if (!g.ok) return json({ ok: true, open: false, reason: g.error }, 200);
+	return json({ ok: true, open: true, kind: g.kind, quotedWords: g.quotedWords });
+}
+
+const sessionReader = (env) =>
+	env.STRIPE_STORE_SECRET_KEY ? (sid) => stripeGetSession(env.STRIPE_STORE_SECRET_KEY, sid) : null;
+
+async function dryGate(env, ut) {
+	const t = env.TRANSLATION_PAY_SECRET
+		? await verifyUploadTicket(env.TRANSLATION_PAY_SECRET, ut)
+		: null;
+	if (t?.k === 'distribution') {
+		// No payment step: the signed ticket alone decides (no Stripe call exists on this path). Preview still sends nothing.
+		const g = await uploadGate({ secret: env.TRANSLATION_PAY_SECRET, ticket: ut });
+		return {
+			ok: true,
+			dryRun: true,
+			open: g.ok,
+			kind: 'distribution',
+			ticket: 'valid',
+			reason: g.ok
+				? 'Preview: signed distribution agreement, no payment step. The upload panel shows; nothing is sent off the live site.'
+				: 'Preview: the agreement is not signed yet.',
+		};
+	}
+	return {
+		ok: true,
+		dryRun: true,
+		open: false,
+		ticket: t ? 'valid' : 'missing or invalid',
+		reason:
+			'Preview: the upload opens only after Stripe confirms the payment PAID and the store webhook stamps it. No Stripe call is made off the live site.',
+	};
+}
+
+/** The re-quote check for a gated upload: the price band of the order's own word-count pricing (deploy ruling
+ *  2026-12-24 06:41Z). Translation = translation-pricing.json door `all` (the tp1 claim carries no door; both doors
+ *  share the same bands today); publishing service = its service door. Distribution-only has no fee: never a quote. */
+export function requoteFor(g, counted) {
+	if (g.kind === 'distribution')
+		return { requote: false, reason: 'distribution only: no fee, no quote' };
+	const door =
+		g.kind === 'publishing_service'
+			? PS_PRICING.doors[g.service || '']
+			: TI_PRICING.doors[g.door || 'all'] || TI_PRICING.doors.all;
+	return requoteCheck(g.quotedWords, counted, door);
+}
+
+export async function uploadIntake(request, env, deps = {}) {
+	const dryRun = !TI_PROD_HOSTS.has(new URL(request.url).hostname);
+	let fd;
+	try {
+		fd = await request.formData();
+	} catch {
+		return json({ ok: false, error: 'Invalid request.' }, 400);
+	}
+	const val = (k) => String(fd.get(k) || '').trim();
+	if (val('website_hp')) return json({ ok: true });
+	const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
+	const total = files.reduce((n, f) => n + f.size, 0);
+	const link = val('files_link');
+	if (!files.length && !/^https?:\/\//i.test(link))
+		return json({ ok: false, error: 'Please upload your book or add a link to your files.' }, 400);
+	if (total > TI_MAX_BYTES)
+		return json(
+			{
+				ok: false,
+				error:
+					'Your files are over 20 MB. Please share them with a link (Google Drive, Dropbox or WeTransfer) instead.',
+			},
+			413,
+		);
+	let counted = 0;
+	try {
+		const chk = JSON.parse(val('auto_check') || 'null');
+		if (chk?.kind === 'pdf') counted = Math.floor(Number(chk.words) || 0);
+	} catch {
+		counted = 0;
+	}
+	if (dryRun) {
+		const g = await dryGate(env, val('ut'));
+		return json({
+			...g,
+			wouldSend:
+				'the files to the team, after the PAID check; a word count that differs from the quote = NEW QUOTE NEEDED, never a charge',
+			fileCount: files.length,
+			totalBytes: total,
+			countedWords: counted || null,
+		});
+	}
+	const g = await uploadGate({
+		secret: env.TRANSLATION_PAY_SECRET,
+		ticket: val('ut'),
+		sessionId: val('session'),
+		getSession: deps.getSession ?? sessionReader(env),
+	});
+	if (!g.ok) {
+		const msg = {
+			upload_link_invalid:
+				'This upload link is not valid. Please use the link from your payment page.',
+			not_paid: 'Your upload opens after your payment is confirmed.',
+			payment_confirming: 'We are still confirming your payment. Please try again in a minute.',
+			not_signed: 'Your upload opens after you sign your agreement.',
+		};
+		return json(
+			{ ok: false, error: msg[g.error] || 'Your upload is not open yet.', reason: g.error },
+			g.status,
+		);
+	}
+	const rq = requoteFor(g, counted);
+	const n = uploadNotice(g, rq, {
+		title: val('book_title'),
+		fileNames: files.map((f) => `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`),
+		link,
+	});
+	const send =
+		deps.sendTeam ??
+		((m) =>
+			env.MAILGUN_API_KEY
+				? teamMail(env, {
+						from: 'SMP Book Files <survey@notify.spiritmediapublishing.com>',
+						subject: m.subject,
+						text: m.body,
+						html: `<pre style="font:14px/1.5 ui-monospace,monospace">${esc(m.body)}</pre>`,
+						replyTo: g.email,
+						files,
+					})
+				: Promise.resolve(false));
+	const ok = await send(n, files);
+	if (!ok)
+		return json({ ok: false, error: 'We could not receive your upload. Please try again.' }, 502);
+	return json({ ok: true, requote: rq.requote, charged: false });
 }
 
 async function tiGhl(

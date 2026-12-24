@@ -2642,3 +2642,354 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 	});
 	assert.equal(calls, 0, 'Stripe never called');
 });
+
+// ---- ORDER: Kevin L5559 for both signed checkouts (Translation Edition + publishing service) ----------------------------
+// account -> purchase (price from the ENTERED word count) -> agreement e-sign -> payment -> upload (only after a PAID,
+// webhook-confirmed session) -> next steps. A file that differs = NEW QUOTE notice, never a charge (deploy 2026-12-24
+// 06:28Z). Kevin L5478: NO Stripe call of any kind. Every case runs with globalThis.fetch stubbed to THROW and asserts 0
+// calls; the paid state is a stub session object handed to the gate, never a request. Extra fix (coordinator 12-24):
+// the server requires esign_consent on the author-offer sign-up.
+{
+	const { createHmac } = await import('node:crypto');
+	const SECRET = 'translation-pay-test-secret-0123456789abcdef';
+	const ENV = { TRANSLATION_PAY_SECRET: SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const DEV = 'translate-wow.spirit-media-publishing.pages.dev';
+	const PROD = 'spiritmediapublishing.com';
+	const E = '11111111-2222-3333-4444-555555555555';
+	const RET = 'https://sign.spiritmediapublishing.com/sign/es1.abc';
+	const offline = async (fn) => {
+		const real = globalThis.fetch;
+		let calls = 0;
+		globalThis.fetch = async () => {
+			calls++;
+			throw new Error('no network in tests (Kevin L5478)');
+		};
+		try {
+			await fn();
+		} finally {
+			globalThis.fetch = real;
+		}
+		return calls;
+	};
+	const tp = (claim) => {
+		const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
+		return `tp1.${body}.${createHmac('sha256', SECRET).update(`tp1|${body}`).digest('base64url')}`;
+	};
+	const exp = () => Math.floor(Date.now() / 1000) + 3600;
+	const TE = () => ({ e: E, a: 150000, t: 'Translation Edition (self-serve): Book in French, 45,000 words, US$1,500', x: exp() });
+	const PS = () => ({ e: E, a: 19900, t: 'Publishing service (self-serve, ebook): Book, 40,000 words, US$199', x: exp(), s: 'ebook' });
+	const mp = (host, fields, files = [], path = '/api/author-survey') => {
+		const fd = new FormData();
+		for (const [k, v] of Object.entries(fields)) for (const one of [].concat(v)) fd.append(k, one);
+		for (const f of files) fd.append('files', f, f.name);
+		return new Request(`https://${host}${path}`, { method: 'POST', body: fd });
+	};
+	const TI = (o = {}) => ({
+		door: 'all', name: 'Ann Author', email: 'ann@example.com', book_title: 'Book', languages: 'French', words: '45000',
+		smp_published: 'yes', rights: 'yes', review: 'auto', quote: JSON.stringify({ total: 0 }), ...o,
+	});
+	const AO = (o = {}) => ({
+		name: 'Ann Author', email: 'ann@example.com', book_title: 'Book', book_status: 'self',
+		r1: 'yes', r2: 'yes', r3: 'yes', r4: 'yes', esign_consent: 'yes', ...o,
+	});
+	const pdf = () => new File([new Uint8Array(2000)], 'book.pdf', { type: 'application/pdf' });
+	const readJson = (rel) => JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 'utf8'));
+	const valOf = (fd) => (k) => String(fd.get(k) || '').trim();
+
+	test('ORDER translation: the agreement fee = the price of the word count the author ENTERED (server re-price)', async () => {
+		const { tiSelfServe, tiPrice } = await import('../functions/api/author-survey.js');
+		const P = readJson('../src/data/translation-pricing.json');
+		for (const [words, langs] of [[45000, 'French'], [90000, 'French, Spanish, Portuguese'], [800, 'Hindi']]) {
+			const door = words < 1000 ? 'childrens' : 'all';
+			const price = tiPrice(P, { door, words, langCount: langs.split(',').length, reletterPages: 0 });
+			const f = TI({ door, words: String(words), languages: langs, quote: JSON.stringify({ total: price }) });
+			const fd = await mp(DEV, f).formData();
+			const ss = tiSelfServe(valOf(fd), fd);
+			assert.ok(ss.payload, `${words}: self-serve`);
+			assert.equal(ss.payload.total_usd, price, `${words}: fee = word-count price`);
+			assert.equal(ss.payload.words, words, 'the quoted word count travels to the agreement');
+			const bad = await mp(DEV, { ...f, quote: JSON.stringify({ total: price + 1 }) }).formData();
+			assert.ok(tiSelfServe(valOf(bad), bad).person, 'a total that is not the word-count price goes to a person');
+		}
+	});
+
+	test('ORDER publishing service: eBook fee = word-count price (DRAFT off production; production has no price = a person)', async () => {
+		const { psSelfServe, psPrice } = await import('../functions/api/author-survey.js');
+		const P = readJson('../src/data/publishing-service-pricing.json');
+		const fd = await mp(DEV, AO({ addons: 'Accessible eBook', words: '40000' })).formData();
+		const dev = psSelfServe(valOf(fd), fd, { prod: false });
+		assert.equal(dev.payload.kind, 'publishing_service');
+		assert.equal(dev.payload.service, 'ebook');
+		assert.equal(dev.payload.words, 40000);
+		assert.equal(dev.payload.total_usd * 100, psPrice(P, 'ebook', 40000, { draft: true }));
+		assert.equal(psPrice(P, 'ebook', 40000, { draft: true }), 19900, '25,001-50,000 words band (draft)');
+		assert.equal(psPrice(P, 'ebook', 120000, { draft: true }), 24900 + 5000, 'over the top band adds per 25,000');
+		assert.ok(psSelfServe(valOf(fd), fd, { prod: true }).person, 'production: price_cents null = a person quotes');
+		const ab = await mp(DEV, AO({ addons: 'Audiobook', words: '40000' })).formData();
+		assert.ok(psSelfServe(valOf(ab), ab, { prod: false }).person, 'audiobook has no number');
+	});
+
+	test('ORDER: the order step refuses files for BOTH kinds (upload comes after payment); no network', async () => {
+		const { onRequestPost } = await import('../functions/api/author-survey.js');
+		const calls = await offline(async () => {
+			const t = await onRequestPost({ request: mp(DEV, TI(), [pdf()]), env: ENV });
+			assert.equal(t.status, 400);
+			assert.match((await t.json()).error, /after you sign and pay/);
+			const a = await onRequestPost({ request: mp(DEV, AO(), [pdf()], '/api/author-survey?offer=author'), env: ENV });
+			assert.equal(a.status, 400);
+			assert.match((await a.json()).error, /after you sign/);
+			const l = await onRequestPost({ request: mp(DEV, TI({ files_link: 'https://drive.example/x' })), env: ENV });
+			assert.equal(l.status, 400, 'a link counts as an upload too');
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER translation (dry run): no file, word-count price -> sign-then-pay hand-off; no word count = 400', async () => {
+		const { onRequestPost, tiPrice } = await import('../functions/api/author-survey.js');
+		const price = tiPrice(readJson('../src/data/translation-pricing.json'), { door: 'all', words: 45000, langCount: 1, reletterPages: 0 });
+		const calls = await offline(async () => {
+			const r = await onRequestPost({ request: mp(DEV, TI({ quote: JSON.stringify({ total: price }) })), env: ENV });
+			assert.equal(r.status, 200);
+			const j = await r.json();
+			assert.equal(j.dryRun, true);
+			assert.equal(j.selfServe.quote.total_usd, price);
+			assert.equal(j.selfServe.quote.words, 45000);
+			assert.equal((await onRequestPost({ request: mp(DEV, TI({ words: '' })), env: ENV })).status, 400);
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER author offer: esign_consent missing = 400 (server-side); consent present passes; no network', async () => {
+		const { onRequestPost, aoMissing } = await import('../functions/api/author-survey.js');
+		const path = '/api/author-survey?offer=author';
+		const calls = await offline(async () => {
+			const { esign_consent: _c, ...noConsent } = AO();
+			const miss = await onRequestPost({ request: mp(DEV, noConsent, [], path), env: ENV });
+			assert.equal(miss.status, 400);
+			assert.match((await miss.json()).error, /sign electronically/);
+			assert.equal((await onRequestPost({ request: mp(DEV, AO({ esign_consent: 'no' }), [], path), env: ENV })).status, 400);
+			assert.equal((await onRequestPost({ request: mp(PROD, noConsent, [], path), env: ENV })).status, 400, 'production too, before anything is sent');
+			const ok = await onRequestPost({ request: mp(DEV, AO(), [], path), env: ENV });
+			assert.equal(ok.status, 200);
+			assert.equal((await ok.json()).dryRun, true);
+		});
+		assert.equal(calls, 0);
+		assert.equal(aoMissing((k) => AO()[k] || '', []), '');
+		assert.match(aoMissing((k) => AO({ esign_consent: '' })[k] || '', []), /sign electronically/);
+	});
+
+	const coReq = (host, fields) =>
+		new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
+	for (const [kind, claim, page, words] of [
+		['translation_edition', TE, '/translate-your-book/', '45000'],
+		['publishing_service', PS, '/publish-your-book/', '40000'],
+	]) {
+		test(`ORDER ${kind}: no e-sign = no payment; signed = Checkout returns to ${page} upload with a valid ticket; Stripe 0 calls`, async () => {
+			const { onRequestPost } = await import('../functions/store-checkout.ts');
+			const { verifyUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const calls = await offline(async () => {
+				assert.equal((await onRequestPost({ request: coReq(DEV, { kind, return_url: RET }), env: ENV })).status, 403, 'the pay token exists only after signing');
+				const r = await onRequestPost({ request: coReq(DEV, { kind, pay_token: tp(claim()), return_url: RET }), env: ENV });
+				assert.equal(r.status, 200);
+				const j = await r.json();
+				assert.equal(j.dryRun, true);
+				assert.equal(j.wouldCharge.amountCents, claim().a, 'charge = the fee in the signed agreement');
+				const su = j.form.success_url;
+				assert.ok(su.startsWith(`https://${DEV}${page}?paid=1&session={CHECKOUT_SESSION_ID}&ut=tu1.`), su);
+				assert.equal(j.form.cancel_url, `${RET}?pay=cancelled`);
+				const t = await verifyUploadTicket(SECRET, new URL(su.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams.get('ut'));
+				assert.equal(t.e, E);
+				assert.equal(t.k, kind);
+				assert.equal(j.form['metadata[quoted_words]'], words);
+			});
+			assert.equal(calls, 0, 'Stripe never called');
+		});
+	}
+
+	const session = (kind, o = {}) => ({
+		id: 'cs_live_abcdefghijklmnop',
+		payment_status: 'paid',
+		amount_total: 150000,
+		customer_details: { email: 'ann@example.com' },
+		...o.top,
+		metadata: { kind, envelope: E, notified_at: '2026-12-24T07:00:00Z', quoted_words: '45000', ...(o.metadata || {}) },
+	});
+	for (const kind of ['translation_edition', 'publishing_service']) {
+		test(`ORDER ${kind}: upload gate opens ONLY for a paid, webhook-stamped session of the same envelope + kind`, async () => {
+			const { uploadGate, mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const ticket = await mintUploadTicket(SECRET, { e: E, k: kind });
+			const gate = (s, o = {}) => uploadGate({ secret: SECRET, ticket, sessionId: 'cs_live_abcdefghijklmnop', getSession: async () => s, ...o });
+			const calls = await offline(async () => {
+				assert.equal((await gate(session(kind, { top: { payment_status: 'unpaid' } }))).error, 'not_paid');
+				assert.equal((await gate(null)).error, 'not_paid', 'no session found');
+				assert.equal((await gate(session(kind, { metadata: { notified_at: '' } }))).error, 'payment_confirming', 'paid, webhook not yet confirmed');
+				assert.equal((await gate(session(kind, { metadata: { envelope: '99999999-2222-3333-4444-555555555555' } }))).error, 'not_paid', "another author's paid session");
+				const other = kind === 'translation_edition' ? 'publishing_service' : 'translation_edition';
+				assert.equal((await gate(session(kind, { metadata: { kind: other } }))).error, 'not_paid', 'other kind');
+				assert.equal((await gate(session(kind), { sessionId: '' })).error, 'not_paid', 'no session id');
+				assert.equal((await gate(session(kind), { ticket: 'tu1.forged.forged' })).status, 403);
+				const ok = await gate(session(kind));
+				assert.equal(ok.ok, true);
+				assert.equal(ok.kind, kind);
+				assert.equal(ok.quotedWords, 45000);
+			});
+			assert.equal(calls, 0);
+		});
+	}
+
+	test('ORDER upload endpoint on PRODUCTION: refused before paid (nothing sent); no Stripe key = refused; Stripe 0 calls', async () => {
+		const { uploadIntake, onRequestPost } = await import('../functions/api/author-survey.js');
+		const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const ut = await mintUploadTicket(SECRET, { e: E, k: 'translation_edition' });
+		const sid = 'cs_live_abcdefghijklmnop';
+		let sent = 0;
+		const calls = await offline(async () => {
+			const r = await uploadIntake(mp(PROD, { ut, session: sid }, [pdf()], '/api/author-survey?upload=files'), ENV, {
+				getSession: async () => session('translation_edition', { top: { payment_status: 'unpaid' } }),
+				sendTeam: async () => ++sent,
+			});
+			assert.equal(r.status, 402);
+			assert.equal(sent, 0, 'no file reaches the team before payment');
+			const r2 = await onRequestPost({ request: mp(PROD, { ut, session: sid }, [pdf()], '/api/author-survey?upload=files'), env: { TRANSLATION_PAY_SECRET: SECRET } });
+			assert.equal(r2.status, 402);
+			const st = await onRequestPost({
+				request: new Request(`https://${PROD}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut, session: sid }) }),
+				env: { TRANSLATION_PAY_SECRET: SECRET },
+			});
+			assert.deepEqual(await st.json(), { ok: true, open: false, reason: 'not_paid' });
+		});
+		assert.equal(calls, 0);
+	});
+
+	for (const kind of ['translation_edition', 'publishing_service']) {
+		test(`ORDER ${kind}: paid upload with a different word count = NEW QUOTE notice, charged:false, session only READ`, async () => {
+			const { uploadIntake } = await import('../functions/api/author-survey.js');
+			const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const ut = await mintUploadTicket(SECRET, { e: E, k: kind });
+			const notices = [];
+			const reads = [];
+			const calls = await offline(async () => {
+				const up = (words) =>
+					uploadIntake(
+						mp(PROD, { ut, session: 'cs_live_abcdefghijklmnop', book_title: 'Book', auto_check: JSON.stringify({ kind: 'pdf', words }) }, [pdf()], '/api/author-survey?upload=files'),
+						ENV,
+						{
+							getSession: async (sid) => {
+								reads.push(sid);
+								return session(kind, { metadata: { service: kind === 'publishing_service' ? 'ebook' : '' } });
+							},
+							sendTeam: async (n) => notices.push(n),
+						},
+					);
+				const big = await up(61000);
+				assert.equal(big.status, 200);
+				assert.deepEqual(await big.json(), { ok: true, requote: true, charged: false });
+				assert.match(notices[0].subject, /NEW QUOTE NEEDED/);
+				assert.match(notices[0].body, /61,000 words vs quoted 45,000 words \(more\): a different price band/);
+				assert.match(notices[0].body, /Nothing more was charged automatically/);
+				const same = await up(45300);
+				assert.deepEqual(await same.json(), { ok: true, requote: false, charged: false });
+				assert.match(notices[1].subject, /FILES RECEIVED/);
+			});
+			assert.equal(calls, 0, 'no Stripe call, no charge: the only paid-state access is the injected READ');
+			assert.equal(reads.length, 2);
+		});
+	}
+
+	test('ORDER requoteCheck (deploy 06:41Z): same price band = no re-quote; a different band (or uncountable) = the team re-quotes', async () => {
+		const { requoteCheck, priceBand } = await import('../functions/_lib/signed-order.js');
+		const TD = readJson('../src/data/translation-pricing.json').doors.all;
+		const PD = readJson('../src/data/publishing-service-pricing.json').doors.ebook;
+		// translation bands: <=1k, <=10k, <=25k, <=50k, then every 10,000 over 50k is its own price step
+		assert.equal(requoteCheck(45000, 30000, TD).requote, false, '25,001-50,000: same band, even 33% fewer');
+		assert.equal(requoteCheck(45000, 50000, TD).requote, false, 'band edge is inclusive');
+		assert.equal(requoteCheck(45000, 50001, TD).requote, true, 'one word over the band = new quote');
+		assert.equal(requoteCheck(45000, 24000, TD).requote, true, 'a lower band = new quote too');
+		assert.equal(requoteCheck(55000, 59000, TD).requote, false, 'same over-50k step (+$300)');
+		assert.equal(requoteCheck(55000, 61000, TD).requote, true, 'next over-50k step');
+		assert.equal(priceBand(TD, 61000), 5);
+		// publishing-service eBook: <=25k, <=50k, <=100k, then per 25,000
+		assert.equal(requoteCheck(40000, 26000, PD).requote, false);
+		assert.equal(requoteCheck(40000, 61000, PD).requote, true);
+		assert.equal(requoteCheck(45000, 0, TD).requote, true, 'uncountable file');
+		assert.equal(requoteCheck(null, 45000, TD).requote, true, 'no quoted count');
+		assert.equal(requoteCheck(45000, 45000, null).requote, true, 'no pricing table = a person checks');
+	});
+
+	test('ORDER distribution-only (deploy 06:41Z): SIGNED agreement opens the upload with no payment; unsigned = refused; Stripe 0 calls', async () => {
+		const { uploadGate, mintUploadTicket, signedUploadUrl, verifyUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const { uploadIntake, onRequestPost } = await import('../functions/api/author-survey.js');
+		const now = Math.floor(Date.now() / 1000);
+		const signed = await mintUploadTicket(SECRET, { e: E, k: 'distribution', sg: now - 60 });
+		const unsigned = await mintUploadTicket(SECRET, { e: E, k: 'distribution' });
+		assert.equal(signedUploadUrl('https://spiritmediapublishing.com', signed), `https://spiritmediapublishing.com/publish-your-book/?signed=1&ut=${signed}#checkout`);
+		assert.equal((await verifyUploadTicket(SECRET, signed)).sg, now - 60);
+		const notices = [];
+		let reads = 0;
+		const calls = await offline(async () => {
+			const getSession = async () => {
+				reads++;
+				return null;
+			};
+			const ok = await uploadGate({ secret: SECRET, ticket: signed, getSession });
+			assert.equal(ok.ok, true, 'signed, no payment needed');
+			assert.equal(ok.kind, 'distribution');
+			const no = await uploadGate({ secret: SECRET, ticket: unsigned, getSession });
+			assert.deepEqual([no.ok, no.status, no.error], [false, 403, 'not_signed']);
+			const future = await mintUploadTicket(SECRET, { e: E, k: 'distribution', sg: now + 86400 });
+			assert.equal((await uploadGate({ secret: SECRET, ticket: future })).error, 'not_signed', 'a signed-at in the future is not signed');
+			// a PAID kind can never skip payment by carrying sg
+			const paidKind = await mintUploadTicket(SECRET, { e: E, k: 'translation_edition', sg: now - 60 });
+			assert.equal((await uploadGate({ secret: SECRET, ticket: paidKind, getSession })).error, 'not_paid');
+			// the production upload endpoint: signed = FILES RECEIVED (no quote, no charge); unsigned = 403, nothing sent
+			const up = (ut) =>
+				uploadIntake(mp(PROD, { ut, book_title: 'Book', auto_check: JSON.stringify({ kind: 'pdf', words: 90000 }) }, [pdf()], '/api/author-survey?upload=files'), ENV, {
+					getSession,
+					sendTeam: async (n) => notices.push(n),
+				});
+			const r = await up(signed);
+			assert.deepEqual(await r.json(), { ok: true, requote: false, charged: false });
+			assert.match(notices[0].subject, /^Distribution agreement FILES RECEIVED/);
+			assert.match(notices[0].body, /signed \(no fee\)/);
+			const r2 = await up(unsigned);
+			assert.equal(r2.status, 403);
+			assert.equal(notices.length, 1, 'nothing reaches the team before signing');
+			// preview status: signed shows the panel (dry run), unsigned does not; nothing sent either way
+			const st = async (ut) =>
+				(await onRequestPost({ request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut }) }), env: ENV })).json();
+			assert.equal((await st(signed)).open, true);
+			assert.equal((await st(unsigned)).open, false);
+		});
+		assert.equal(calls, 0, 'no Stripe call');
+		assert.equal(reads, 0, 'distribution never even reads a session');
+	});
+
+	test('ORDER preview (dry run) upload + status: no Stripe call, nothing sent, upload stays closed', async () => {
+		const { onRequestPost } = await import('../functions/api/author-survey.js');
+		const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const ut = await mintUploadTicket(SECRET, { e: E, k: 'publishing_service' });
+		const calls = await offline(async () => {
+			const st = await onRequestPost({
+				request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut, session: 'cs_test_x' }) }),
+				env: ENV,
+			});
+			const j = await st.json();
+			assert.equal(j.dryRun, true);
+			assert.equal(j.open, false);
+			assert.equal(j.ticket, 'valid');
+			const up = await onRequestPost({ request: mp(DEV, { ut, session: 'cs_test_x' }, [pdf()], '/api/author-survey?upload=files'), env: ENV });
+			assert.equal((await up.json()).dryRun, true);
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER webhook team notice carries the quoted word count and says the upload is now open', async () => {
+		const { signedServiceStartedNotice } = await import('../functions/store-webhook.ts');
+		for (const kind of ['translation_edition', 'publishing_service']) {
+			const n = signedServiceStartedNotice({ id: 'cs_live_x', payment_status: 'paid', amount_total: 150000, currency: 'usd', metadata: { kind, envelope: E, quoted_words: '45000', service: 'ebook' } });
+			assert.match(n.body, /Quoted word count: 45000/);
+			assert.match(n.body, /uploads them on the SMP page now/);
+			assert.equal(signedServiceStartedNotice({ payment_status: 'unpaid', metadata: { kind } }), null, 'unpaid starts nothing');
+		}
+	});
+}

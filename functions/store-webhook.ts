@@ -204,6 +204,11 @@ export const SIGNED_SERVICE_KINDS: readonly string[] = [
 export function translationStartedNotice(s: any): { subject: string; body: string } | null {
 	return s?.metadata?.kind === 'translation_edition' ? signedServiceStartedNotice(s) : null;
 }
+// ORDER (Kevin L5559: sign, pay, THEN upload): this notice's notified_at stamp (markNotified below) is what unlocks the
+// author's file upload on the SMP page (functions/_lib/signed-order.js uploadGate). The files arrive in a second notice.
+const uploadLine = (s: any) =>
+	`Quoted word count: ${s?.metadata?.quoted_words ?? '(none)'}\n` +
+	'Files: the author uploads them on the SMP page now (unlocked by this paid notice); they arrive in a second notice.\n';
 /** The team notice for a PAID signed-service session (either kind); null = not such a session, or not paid. */
 export function signedServiceStartedNotice(s: any): { subject: string; body: string } | null {
 	const kind = s?.metadata?.kind;
@@ -222,7 +227,8 @@ export function signedServiceStartedNotice(s: any): { subject: string; body: str
 				`Paid: ${amount}\nService: ${service}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
 				`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
 				`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
-				`Stripe session: ${s.id ?? '?'}\n`,
+				`Stripe session: ${s.id ?? '?'}\n` +
+				uploadLine(s),
 		};
 	}
 	return {
@@ -232,8 +238,9 @@ export function signedServiceStartedNotice(s: any): { subject: string; body: str
 			`Paid: ${amount}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
 			`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
 			`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
-			`Stripe session: ${s.id ?? '?'}\n\n` +
-			`Clock: published within 30 days of signing and payment, plus the author's proof review time.\n`,
+			`Stripe session: ${s.id ?? '?'}\n` +
+			uploadLine(s) +
+			`\nClock: published within 30 days of signing and payment, plus the author's proof review time.\n`,
 	};
 }
 /** Tag the author's existing GHL contact (EMAIL ONLY identity, as author-survey.js). 'skipped' | 'ok' | 'failed'. */
