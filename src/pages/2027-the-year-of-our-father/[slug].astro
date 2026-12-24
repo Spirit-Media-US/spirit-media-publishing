@@ -165,7 +165,7 @@ const noindex = YOOF_PREVIEW || h.sample;
 		<HonoreeHero h={h} />
 		<SongFeature h={h} credits={credits} />
 		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
-		{h.onBehalf && <Testimony t={h.onBehalf} />}
+		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}
 		<WhyHonor h={h} />
 		{h.timeline.length > 0 && <Timeline h={h} />}
 		{h.gallery.length > 0 && <Gallery heading={h.galleryHeading ?? h.name} photos={h.gallery} />}

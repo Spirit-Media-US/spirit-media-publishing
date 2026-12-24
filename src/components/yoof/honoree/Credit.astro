@@ -8,4 +8,9 @@ const lic = photo.licenseUrl ?? licenceUrl(photo.license);
 const parts = photo.credit.split(photo.license);
 ---
 
-<span>Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} class="underline underline-offset-2" rel="noopener">{parts[0].replace(/[,\s]+$/, '')}</a> : parts[0].replace(/[,\s]+$/, '')}, {lic ? <a href={lic} class="underline underline-offset-2" rel="license noopener">{photo.license}</a> : photo.license}{parts[1] ?? ''}{cropped && ', cropped'}</span>
+<span class="credit">Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} class="underline underline-offset-2" rel="noopener">{parts[0].replace(/[,\s]+$/, '')}</a> : parts[0].replace(/[,\s]+$/, '')}, {lic ? <a href={lic} class="underline underline-offset-2" rel="license noopener">{photo.license}</a> : photo.license}{parts[1] ?? ''}{cropped && ', cropped'}</span>
+
+<style>
+	a { color: inherit; }
+	a:hover { text-decoration-thickness: 2px; }
+</style>

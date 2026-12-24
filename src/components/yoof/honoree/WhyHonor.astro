@@ -16,7 +16,7 @@ const year = h.songs[0].year;
 		{p ? (
 			<figure>
 				<img src={sized(p.src, 1024)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
-				<figcaption>{p.caption && <>{p.caption} </>}<Credit photo={p} /></figcaption>
+				<figcaption>{p.caption && <strong class="cap">{p.caption}</strong>}<Credit photo={p} /></figcaption>
 			</figure>
 		) : (
 			<div class="panel" style={`background:${pal.bg}`}>
@@ -36,6 +36,7 @@ const year = h.songs[0].year;
 	.g { max-width: 76rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
 	img { display: block; width: 100%; height: auto; border-radius: 0.75rem; }
 	figcaption { margin-top: 0.6rem; font-size: 0.9rem; color: var(--color-stone-700); }
+	.cap { display: block; color: var(--color-ink-soft); font-weight: 600; }
 	.panel { position: relative; height: 340px; border-radius: 0.75rem; overflow: hidden; }
 	.panel :global(.fill) { position: absolute; inset: 0; width: 100%; height: 100%; }
 	.label { position: absolute; inset: auto 0 0; padding: 5rem 1.5rem 1.4rem; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.82)); font-family: var(--font-display); }

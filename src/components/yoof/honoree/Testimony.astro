@@ -1,10 +1,13 @@
 ---
 // Kevin's approved comment, word for word, on soft pink. Rendered only when the honoree file has one.
-const { t } = Astro.props;
+import Rain from './Rain.astro';
+
+const { t, rain = false } = Astro.props;
 const [first, ...rest] = t.paragraphs;
 ---
 
 <section id="on-behalf" class="t">
+	{rain && <Rain color="#c98791" count={60} />}
 	<div class="grid-t">
 		<figure>
 			<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/authors/kevin-white-600.webp" alt="Kevin White, Spirit Media Publishing" width="600" height="600" loading="lazy" />
@@ -19,8 +22,8 @@ const [first, ...rest] = t.paragraphs;
 </section>
 
 <style>
-	.t { background: #fbe3e4; padding: 3.5rem 1.5rem; }
-	.grid-t { max-width: 72rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
+	.t { position: relative; overflow: hidden; background: #fbe3e4; padding: 3.5rem 1.5rem; }
+	.grid-t { position: relative; max-width: 72rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
 	figure { width: 220px; }
 	img { display: block; width: 100%; height: auto; border-radius: 999px; }
 	h2 { font-size: 1.35rem; font-weight: 700; }

@@ -12,7 +12,8 @@ export const MOTIFS = ['rain', 'rays', 'record', 'strings', 'wave', 'staff'];
 
 const dayNo = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86400000) - Math.floor(Date.UTC(2027, 0, 1) / 86400000);
 /** Same day = same art, on every build. Neighbouring days never share a motif or a palette. */
-export const paletteFor = (iso) => PALETTES[dayNo(iso) % PALETTES.length];
+// The palette shifts one step each round of six, so day 2 and day 8 share a drawing but not a color.
+export const paletteFor = (iso) => PALETTES[(dayNo(iso) + Math.floor(dayNo(iso) / MOTIFS.length)) % PALETTES.length];
 export const motifFor = (iso, shift = 0) => MOTIFS[(dayNo(iso) + shift) % MOTIFS.length];
 
 /** Small seeded random, so the drawings are identical on every build. */

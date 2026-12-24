@@ -33,6 +33,12 @@ const notes = [90, 200, 300, 420, 520, 640, 730].map((x) => ({
 	x,
 	y: staffY(x, Math.floor(r() * 5)),
 }));
+const rays = Array.from({ length: 36 }, (_, i) => ({
+	cx: Math.cos((i * Math.PI) / 18),
+	sy: Math.sin((i * Math.PI) / 18),
+	len: i % 2 ? 620 : 420,
+	odd: i % 2 === 1,
+}));
 ---
 
 <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" class={cls} style={`background:${p.bg}`}>
@@ -46,11 +52,7 @@ const notes = [90, 200, 300, 420, 520, 640, 730].map((x) => ({
 	)}
 	{motif === 'rays' && (
 		<g>
-			{Array.from({ length: 36 }, (_, i) => {
-				const a = (i * Math.PI) / 18;
-				const len = i % 2 ? 620 : 420;
-				return <line x1={400 + Math.cos(a) * 170} y1={440 + Math.sin(a) * 170} x2={400 + Math.cos(a) * len} y2={440 + Math.sin(a) * len} stroke={p.line} stroke-width={i % 2 ? 4 : 9} stroke-linecap="round" opacity={i % 2 ? 0.55 : 0.85} />;
-			})}
+			{rays.map((l) => <line x1={400 + l.cx * 170} y1={440 + l.sy * 170} x2={400 + l.cx * l.len} y2={440 + l.sy * l.len} stroke={p.line} stroke-width={l.odd ? 4 : 9} stroke-linecap="round" opacity={l.odd ? 0.55 : 0.85} />)}
 			<circle cx="400" cy="440" r="130" fill={p.glow} />
 		</g>
 	)}
