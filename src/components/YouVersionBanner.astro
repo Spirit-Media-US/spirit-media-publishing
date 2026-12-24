@@ -30,17 +30,17 @@
 // 176 Countries, 233,326 chapters"), replacing the 11-09 round-to-hundred.
 // Label (same ruling): "FHB+DVC on YouVersion". SMP carries a byte-identical copy of this file (src/components/).
 const fmt = (n: number) => n.toLocaleString('en-US');
-// UPDATE auto 2026-12-23 (fhb-analytics-daily.sh --banner-update, Mon + Thu; Kevin 2026-12-16 "have tool built that updates the sites 2 times a week"): 150,000+ readers & listeners | 80 languages | 206 countries | 1.75 million+ chapters | as of Dec 18, 2026 — numbers only
+// UPDATE auto 2026-12-24 (fhb-analytics-daily.sh --banner-update, Mon + Thu; Kevin 2026-12-16 "have tool built that updates the sites 2 times a week"): 155,000+ readers & listeners | 80 languages | 207 countries | 2.06 million+ chapters | as of Dec 21, 2026 — numbers only
 const items = [
-	{ n: 150000, dec: 0, suffix: '+', label: 'readers & listeners', min: '8ch' },
+	{ n: 155000, dec: 0, suffix: '+', label: 'readers & listeners', min: '8ch' },
 	{ n: 80, dec: 0, suffix: '', label: 'languages', min: '2ch' },
-	{ n: 206, dec: 0, suffix: '', label: 'countries', min: '3ch' },
-	{ n: 1.75, dec: 2, suffix: ' million+', label: 'chapters', min: '10ch' },
+	{ n: 207, dec: 0, suffix: '', label: 'countries', min: '3ch' },
+	{ n: 2.06, dec: 2, suffix: ' million+', label: 'chapters', min: '10ch' },
 ];
 const show = (i: { n: number; dec: number; suffix: string }) =>
 	i.n.toLocaleString('en-US', { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec }) +
 	i.suffix;
-const AS_OF = 'Dec 18, 2026';
+const AS_OF = 'Dec 21, 2026';
 ---
 
 <div class="fhb-yv-wrap" data-yv-counters>
