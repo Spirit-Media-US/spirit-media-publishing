@@ -13,6 +13,10 @@
 //   06:18Z): account set-up, purchase decision, agreement (DRAFT text, e-signed on the existing SMP e-sign at
 //   sign.spiritmediapublishing.com), sign and pay (add-ons only; store-checkout kind publishing_service, DRY RUN, nothing
 //   priced), file upload, next steps. Field names and the submit path are unchanged, so the intake function needs no change.
+// ORDER WIRING (pmbuilder 2026-12-24, Kevin L5559 sign -> pay -> upload; flow only, pmpublish's words reused): the form
+//   (panels 1-4) posts WITHOUT files to ?offer=author and follows signUrl to the e-sign page when the server returns one.
+//   The upload panel appears only on return: ?session=<id>&ut=<tu1> after a PAID add-on, or ?signed=1&ut=<tu1> after a
+//   signed distribution-only agreement (no payment), and only when ?upload=status says open; files go to ?upload=files.
 // APPROVED-BY: Kevin L5347 (2026-12-20 "build out our offering for our Global Impact Addendum") + L5607 (run master plan
 //   to 50%; M12 brief jobs/briefs/mp24-pmpublish-author-offer-20261224.md). PREVIEW ONLY until Kevin's yes to the release.
 interface Props {
@@ -116,6 +120,7 @@ const terms = [
 						</label>
 					))}
 				</div>
+				<div class="mt-3 hidden" id="as-words-wrap"><label class="block text-sm text-stone-700" for="as-words">About how many words is your book?</label><input id="as-words" name="words" type="number" min="1" step="1" inputmode="numeric" class={`${field} mt-1 max-w-xs`} placeholder="e.g. 45000" /></div>
 				<div class="mt-3 hidden" id="as-langs-wrap"><label class="block text-sm text-stone-700" for="as-langs">Which languages?</label><textarea id="as-langs" name="languages" rows="2" class={`${field} mt-1`} placeholder="e.g. Spanish, French, Portuguese"></textarea><p class="mt-1 text-xs text-stone-500">See every price on our <a href="/translate-your-book/" class="text-red hover:underline">translation page</a>.</p></div>
 			</fieldset>
 			<fieldset class="mb-4">
@@ -182,17 +187,6 @@ const terms = [
 			{preview && <p class="mt-3 text-xs font-semibold text-amber-900">Preview: nothing is signed or charged.</p>}
 		</section>
 
-		<section class="tq-panel hidden" data-panel="5" aria-labelledby="as-p5">
-			<h3 id="as-p5" class="tq-ph">Upload your book</h3>
-			<p class="tq-pd">Last step: upload the finished files your book was published with. We check them and the rights, free.</p>
-			<div class="mb-4">
-				<label class={label} for="as-files">Your finished book files <span class="font-normal text-stone-500">(interior and cover: PDF, EPUB or Word)</span></label>
-				<input id="as-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
-				<p class="mt-1 text-xs text-stone-500">Up to 20 MB in all.</p>
-			</div>
-			<div class="mb-4"><label class={label} for="as-flink">Or a link to your files <span class="font-normal text-stone-500">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="as-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
-		</section>
-
 		<div id="as-order" class="hidden mt-6 rounded-xl border-2 border-red/40 bg-red-wash p-5" aria-live="polite">
 			<p class="text-xs font-bold uppercase tracking-wider text-red mb-2">Your order</p>
 			<table class="w-full text-sm"><tbody id="as-order-rows"></tbody></table>
@@ -203,13 +197,31 @@ const terms = [
 		<div class="mt-6 flex flex-wrap items-center gap-3">
 			<button type="button" id="as-back" class="hidden rounded-md border border-stone-400 px-5 py-3 text-base font-semibold text-ink-soft hover:bg-stone-100">← Back</button>
 			<button type="button" id="as-nextbtn" class="flex-1 sm:flex-none rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Continue →</button>
-			<button type="submit" id="as-submit" class="hidden flex-1 sm:flex-none rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Send my book →</button>
+			<button type="submit" id="as-submit" class="hidden flex-1 sm:flex-none rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Continue →</button>
 		</div>
 		<p class="mt-2 text-xs text-stone-500 hidden" id="as-next">Next: your sign-in link opens your agreement to sign online, and any add-on is paid on the same screen.</p>
 	</form>
+	<div id="as-after" class="hidden">
+		<p class="tq-pd" id="as-pay-msg" aria-live="polite"></p>
+		<button type="button" id="as-pay-retry" class="hidden mb-4 rounded-md border border-stone-400 px-5 py-3 text-base font-semibold text-ink-soft hover:bg-stone-100">Check again</button>
+		<form id="as-upform" class="tq-panel hidden" data-after="5" aria-labelledby="as-p5" novalidate>
+			<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+			<h3 id="as-p5" class="tq-ph">Upload your book</h3>
+			<p class="tq-pd">Last step: upload the finished files your book was published with. We check them and the rights, free.</p>
+			<div class="mb-4">
+				<label class={label} for="as-files">Your finished book files <span class="font-normal text-stone-500">(interior and cover: PDF, EPUB or Word)</span></label>
+				<input id="as-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+				<p class="mt-1 text-xs text-stone-500">Up to 20 MB in all.</p>
+			</div>
+			<div class="mb-4"><label class={label} for="as-flink">Or a link to your files <span class="font-normal text-stone-500">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="as-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
+			<p class="text-sm text-red mb-3 hidden" id="as-uperr" role="alert"></p>
+			<button type="submit" id="as-upbtn" class="rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Send my book →</button>
+		</form>
+
+	</div>
 	<div id="as-done" class="hidden py-6" aria-live="polite">
 		<h3 class="font-serif text-2xl font-bold text-ink-soft text-center" id="as-done-h">Thank you</h3>
-		<p class="mt-3 text-stone-700 text-center">Your book is with us. We check it and prepare its positioning, free.</p>
+		<p class="mt-3 text-stone-700 text-center" id="as-done-p">Your book is with us. We check it and prepare its positioning, free.</p>
 		<pre id="as-dry" class="mt-4 hidden max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-100 p-3 text-left text-xs text-stone-700"></pre>
 		<h4 class="mt-6 font-semibold text-ink-soft">Your next steps</h4>
 		<ol class="mt-3 space-y-2 text-sm text-stone-700 list-decimal pl-5">
@@ -261,6 +273,7 @@ const terms = [
 		const st = (form.querySelector('input[name="book_status"]:checked') as HTMLInputElement | null)?.value;
 		$('as-new').classList.toggle('hidden', st !== 'not_published');
 		$('as-langs-wrap').classList.toggle('hidden', !$<HTMLInputElement>('as-tr').checked);
+		$('as-words-wrap').classList.toggle('hidden', !$<HTMLInputElement>('as-eb').checked);
 		renderOrder();
 	});
 	renderOrder();
@@ -268,19 +281,14 @@ const terms = [
 		ev.preventDefault();
 		$('as-err').classList.add('hidden');
 		const v = (id: string) => $<HTMLInputElement>(id).value.trim();
-		const files = Array.from($<HTMLInputElement>('as-files').files || []);
-		const size = files.reduce((n, f) => n + f.size, 0);
-		const link = v('as-flink');
 		if (!v('as-name') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('as-email'))) return show('Please add your name and a valid email.');
 		if (!v('as-title')) return show('Please add the book title.');
 		if (!form.querySelector('input[name="book_status"]:checked')) return show('Please tell us where your book stands today.');
-		if (!files.length && !/^https?:\/\//i.test(link)) return show('Please upload your book or add a link to your files.');
-		if (size > MAX_MB * 1048576 && !/^https?:\/\//i.test(link)) return show(`Your files are over ${MAX_MB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
 		if (['r1', 'r2', 'r3', 'r4'].some((k) => !form.querySelector(`input[name="${k}"]:checked`))) return show('Please answer the rights questions.');
 		if ($<HTMLInputElement>('as-tr').checked && !v('as-langs')) return show('Please add the languages you want, or untick translation.');
+		if (!$<HTMLInputElement>('as-consent').checked) return show('Please tick the box to sign and pay online.');
 		const fd = new FormData(form);
-		fd.delete('files');
-		if (size <= MAX_MB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
+		if (!$<HTMLInputElement>('as-eb').checked) fd.delete('words');
 		const btn = $<HTMLButtonElement>('as-submit');
 		btn.disabled = true;
 		const old = btn.textContent;
@@ -289,8 +297,14 @@ const terms = [
 			const res = await fetch('/api/author-survey?offer=author', { method: 'POST', body: fd });
 			const out = await res.json().catch(() => ({}));
 			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your book. Please try again.');
+			// SIGN then PAY: a self-serve add-on goes straight to its agreement on the e-sign page.
+			if (typeof out.signUrl === 'string' && out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')) {
+				window.location.assign(out.signUrl);
+				return;
+			}
 			form.classList.add('hidden');
 			$('as-done').classList.remove('hidden');
+			$('as-done-p').textContent = 'Watch your email for your sign-in link. It opens your agreement.';
 			if (out.dryRun) {
 				$('as-done-h').textContent = 'Preview: dry run, nothing was sent';
 				const pre = $('as-dry');
@@ -304,6 +318,85 @@ const terms = [
 			btn.textContent = old;
 		}
 	});
+
+	// ── Upload (Kevin L5559 step 5): only on return with a ticket, and only when the server says open. ──────────────
+	const qs = new URLSearchParams(location.search);
+	const ut = qs.get('ut') || '';
+	const sid = qs.get('session') || '';
+	if (ut) {
+		const root = $('as-root');
+		const after = $('as-after');
+		const upform = $<HTMLFormElement>('as-upform');
+		const msg = $('as-pay-msg');
+		const retry = $('as-pay-retry');
+		form.classList.add('hidden');
+		after.classList.remove('hidden');
+		root.dataset.stage = 'paid-check';
+		const reasons: Record<string, string> = {
+			not_paid: 'Your upload opens after your payment is confirmed.',
+			payment_confirming: 'We are still confirming your payment. Please try again in a minute.',
+			not_signed: 'Your upload opens after you sign your agreement.',
+			upload_link_invalid: 'This upload link is not valid. Please use the link from your payment page.',
+		};
+		const status = async () => {
+			retry.classList.add('hidden');
+			try {
+				const res = await fetch('/api/author-survey?upload=status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ut, session: sid }) });
+				const out = await res.json().catch(() => ({}));
+				if (out.open || (out.dryRun && root.dataset.preview === '1')) {
+					msg.textContent = out.dryRun ? out.reason || '' : '';
+					upform.classList.remove('hidden');
+					root.dataset.stage = 'upload';
+					return;
+				}
+				msg.textContent = reasons[out.reason] || reasons.not_paid;
+			} catch {
+				msg.textContent = reasons.not_paid;
+			}
+			retry.classList.remove('hidden');
+		};
+		retry.addEventListener('click', status);
+		status();
+		upform.addEventListener('submit', async (ev) => {
+			ev.preventDefault();
+			const err = $('as-uperr');
+			const say = (m: string) => { err.textContent = m; err.classList.toggle('hidden', !m); };
+			say('');
+			const files = Array.from($<HTMLInputElement>('as-files').files || []);
+			const size = files.reduce((n, f) => n + f.size, 0);
+			const link = $<HTMLInputElement>('as-flink').value.trim();
+			if (!files.length && !/^https?:\/\//i.test(link)) return say('Please upload your book or add a link to your files.');
+			if (size > MAX_MB * 1048576 && !/^https?:\/\//i.test(link)) return say(`Your files are over ${MAX_MB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+			const fd = new FormData(upform);
+			fd.delete('files');
+			if (size <= MAX_MB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
+			fd.set('ut', ut);
+			fd.set('session', sid);
+			const btn = $<HTMLButtonElement>('as-upbtn');
+			btn.disabled = true;
+			const old = btn.textContent;
+			btn.textContent = 'Sending...';
+			try {
+				const res = await fetch('/api/author-survey?upload=files', { method: 'POST', body: fd });
+				const out = await res.json().catch(() => ({}));
+				if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your book. Please try again.');
+				after.classList.add('hidden');
+				$('as-done').classList.remove('hidden');
+				root.dataset.stage = 'done';
+				if (out.dryRun) {
+					$('as-done-h').textContent = 'Preview: dry run, nothing was sent';
+					const pre = $('as-dry');
+					pre.textContent = JSON.stringify(out, null, 2);
+					pre.classList.remove('hidden');
+				}
+				$('as-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+			} catch (e2: any) {
+				say(e2.message);
+				btn.disabled = false;
+				btn.textContent = old;
+			}
+		});
+	}
 </script>
 
 <script>
@@ -375,4 +468,11 @@ const terms = [
 		if (!g('as-done').classList.contains('hidden')) markTrack(LAST + 1);
 	}).observe(g('as-done'), { attributes: true, attributeFilter: ['class'] });
 	show(1, false);
+	// On return with a ticket the tracker follows the stage set on #as-root (Upload, then Next steps).
+	if (new URLSearchParams(location.search).get('ut')) {
+		const rootEl = g('as-root');
+		const follow = () => markTrack(rootEl.dataset.stage === 'done' ? 6 : 5);
+		follow();
+		new MutationObserver(follow).observe(rootEl, { attributes: true, attributeFilter: ['data-stage'] });
+	}
 </script>

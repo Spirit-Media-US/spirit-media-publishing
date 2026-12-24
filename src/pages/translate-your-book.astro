@@ -92,35 +92,40 @@ const isPreview = PREVIEW;
 const tvAttr = (_t: TL) => ({});
 
 const answerText = (t: TL) =>
-	`Spirit Media Publishing translates and publishes already-published Christian books in 80 languages, in paperback and eBook. Prices are per book, per language, set by word count: children's books from ${money(lowest(C))} and full-length books from ${money(lowest(A))}, with bundle savings on 3 or more languages and royalties shared 50/50. Upload your file for an instant quote; your translated edition is ${TIMELINE[t].answerTail}.`;
+	`Spirit Media Publishing translates and publishes already-published Christian books in 80 languages, in paperback and eBook. Prices are per book, per language, set by word count: children's books from ${money(lowest(C))} and full-length books from ${money(lowest(A))}, with bundle savings on 3 or more languages and royalties shared 50/50. Enter your word count for an instant quote; your translated edition is ${TIMELINE[t].answerTail}.`;
 
+// ORDER (Kevin L5559): account -> purchase -> agreement e-sign -> payment -> file upload -> next steps.
 const steps = (t: TL) => [
 	{
 		n: '1',
-		t: 'Upload your book.',
-		d: 'Upload the finished PDF of your published book: interior, and cover if you have it.',
+		t: 'Create your account.',
+		d: 'Tell us your name, your email and the book you want translated.',
 	},
 	{
 		n: '2',
-		t: 'Get your instant quote.',
-		d: 'Our automatic check reads your file type and word count, finds pages where the words are painted into the art, and asks a few rights questions. Your price appears on the spot. If anything needs a closer look, a member of our team reviews your book and sends your quote, free.',
+		t: 'Choose your purchase.',
+		d: 'Enter your word count and pick your languages and extras. Your price appears on the spot, and bundle savings apply automatically when you choose 3 or more languages.',
 	},
 	{
 		n: '3',
-		t: 'Approve your quote.',
-		d: 'Pick your languages and extras. Bundle savings apply automatically when you choose 3 or more languages.',
+		t: 'Sign your agreement online.',
+		d: 'Your Translation Edition publishing agreement is filled in with your fee, word count, languages and formats. Sign it online in a few minutes.',
 	},
 	{
 		n: '4',
-		t: 'Sign and pay on one screen.',
-		d: 'Your Translation Edition publishing agreement is filled in with your fee, languages and formats. Sign online and pay on the same screen, and your project starts automatically.',
+		t: 'Pay securely.',
+		d: 'Pay your fee by card right after you sign, and your project starts automatically.',
 	},
 	{
 		n: '5',
-		t: 'Review your proofs.',
-		d: 'You see the translated book in digital proofs and approve it before anything is published.',
+		t: 'Upload your book.',
+		d: 'Once your payment is confirmed, upload the finished PDF of your published book: interior, and cover if you have it. If your file has a different word count from the one you entered, our team sends you a new quote. Nothing more is ever charged automatically.',
 	},
-	{ n: '6', t: TIMELINE[t].stepTitle, d: TIMELINE[t].step },
+	{
+		n: '6',
+		t: 'Next steps.',
+		d: `You review the translated book in digital proofs and approve it before anything is published. ${TIMELINE[t].step}`,
+	},
 ];
 
 const deliverables = (t: TL) => [
@@ -137,7 +142,7 @@ const deliverables = (t: TL) => [
 const faqs = (t: TL) => [
 	{
 		q: 'How much does it cost to translate and publish my book?',
-		a: `The price is per book, per language, and is set by word count. A children's book starts at ${money(lowest(C))} per language and a full-length book at ${money(lowest(A))} per language, translated and fully published in paperback and eBook. Choose 3 or more languages and bundle savings apply automatically. Upload your file for an instant quote. Royalties are shared 50/50, and the translation is never taken out of your royalties.`,
+		a: `The price is per book, per language, and is set by word count. A children's book starts at ${money(lowest(C))} per language and a full-length book at ${money(lowest(A))} per language, translated and fully published in paperback and eBook. Choose 3 or more languages and bundle savings apply automatically. Enter your word count for an instant quote. Royalties are shared 50/50, and the translation is never taken out of your royalties.`,
 	},
 	{
 		q: 'Is there a charge for the quote or the file check?',
@@ -174,7 +179,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'What files do I need to upload?',
-		a: 'Upload the finished PDF your book was published with: the interior, and the cover if you have it. A PDF with selectable text gives an instant quote. Other files, or a PDF made from scanned pages, go to a member of our team, who sends your quote. Your English text must be final, since changes after signing are billed separately.',
+		a: 'After you sign and pay, upload the finished PDF your book was published with: the interior, and the cover if you have it. If the file puts your book in a different word-count price band from the one you entered, a member of our team sends you a new quote; nothing more is charged automatically. Your English text must be final, since changes after signing are billed separately.',
 	},
 	{
 		q: 'Has Spirit Media Publishing translated books before?',
@@ -447,18 +452,6 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 								</li>
 							))}
 						</ul>
-					</div>
-				</div>
-
-				<div class="tw-look mt-8 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center rounded-3xl bg-red-wash border border-red/20 p-5 sm:p-8">
-					<a href="/books/forever-changed/" class="block w-32 sm:w-40 mx-auto md:mx-0 tw-lift">
-						<img src={COVER('forever-changed')} alt="Cover of Forever Changed by Mary Mowoe" width="600" height="927" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
-					</a>
-					<div>
-						<p class="text-xs font-bold uppercase tracking-wider text-red">A testimony from Paris</p>
-						<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">Forever Changed</h3>
-						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of finding faith alone in Paris.</p>
-						<div class="mt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside (English)" size="lg" /></div>
 					</div>
 				</div>
 
