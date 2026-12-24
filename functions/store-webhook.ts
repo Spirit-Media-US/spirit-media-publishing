@@ -748,6 +748,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 				`Order reference: ${s.id ?? '?'}\n\n` +
 				`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
 			BUYER_REPLY_TO,
+			{ tblLockup: buyerBrand(m, amount).tbl }, // M30 A-70 lockup on the TBL sale, as the other buyer mails (L5222)
 		);
 		if (!ok) return retry();
 		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
