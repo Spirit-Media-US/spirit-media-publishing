@@ -491,43 +491,42 @@ test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = paid - card - (wholesale 
 	assert.equal(M.SUPPLIER_MIN_DISCOUNT, 0.2);
 	const rich = { isbn: '9780000000001', listCents: 3000, wholesaleUsd: 10 };
 	assert.equal(M.supplierBuyable(rich, 'US'), false, 'not live = never Buy');
-	// US, 1 copy, wholesale $10, buyer pays tracked shipping $8.99 (8.40 up to x.99): total 38.99; card 2.9% + 0.30;
-	// cost 10 + 0.65 fee + 8.40 Ground Residential = 19.05 (no tax); net 18.51
+	// US, 1 copy of a $30 book, wholesale $10: the buyer pays the store's CURRENT shipping, $3.99 under $35 (L5648, no new
+	// charge): total 33.99; card 2.9% + 0.30; cost 10 + 0.65 fee + 8.40 Ground Residential = 19.05 (no tax); net 13.65
 	const r = M.supplierOrderNet(rich, 1, 'US', live);
 	assert.equal(r.ok, true);
-	assert.equal(r.shippingCents, 899);
-	assert.equal(r.total, 38.99);
+	assert.equal(r.shippingCents, 399);
+	assert.equal(r.total, 33.99);
 	assert.equal(r.cost, 19.05);
-	assert.equal(r.net, 18.51);
+	assert.equal(r.net, 13.65);
 	assert.equal(M.supplierBuyable(rich, 'US', live), true);
-	// the feed's own 40% (wholesale $18) on a $30 book: cost 18 + 0.65 + 8.40 = 27.05; net 38.99 - 1.43 - 27.05 = 10.51
+	// the usual 40% (wholesale $18) on a $30 book: cost 18 + 0.65 + 8.40 = 27.05; net 33.99 - 1.29 - 27.05 = 5.65
 	const std = M.supplierOrderNet({ isbn: '9780000000002', listCents: 3000, wholesaleUsd: 18 }, 1, 'US', live);
 	assert.equal(std.ok, true);
 	assert.equal(std.cost, 27.05);
-	assert.equal(std.net, 10.51);
-	// 20% MINIMUM DISCOUNT (L5183), shipping/fee zeroed so only the discount decides:
+	assert.equal(std.net, 5.65);
+	// 20% MINIMUM DISCOUNT (L5183), Ingram shipping/fee zeroed so only the discount decides:
 	const free = { ...live, dropShipFeeUsd: 0, itemFeeUsd: 0, ratesUsd: { US: { first: 0, each: 0 } } };
-	// $24.03 on $30 = 19.9% off: it would make money (net 4.80) but is under 20% -> NO Buy
+	// $24.03 on $30 = 19.9% off: it would make money (net 8.67) but is under 20% -> NO Buy
 	const u = M.supplierOrderNet({ isbn: '9780000000007', listCents: 3000, wholesaleUsd: 24.03 }, 1, 'US', free);
-	assert.equal(u.net, 4.8);
+	assert.equal(u.net, 8.67);
 	assert.equal(u.ok, false);
 	assert.equal(u.reason, 'under_discount');
 	assert.equal(M.supplierBuyable({ isbn: '9780000000007', listCents: 3000, wholesaleUsd: 24.03 }, 'US', free), false, '19.9% off is NOT buyable');
 	// exactly 20% off ($24.00 on $30) is the lowest that may Buy
 	assert.equal(M.supplierBuyable({ isbn: '9780000000008', listCents: 3000, wholesaleUsd: 24 }, 'US', free), true, '20% off is buyable');
-	// 20% off on $10 with SMP paying the tracked shipping: 10 - 0.59 - (8 + 0.65 + 8.40) = -7.64 -> NO Buy
-	const lm = M.supplierOrderNet({ isbn: '9780000000009', listCents: 1000, wholesaleUsd: 8 }, 1, 'US', { ...live, buyerPaysShipping: false });
-	assert.equal(lm.net, -7.64);
+	// 20% off on $10: 13.99 - 0.71 - (8 + 0.65 + 8.40) = -3.77 -> loses money, NO Buy
+	const lm = M.supplierOrderNet({ isbn: '9780000000009', listCents: 1000, wholesaleUsd: 8 }, 1, 'US', live);
+	assert.equal(lm.net, -3.77);
 	assert.equal(lm.reason, 'loses_money');
-	// FAILURE PATH: a short-discount title (wholesale $27 on $30, 10% off) is refused on the discount even though the
-	// buyer-paid shipping leaves it in profit
+	// FAILURE PATH: a short-discount title (wholesale $27 on $30, 10% off) is refused on the discount
 	const loser = { isbn: '9780000000004', listCents: 3000, wholesaleUsd: 27 };
 	assert.equal(M.supplierOrderNet(loser, 1, 'US', live).reason, 'under_discount');
 	assert.equal(M.supplierBuyable(loser, 'US', live), false, 'a short-discount title is NOT buyable');
-	// net exactly 0 is not > 0 (no minimum discount, fee 0, SMP pays $0.30 shipping: 30 - 1.17 - (28.53 + 0.30) = 0)
-	const even = { isbn: '9780000000005', listCents: 3000, wholesaleUsd: 28.53 };
-	const evenCfg = { ...free, minDiscount: 0, ratesUsd: { US: { first: 0.3, each: 0 } }, buyerPaysShipping: false };
-	assert.equal(Math.abs(M.supplierOrderNet(even, 1, 'US', evenCfg).net), 0);
+	// net exactly 0 is not > 0 ($35 ships free; no minimum discount, fee 0: 35 - 1.315 - (33.37 + 0.315) = 0)
+	const even = { isbn: '9780000000005', listCents: 3500, wholesaleUsd: 33.37 };
+	const evenCfg = { ...free, minDiscount: 0, ratesUsd: { US: { first: 0.315, each: 0 } } };
+	assert.ok(Math.abs(M.supplierOrderNet(even, 1, 'US', evenCfg).net) < 1e-9);
 	assert.equal(M.supplierOrderNet(even, 1, 'US', evenCfg).ok, false, 'net = 0 is not buyable');
 	// no wholesale cost from the feed: never a flat-discount guess, NOT buyable
 	assert.equal(M.supplierOrderNet({ isbn: '9780000000006', listCents: 3000 }, 1, 'US', live).reason, 'no_cost');
@@ -535,13 +534,15 @@ test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = paid - card - (wholesale 
 	// a bad offer = refuse
 	assert.equal(M.supplierOrderNet(rich, 0, 'US', live).reason, 'bad_offer');
 	assert.equal(M.supplierOrderNet({ ...rich, listCents: 29.5 }, 1, 'US', live).reason, 'bad_offer');
-	// EVERY quantity: one copy makes money but each further copy loses -> a big order would lose -> no Buy
-	const perCopy = { live: true, dropShipFeeUsd: 0, ratesUsd: { US: { first: 0, each: 10 } } };
+	// EVERY quantity 1..9: one copy makes money but further copies lose -> a 5-copy order would lose -> no Buy
+	const perCopy = { live: true, dropShipFeeUsd: 0, ratesUsd: { US: { first: 0, each: 12 } } };
 	const w20 = { isbn: '9780000000003', listCents: 3000, wholesaleUsd: 20 };
+	assert.equal(M.SUPPLIER_MAX_QTY, 9);
 	assert.equal(M.supplierOrderNet(w20, 1, 'US', perCopy).ok, true, 'one copy ok');
-	assert.equal(M.supplierOrderNet(w20, 50, 'US', perCopy).ok, false, '50 copies lose money');
+	assert.equal(M.supplierOrderNet(w20, 4, 'US', perCopy).ok, true, 'four copies ok');
+	assert.equal(M.supplierOrderNet(w20, 5, 'US', perCopy).ok, false, 'five copies lose money');
 	assert.equal(M.supplierBuyable(w20, 'US', perCopy), false, 'so Buy is not shown');
-	assert.equal(M.supplierBuyable({ ...w20, wholesaleUsd: 18 }, 'US', perCopy), true, 'every qty makes money at $18');
+	assert.equal(M.supplierBuyable({ ...w20, wholesaleUsd: 18 }, 'US', perCopy), true, 'every qty 1..9 makes money at $18');
 });
 
 test('INGRAM DIRECT TO HOME real cost (TBL Buy Now, brief 2026-12-24 ADDED item 1): $0.65/item (caps $4 per title, $20 per shipment) + tracked shipping; one US copy = $9.05', async () => {
@@ -559,46 +560,78 @@ test('INGRAM DIRECT TO HOME real cost (TBL Buy Now, brief 2026-12-24 ADDED item 
 	assert.doesNotMatch(JSON.stringify([C.ratesUsd, C.intlDefault]), /Economy|Media Mail/);
 	// the 6 countries International Mail can track say so
 	for (const cc of ['CA', 'AU', 'NZ', 'MX', 'GB', 'JP']) assert.match(C.ratesUsd[cc].service, /tracked/, `${cc} is tracked`);
-	// SAME countries as every other print book (Kevin 21:12Z L5648, no country block): every live ship-to country has a rate
-	for (const c of S.LIVE_COUNTRIES) assert.ok(M.supplierShippingCents(c.code, 1) > 0, `${c.code} served`);
-	assert.equal(M.supplierShippingCents('DE', 1), 1599, 'Germany: International Mail like the rest');
-	assert.equal(M.supplierShippingCents('XX', 1), null, 'not a ship-to country = refused');
-	// the buyer pays shipping, rounded up to x.99: US 8.99 / 9.99 (2) / 11.99 (3); abroad 15.99 / 25.99 (2)
-	assert.deepEqual([1, 2, 3].map((n) => M.supplierShippingCents('US', n)), [899, 999, 1199]);
-	assert.deepEqual([1, 2].map((n) => M.supplierShippingCents('jp', n)), [1599, 2599]);
+	// SAME countries as every other print book (Kevin 21:12Z L5648, no country block): every live ship-to country has an
+	// Ingram rate AND a buyer charge
+	for (const c of S.LIVE_COUNTRIES) {
+		assert.ok(M.supplierRate(c.code), `${c.code} has an Ingram rate`);
+		assert.notEqual(M.supplierShippingCents(c.code, 1000), null, `${c.code} served`);
+	}
+	assert.equal(M.supplierShippingCents('XX', 1000), null, 'not a ship-to country = refused');
 	assert.ok(C.dailyOrderCap > 0, 'a proposed daily cap exists (Kevin sets the number)');
+	assert.equal('buyerPaysShipping' in C, false, 'no separate buyer shipping rule (L5648)');
 });
 
-test('FREE-SHIPPING CHECK (ADDED item 2): free tracked US shipping on a $20 book at 40% loses $1.93; break-even ~$25.20 list; "Free US shipping on $35+" passes only at deep discounts', async () => {
-	const [, M] = await engine();
+test("BUYER SHIPPING = THE STORE'S CURRENT SHIPPING (Kevin 21:12Z L5648): US $3.99 under $35, free at $35+, every other country its standard option; never the Ingram rate, never x.99-rounded", async () => {
+	const [, M, S] = await engine();
 	const live = { ...M.SUPPLIER_CONFIG, live: true };
 	const o = (listCents, wholesaleUsd) => ({ isbn: '9780000000001', listCents, wholesaleUsd });
-	// SMP pays shipping: 20 - (0.58 + 0.30) - (12 + 0.65 + 8.40) = -1.93
-	assert.equal(M.supplierOrderNet(o(2000, 12), 1, 'US', { ...live, buyerPaysShipping: false }).net, -1.93);
-	// both sides of the break-even at 40% off: $25.30 makes money, $25.10 loses
-	assert.equal(M.supplierFreeShipNet(o(2530, 15.18), 0).ok, true);
-	assert.equal(M.supplierFreeShipNet(o(2510, 15.06), 0).ok, false);
-	// the live "$35+" line: a $35 book at 40% off nets 3.64 (passes); at the 20% minimum it loses 3.36 (FAILS the check)
-	assert.deepEqual(M.supplierFreeShipNet(o(3500, 21)), { applies: true, net: 3.64, ok: true });
-	assert.deepEqual(M.supplierFreeShipNet(o(3500, 28)), { applies: true, net: -3.36, ok: false });
-	// under $35 the line never applies, so it cannot lose money there
-	assert.equal(M.supplierFreeShipNet(o(3499, 27.99)).ok, true);
-	// with the buyer paying shipping (the Buy Now box), the same $20 / 40% book nets 6.80
-	assert.equal(M.supplierOrderNet(o(2000, 12), 1, 'US', live).net, 6.8);
+	// the exact TBL base rule (the same function the checkout uses), both sides of $35.00
+	assert.deepEqual([3499, 3500, 9000].map((c) => M.supplierShippingCents('us', c)), [399, 0, 0]);
+	assert.equal(M.supplierShippingCents('US', 3499), S.baseShippingCents(S.TBL_BASE_SHIPPING, 'US', 3499));
+	// abroad: the country's own standard option as checkoutShippingForm makes it (free standard today), no new line
+	for (const cc of ['DE', 'CA', 'JP', 'BR']) {
+		const c = S.LIVE_COUNTRIES.find((x) => x.code === cc);
+		if (!c) continue;
+		const f = S.checkoutShippingForm(cc, 1);
+		assert.equal(M.supplierShippingCents(cc, 2000), Number(f['shipping_options[0][shipping_rate_data][fixed_amount][amount]']), cc);
+	}
+	// the qty that crosses $35 drops the shipping charge: a $20 book, 1 copy pays 3.99, 2 copies ship free
+	assert.equal(M.supplierOrderNet(o(2000, 12), 1, 'US', live).shippingCents, 399);
+	assert.equal(M.supplierOrderNet(o(2000, 12), 2, 'US', live).shippingCents, 0);
+	// Kevin's example: free shipping at $35+ at the 20% minimum discount LOSES money (35 - 1.32 - (28 + 0.65 + 8.40))
+	const k = M.supplierOrderNet(o(3500, 28), 1, 'US', live);
+	assert.equal(k.shippingCents, 0);
+	assert.equal(k.net, -3.36);
+	assert.equal(k.reason, 'loses_money');
+	// at 40% off the same $35 book nets 3.64
+	assert.equal(M.supplierOrderNet(o(3500, 21), 1, 'US', live).net, 3.64);
+	// abroad the buyer pays $0 shipping and Ingram's International Mail is $15: a $30 / 40% book to CA loses 5.27
+	assert.equal(M.supplierOrderNet(o(3000, 18), 1, 'CA', live).net, -5.27);
 });
 
-test('MARGIN FLAG (Buy Now Stage C): one-copy US net under $3 is flagged; both sides of the line', async () => {
-	const [, M] = await engine();
+test('MARGIN FLAG (Buy Now Stage C): every title x country that loses money or nets under $3 is FLAGGED, both sides of each line; flags never change a charge', async () => {
+	const [, M, S] = await engine();
 	const o = (listCents, wholesaleUsd) => ({ isbn: '9780000000001', listCents, wholesaleUsd });
 	assert.equal(M.SUPPLIER_FLAG_NET_USD, 3);
-	// 40% off: $9.50 nets 2.90 (flag), $10.00 nets 3.09 (no flag)
-	assert.deepEqual(M.supplierMarginFlag(o(950, 5.7)), { net: 2.9, flag: true });
-	assert.deepEqual(M.supplierMarginFlag(o(1000, 6)), { net: 3.09, flag: false });
-	// at the 20% minimum: $20.00 nets 2.80 (flag), $22.00 nets 3.14 (no flag)
-	assert.equal(M.supplierMarginFlag(o(2000, 16)).flag, true);
-	assert.equal(M.supplierMarginFlag(o(2200, 17.6)).flag, false);
-	// no wholesale cost = flagged (cannot be shown to make money)
-	assert.deepEqual(M.supplierMarginFlag({ isbn: '9780000000001', listCents: 2000 }), { net: null, flag: true, reason: 'no_cost' });
+	// US, 40% off, one copy paying $3.99: $22.50 nets 2.87 (under_3), $23.00 nets 3.06 (no flag)
+	assert.deepEqual(
+		[M.supplierMarginFlag(o(2250, 13.5)).flag, M.supplierMarginFlag(o(2250, 13.5)).net],
+		['under_3', 2.87],
+	);
+	assert.deepEqual([M.supplierMarginFlag(o(2300, 13.8)).flag, M.supplierMarginFlag(o(2300, 13.8)).net], [null, 3.06]);
+	// the loss line: $14.50 loses (loss), $15.00 just makes money (under_3)
+	assert.equal(M.supplierMarginFlag(o(1450, 8.7)).flag, 'loss');
+	assert.equal(M.supplierMarginFlag(o(1500, 9)).flag, 'under_3');
+	// Kevin's example ($35+ ships free at the 20% minimum) is a LOSS flag
+	assert.deepEqual(
+		[M.supplierMarginFlag(o(3500, 28)).flag, M.supplierMarginFlag(o(3500, 28)).shippingCents],
+		['loss', 0],
+	);
+	// the worst of 1 copy and the first free-shipping count is reported: $30 at 22% off makes money alone (paying 3.99,
+	// net 0.25) but 2 copies ($60) ship free and lose 0.04
+	const n1 = M.supplierOrderNet(o(3000, 23.4), 1, 'US', { ...M.SUPPLIER_CONFIG, live: true });
+	assert.equal(n1.ok, true);
+	const two = M.supplierMarginFlag(o(3000, 23.4));
+	assert.deepEqual([two.qty, two.flag, two.net, two.shippingCents], [2, 'loss', -0.04, 0]);
+	// no wholesale cost = flagged as a loss (cannot be shown to make money)
+	assert.equal(M.supplierMarginFlag({ isbn: '9780000000001', listCents: 2000 }).flag, 'loss');
+	// supplierFlags walks the ONE Ship-to list: abroad (free standard, $15 International Mail) a $30 / 40% book is flagged
+	// in every non-US country, and the US is not flagged
+	const fl = M.supplierFlags(o(3000, 18));
+	assert.equal(fl.length, S.LIVE_COUNTRIES.length - 1);
+	assert.ok(!fl.some((f) => f.country === 'US'));
+	// a flag never alters the charge: the US still pays the base rule's 3.99 on a flagged title
+	assert.equal(M.supplierShippingCents('US', 2250), 399);
 });
 
 test('BASE SHIPPING RULE (TBL, Kevin 2026-12-19 + L5560 222-10): free at $35.00 and over, US $3.99 under it; an unruled country = no change', async () => {

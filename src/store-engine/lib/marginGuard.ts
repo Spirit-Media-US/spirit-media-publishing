@@ -34,11 +34,13 @@ import {
 	volumesFor,
 } from './order-pricing.ts';
 import {
+	baseShippingCents,
 	type Forwarder,
 	forwarderCreditCents,
 	LIVE_COUNTRIES,
 	offerShippingDetails,
 	type ShipCountry,
+	TBL_BASE_SHIPPING,
 } from './shipCountries.ts';
 
 export { bindingFor, volumesFor };
@@ -794,9 +796,12 @@ export function smpOrderPlan(
 //            abroad International Mail $15.00 + $10.50: trackable to CA, AU, NZ, MX, GB (UK), JP; elsewhere Ingram
 //            offers no tracking on it (Courier Express, $29.00 + $9.50, is the tracked option there: Kevin's call).
 //   One US copy therefore costs SMP $0.65 + $8.40 = $9.05 on top of the book (was $6.00 in the placeholder).
-// BUYER PAYS SHIPPING (ADDED 21:05Z item 2): the tracked rate is charged at checkout, rounded UP to the next x.99 (so the
-// card fee on the shipping line is covered too). With FREE shipping a $20 book at 40% off loses about $1.93 and the
-// break-even is about $25.20 list; supplierFreeShipNet() below is the check any free-shipping line must pass.
+// BUYER SHIPPING = THE STORE'S CURRENT SHIPPING, UNCHANGED (Kevin 2026-12-24 21:12Z L5648 "No need to change our protocol";
+// brief ADDED item 2 as corrected 21:18Z). No new shipping charge for these titles: the buyer pays exactly what a TBL
+// checkout charges today (US $3.99 under $35.00 of books, free at $35.00+ via baseShippingCents(TBL_BASE_SHIPPING); every
+// other country its own standard option as checkoutShippingForm makes it). The check counts Ingram's REAL cost against
+// that charge and FLAGS (supplierMarginFlag / supplierFlags) every title x country that nets under $3 or loses money:
+// e.g. a $35 book at 20% off ships free and loses money. Flags go to Kevin; prices and charges are never changed by them.
 //
 // NOT LIVE: `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says (ADDED item 4: no live
 // switch and no test order before Kevin's yes to the exact total for a named title). dailyOrderCap is a PROPOSAL for
@@ -832,8 +837,6 @@ export interface SupplierConfig {
 	ratesUsd: Readonly<Record<string, SupplierRate>>;
 	/** the rate for every OTHER live ship-to country (LIVE_COUNTRIES); absent = only ratesUsd countries are served */
 	intlDefault?: SupplierRate;
-	/** true = the buyer pays the tracked rate at checkout (rounded up to x.99) */
-	buyerPaysShipping?: boolean;
 	/** the lowest retailer discount off list (default SUPPLIER_MIN_DISCOUNT) */
 	minDiscount?: number;
 	/** most supplier orders taken per UTC day (PROPOSED for Kevin to set); 0 / absent = no orders */
@@ -857,7 +860,6 @@ export const SUPPLIER_CONFIG: SupplierConfig = {
 		JP: { first: 15.0, each: 10.5, service: DTH_INTL },
 	},
 	intlDefault: { first: 15.0, each: 10.5, service: 'International Mail' },
-	buyerPaysShipping: true,
 	minDiscount: SUPPLIER_MIN_DISCOUNT,
 	// PROPOSED (not Kevin's number yet): 10 hand-placed DTH orders a day = about 2 seat-hours and, at about $25-45 of
 	// Ingram cost each, at most about $450 a day reaching AutoPay. Kevin sets the real cap.
@@ -877,9 +879,9 @@ export interface SupplierOffer {
 }
 export interface SupplierNet {
 	ok: boolean;
-	/** what the buyer pays, USD: the books, plus the shipping line when the buyer pays shipping */
+	/** what the buyer pays, USD: the books plus the store's current shipping charge */
 	total: number;
-	/** the shipping line the buyer is charged, cents (0 when SMP pays it) */
+	/** the shipping the buyer is charged, cents (0 = free shipping) */
 	shippingCents: number;
 	/** what Ingram charges us (wholesale + fees + shipping), USD, no tax */
 	cost: number;
@@ -926,23 +928,25 @@ export function supplierRate(
 	return cfg.ratesUsd[cc] ?? (cfg.intlDefault && LIVE_CODES.has(cc) ? cfg.intlDefault : null);
 }
 
-/** The shipping line the BUYER is charged for `qty` copies to `country`, cents: the rate rounded up to x.99;
- *  0 when SMP pays shipping; null = not a ship-to country (refuse). */
-export function supplierShippingCents(
-	country: string,
-	qty: number,
-	cfg: SupplierConfig = SUPPLIER_CONFIG,
-): number | null {
-	const rate = supplierRate(country, cfg);
-	const n = Math.floor(qty);
-	if (!rate || !(n >= 1)) return null;
-	if (!cfg.buyerPaysShipping) return 0;
-	return upToX99(Math.round((rate.first + rate.each * (n - 1)) * 100));
+/** Most copies of one supplier title in one order (the order box's 1-9; 10+ = bulk, contact us). */
+export const SUPPLIER_MAX_QTY = 9;
+
+/** What the BUYER pays for shipping on a supplier-title order to `country` whose books total `subtotalCents`, cents: the
+ *  store's CURRENT shipping (Kevin L5648): the TBL base rule where it rates the country (US $3.99 under $35.00, 0 at
+ *  $35.00+), else that country's standard option (LIVE_COUNTRIES shippingRate, as checkoutShippingForm option 0).
+ *  null = not a ship-to country (refuse). */
+export function supplierShippingCents(country: string, subtotalCents: number): number | null {
+	const cc = String(country ?? '').toUpperCase();
+	const c = LIVE_COUNTRIES.find((x) => x.code === cc);
+	if (!c || !Number.isFinite(subtotalCents) || subtotalCents < 0) return null;
+	const base = baseShippingCents(TBL_BASE_SHIPPING, cc, subtotalCents);
+	return base ?? Math.round(Number(c.shippingRate.value) * 100);
 }
 
 /**
  * Net of selling `qty` copies of an Ingram-supplied title to `country` at list:
- * net = T - (T x card% + $0.30) - (qty x wholesale + fees + shipping SMP pays), T = qty x list (+ the buyer's shipping line).
+ * net = T - (T x card% + $0.30) - (qty x wholesale + fees + shipping SMP pays Ingram), T = qty x list + the store's
+ * current shipping charge (supplierShippingCents).
  * ok = discount (1 - wholesale/list) >= the minimum discount AND net > 0.
  */
 export function supplierOrderNet(
@@ -969,7 +973,8 @@ export function supplierOrderNet(
 	if (!rate) return { ...bad, reason: 'no_rate' };
 	const wholesale = supplierWholesale(offer);
 	if (wholesale === null) return { ...bad, reason: 'no_cost' };
-	const shippingCents = supplierShippingCents(cc, n, cfg) as number;
+	const shippingCents = supplierShippingCents(cc, offer.listCents * n);
+	if (shippingCents === null) return { ...bad, reason: 'no_rate' };
 	const total = list * n + shippingCents / 100;
 	const card = total * supplierCardPct(cc) + STRIPE_FIXED_USD;
 	const cost = wholesale * n + supplierFeeUsd(n, cfg) + rate.first + rate.each * (n - 1);
@@ -992,54 +997,73 @@ export function supplierOrderNet(
 }
 
 /** Buy shown for this supplier title to `country`: the switch is on, the discount is at least the minimum, AND every
- *  quantity makes money there. net(qty) is the first copy's net plus (qty - 1) further copies, so checking those two ends
- *  covers every qty: one copy ok, and one more copy > 0, counted the cautious way (the per-copy fee uncapped; the buyer's
- *  extra shipping at the bare rate, before the x.99 rounding, which only adds). */
+ *  quantity the order box offers (1..SUPPLIER_MAX_QTY) makes money there, counted directly (the free-shipping line at
+ *  $35.00 can turn a later copy into a loss, so no two-end shortcut). */
 export function supplierBuyable(
 	offer: SupplierOffer,
 	country: string,
 	cfg: SupplierConfig = SUPPLIER_CONFIG,
 ): boolean {
 	if (!cfg.live) return false;
-	const one = supplierOrderNet(offer, 1, country, cfg);
-	if (!one.ok) return false;
-	const cc = String(country ?? '').toUpperCase();
-	const list = offer.listCents / 100;
-	const wholesale = supplierWholesale(offer) as number;
-	const cardPct = supplierCardPct(cc);
-	const each = (supplierRate(cc, cfg) as SupplierRate).each;
-	const paidEach = cfg.buyerPaysShipping ? each * (1 - cardPct) : 0;
-	const extra = list * (1 - cardPct) + paidEach - (wholesale + each + (cfg.itemFeeUsd ?? 0));
-	return extra > 1e-9;
+	for (let n = 1; n <= SUPPLIER_MAX_QTY; n++)
+		if (!supplierOrderNet(offer, n, country, cfg).ok) return false;
+	return true;
 }
 
-/** FREE-SHIPPING CHECK (ADDED 21:05Z item 2): the one-copy US net when SMP pays the tracked shipping (as a "Free US
- *  shipping on $35+" line would), and whether the line may apply: only when the list price reaches `thresholdCents` AND
- *  that net is still > 0. A title under the threshold never gets free shipping, so it passes by construction. */
-export function supplierFreeShipNet(
-	offer: SupplierOffer,
-	thresholdCents = 3500,
-	cfg: SupplierConfig = SUPPLIER_CONFIG,
-): { applies: boolean; net: number | null; ok: boolean } {
-	const applies = offer.listCents >= thresholdCents;
-	const r = supplierOrderNet(offer, 1, 'US', { ...cfg, buyerPaysShipping: false });
-	const net =
-		r.reason === 'no_cost' || r.reason === 'bad_offer' || r.reason === 'no_rate' ? null : r.net;
-	return { applies, net, ok: !applies || (net !== null && net > 1e-9) };
+export type SupplierFlagKind = 'loss' | 'under_3';
+export interface SupplierFlag {
+	country: string;
+	/** the copies the worst case was found at: 1, or the first count whose books reach free shipping */
+	qty: number;
+	/** the order's net, USD (null = no cost known) */
+	net: number | null;
+	/** what the buyer paid for shipping in that case, cents */
+	shippingCents: number;
+	flag: SupplierFlagKind | null;
+	reason?: SupplierNet['reason'];
 }
 
-/** The Buy Now test's margin check for one title (US, one copy, buyer pays the tracked shipping): its net, and FLAG
- *  when net < SUPPLIER_FLAG_NET_USD ($3). Internal only (generator report + RESULT), never shown on a page. */
+/** The Buy Now margin check for one title to one country, under the store's CURRENT shipping: the order net for ONE copy
+ *  and, where it differs, for the first copy count that reaches free shipping (that is where the free line bites); the
+ *  worse of the two is returned. flag 'loss' = net <= 0 or the discount is under the minimum or the cost is unknown;
+ *  'under_3' = net < SUPPLIER_FLAG_NET_USD ($3). Internal only (generator report + RESULT), never shown on a page; it
+ *  never changes a price or a charge. */
 export function supplierMarginFlag(
 	offer: SupplierOffer,
+	country = 'US',
 	cfg: SupplierConfig = SUPPLIER_CONFIG,
-): { net: number | null; flag: boolean; reason?: SupplierNet['reason'] } {
-	const r = supplierOrderNet(offer, 1, 'US', cfg);
-	if (r.reason === 'no_cost' || r.reason === 'bad_offer' || r.reason === 'no_rate')
-		return { net: null, flag: true, reason: r.reason };
-	return {
-		net: r.net,
-		flag: r.net < SUPPLIER_FLAG_NET_USD - 1e-9 || !r.ok,
-		...(r.reason ? { reason: r.reason } : {}),
-	};
+): SupplierFlag {
+	const cc = String(country ?? '').toUpperCase();
+	const qtys = [1];
+	if (offer.listCents > 0) {
+		const free = Math.ceil(TBL_BASE_SHIPPING.smpPaysFromCents / offer.listCents);
+		if (free > 1 && free <= SUPPLIER_MAX_QTY) qtys.push(free);
+	}
+	let worst: SupplierFlag | null = null;
+	for (const n of qtys) {
+		const r = supplierOrderNet(offer, n, cc, cfg);
+		const unknown = r.reason === 'no_cost' || r.reason === 'bad_offer' || r.reason === 'no_rate';
+		const net = unknown ? null : r.net;
+		const flag: SupplierFlagKind | null =
+			net === null || !r.ok ? 'loss' : net < SUPPLIER_FLAG_NET_USD - 1e-9 ? 'under_3' : null;
+		const f: SupplierFlag = {
+			country: cc,
+			qty: n,
+			net,
+			shippingCents: r.shippingCents,
+			flag,
+			...(r.reason ? { reason: r.reason } : {}),
+		};
+		if (!worst || net === null || (worst.net !== null && net < worst.net)) worst = f;
+		if (net === null) break;
+	}
+	return worst as SupplierFlag;
+}
+
+/** Every live ship-to country (LIVE_COUNTRIES, the one Ship-to list) checked for this title: the flagged ones only. */
+export function supplierFlags(
+	offer: SupplierOffer,
+	cfg: SupplierConfig = SUPPLIER_CONFIG,
+): SupplierFlag[] {
+	return LIVE_COUNTRIES.map((c) => supplierMarginFlag(offer, c.code, cfg)).filter((f) => f.flag);
 }
