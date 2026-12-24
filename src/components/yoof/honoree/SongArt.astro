@@ -1,0 +1,79 @@
+---
+// Drawn song art (inline SVG, no image file). Used where an honoree has no photo we may show, and beside the text.
+import { seeded } from './art.mjs';
+
+interface Props {
+	motif: string;
+	palette: { bg: string; line: string; glow: string };
+	seed: number;
+	class?: string;
+}
+const { motif, palette: p, seed, class: cls } = Astro.props;
+const r = seeded(seed);
+const W = 800;
+const H = 800;
+const rain = Array.from({ length: 120 }, () => ({
+	x: r() * 900,
+	y: r() * 760 - 60,
+	l: 24 + r() * 90,
+	o: 0.25 + r() * 0.65,
+}));
+const bars = Array.from({ length: 41 }, (_, i) => {
+	const c = 1 - Math.abs(i - 20) / 24;
+	return { x: 20 + i * 19, h: 30 + c * (150 + r() * 420) };
+});
+const staffY = (x: number, k: number) => 300 + k * 44 + Math.sin(x / 130) * 70;
+const staff = [0, 1, 2, 3, 4].map((k) =>
+	Array.from(
+		{ length: 41 },
+		(_, i) => `${i ? 'L' : 'M'}${i * 20} ${staffY(i * 20, k).toFixed(1)}`,
+	).join(' '),
+);
+const notes = [90, 200, 300, 420, 520, 640, 730].map((x) => ({
+	x,
+	y: staffY(x, Math.floor(r() * 5)),
+}));
+---
+
+<svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" class={cls} style={`background:${p.bg}`}>
+	{motif === 'rain' && (
+		<g stroke-linecap="round" fill="none">
+			{rain.map((d) => <line x1={d.x} y1={d.y} x2={d.x - d.l * 0.22} y2={d.y + d.l} stroke={p.line} stroke-width="2.5" opacity={d.o} />)}
+			{[[180, 700, 90], [430, 740, 140], [660, 690, 80]].map(([x, y, w]) => (
+				<g stroke={p.glow} stroke-width="2.5"><ellipse cx={x} cy={y} rx={w} ry={w * 0.2} opacity="0.8" /><ellipse cx={x} cy={y} rx={w * 0.55} ry={w * 0.1} opacity="0.55" /></g>
+			))}
+		</g>
+	)}
+	{motif === 'rays' && (
+		<g>
+			{Array.from({ length: 36 }, (_, i) => {
+				const a = (i * Math.PI) / 18;
+				const len = i % 2 ? 620 : 420;
+				return <line x1={400 + Math.cos(a) * 170} y1={440 + Math.sin(a) * 170} x2={400 + Math.cos(a) * len} y2={440 + Math.sin(a) * len} stroke={p.line} stroke-width={i % 2 ? 4 : 9} stroke-linecap="round" opacity={i % 2 ? 0.55 : 0.85} />;
+			})}
+			<circle cx="400" cy="440" r="130" fill={p.glow} />
+		</g>
+	)}
+	{motif === 'record' && (
+		<g fill="none" stroke={p.line}>
+			{Array.from({ length: 17 }, (_, i) => <circle cx="430" cy="400" r={130 + i * 15} stroke-width={i % 5 === 0 ? 4 : 1.5} opacity={0.35 + (i % 3) * 0.2} />)}
+			<circle cx="430" cy="400" r="104" fill={p.glow} stroke="none" /><circle cx="430" cy="400" r="12" fill={p.bg} stroke="none" />
+			<path d="M735 70 L735 300 L610 520" stroke={p.glow} stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+		</g>
+	)}
+	{motif === 'strings' && (
+		<g fill="none">
+			<circle cx="420" cy="410" r="225" stroke={p.glow} stroke-width="10" /><circle cx="420" cy="410" r="252" stroke={p.line} stroke-width="3" opacity="0.8" /><circle cx="420" cy="410" r="268" stroke={p.line} stroke-width="3" stroke-dasharray="4 14" />
+			{[0, 1, 2, 3, 4, 5].map((i) => <path d={`M${295 + i * 50} -10 Q${295 + i * 50 + (i % 2 ? 26 : -26)} 410 ${295 + i * 50} 810`} stroke={p.line} stroke-width={7 - i} />)}
+		</g>
+	)}
+	{motif === 'wave' && <g>{bars.map((b, i) => <rect x={b.x - 5} y={400 - b.h / 2} width="10" height={b.h} rx="5" fill={i % 7 === 3 ? p.glow : p.line} opacity={i % 7 === 3 ? 1 : 0.8} />)}</g>}
+	{motif === 'staff' && (
+		<g>
+			{staff.map((d) => <path d={d} fill="none" stroke={p.line} stroke-width="3" opacity="0.85" />)}
+			{notes.map((n) => (
+				<g fill={p.glow}><ellipse cx={n.x} cy={n.y} rx="24" ry="17" transform={`rotate(-20 ${n.x} ${n.y})`} /><rect x={n.x + 18} y={n.y - 135} width="5" height="130" /></g>
+			))}
+		</g>
+	)}
+</svg>

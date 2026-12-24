@@ -1,0 +1,32 @@
+---
+// Photos of the honoree at work, uncropped, on black.
+import { pixels, sized } from './art.mjs';
+import Credit from './Credit.astro';
+
+const { heading, photos } = Astro.props;
+---
+
+<section class="gal">
+	<h2 class="type-section-heading">{heading}</h2>
+	<div class="row">
+		{photos.map((p) => {
+			const px = pixels(p.src);
+			return (
+				<figure>
+					<img src={sized(p.src, 1024)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
+					<figcaption><strong>{p.caption}</strong><Credit photo={p} /></figcaption>
+				</figure>
+			);
+		})}
+	</div>
+</section>
+
+<style>
+	.gal { background: #0b0a12; padding: 3.5rem 0 3rem; }
+	h2 { color: #fff; text-align: center; margin-bottom: 2rem; padding-inline: 1.5rem; }
+	.row { display: grid; gap: 2rem; max-width: 96rem; margin-inline: auto; }
+	img { display: block; width: 100%; height: auto; }
+	figcaption { padding: 0.9rem 1.5rem 0; font-size: 0.92rem; color: rgb(255 255 255 / 0.82); }
+	strong { display: block; color: #fff; font-size: 1.1rem; line-height: 1.45; font-weight: 600; margin-bottom: 0.25rem; }
+	@media (min-width: 768px) { .gal { padding: 5rem 1.5rem; } .row { grid-template-columns: 1fr 1fr; gap: 1.5rem; } figcaption { padding-inline: 0.25rem; } }
+</style>

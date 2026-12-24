@@ -72,6 +72,130 @@ sources:
     url: "https://en.wikipedia.org/wiki/Gloria_Gaither"
   - label: "Wikidata Q5571383"
     url: "https://www.wikidata.org/wiki/Q5571383"
+# Photos + dated history: jobs/year-of-our-father/media/gloria/MANIFEST.md (2026-12-24). Undated photos carry no year.
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/976fd974e700e4b9906b64457c414458dd3d9edb-1024x768.jpg"
+  alt: "Gloria Gaither reading aloud at a microphone on a dark stage"
+  credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+  license: "CC BY 2.0"
+  sourceUrl: "https://www.flickr.com/photos/ruthdaniel/21876479169/"
+  focus: "40% 30%"
+  tone: "#07060b"
+whyPhoto:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/05f70db2163acac046a9040228da56e56cd75727-1024x768.jpg"
+  alt: "Gloria Gaither seated onstage in a black jacket with yellow leaves"
+  credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+  license: "CC BY 2.0"
+  sourceUrl: "https://www.flickr.com/photos/ruthdaniel/21479483619/"
+  caption: "Gloria Gaither onstage."
+timelineHeading: "The story of Gloria and \"It's Beginning to Rain\""
+timeline:
+  - year: "1942"
+    thread: person
+    title: "A pastor's daughter"
+    text: "Gloria Lee Sickal is born on March 4 in Battle Creek, Michigan, a daughter of Pastor Lee Sickal and Dorothy Sickal."
+    art: church
+    artAlt: "Drawing of a white country church on a green hill"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "1962"
+    thread: person
+    title: "The French teacher marries the English teacher"
+    text: "While teaching French at Alexandria-Monroe High School in Indiana, she meets Bill Gaither, who teaches English. They marry in 1962 and begin writing songs."
+    art: school
+    artAlt: "Drawing of a classroom chalkboard with Bonjour, Hello and two wedding rings"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "1965"
+    thread: person
+    title: "The Bill Gaither Trio"
+    text: "She sings, travels and records with the Bill Gaither Trio, from 1965 to 1991."
+    art: mics
+    artAlt: "Drawing of three microphones on stands"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "1979"
+    thread: song
+    title: "\"It's Beginning to Rain\""
+    text: "The song is copyrighted, with words by Gloria Gaither and Aaron Wilburn and music by Bill Gaither and Aaron Wilburn. It opens with the voice of the Father."
+    feature: true
+    source: { label: "Hymnary.org", url: "https://hymnary.org/text/its_beginning_to_rain_hear_the_voice" }
+  - year: "1986"
+    thread: person
+    title: "Songwriter of the Year"
+    text: "Gloria is named Songwriter of the Year at the GMA Dove Awards."
+    art: laurel
+    artAlt: "Drawing of a gold laurel around a music note"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "1987, 1991"
+    thread: song
+    title: "Into the hymnals"
+    text: "The song appears in Worship His Majesty, number 310 (1987), and in Sing His Praise, number 495 (1991)."
+    art: hymnal
+    artAlt: "Drawing of two hymnals marked 310 and 495"
+    source: { label: "Hymnary.org", url: "https://hymnary.org/text/its_beginning_to_rain_hear_the_voice" }
+  - year: "1991"
+    thread: person
+    title: "The Homecoming years begin"
+    text: "She becomes a performer, scriptwriter and narrator for the Gaither Homecoming series."
+    art: stage
+    artAlt: "Drawing of a stage with five chairs under colored lights"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "2000"
+    thread: person
+    title: "Songwriters of the Century"
+    text: "ASCAP names Bill and Gloria Gaither Christian Songwriters of the Century."
+    art: medals
+    artAlt: "Drawing of two gold laurels side by side, each around a music note"
+    source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
+  - year: "2009"
+    thread: person
+    title: "Side by side onstage"
+    text: "Gloria smiles up at Bill during a concert, April 4, 2009."
+    photo:
+      src: "https://cdn.sanity.io/images/pmowd8uo/production/7d5dca4a5cfa57206b56893ab0d7e555a0b98264-1024x768.jpg"
+      alt: "Gloria Gaither smiling up at Bill Gaither, who holds a microphone"
+      credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+      license: "CC BY 2.0"
+      sourceUrl: "https://www.flickr.com/photos/ruthdaniel/3424916310/"
+  - year: "2014"
+    thread: person
+    title: "With the next generation"
+    text: "Gloria beside singer Adam Crabb, February 22, 2014."
+    photo:
+      src: "https://cdn.sanity.io/images/pmowd8uo/production/1aa1b07f163b125bb8e9736553e05b76c4ad3e2c-1024x768.jpg"
+      alt: "Adam Crabb and Gloria Gaither, in a yellow scarf, seated onstage"
+      credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+      license: "CC BY 2.0"
+      sourceUrl: "https://www.flickr.com/photos/ruthdaniel/13118865465/"
+  - year: "2016"
+    thread: person
+    title: "Bill and Gloria"
+    text: "Together on September 23, 2016."
+    photo:
+      src: "https://cdn.sanity.io/images/pmowd8uo/production/4cf9e9bc33bc30021c71e50724cbfbd166add013-494x289.jpg"
+      alt: "Bill and Gloria Gaither smiling together in front of shelves of books and music"
+      credit: "Corkythehornetfan, CC BY-SA 3.0, via Wikimedia Commons"
+      license: "CC BY-SA 3.0"
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bill_%26_Gloria_Gaither,_Sept._2016.jpg"
+  - year: "2025"
+    thread: song
+    title: "The song is heard again"
+    text: "The Gaither Vocal Band's official live video of \"It's Beginning to Rain\" is released on October 30, 2025."
+    art: play
+    artAlt: "Drawing of a video screen in the rain"
+    source: { label: "GaitherVEVO on YouTube", url: "https://www.youtube.com/watch?v=V4RGpOWr1qs" }
+galleryHeading: "Gloria onstage"
+gallery:
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/6f20100f98c3285573b5011aba2178a3a85c9d20-1024x768.jpg"
+    alt: "Gloria Gaither speaking into a microphone in purple stage light, with David Phelps beside her"
+    credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+    license: "CC BY 2.0"
+    sourceUrl: "https://www.flickr.com/photos/ruthdaniel/17086330194/"
+    caption: "Explaining how she wrote the lyrics to \"Water,\" with David Phelps."
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/cfaf1eff64617afa3df509f051debe8664b38227-1024x768.jpg"
+    alt: "Jonathan Martin and Gloria Gaither singing onstage"
+    credit: "ruthdaniel3444, CC BY 2.0, via Flickr"
+    license: "CC BY 2.0"
+    sourceUrl: "https://www.flickr.com/photos/ruthdaniel/20794488072/"
+    caption: "Singing with Jonathan Martin."
 # On Behalf of Spirit Media Publishing: APPROVED text verbatim from jobs/year-of-our-father/kevin-testimony-gloria-gaither-20261223.md (Kevin "1 yes" L5596, section L5597).
 onBehalf:
   paragraphs:

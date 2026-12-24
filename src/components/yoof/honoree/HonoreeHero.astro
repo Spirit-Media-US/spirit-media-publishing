@@ -1,0 +1,73 @@
+---
+// Honoree hero. With a photo: the real person, never above the photo's real size. Without one: drawn song art + name.
+import { BASE, CAMPAIGN, monthDay } from '../../../lib/yoof.mjs';
+import { motifFor, paletteFor, pixels, seedFor, sized } from './art.mjs';
+import Credit from './Credit.astro';
+import SongArt from './SongArt.astro';
+
+const { h } = Astro.props;
+const day = `${monthDay(h.date)}, 2027`;
+const pal = paletteFor(h.date);
+const px = h.photo ? pixels(h.photo.src) : { w: 800, h: 800 };
+const wide = px.w > px.h;
+const bg = h.photo ? (h.photo.tone ?? '#14110f') : pal.bg;
+const words = h.name.split(' ');
+const song = h.songs[0];
+---
+
+<section class="hero" style={`--bg:${bg};--ratio:${px.w / px.h};--pw:${px.w}px;--ph:${px.h}px;--focus:${h.photo?.focus ?? '50% 20%'}`}>
+	<div class:list={['media', { wide: h.photo && wide, tall: h.photo && !wide, art: !h.photo }]}>
+		{h.photo ? (
+			<img src={sized(h.photo.src, 1200)} alt={h.photo.alt} width={px.w} height={px.h} loading="eager" fetchpriority="high" />
+		) : (
+			<SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />
+		)}
+	</div>
+	<div class="inner">
+		<nav aria-label="Breadcrumb">
+			<ol class="crumbs">
+				<li><a href="/">Home</a> /</li>
+				<li><a href={BASE}>{CAMPAIGN}</a> /</li>
+				<li>{h.name}</li>
+			</ol>
+		</nav>
+		<div class="copy">
+			<p class="kicker">Worship Leader of the Day · <time datetime={h.date}>{day}</time></p>
+			<h1>{words.slice(0, -1).join(' ')} <span>{words.at(-1)}</span></h1>
+			<p class="role">{h.role}</p>
+			{!h.photo && <p class="song">"{song.title}"</p>}
+			<p class="summary">{h.summary}</p>
+			<p class="pub">Published by <a href="/about/">Spirit Media Publishing</a>{h.photo && <> · <Credit photo={h.photo} cropped /></>}</p>
+		</div>
+	</div>
+</section>
+
+<style>
+	.hero { position: relative; background: var(--bg); color: #fff; overflow: hidden; }
+	.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.95rem; color: rgb(255 255 255 / 0.82); }
+	.hero a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / 0.45); }
+	.hero a:hover { text-decoration-color: #fff; }
+	.media img, .media :global(.art-svg) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus); }
+	.media { height: 420px; max-width: var(--pw); margin-inline: auto; }
+	.media.wide { height: auto; aspect-ratio: var(--ratio); }
+	.media.art { height: 300px; max-width: none; }
+	.media { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+	.inner { position: relative; padding: 0 1.5rem 3rem; max-width: 80rem; margin-inline: auto; }
+	.copy { padding-top: 1.25rem; }
+	.kicker { font-weight: 700; color: #f7c3bf; }
+	h1 { color: #fff; font-size: clamp(3.4rem, 15vw, 4.6rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; margin-top: 0.75rem; }
+	h1 span { display: block; }
+	.role { margin-top: 1rem; font-size: 1.15rem; color: rgb(255 255 255 / 0.9); }
+	.song { font-family: var(--font-display); font-style: italic; font-size: 1.6rem; line-height: 1.2; margin-top: 1rem; color: #f9e7c6; }
+	.summary { margin-top: 1.25rem; font-size: 1.08rem; line-height: 1.65; color: rgb(255 255 255 / 0.92); }
+	.pub { margin-top: 1.25rem; font-size: 0.9rem; color: rgb(255 255 255 / 0.78); }
+	@media (min-width: 1024px) {
+		.media { position: absolute; right: 0; top: 0; height: 100%; max-height: var(--ph); width: min(44vw, var(--pw)); max-width: none; -webkit-mask-image: none; mask-image: none; }
+		.media.wide { aspect-ratio: auto; width: min(64vw, 880px, var(--pw)); -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 34%); mask-image: linear-gradient(90deg, transparent 2%, #000 34%); }
+		.media.art { height: 100%; width: 54vw; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
+		.inner { min-height: 640px; display: flex; flex-direction: column; padding: 1.5rem 2rem 2.5rem; }
+		.copy { margin-block: auto; padding-top: 1.5rem; max-width: 33rem; }
+		h1 { font-size: clamp(4.5rem, 7.4vw, 6.4rem); }
+	}
+	@media (min-width: 1024px) and (max-width: 1279px) { .copy { max-width: 27rem; } }
+</style>

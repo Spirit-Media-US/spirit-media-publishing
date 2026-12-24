@@ -1,0 +1,146 @@
+---
+// Revelation 7:9-10 (exact text from yoof.mjs), large over the sun-ray sky, with a slow parade of portraits of the nations.
+// Shared by the hub and the honoree pages. The parade stops with reduced motion, on hover, and with its Pause control.
+import { REV_7_9_10, REV_REF } from '../../lib/yoof.mjs';
+import { crop, NATIONS, PICS, srcset } from './images.mjs';
+
+interface Props {
+	eyebrow?: string;
+}
+const { eyebrow = 'The gathering ahead' } = Astro.props;
+// Two spans only for size: joined they are the verse, word for word.
+const cut = REV_7_9_10.indexOf('They cried out');
+const [scene, cry] = cut > 0 ? [REV_7_9_10.slice(0, cut), REV_7_9_10.slice(cut)] : [REV_7_9_10, ''];
+---
+
+<section class="nations relative isolate overflow-hidden bg-[#1d120a] text-white" aria-label={REV_REF}>
+	<img
+		src={`${PICS.sky}?w=1600&auto=format&q=70`}
+		srcset={srcset(PICS.sky, [900, 1600, 2400])}
+		sizes="(max-width: 767px) 1400px, 100vw"
+		alt=""
+		width="4000"
+		height="1916"
+		loading="lazy"
+		decoding="async"
+		class="absolute inset-0 -z-20 h-full w-full object-cover object-top"
+	/>
+	<div class="nations-shade absolute inset-0 -z-10"></div>
+	<div class="mx-auto max-w-5xl px-6 pt-16 text-center lg:px-8 lg:pt-24">
+		<p class="eyebrow nations-gold">{eyebrow}</p>
+		<figure>
+			<blockquote class="font-serif text-white">
+				<span class="block text-xl leading-relaxed md:text-3xl md:leading-relaxed">{scene}</span>{cry && <span class="nations-gold mt-6 block text-3xl font-bold leading-tight md:text-5xl md:leading-tight">{cry}</span>}
+			</blockquote>
+			<figcaption class="mt-6 text-base font-semibold text-white">{REV_REF}</figcaption>
+		</figure>
+	</div>
+
+	<div class="parade mt-12 lg:mt-16">
+		<div class="parade-window">
+			<div class="parade-track">
+				{[false, true].map((copy) => (
+					<ul class:list={['parade-set', { 'parade-copy': copy }]} aria-hidden={copy ? 'true' : undefined}>
+						{NATIONS.map((p, i) => (
+							<li class:list={['parade-arch', { 'parade-arch-tall': i % 2 === 0 }]}>
+								<img src={crop(p.src, 440, 600, p.fx, p.fy)} alt={copy ? '' : p.alt} width="440" height="600" loading="lazy" decoding="async" />
+							</li>
+						))}
+					</ul>
+				))}
+			</div>
+		</div>
+		<div class="flex items-center justify-between gap-4 bg-[#1d120a] px-6 py-3 text-sm text-stone-200 lg:px-8">
+			<span>Portraits via Pexels</span>
+			<label class="parade-toggle cursor-pointer rounded-md px-2 py-1 underline underline-offset-4">
+				<input type="checkbox" class="parade-check sr-only" />
+				<span class="when-moving">Pause the parade</span><span class="when-paused">Play the parade</span>
+			</label>
+		</div>
+	</div>
+</section>
+
+<style>
+	.nations-gold {
+		color: #ffd98a;
+	}
+	.nations-shade {
+		background: linear-gradient(180deg, rgb(24 13 6 / 0.62) 0%, rgb(24 13 6 / 0.6) 60%, rgb(24 13 6 / 0.88) 100%);
+	}
+	.nations blockquote {
+		text-shadow: 0 2px 18px rgb(0 0 0 / 0.55);
+	}
+	.parade-window {
+		overflow: hidden;
+	}
+	.parade-track {
+		display: flex;
+		width: max-content;
+		animation: parade-walk 80s linear infinite;
+	}
+	.parade-set {
+		display: flex;
+		align-items: flex-end;
+		gap: 14px;
+		padding-right: 14px;
+	}
+	.parade-arch {
+		width: 158px;
+		height: 214px;
+		flex: none;
+		overflow: hidden;
+		border-radius: 79px 79px 0 0;
+		border: 3px solid #ffd98a;
+		border-bottom: 0;
+		background: #3a2415;
+	}
+	.parade-arch-tall {
+		height: 240px;
+	}
+	.parade-arch img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	@media (min-width: 768px) {
+		.parade-arch {
+			width: 220px;
+			height: 300px;
+			border-radius: 110px 110px 0 0;
+		}
+		.parade-arch-tall {
+			height: 336px;
+		}
+	}
+	.parade-window:hover .parade-track,
+	.parade:has(.parade-check:checked) .parade-track {
+		animation-play-state: paused;
+	}
+	.when-paused,
+	.parade:has(.parade-check:checked) .when-moving {
+		display: none;
+	}
+	.parade:has(.parade-check:checked) .when-paused {
+		display: inline;
+	}
+	.parade-toggle:has(:focus-visible) {
+		outline: 2px solid #ffd98a;
+	}
+	@keyframes parade-walk {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.parade-track {
+			animation: none;
+		}
+		.parade-window {
+			overflow-x: auto;
+		}
+		.parade-copy,
+		.parade-toggle {
+			display: none;
+		}
+	}
+</style>
