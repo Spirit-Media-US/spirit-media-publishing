@@ -16,6 +16,7 @@
 // already charges into (one account, sales split by metadata[site]); fulfilment runs through FHB's print-webhook exactly
 // as for FHB orders (metadata[kind]=dvc_print). Every session carries site + window + family (storeTagErrors gates it).
 
+import publishingPricing from '../src/data/publishing-service-pricing.json';
 import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
 import {
 	addRiabChristmasShipping,
@@ -296,8 +297,9 @@ async function createExemptCustomer(
 /** The ONE way this store creates a Checkout Session: an untagged form is refused (500 untagged) and never sent. */
 // A Translation Edition fee (translationCheckout below) is a SERVICE, not an engine product: it is tagged
 // site smp / window smp / family translation_edition, and only that exact service family is let past the
-// product-family check (every other tag rule still applies).
-export const SERVICE_FAMILIES = ['translation_edition'] as const;
+// product-family check (every other tag rule still applies). publishing_service (M29, L5607) = the
+// publish-your-book ebook / audiobook service fee, the same sign-then-pay path (signedServiceCheckout below).
+export const SERVICE_FAMILIES = ['translation_edition', 'publishing_service'] as const;
 export async function createSession(form: Record<string, string | number>, key: string) {
 	const service = (SERVICE_FAMILIES as readonly string[]).includes(
 		String(form['metadata[family]'] ?? ''),
@@ -427,7 +429,15 @@ const TE_RETURN = [
 	/^https:\/\/sign\.spiritmediapublishing\.com\/sign\/[^/?#]+$/,
 	/^https:\/\/esign-smp\.community-cm1\.pages\.dev\/sign\/[^/?#]+$/,
 ];
-export type PayClaim = { e: string; a: number; t: string; x: number };
+// s = the publishing service (M29): absent on a Translation Edition token, a publishing-service-pricing.json door
+// key on a publishing_service token. It is inside the signed body, so the buyer cannot swap the service.
+export type PayClaim = {
+	e: string;
+	a: number;
+	t: string;
+	x: number;
+	s?: string;
+};
 
 async function teMac(secret: string, msg: string) {
 	const key = await crypto.subtle.importKey(
@@ -466,13 +476,56 @@ export async function verifyPayToken(
 	if (!c || typeof c.e !== 'string' || !/^[0-9a-f-]{36}$/.test(c.e)) return null;
 	if (!Number.isInteger(c.a) || c.a < 10000 || c.a > 20000000) return null;
 	if (typeof c.x !== 'number' || c.x * 1000 < now) return null;
+	if (c.s !== undefined && typeof c.s !== 'string') return null;
 	return c;
+}
+
+// ── PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a) ─────────
+// The publish-your-book add-on (ebook / audiobook) is paid exactly like a Translation Edition: the author signs the
+// agreement on the e-sign page, which mints a tp1 pay token whose claim also names the service (claim.s = a door key
+// of src/data/publishing-service-pricing.json). One code path (signedServiceCheckout), two kinds.
+// FAIL CLOSED until Kevin sets prices: on the production host a publishing_service checkout is refused unless that
+// service's tier is approved:true in the pricing file (today none is); off production it is the same DRY RUN.
+export type SignedServiceKind = 'translation_edition' | 'publishing_service';
+type PricingDoor = { service?: string; approved?: boolean };
+export const PUBLISHING_SERVICES: readonly string[] = Object.keys(
+	(publishingPricing as { doors: Record<string, PricingDoor> }).doors,
+);
+export function publishingServiceApproved(
+	service: string | undefined,
+	pricing: {
+		approved?: boolean;
+		doors: Record<string, PricingDoor>;
+	} = publishingPricing as never,
+): boolean {
+	if (!service || !Object.hasOwn(pricing.doors, service)) return false;
+	return pricing.approved === true && pricing.doors[service].approved === true;
+}
+/** The claim fits the kind: a translation token names no service; a publishing token names a known one. */
+export function claimFitsKind(c: PayClaim, kind: SignedServiceKind): boolean {
+	if (kind === 'translation_edition') return c.s === undefined;
+	return typeof c.s === 'string' && PUBLISHING_SERVICES.includes(c.s);
 }
 
 export function translationCheckoutForm(
 	c: PayClaim,
 	returnUrl: string,
 ): Record<string, string | number> {
+	return serviceCheckoutForm('translation_edition', c, returnUrl);
+}
+
+export function serviceCheckoutForm(
+	kind: SignedServiceKind,
+	c: PayClaim,
+	returnUrl: string,
+): Record<string, string | number> {
+	const service: Record<string, string> =
+		kind === 'publishing_service'
+			? {
+					'metadata[service]': String(c.s),
+					'payment_intent_data[metadata][service]': String(c.s),
+				}
+			: {};
 	return {
 		mode: 'payment',
 		'line_items[0][quantity]': 1,
@@ -481,20 +534,29 @@ export function translationCheckoutForm(
 		'line_items[0][price_data][product_data][name]': String(c.t).slice(0, 250),
 		success_url: `${returnUrl}?pay=done`,
 		cancel_url: `${returnUrl}?pay=cancelled`,
-		'metadata[kind]': 'translation_edition',
+		'metadata[kind]': kind,
 		'metadata[envelope]': c.e,
 		'metadata[site]': 'smp',
 		'metadata[window]': 'smp',
-		'metadata[family]': 'translation_edition',
+		'metadata[family]': kind,
 		'payment_intent_data[description]': String(c.t).slice(0, 250),
-		'payment_intent_data[metadata][kind]': 'translation_edition',
+		'payment_intent_data[metadata][kind]': kind,
 		'payment_intent_data[metadata][envelope]': c.e,
+		...service,
 	};
 }
 
 export async function translationCheckout(
 	request: Request,
 	env: Env & { TRANSLATION_PAY_SECRET?: string },
+): Promise<Response> {
+	return signedServiceCheckout(request, env, 'translation_edition');
+}
+
+export async function signedServiceCheckout(
+	request: Request,
+	env: Env & { TRANSLATION_PAY_SECRET?: string },
+	kind: SignedServiceKind,
 ): Promise<Response> {
 	const fd = await request.formData().catch(() => null);
 	const text = (msg: string, status: number) =>
@@ -506,18 +568,30 @@ export async function translationCheckout(
 	const returnUrl = String(fd.get('return_url') || '');
 	if (!TE_RETURN.some((r) => r.test(returnUrl))) return text('Bad request.', 400);
 	const claim = await verifyPayToken(env.TRANSLATION_PAY_SECRET, String(fd.get('pay_token') || ''));
-	if (!claim)
+	if (!claim || !claimFitsKind(claim, kind))
 		return text(
 			'This payment link is not valid or has expired. Please reload your agreement page and try again.',
 			403,
 		);
-	const form = translationCheckoutForm(claim, returnUrl);
+	const form = serviceCheckoutForm(kind, claim, returnUrl);
 	const key = env.STRIPE_STORE_SECRET_KEY || '';
 	const prod = TE_PROD_HOSTS.has(new URL(request.url).hostname);
+	if (kind === 'publishing_service' && prod && !publishingServiceApproved(claim.s))
+		return text('This service is not open for orders yet.', 403);
 	if (!key || (!prod && !key.startsWith('sk_test_')))
 		return new Response(
 			JSON.stringify(
-				{ ok: true, dryRun: true, wouldCharge: { amountCents: claim.a, envelope: claim.e }, form },
+				{
+					ok: true,
+					dryRun: true,
+					wouldCharge: {
+						kind,
+						amountCents: claim.a,
+						envelope: claim.e,
+						...(claim.s ? { service: claim.s } : {}),
+					},
+					form,
+				},
 				null,
 				2,
 			),
@@ -525,7 +599,7 @@ export async function translationCheckout(
 		);
 	const s = await createSession(form, key);
 	if (s.status !== 200 || !('url' in s.body)) {
-		console.error('translation checkout refused', s.status);
+		console.error(`${kind} checkout refused`, s.status);
 		return text('We could not open the payment page. Please try again in a minute.', 502);
 	}
 	return new Response(null, {
@@ -540,7 +614,9 @@ const handlePost: PagesFunction<Env> = async ({ request, env }) => {
 			.clone()
 			.formData()
 			.catch(() => null);
-		if (peek?.get('kind') === 'translation_edition') return translationCheckout(request, env);
+		const kind = peek?.get('kind');
+		if (kind === 'translation_edition' || kind === 'publishing_service')
+			return signedServiceCheckout(request, env, kind);
 	}
 	const origin = request.headers.get('origin');
 	const self = new URL(request.url).origin;

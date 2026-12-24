@@ -2542,3 +2542,103 @@ test('translation checkout: no token (unsigned) = 403, bad return = 400, preview
 		globalThis.fetch = real;
 	}
 });
+
+// ---- Publishing service (M29, Kevin L5607; spec m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a) -------------------
+// Same sign-then-pay path as the Translation Edition, kind publishing_service + metadata[service]. Stripe is NEVER
+// called: every case runs with fetch throwing (Kevin L5478: no Stripe test of any kind).
+const PS_CLAIM = { ...TP_CLAIM, t: 'Publishing service: eBook (up to 25k words)', s: 'ebook' };
+async function noNetwork(fn) {
+	const real = globalThis.fetch;
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		throw new Error('no network in tests');
+	};
+	try {
+		await fn();
+	} finally {
+		globalThis.fetch = real;
+	}
+	return calls;
+}
+test('publishing service pricing: every tier approved:false, price_cents null; audiobook carries no number at all', async () => {
+	const p = JSON.parse(fs.readFileSync(new URL('../src/data/publishing-service-pricing.json', import.meta.url), 'utf8'));
+	assert.equal(p.approved, false);
+	const doors = Object.entries(p.doors);
+	assert.ok(doors.some(([k]) => k.startsWith('ebook')) && doors.some(([k]) => k.startsWith('audiobook-')));
+	for (const [k, d] of doors) {
+		assert.equal(d.approved, false, k);
+		for (const b of [...d.bands, ...(d.over ? [d.over] : [])]) assert.equal(b.price_cents, null, k);
+		if (k.startsWith('audiobook-')) {
+			assert.equal(d.over, null, k);
+			for (const b of d.bands) assert.deepEqual(Object.keys(b).sort(), ['max', 'price_cents'], `${k}: no number, not even a draft`);
+		}
+	}
+	const { publishingServiceApproved, PUBLISHING_SERVICES } = await import('../functions/store-checkout.ts');
+	assert.deepEqual(PUBLISHING_SERVICES, Object.keys(p.doors));
+	for (const k of PUBLISHING_SERVICES) assert.equal(publishingServiceApproved(k), false, k);
+	// the gate opens only when Kevin flips BOTH the file and the tier
+	const open = { approved: true, doors: { ebook: { approved: true }, 'audiobook-ai-voice': { approved: false } } };
+	assert.equal(publishingServiceApproved('ebook', open), true);
+	assert.equal(publishingServiceApproved('audiobook-ai-voice', open), false);
+	assert.equal(publishingServiceApproved('ebook', { ...open, approved: false }), false);
+	assert.equal(publishingServiceApproved('toString', open), false, 'no prototype keys');
+});
+test('publishing service form: kind + family publishing_service, metadata[service], exact amount, passes the tag gate', async () => {
+	const { serviceCheckoutForm, SERVICE_FAMILIES } = await import('../functions/store-checkout.ts');
+	const f = serviceCheckoutForm('publishing_service', PS_CLAIM, TP_RET);
+	assert.equal(f['metadata[kind]'], 'publishing_service');
+	assert.equal(f['metadata[family]'], 'publishing_service');
+	assert.equal(f['metadata[service]'], 'ebook');
+	assert.equal(f['payment_intent_data[metadata][kind]'], 'publishing_service');
+	assert.equal(f['payment_intent_data[metadata][service]'], 'ebook');
+	assert.equal(f['line_items[0][price_data][unit_amount]'], PS_CLAIM.a);
+	assert.equal(f.success_url, `${TP_RET}?pay=done`);
+	assert.ok(SERVICE_FAMILIES.includes('publishing_service'));
+	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
+	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
+	// the translation form is unchanged: no service keys
+	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
+	assert.equal(translationCheckoutForm(TP_CLAIM, TP_RET)['metadata[service]'], undefined);
+});
+test('publishing service checkout (POST kind=publishing_service): preview = DRY RUN JSON; no Stripe call', async () => {
+	const { onRequestPost } = await import('../functions/store-checkout.ts');
+	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const calls = await noNetwork(async () => {
+		for (const host of ['dev.spirit-media-publishing.pages.dev', 'm29.spirit-media-publishing.pages.dev']) {
+			const res = await onRequestPost({ request: tpReq(host, { kind: 'publishing_service', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env });
+			assert.equal(res.status, 200, host);
+			const j = await res.json();
+			assert.equal(j.dryRun, true);
+			assert.deepEqual(j.wouldCharge, { kind: 'publishing_service', amountCents: PS_CLAIM.a, envelope: PS_CLAIM.e, service: 'ebook' });
+			assert.equal(j.form['metadata[service]'], 'ebook');
+		}
+		// no key at all = DRY RUN too
+		const nk = await onRequestPost({ request: tpReq('dev.spirit-media-publishing.pages.dev', { kind: 'publishing_service', pay_token: await payToken({ ...PS_CLAIM, s: 'audiobook-ai-voice' }), return_url: TP_RET }), env: { TRANSLATION_PAY_SECRET: TP_SECRET } });
+		assert.equal((await nk.json()).wouldCharge.service, 'audiobook-ai-voice');
+	});
+	assert.equal(calls, 0);
+});
+test('publishing service checkout refusals: unsigned, wrong/unknown service, translation token, bad return; production refused until approved', async () => {
+	const { signedServiceCheckout, translationCheckout } = await import('../functions/store-checkout.ts');
+	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const dev = 'dev.spirit-media-publishing.pages.dev';
+	const ps = (host, fields) => signedServiceCheckout(tpReq(host, { kind: 'publishing_service', return_url: TP_RET, ...fields }), env, 'publishing_service');
+	const calls = await noNetwork(async () => {
+		assert.equal((await ps(dev, {})).status, 403, 'no token (unsigned)');
+		assert.equal((await ps(dev, { pay_token: await payToken(TP_CLAIM) })).status, 403, 'a translation token (no service) is not a publishing token');
+		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 'ebook-deluxe' }) })).status, 403, 'unknown service');
+		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 7 }) })).status, 403, 'non-string service');
+		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM), return_url: 'https://evil.example/sign/x' })).status, 400);
+		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM, 'another-secret-0123456789abcdef-another') })).status, 403, 'forged');
+		// a publishing token cannot be spent as a Translation Edition
+		assert.equal((await translationCheckout(tpReq(dev, { kind: 'translation_edition', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env)).status, 403);
+		// PRODUCTION: every tier is approved:false, so even a valid signed token with a live key is refused, before Stripe
+		for (const host of ['spiritmediapublishing.com', 'www.spiritmediapublishing.com']) {
+			const r = await ps(host, { pay_token: await payToken(PS_CLAIM) });
+			assert.equal(r.status, 403, host);
+			assert.match(await r.text(), /not open for orders yet/);
+		}
+	});
+	assert.equal(calls, 0, 'Stripe never called');
+});

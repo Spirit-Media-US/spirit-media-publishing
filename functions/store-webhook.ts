@@ -192,13 +192,39 @@ export function ghlResellerContact(
 // path and recipient as every store sale) and the author's GHL contact (created by the intake, author-survey.js)
 // gets GHL_TRANSLATION_TAG. An unpaid session never starts anything. No email to the author from here.
 export const GHL_TRANSLATION_TAG = 'translation-project-started';
+// PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a): the
+// publish-your-book ebook / audiobook fee is paid on the same sign-then-pay path (store-checkout.ts
+// signedServiceCheckout, metadata kind publishing_service + service = the pricing door). Same start rule: PAID only,
+// one team notice, the author's GHL contact tagged GHL_PUBLISHING_TAG, no email to the author.
+export const GHL_PUBLISHING_TAG = 'publishing-project-started';
+export const SIGNED_SERVICE_KINDS: readonly string[] = [
+	'translation_edition',
+	'publishing_service',
+];
 export function translationStartedNotice(s: any): { subject: string; body: string } | null {
-	if (s?.metadata?.kind !== 'translation_edition' || s?.payment_status !== 'paid') return null;
+	return s?.metadata?.kind === 'translation_edition' ? signedServiceStartedNotice(s) : null;
+}
+/** The team notice for a PAID signed-service session (either kind); null = not such a session, or not paid. */
+export function signedServiceStartedNotice(s: any): { subject: string; body: string } | null {
+	const kind = s?.metadata?.kind;
+	if (!SIGNED_SERVICE_KINDS.includes(kind) || s?.payment_status !== 'paid') return null;
 	const amount = ((s.amount_total ?? 0) / 100).toLocaleString('en-US', {
 		style: 'currency',
 		currency: (s.currency ?? 'usd').toUpperCase(),
 	});
 	const envelope = String(s.metadata?.envelope ?? '?');
+	if (kind === 'publishing_service') {
+		const service = String(s.metadata?.service ?? '?');
+		return {
+			subject: `Publishing service (${service}) PROJECT STARTED — ${amount}`,
+			body:
+				`A publishing service agreement (${service}) was signed and paid. The project has started.\n\n` +
+				`Paid: ${amount}\nService: ${service}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
+				`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
+				`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
+				`Stripe session: ${s.id ?? '?'}\n`,
+		};
+	}
 	return {
 		subject: `Translation Edition PROJECT STARTED — ${amount}`,
 		body:
@@ -215,6 +241,7 @@ export async function ghlTranslationStarted(
 	token: string | undefined,
 	email: string | undefined,
 	f: typeof fetch = fetch,
+	tag: string = GHL_TRANSLATION_TAG,
 ): Promise<'skipped' | 'ok' | 'failed'> {
 	if (!token || !email || !email.includes('@')) return 'skipped';
 	try {
@@ -237,7 +264,7 @@ export async function ghlTranslationStarted(
 		const tg = await f(`${GHL_BASE}/contacts/${encodeURIComponent(id)}/tags`, {
 			method: 'POST',
 			headers,
-			body: JSON.stringify({ tags: [GHL_TRANSLATION_TAG] }),
+			body: JSON.stringify({ tags: [tag] }),
 			signal,
 		});
 		return tg.ok ? 'ok' : 'failed';
@@ -510,12 +537,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		kind !== 'print_bulk' &&
 		kind !== 'dvc_print' &&
 		kind !== 'ebook_direct' &&
-		kind !== 'translation_edition' &&
+		!SIGNED_SERVICE_KINDS.includes(kind) &&
 		!TBL_DELIVERED_KINDS.includes(kind)
 	)
 		return ack();
-	// A Translation Edition session that is not PAID starts nothing (acknowledged, no notice, no tag, no claim).
-	if (kind === 'translation_edition' && !translationStartedNotice(s)) return ack();
+	// A Translation Edition / publishing service session that is not PAID starts nothing (acknowledged, no notice,
+	// no tag, no claim).
+	if (SIGNED_SERVICE_KINDS.includes(kind) && !signedServiceStartedNotice(s)) return ack();
 
 	const email = s.customer_details?.email ?? '(no email)';
 	// Stripe moved the collected address to collected_information.shipping_details;
@@ -607,11 +635,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		}
 	};
 
-	if (kind === 'translation_edition') {
-		const n = translationStartedNotice(s) as { subject: string; body: string };
+	if (SIGNED_SERVICE_KINDS.includes(kind)) {
+		const n = signedServiceStartedNotice(s) as { subject: string; body: string };
 		const ok = await send(env.PRINT_ORDER_NOTIFY_TO || NOTIFY_TO_DEFAULT, n.subject, n.body);
 		if (!ok) return retry();
-		await ghlTranslationStarted(env.GHL_API_TOKEN, s.customer_details?.email);
+		await ghlTranslationStarted(
+			env.GHL_API_TOKEN,
+			s.customer_details?.email,
+			fetch,
+			kind === 'publishing_service' ? GHL_PUBLISHING_TAG : GHL_TRANSLATION_TAG,
+		);
 		await markNotified();
 		return ack();
 	}

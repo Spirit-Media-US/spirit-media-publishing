@@ -826,3 +826,46 @@ test('M10 ONE CHECKOUT (mocked): one Stripe session, the desk gets only the prin
 		delete EBOOK_SKUS[EB];
 	}
 });
+
+// ---- Publishing service (M29, Kevin L5607): same start rule as the Translation Edition -------------------------------
+function publishingEvent({ paid = true, id = 'cs_test_publishing001', service = 'ebook' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 14900, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'publishing_service', service, envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'publishing_service' } } },
+	};
+}
+test('publishing_service PAID: one team notice naming the service, stamped notified, no email to the author', async () => {
+	const r = await run(publishingEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Publishing service \(ebook\) PROJECT STARTED — \$149\.00/);
+	assert.match(r.sent[0].text, /Service: ebook/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_publishing001.notified_at, 'notified_at stamped');
+});
+test('publishing_service NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(publishingEvent({ paid: false, id: 'cs_test_publishing002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});
+test('signed-service notices: translation helper ignores publishing sessions; GHL tag per kind', async () => {
+	const { translationStartedNotice, signedServiceStartedNotice, ghlTranslationStarted, GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG } = await import('../functions/store-webhook.ts');
+	const ps = publishingEvent().data.object;
+	assert.equal(translationStartedNotice(ps), null);
+	assert.ok(signedServiceStartedNotice(ps));
+	assert.equal(signedServiceStartedNotice({ ...ps, metadata: { ...ps.metadata, kind: 'dvc_print' } }), null);
+	const tags = [];
+	const f = async (url, init) => {
+		if (String(url).endsWith('/upsert')) return new Response(JSON.stringify({ contact: { id: 'c1' } }));
+		tags.push(JSON.parse(init.body).tags[0]);
+		return new Response('{}');
+	};
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f, GHL_PUBLISHING_TAG), 'ok');
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f), 'ok');
+	assert.deepEqual(tags, [GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG]);
+});
