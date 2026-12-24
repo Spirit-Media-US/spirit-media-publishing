@@ -220,7 +220,7 @@ const faqs = [
 	},
 	{
 		q: 'How do royalties work on a translated edition?',
-		a: "Royalties on store sales are shared 50/50 and paid monthly with a statement. You keep 100% on copies you sell yourself, and you receive 75% on sales through your personal The Believer's Library link. The cost of translation is included in your fee and is never charged against your royalties.",
+		a: "Net revenues from store sales are shared 50/50, worked out every month with a statement and paid once they reach $100. You keep 100% of the royalties on copies you sell yourself, and you receive 75% of the publisher payment on sales through your personal The Believer's Library link. The cost of translation is included in your fee and is never charged against your royalties.",
 	},
 	{
 		q: 'What files do I need to upload?',
@@ -438,6 +438,13 @@ const fhbCovers = [
 	{ src: `${FHB_PRINT}/v2/lang-sw-600.webp`, lang: 'Swahili' },
 	{ src: `${FHB_PRINT}/v2/lang-uk-600.webp`, lang: 'Ukrainian' },
 ];
+
+// "More languages, more savings" (Kevin L5628: nobody could read the icons): one real cover per language, side by side.
+const savingCovers = ['es', 'hi', 'fr', 'sw', 'uk', 'ar', 'ko', 'ta', 'de', 'pt'].map((c) =>
+	fhbEditions.editions
+		.map((e: { img?: string }) => e.img)
+		.find((i?: string) => i?.includes(`/lang-${c}-`)),
+);
 
 const authors = [
 	{
@@ -683,7 +690,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 					<ul class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
 						{tiersAsc.map((b, i) => (
 							<li class="rounded-2xl bg-white/10 border border-white/15 px-2 py-4 sm:p-5 text-center">
-								<span class="flex h-20 items-center justify-center pl-5" aria-hidden="true">{ogw.slice(0, b.min).map((o) => <img src={COVER(o.slug)} alt="" width="600" height="840" loading="lazy" decoding="async" class="tw-stackcv" />)}</span>
+								<span class="mx-auto flex h-28 max-w-[15rem] flex-wrap content-center items-center justify-center gap-x-2 gap-y-1" aria-hidden="true">{savingCovers.slice(0, b.min).map((src) => <img src={src} alt="" width="360" height="458" loading="lazy" decoding="async" class="tw-stackcv" />)}</span>
 								<span class="mt-3 block font-serif text-3xl sm:text-4xl font-bold text-white">{b.pct}% off</span>
 								<span class="mt-1 block text-stone-200">{tierLabel(b, i)}</span>
 							</li>
@@ -837,7 +844,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 </Layout>
 
 <style>
-	.tw-stackcv { width:3rem; height:auto; flex-shrink:0; margin-left:-1.25rem; border-radius:3px; box-shadow:-3px 2px 8px rgba(0,0,0,.45); }
+	.tw-stackcv { width:2.4rem; height:auto; flex-shrink:0; }
 	.tw-glow { position:absolute; inset:-20% -10% auto auto; width:70%; height:140%; background:radial-gradient(closest-side, rgba(220,38,38,.35), transparent 70%); pointer-events:none; }
 	.tw-shimmer { background:linear-gradient(90deg,#fca5a5,#fff,#fca5a5); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:twShine 6s linear infinite; }
 	@keyframes twShine { to { background-position:-200% 0; } }

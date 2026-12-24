@@ -1,7 +1,7 @@
 ---
-// /publish-your-book/ — Author offer: publish with Spirit Media Publishing (master plan M12, pmpublish 2026-12-24).
+// /take-your-book-to-the-nations/ — Author offer: publish with Spirit Media Publishing (master plan M12, pmpublish 2026-12-24).
 // BUILD-CHECK: searched SMP src/pages (publishing, publishing-options, translate-your-book), FHB, TBL for a page that
-//   offers distribution of an EXISTING book; none exists (prod 404 /publish-your-book/, /distribute-your-book/ 24 Dec).
+//   offers distribution of an EXISTING book; none exists (prod 404 /take-your-book-to-the-nations/, /distribute-your-book/ 24 Dec).
 // NEAREST: src/pages/translate-your-book.astro (same offer shape: hero, AnswerBlock, cards, deliverables + TBL A-70
 //   lockup, How it works, upload form, rights and royalties, FaqSection, red CTA, preview bar + noindex switch).
 // NOT-REUSED-BECAUSE: that page IS the translation offer; this one is the distribution offer it links to. Every section
@@ -23,11 +23,30 @@ import AuthorSignUp from '../components/AuthorSignUp.astro';
 import FaqSection from '../components/FaqSection.astro';
 import LookInside from '../components/LookInside.astro';
 import OfferIcon from '../components/OfferIcon.astro';
+import SERVICE from '../data/publishing-service-pricing.json';
 import { AUTHOR_OFFER_PREVIEW } from '../data/translate-release';
 import Layout from '../layouts/Layout.astro';
 import '../styles/offer.css';
 
 const isPreview = AUTHOR_OFFER_PREVIEW;
+
+// eBook add-on prices (approved for this page by Kevin 2026-12-24), read from the one pricing file. Its `approved`
+// switches, which let the live store CHARGE them, are a separate release step and are not touched here.
+const usd = (c: number) => `$${(c / 100).toLocaleString('en-US')}`;
+const ebDoor = SERVICE.doors.ebook;
+const ebFrom = usd(ebDoor.bands[0].draft_cents);
+const ebRows = [
+	...ebDoor.bands.map((b) => ({
+		t: `Up to ${b.max.toLocaleString('en-US')} words`,
+		p: usd(b.draft_cents),
+	})),
+	{
+		t: `Each further ${ebDoor.over.per.toLocaleString('en-US')} words`,
+		p: `+${usd(ebDoor.over.draft_cents)}`,
+	},
+	{ t: 'Picture book', p: usd(SERVICE.doors['ebook-picture'].bands[0].draft_cents) },
+];
+const TERM = 'Your agreement runs for 3 years, then renews one year at a time.';
 
 // Photos: SMP author Justin Creasman with his book (homepage photo), the SMP cover wall (homepage) and the portfolio page photo.
 const pillars = [
@@ -107,8 +126,8 @@ const authors = [
 const pageSchema = {
 	'@context': 'https://schema.org',
 	'@type': 'WebPage',
-	name: 'Publish Your Book with Spirit Media Publishing',
-	url: 'https://spiritmediapublishing.com/publish-your-book/',
+	name: 'Take Your Book to the Nations with Spirit Media Publishing',
+	url: 'https://spiritmediapublishing.com/take-your-book-to-the-nations/',
 	dateModified: '2026-12-24',
 	publisher: { '@id': 'https://spiritmediapublishing.com/#organization' },
 	isPartOf: { '@id': 'https://spiritmediapublishing.com/#website' },
@@ -125,7 +144,7 @@ const faqs = [
 	},
 	{
 		q: 'What does it cost to distribute my book with Spirit Media Publishing?',
-		a: 'Distribution has no up-front fee. Royalties on store sales are shared 50/50. You keep 100% on copies you sell yourself and receive 75% on sales through your personal Believer’s Library link. You pay only for add-ons you choose, such as a translation.',
+		a: `Distribution has no up-front fee. Net revenues from store sales are shared 50/50, worked out every month and paid once they reach $100. You keep 100% of the royalties on copies you sell yourself and receive 75% of the publisher payment on sales through your personal Believer’s Library link. You pay only for add-ons you choose: a translation from $500 per language, or an accessible eBook from ${ebFrom}.`,
 	},
 	{
 		q: 'My book is out of print. Can it be distributed again?',
@@ -148,6 +167,10 @@ const faqs = [
 		a: 'Yes. You keep ownership of your book. Your agreement gives Spirit Media Publishing the right to distribute it, and if the agreement ends your book is returned to you.',
 	},
 	{
+		q: 'How long does the agreement last?',
+		a: TERM,
+	},
+	{
 		q: 'My book is not published yet. Can you help?',
 		a: 'Yes. Spirit Media Publishing also takes new manuscripts from editing and design to print and eBook. See our Christian book publishing services and publishing options.',
 	},
@@ -156,7 +179,7 @@ const faqs = [
 const serviceSchema = {
 	'@context': 'https://schema.org',
 	'@type': 'Service',
-	name: 'Christian Book Distribution — Publish Your Book with Spirit Media Publishing',
+	name: 'Christian Book Distribution: Take Your Book to the Nations with Spirit Media Publishing',
 	serviceType: 'Book distribution and publishing',
 	provider: {
 		'@type': 'Organization',
@@ -166,7 +189,7 @@ const serviceSchema = {
 	},
 	description:
 		"Spirit Media Publishing distributes existing Christian books through The Believer's Library, with print copies shipping to over 220 countries, free or low-cost reading in developing countries, positioning research and a 50/50 royalty.",
-	url: 'https://spiritmediapublishing.com/publish-your-book/',
+	url: 'https://spiritmediapublishing.com/take-your-book-to-the-nations/',
 	areaServed: 'Worldwide',
 };
 // EXAMPLES (Kevin L5559: "The children's book examples should be at the top with see inside offered. We can do the
@@ -220,7 +243,7 @@ const ctaPrimary =
 	'rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep';
 ---
 <Layout
-	title="Christian Book Distribution | Spirit Media Publishing"
+	title="Take Your Book to the Nations | Spirit Media Publishing"
 	description="Distribute your published Christian book worldwide through The Believer's Library: print and eBook, shipping to over 220 countries, 50/50 royalties."
 	robots={isPreview ? 'noindex, nofollow' : undefined}
 >
@@ -230,7 +253,7 @@ const ctaPrimary =
 			"@type": "BreadcrumbList",
 			"itemListElement": [
 				{ "@type": "ListItem", "position": 1, "name": "Home", "item": "https://spiritmediapublishing.com/" },
-				{ "@type": "ListItem", "position": 2, "name": "Publish Your Book", "item": "https://spiritmediapublishing.com/publish-your-book/" }
+				{ "@type": "ListItem", "position": 2, "name": "Take Your Book to the Nations", "item": "https://spiritmediapublishing.com/take-your-book-to-the-nations/" }
 			]
 		})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(serviceSchema)}></script>
@@ -246,7 +269,7 @@ const ctaPrimary =
 			<div class="tw-glow" aria-hidden="true"></div>
 			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center py-12 lg:py-16">
 				<div>
-					<p class="eyebrow eyebrow-on-dark mb-4">Publish Your Book</p>
+					<p class="eyebrow eyebrow-on-dark mb-4">Take Your Book to the Nations</p>
 					<h1 class="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.08] text-white">
 						Partner with SMP to take your book <span class="tw-shimmer">to the nations.</span>
 					</h1>
@@ -446,15 +469,20 @@ const ctaPrimary =
 						</div>
 					</article>
 					{[
-						{ icon: 'tablet', t: 'Accessible eBook', d: 'No eBook yet? We build one to recognized accessibility standards.' },
-						{ icon: 'audio', t: 'Audiobook', d: 'Your book read aloud, for listeners everywhere.' },
+						{ icon: 'tablet', t: 'Accessible eBook', d: 'No eBook yet? We build one to recognized accessibility standards.', price: `From ${ebFrom}`, rows: ebRows },
+						{ icon: 'audio', t: 'Audiobook', d: 'Your book read aloud, for listeners everywhere.', price: 'Price coming soon', rows: [] },
 					].map((x) => (
 						<article class="flex items-center gap-5 rounded-3xl bg-white border border-stone-200 p-6 lg:p-8 shadow-md">
 							<span class="of-ico of-ico-lg"><OfferIcon name={x.icon as 'tablet' | 'audio'} class="h-10 w-10" /></span>
-							<div>
+							<div class="min-w-0 flex-1">
 								<h3 class="font-serif text-2xl font-bold text-ink-soft">{x.t}</h3>
-								<p class="mt-1 font-semibold text-red">Price coming soon</p>
+								<p class="mt-1 font-semibold text-red">{x.price}</p>
 								<p class="mt-2 text-stone-700">{x.d}</p>
+								{x.rows.length > 0 && (
+									<table class="mt-3 w-full text-left text-sm">
+										<tbody>{x.rows.map((r) => <tr class="border-t border-stone-200"><td class="py-1.5 pr-3 text-stone-700">{r.t}</td><td class="py-1.5 text-right font-bold text-ink-soft">{r.p}</td></tr>)}</tbody>
+									</table>
+								)}
 							</div>
 						</article>
 					))}
@@ -487,7 +515,7 @@ const ctaPrimary =
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
 					<h2 class="type-section-heading text-ink-soft">Your book. Your rights. Shared royalties.</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership. If the agreement ends, your book is returned to you.</p>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">You keep ownership. {TERM} If it ends, your book is returned to you.</p>
 				</div>
 				<h3 class="mb-5 text-center font-serif text-2xl font-bold text-ink-soft">What you earn</h3>
 				<ul class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">

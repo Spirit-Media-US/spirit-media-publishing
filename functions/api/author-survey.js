@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
 	const upload = new URL(request.url).searchParams.get('upload');
 	if (upload === 'status') return uploadStatus(request, env);
 	if (upload === 'files') return uploadIntake(request, env);
-	// Author offer sign-up (/publish-your-book/, master plan M12) posts multipart to ?offer=author.
+	// Author offer sign-up (/take-your-book-to-the-nations/, master plan M12) posts multipart to ?offer=author.
 	if (new URL(request.url).searchParams.get('offer') === 'author') {
 		return authorOfferIntake(request, env);
 	}
@@ -470,7 +470,7 @@ async function teamMail(env, { from, subject, text, html, replyTo, files = [] })
 	return r.ok;
 }
 
-// ── Author offer sign-up (/publish-your-book/, master plan M12, pmpublish 2026-12-24) ─────────────────────────────
+// ── Author offer sign-up (/take-your-book-to-the-nations/, master plan M12, pmpublish 2026-12-24) ─────────────────────────────
 // Same shape as translationIntake above (ported): one team notice with the files attached, Reply-To = the author,
 // one tagged GHL contact + note, identity = EMAIL ONLY, never emails the author. The GHL tag `author-offer-signup`
 // + its note IS the machine record of every sign-up; the sign-up log on Bethel

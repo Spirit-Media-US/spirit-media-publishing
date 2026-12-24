@@ -31,8 +31,8 @@ export const TICKET_KINDS = [...SIGNED_KINDS, UNPAID_KIND];
 /** Where the author lands after paying (the same page as the checkout, upload panel unlocked). */
 export const RETURN_PAGE = {
 	translation_edition: '/translate-your-book/',
-	publishing_service: '/publish-your-book/',
-	distribution: '/publish-your-book/',
+	publishing_service: '/take-your-book-to-the-nations/',
+	distribution: '/take-your-book-to-the-nations/',
 };
 // RE-QUOTE RULE (deploy ruling 2026-12-24 06:41Z, replaces the 2% tolerance): a new quote ONLY when the file's word
 // count lands in a DIFFERENT PRICE BAND of the existing word-count pricing than the quoted count.

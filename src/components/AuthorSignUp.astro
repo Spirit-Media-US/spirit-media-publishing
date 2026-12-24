@@ -1,5 +1,5 @@
 ---
-// AuthorSignUp.astro — the sign-up form on /publish-your-book/ (master plan M12, pmpublish 2026-12-24).
+// AuthorSignUp.astro — the sign-up form on /take-your-book-to-the-nations/ (master plan M12, pmpublish 2026-12-24).
 // BUILD-CHECK: searched what the part DOES (author uploads book files + rights answers -> team notice + GHL) across
 //   SMP src/components + src/pages, FHB, TBL; approved-parts list (feedback_reuse_the_approved_build: BookOrder only).
 // NEAREST: SMP src/components/TranslationQuote.astro (/translate-your-book/ upload + rights block + dry-run panel).
@@ -57,8 +57,8 @@ const addons = [
 		v: 'Accessible eBook',
 		id: 'as-eb',
 		t: 'Make an accessible eBook',
-		d: 'No eBook yet? We build one to recognized accessibility standards.',
-		price: 'Price coming soon',
+		d: 'No eBook yet? We build one to recognized accessibility standards. $149 up to 25,000 words, $199 up to 50,000, $249 up to 100,000, then $50 per further 25,000. Picture book $199.',
+		price: 'From $149',
 	},
 	{
 		v: 'Audiobook',
@@ -73,7 +73,8 @@ const addons = [
 // Global Impact clause 1.2 (approved L3835, smp-esign masters/global-impact-addendum-master.md), over 220 countries (L5355).
 const terms = [
 	"Spirit Media Publishing may distribute your book worldwide through The Believer's Library and our store partners, with print copies shipping to over 220 countries where your files are print-ready.",
-	'Royalties on store sales are shared 50/50, with a statement and payment every month. You keep 100% on copies you sell yourself and receive 75% on sales through your personal Believer’s Library link.',
+	'Your agreement runs for 3 years, then renews one year at a time.',
+	'Net revenues from store sales are shared 50/50, worked out every month and paid once they reach $100. You keep 100% of the royalties on copies you sell yourself and receive 75% of the publisher payment on sales through your personal Believer’s Library link.',
 	'In developing countries (World Bank low- and lower-middle-income), your book may be offered free or by low-cost subscription, where royalties may be little or none. We report downloads by country every month so you can see the impact of your book.',
 	'You keep ownership of your book. If the agreement ends, your book is returned to you.',
 	'You sign online on our secure signing page. Any add-on you choose is paid on the same screen, after you sign.',

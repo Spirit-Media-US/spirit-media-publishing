@@ -2794,7 +2794,7 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 		new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
 	for (const [kind, claim, page, words] of [
 		['translation_edition', TE, '/translate-your-book/', '45000'],
-		['publishing_service', PS, '/publish-your-book/', '40000'],
+		['publishing_service', PS, '/take-your-book-to-the-nations/', '40000'],
 	]) {
 		test(`ORDER ${kind}: no e-sign = no payment; signed = Checkout returns to ${page} upload with a valid ticket; Stripe 0 calls`, async () => {
 			const { onRequestPost } = await import('../functions/store-checkout.ts');
@@ -2935,7 +2935,7 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 		const now = Math.floor(Date.now() / 1000);
 		const signed = await mintUploadTicket(SECRET, { e: E, k: 'distribution', sg: now - 60 });
 		const unsigned = await mintUploadTicket(SECRET, { e: E, k: 'distribution' });
-		assert.equal(signedUploadUrl('https://spiritmediapublishing.com', signed), `https://spiritmediapublishing.com/publish-your-book/?signed=1&ut=${signed}#checkout`);
+		assert.equal(signedUploadUrl('https://spiritmediapublishing.com', signed), `https://spiritmediapublishing.com/take-your-book-to-the-nations/?signed=1&ut=${signed}#checkout`);
 		assert.equal((await verifyUploadTicket(SECRET, signed)).sg, now - 60);
 		const notices = [];
 		let reads = 0;
