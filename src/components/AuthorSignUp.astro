@@ -7,6 +7,12 @@
 //   distribution has no per-word price, so its quote machinery cannot apply. Its markup is PORTED here as is (same field/
 //   label classes, rights block, honeypot, done state, dry-run panel) and it posts to the SAME intake function
 //   (functions/api/author-survey.js, ?offer=author branch), which is a dry run off the production host.
+// REBUILT 2026-12-24 (Kevin L5559, rebuild brief mp24-pmpublish-author-offer-rebuild-20261224.md) as the guided checkout
+//   PORTED from TranslationQuote.astro on pmbuilder/translate-wow-20261223 (9314981 + 23eb0a0): the same tq-track step
+//   tracker, one panel at a time, Back / Continue, per-panel checks, the same done state. Order = Kevin's: account set-up,
+//   purchase decision, file upload, agreement (DRAFT text, e-signed on the existing SMP e-sign at
+//   sign.spiritmediapublishing.com), sign and pay (add-ons only; store-checkout kind publishing_service, DRY RUN, nothing
+//   priced), next steps. Field names and the submit path are unchanged, so the intake function needs no change.
 // APPROVED-BY: Kevin L5347 (2026-12-20 "build out our offering for our Global Impact Addendum") + L5607 (run master plan
 //   to 50%; M12 brief jobs/briefs/mp24-pmpublish-author-offer-20261224.md). PREVIEW ONLY until Kevin's yes to the release.
 interface Props {
@@ -34,89 +40,194 @@ const statuses = [
 	{ v: 'out_of_print', t: 'Out of print' },
 	{ v: 'not_published', t: 'Not published yet' },
 ];
+const trackSteps = ['Account', 'Choose', 'Upload', 'Agreement', 'Sign & pay', 'Next steps'];
+const addons = [
+	{
+		v: 'Translation',
+		id: 'as-tr',
+		t: 'Translate my book',
+		d: 'Paperback and eBook in any of 80 languages, from $500 per language, with bundle savings on 3 or more.',
+		price: 'From $500 per language',
+	},
+	{
+		v: 'Accessible eBook',
+		id: 'as-eb',
+		t: 'Make an accessible eBook',
+		d: 'No eBook yet? We build one to recognized accessibility standards.',
+		price: 'Price coming soon',
+	},
+	{
+		v: 'Audiobook',
+		id: 'as-ab',
+		t: 'Make an audiobook',
+		d: 'Your book read aloud, for listeners everywhere.',
+		price: 'Price coming soon',
+	},
+];
+// The agreement panel shows the TERMS in plain words (DRAFT text for Kevin's review, nothing is sent from this page).
+// Sources: 50/50 (Kevin L5350), worldwide distribution (L5582), 100% own sales + 75% personal TBL link (L3884),
+// Global Impact clause 1.2 (approved L3835, smp-esign masters/global-impact-addendum-master.md), over 220 countries (L5355).
+const terms = [
+	"Spirit Media Publishing may distribute your book worldwide through The Believer's Library and our store partners, with print copies shipping to over 220 countries where your files are print-ready.",
+	'Royalties on store sales are shared 50/50, with a statement and payment every month. You keep 100% on copies you sell yourself and receive 75% on sales through your personal Believer’s Library link.',
+	'In developing countries (World Bank low- and lower-middle-income), your book may be offered free or by low-cost subscription, where royalties may be little or none. We report downloads by country every month so you can see the impact of your book.',
+	'You keep ownership of your book. If the agreement ends, your book is returned to you.',
+	'You sign online on our secure signing page. Any add-on you choose is paid on the same screen, after you sign.',
+];
 ---
 
-<div class="rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="as-root" data-preview={preview ? '1' : '0'}>
+<div class="tq rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="as-root" data-preview={preview ? '1' : '0'}>
+	<ol class="tq-track" id="as-track" aria-label="Checkout steps">
+		{trackSteps.map((s, i) => (
+			<li class="tq-track-i" data-track={i + 1} aria-current={i === 0 ? 'step' : undefined}>
+				<span class="tq-track-n">{i + 1}</span>
+				<span class="tq-track-t">{s}</span>
+			</li>
+		))}
+	</ol>
+
 	<form id="as-form" novalidate>
 		<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
 
-		<p class="eyebrow eyebrow-red mb-2">1. Your account</p>
-		<div class="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-			<div><label class={label} for="as-name">Your name</label><input id="as-name" name="name" autocomplete="name" class={field} required /></div>
-			<div><label class={label} for="as-email">Email</label><input id="as-email" name="email" type="email" autocomplete="email" class={field} required /></div>
-			<div><label class={label} for="as-phone">Phone <span class="font-normal text-stone-500">(optional)</span></label><input id="as-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
-		</div>
-		<p class="-mt-3 mb-6 text-xs text-stone-500">Use the same email for everything that follows: you sign in with it to sign your agreement.</p>
-
-		<p class="eyebrow eyebrow-red mb-2">2. Your book</p>
-		<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-			<div><label class={label} for="as-title">Book title</label><input id="as-title" name="book_title" class={field} required /></div>
-			<div><label class={label} for="as-author">Author, as printed on the book</label><input id="as-author" name="book_author" class={field} /></div>
-			<div class="sm:col-span-2"><label class={label} for="as-link">Where it is published <span class="font-normal text-stone-500">(link or ISBN, if it has one)</span></label><input id="as-link" name="book_link" class={field} /></div>
-		</div>
-		<fieldset class="mb-4">
-			<legend class={label}>Where does your book stand today?</legend>
-			<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-stone-700">
-				{statuses.map(({ v, t }) => (
-					<label class="flex items-center gap-2"><input type="radio" name="book_status" value={v} /> {t}</label>
-				))}
+		<section class="tq-panel" data-panel="1" aria-labelledby="as-p1">
+			<h3 id="as-p1" class="tq-ph">Set up your account</h3>
+			<p class="tq-pd">Your email is your author account. You sign in with it to sign your agreement and follow your book. No password to remember.</p>
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div><label class={label} for="as-name">Your name</label><input id="as-name" name="name" autocomplete="name" class={field} required /></div>
+				<div><label class={label} for="as-email">Email</label><input id="as-email" name="email" type="email" autocomplete="email" class={field} required /></div>
+				<div class="sm:col-span-2"><label class={label} for="as-phone">Phone <span class="font-normal text-stone-500">(optional)</span></label><input id="as-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
 			</div>
-			<p class="mt-2 hidden text-sm text-stone-700" id="as-new">Not published yet? Our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> take a new manuscript from editing to print. You can still sign up here and we will guide you.</p>
-		</fieldset>
-		<fieldset class="mb-6">
-			<legend class={label}>Formats your book has today</legend>
-			<div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
-				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Paperback or hardcover" /> Paperback or hardcover</label>
-				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="eBook" /> eBook</label>
-				<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Audiobook" /> Audiobook</label>
+		</section>
+
+		<section class="tq-panel hidden" data-panel="2" aria-labelledby="as-p2">
+			<h3 id="as-p2" class="tq-ph">Choose your plan</h3>
+			<p class="tq-pd">Worldwide distribution is the plan. Add anything else you want, and your order shows as you go.</p>
+			<div class="mb-6 rounded-xl border-2 border-red bg-red-wash p-4">
+				<p class="font-semibold text-red-deep">Publish and distribute my book worldwide</p>
+				<p class="mt-1 text-sm text-stone-700">The Believer's Library, print copies to over 220 countries, positioning research and a monthly impact report. Royalties shared 50/50.</p>
 			</div>
-		</fieldset>
+			<fieldset class="mb-6">
+				<legend class={label}>Add-ons <span class="font-normal text-stone-500">(optional)</span></legend>
+				<div class="mt-2 space-y-3">
+					{addons.map((a) => (
+						<label class="flex items-start gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm text-stone-700">
+							<input type="checkbox" name="addons" value={a.v} id={a.id} data-price={a.price} class="mt-1" />
+							<span><strong class="text-ink-soft">{a.t}</strong> <span class="text-red font-semibold">{a.price}</span><span class="block mt-0.5">{a.d}</span></span>
+						</label>
+					))}
+				</div>
+				<div class="mt-3 hidden" id="as-langs-wrap"><label class="block text-sm text-stone-700" for="as-langs">Which languages?</label><textarea id="as-langs" name="languages" rows="2" class={`${field} mt-1`} placeholder="e.g. Spanish, French, Portuguese"></textarea><p class="mt-1 text-xs text-stone-500">See every price on our <a href="/translate-your-book/" class="text-red hover:underline">translation page</a>.</p></div>
+			</fieldset>
+			<fieldset class="mb-4">
+				<legend class={label}>Where does your book stand today?</legend>
+				<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-stone-700">
+					{statuses.map(({ v, t }) => (
+						<label class="flex items-center gap-2"><input type="radio" name="book_status" value={v} /> {t}</label>
+					))}
+				</div>
+				<p class="mt-2 hidden text-sm text-stone-700" id="as-new">Not published yet? Our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> take a new manuscript from editing to print. You can still start here and we will guide you.</p>
+			</fieldset>
+			<fieldset class="mb-2">
+				<legend class={label}>Formats your book has today</legend>
+				<div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
+					<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Paperback or hardcover" /> Paperback or hardcover</label>
+					<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="eBook" /> eBook</label>
+					<label class="flex items-center gap-2"><input type="checkbox" name="have_formats" value="Audiobook" /> Audiobook</label>
+				</div>
+			</fieldset>
+		</section>
 
-		<p class="eyebrow eyebrow-red mb-2">3. Upload your files</p>
-		<div class="mb-4">
-			<label class={label} for="as-files">Your finished book files <span class="font-normal text-stone-500">(interior and cover: PDF, EPUB or Word)</span></label>
-			<input id="as-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
-		</div>
-		<div class="mb-6"><label class={label} for="as-flink">Or a link to your files <span class="font-normal text-stone-500">(if over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="as-flink" name="files_link" class={field} placeholder="https://" /></div>
-
-		<p class="eyebrow eyebrow-red mb-2">4. Add-ons <span class="normal-case font-normal text-stone-500">(optional)</span></p>
-		<fieldset class="mb-4">
-			<legend class="sr-only">Add-ons</legend>
-			<div class="space-y-2 text-sm text-stone-700">
-				<label class="flex items-start gap-2"><input type="checkbox" name="addons" value="Translation" id="as-tr" class="mt-1" /> <span><strong>Translate my book</strong> into other languages (priced per language; see <a href="/translate-your-book/" class="text-red hover:underline">translation prices</a>)</span></label>
-				<div class="ml-6 hidden" id="as-langs-wrap"><label class="block text-sm text-stone-700" for="as-langs">Which languages?</label><textarea id="as-langs" name="languages" rows="2" class={`${field} mt-1`} placeholder="e.g. Spanish, French, Portuguese"></textarea></div>
-				<label class="flex items-start gap-2"><input type="checkbox" name="addons" value="Accessible eBook" class="mt-1" /> <span><strong>Make an accessible eBook</strong> of my book (price coming soon)</span></label>
+		<section class="tq-panel hidden" data-panel="3" aria-labelledby="as-p3">
+			<h3 id="as-p3" class="tq-ph">Upload your book</h3>
+			<p class="tq-pd">Upload the finished files your book was published with. We check them and the rights, free.</p>
+			<div class="mb-4">
+				<label class={label} for="as-files">Your finished book files <span class="font-normal text-stone-500">(interior and cover: PDF, EPUB or Word)</span></label>
+				<input id="as-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+				<p class="mt-1 text-xs text-stone-500">Up to 20 MB in all.</p>
 			</div>
-		</fieldset>
+			<div class="mb-4"><label class={label} for="as-flink">Or a link to your files <span class="font-normal text-stone-500">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="as-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
+		</section>
 
-		<fieldset class="mb-6">
-			<legend class={label}>5. Rights questions</legend>
-			<div class="mt-2 space-y-3">
-				{rightsQs.map(({ k, q }) => (
-					<div class="rounded-lg border border-stone-200 bg-white p-3">
-						<p class="text-sm text-stone-700">{q}</p>
-						<div class="mt-2 flex gap-5 text-sm">
-							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
-							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+		<section class="tq-panel hidden" data-panel="4" aria-labelledby="as-p4">
+			<h3 id="as-p4" class="tq-ph">Your agreement</h3>
+			<p class="tq-pd">These details go into your publishing agreement. You sign it online on our secure signing page.</p>
+			<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div><label class={label} for="as-title">Book title</label><input id="as-title" name="book_title" class={field} required /></div>
+				<div><label class={label} for="as-author">Author, as printed on the book</label><input id="as-author" name="book_author" class={field} /></div>
+				<div class="sm:col-span-2"><label class={label} for="as-link">Where it is published <span class="font-normal text-stone-500">(link or ISBN, if it has one)</span></label><input id="as-link" name="book_link" class={field} /></div>
+			</div>
+			<fieldset class="mb-6">
+				<legend class={label}>Rights questions</legend>
+				<div class="mt-2 space-y-3">
+					{rightsQs.map(({ k, q }) => (
+						<div class="rounded-lg border border-stone-200 bg-white p-3">
+							<p class="text-sm text-stone-700">{q}</p>
+							<div class="mt-2 flex gap-5 text-sm">
+								<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
+								<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+							</div>
 						</div>
-					</div>
-				))}
-			</div>
-			<p class="mt-2 text-xs text-stone-500">A "No" does not stop your sign-up. A member of our team looks at it with you.</p>
-		</fieldset>
+					))}
+				</div>
+				<p class="mt-2 text-xs text-stone-500">A "No" does not stop your book. A member of our team looks at it with you.</p>
+			</fieldset>
+			<details class="mb-6 rounded-xl border border-stone-200 bg-white p-4" id="as-terms">
+				<summary class="cursor-pointer font-semibold text-ink-soft">The terms of your agreement, in plain words{preview && <span class="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">DRAFT</span>}</summary>
+				<ul class="mt-3 space-y-2 text-sm text-stone-700 list-disc pl-5">
+					{terms.map((t) => <li>{t}</li>)}
+				</ul>
+			</details>
+			<div class="mb-2"><label class={label} for="as-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="as-notes" name="notes" rows="3" class={field}></textarea></div>
+		</section>
 
-		<div class="mb-6"><label class={label} for="as-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="as-notes" name="notes" rows="3" class={field}></textarea></div>
+		<div id="as-order" class="hidden mt-6 rounded-xl border-2 border-red/40 bg-red-wash p-5" aria-live="polite">
+			<p class="text-xs font-bold uppercase tracking-wider text-red mb-2">Your order</p>
+			<table class="w-full text-sm"><tbody id="as-order-rows"></tbody></table>
+			<p class="mt-2 text-xs text-stone-600">Nothing is charged until you sign your agreement.</p>
+		</div>
 
-		<p class="text-sm text-red mb-3 hidden" id="as-err" role="alert"></p>
-		<button type="submit" id="as-submit" class="w-full sm:w-auto rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Sign up my book →</button>
-		<p class="mt-2 text-xs text-stone-500">Next: we check and position your book, free, then send your agreement to sign online.</p>
+		<p class="text-sm text-red mt-4 hidden" id="as-err" role="alert"></p>
+		<div class="mt-6 flex flex-wrap items-center gap-3">
+			<button type="button" id="as-back" class="hidden rounded-md border border-stone-400 px-5 py-3 text-base font-semibold text-ink-soft hover:bg-stone-100">← Back</button>
+			<button type="button" id="as-nextbtn" class="flex-1 sm:flex-none rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Continue →</button>
+			<button type="submit" id="as-submit" class="hidden flex-1 sm:flex-none rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Send my book and agreement details →</button>
+		</div>
+		<p class="mt-2 text-xs text-stone-500 hidden" id="as-next">Next: your agreement arrives with a secure link to sign online, and any add-on is paid on the same screen.</p>
 	</form>
-	<div id="as-done" class="hidden text-center py-6" aria-live="polite">
-		<h3 class="font-serif text-2xl font-bold text-ink-soft" id="as-done-h">Thank you</h3>
-		<p class="mt-3 text-stone-700">Your book is with us. We check it and prepare its positioning, free. Your agreement comes next by email, with a secure link to sign online.</p>
+	<div id="as-done" class="hidden py-6" aria-live="polite">
+		<h3 class="font-serif text-2xl font-bold text-ink-soft text-center" id="as-done-h">Thank you</h3>
+		<p class="mt-3 text-stone-700 text-center">Your book is with us. We check it and prepare its positioning, free.</p>
 		<pre id="as-dry" class="mt-4 hidden max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-100 p-3 text-left text-xs text-stone-700"></pre>
+		<h4 class="mt-6 font-semibold text-ink-soft">Your next steps</h4>
+		<ol class="mt-3 space-y-2 text-sm text-stone-700 list-decimal pl-5">
+			<li>We check your files and rights and prepare your book's positioning, free.</li>
+			<li>Watch your email for your sign-in link. It opens your agreement.</li>
+			<li>Sign your agreement online. If you chose an add-on, pay for it on the same secure screen.</li>
+			<li>Your book is listed on The Believer's Library, and print copies ship where your files allow.</li>
+			<li>Your monthly impact report begins, showing where your book was read.</li>
+		</ol>
 	</div>
 </div>
+
+<style>
+	/* Ported as is from TranslationQuote.astro (pmbuilder/translate-wow-20261223, 9314981). */
+	.tq-track { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.25rem; margin:0 0 1.5rem; padding:0; list-style:none; counter-reset:none; }
+	.tq-track-i { display:flex; flex-direction:column; align-items:center; gap:.35rem; text-align:center; position:relative; }
+	.tq-track-i::before { content:''; position:absolute; top:1rem; left:-50%; width:100%; height:2px; background:#d6d3d1; z-index:0; }
+	.tq-track-i:first-child::before { display:none; }
+	.tq-track-n { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:9999px; background:#fff; border:2px solid #d6d3d1; font-weight:700; font-size:.85rem; color:#78716c; transition:all .25s; }
+	.tq-track-t { font-size:.7rem; line-height:1.15; font-weight:600; color:#78716c; }
+	.tq-track-i[data-state='done'] .tq-track-n { background:var(--color-red); border-color:var(--color-red); color:#fff; }
+	.tq-track-i[data-state='done']::before, .tq-track-i[data-state='now']::before { background:var(--color-red); }
+	.tq-track-i[data-state='now'] .tq-track-n { border-color:var(--color-red); color:var(--color-red); box-shadow:0 0 0 4px var(--color-red-wash); }
+	.tq-track-i[data-state='now'] .tq-track-t { color:var(--color-ink-soft, #292524); }
+	@media (min-width:640px) { .tq-track-t { font-size:.8rem; } }
+	.tq-ph { font-family:var(--font-serif, Georgia, serif); font-size:1.5rem; font-weight:700; color:var(--color-ink-soft, #292524); }
+	.tq-pd { margin:.35rem 0 1.25rem; font-size:.95rem; color:#57534e; }
+	.tq-panel { animation: tqIn .3s ease-out; }
+	@keyframes tqIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+	@media (prefers-reduced-motion: reduce) { .tq-panel { animation:none; } }
+</style>
 
 <script>
 	const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -127,11 +238,19 @@ const statuses = [
 		e.textContent = m;
 		e.classList.remove('hidden');
 	};
+	const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+	const renderOrder = () => {
+		const rows: [string, string][] = [['Worldwide distribution', 'No up-front fee, royalties 50/50']];
+		form.querySelectorAll<HTMLInputElement>('input[name="addons"]:checked').forEach((a) => rows.push([a.value, a.dataset.price || '']));
+		$('as-order-rows').innerHTML = rows.map(([k, v]) => `<tr class="border-t border-red/20 first:border-0"><td class="py-1.5 pr-3 text-stone-700">${esc(k)}</td><td class="py-1.5 text-right font-semibold text-ink-soft">${esc(v)}</td></tr>`).join('');
+	};
 	form.addEventListener('change', () => {
 		const st = (form.querySelector('input[name="book_status"]:checked') as HTMLInputElement | null)?.value;
 		$('as-new').classList.toggle('hidden', st !== 'not_published');
 		$('as-langs-wrap').classList.toggle('hidden', !$<HTMLInputElement>('as-tr').checked);
+		renderOrder();
 	});
+	renderOrder();
 	form.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
 		$('as-err').classList.add('hidden');
@@ -156,7 +275,7 @@ const statuses = [
 		try {
 			const res = await fetch('/api/author-survey?offer=author', { method: 'POST', body: fd });
 			const out = await res.json().catch(() => ({}));
-			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your sign-up. Please try again.');
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your book. Please try again.');
 			form.classList.add('hidden');
 			$('as-done').classList.remove('hidden');
 			if (out.dryRun) {
@@ -172,4 +291,74 @@ const statuses = [
 			btn.textContent = old;
 		}
 	});
+</script>
+
+<script>
+	// Guided checkout navigation, PORTED from TranslationQuote.astro (9314981): one panel at a time; the submit handler
+	// above is unchanged.
+	const g = (id: string) => document.getElementById(id) as HTMLElement;
+	const asForm = g('as-form') as HTMLFormElement;
+	const panels = Array.from(asForm.querySelectorAll<HTMLElement>('[data-panel]'));
+	const LAST = panels.length;
+	const track = Array.from(document.querySelectorAll<HTMLElement>('#as-track [data-track]'));
+	let at = 1;
+	const markTrack = (now: number) =>
+		track.forEach((li) => {
+			const n = Number(li.dataset.track);
+			li.dataset.state = n < now ? 'done' : n === now ? 'now' : 'next';
+			if (n === now) li.setAttribute('aria-current', 'step');
+			else li.removeAttribute('aria-current');
+		});
+	const say = (m: string) => {
+		const e = g('as-err');
+		e.textContent = m;
+		e.classList.toggle('hidden', !m);
+		return !m;
+	};
+	const val = (id: string) => (g(id) as HTMLInputElement).value.trim();
+	const ok = (n: number): boolean => {
+		if (n === 1) {
+			if (!val('as-name')) return say('Please add your name.');
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('as-email'))) return say('Please add a valid email.');
+		}
+		if (n === 2) {
+			if ((g('as-tr') as HTMLInputElement).checked && !val('as-langs')) return say('Please add the languages you want, or untick translation.');
+			if (!asForm.querySelector('input[name="book_status"]:checked')) return say('Please tell us where your book stands today.');
+		}
+		if (n === 3) {
+			const f = (g('as-files') as HTMLInputElement).files;
+			if (!(f && f.length) && !/^https?:\/\//i.test(val('as-flink'))) return say('Please upload your book or add a link to your files.');
+		}
+		return say('');
+	};
+	const show = (n: number, focus = true) => {
+		at = n;
+		panels.forEach((p) => p.classList.toggle('hidden', Number(p.dataset.panel) !== n));
+		g('as-order').classList.toggle('hidden', n === 1);
+		g('as-back').classList.toggle('hidden', n === 1);
+		g('as-nextbtn').classList.toggle('hidden', n === LAST);
+		g('as-submit').classList.toggle('hidden', n !== LAST);
+		g('as-next').classList.toggle('hidden', n !== LAST);
+		markTrack(n);
+		if (focus) {
+			const h = panels[n - 1].querySelector<HTMLElement>('h3');
+			h?.setAttribute('tabindex', '-1');
+			h?.focus({ preventScroll: true });
+			g('as-track').scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	};
+	g('as-nextbtn').addEventListener('click', () => { if (ok(at)) show(at + 1); });
+	g('as-back').addEventListener('click', () => { say(''); show(at - 1); });
+	// Enter in a field moves forward instead of submitting early.
+	asForm.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' && at < LAST && (e.target as HTMLElement).tagName === 'INPUT') {
+			e.preventDefault();
+			if (ok(at)) show(at + 1);
+		}
+	});
+	// When the submit handler shows the thank-you, the tracker moves to Sign & pay.
+	new MutationObserver(() => {
+		if (!g('as-done').classList.contains('hidden')) markTrack(LAST + 1);
+	}).observe(g('as-done'), { attributes: true, attributeFilter: ['class'] });
+	show(1, false);
 </script>

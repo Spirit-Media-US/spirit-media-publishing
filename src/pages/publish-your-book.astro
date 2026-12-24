@@ -14,9 +14,15 @@
 // membership (Kevin 12-04 L3884); Global Impact clause 1.2 (approved L3835, masters/global-impact-addendum-master.md);
 // over 220 countries (L5355 #6); 80 languages (plan s2); positioning list (agreement 5.1); positioning statement (L5130);
 // Kevin's "Our Heavenly Father's love compels us..." (plan 7b); FHB readers and listeners in 202 countries (plan 7b).
+// REBUILT 2026-12-24 in Kevin's order (L5559: "Easy offer, examples, check out, all supporting material for decision
+//   making, link to easy checkout"), brief jobs/briefs/mp24-pmpublish-author-offer-rebuild-20261224.md. PORTED, not
+//   redesigned, from /translate-your-book/ on pmbuilder/translate-wow-20261223 (9314981 + 23eb0a0): the same tw-hero
+//   (min-h-[420px] md:min-h-[65vh]), examples with the live LookInside viewer, checkout section, "Everything you need
+//   to decide" strip, decision sections, red closing CTA back to the checkout. Same classes and styles.
 import AnswerBlock from '../components/AnswerBlock.astro';
 import AuthorSignUp from '../components/AuthorSignUp.astro';
 import FaqSection from '../components/FaqSection.astro';
+import LookInside from '../components/LookInside.astro';
 import { AUTHOR_OFFER_PREVIEW } from '../data/translate-release';
 import Layout from '../layouts/Layout.astro';
 
@@ -24,13 +30,14 @@ const isPreview = AUTHOR_OFFER_PREVIEW;
 
 // Open decisions shown on the preview only (the numbered ask to Kevin, via pmsmp). The page shows the "a" option.
 const decisions = [
-	'1 Wording: a approve as shown / b change (say what)',
-	'2 Agreement for authors outside SMP: a new stand-alone Global Impact Distribution Agreement (we draft it for your review) / b existing print or eBook master + Global Impact Addendum',
-	'3 Up-front fee for distribution: a none, SMP earns its 50% / b a set fee (amount yours)',
-	'4 Who it is for: a any Christian author, books not reachable through Ingram first / b outside-Ingram books only',
-	'5 Base formats: a TBL eBook + print where files are print-ready / b TBL eBook only, print as an add-on',
-	'6 eBook add-on: a show "price coming soon" until you set it / b hide it until priced',
+	'1 Agreement for authors SMP did not publish: a new stand-alone Global Impact Distribution Agreement (we draft it for your review) / b existing print or eBook master + Global Impact Addendum',
+	'2 Up-front fee for distribution: a none, SMP earns its 50% / b a set fee (amount yours)',
+	'3 eBook and audiobook add-on prices: a "price coming soon" until you set them / b show the draft eBook prices ($149 to $249) marked draft / c hide both add-ons until priced',
+	'4 Checkout order: a as /translate-your-book/ (account, choose, upload, agreement, sign and pay, next steps) / b upload after payment, as listed in your note',
+	'5 Who it is for: a any Christian author / b books not reachable through Ingram only',
+	'6 Base formats: a TBL eBook + print where files are print-ready / b TBL eBook only, print as an add-on',
 	'7 Address: a its own page /publish-your-book/, linked from /publishing/ at release / b a section on /publishing/',
+	'8 Wording: a approve as shown / b change (say what)',
 ];
 
 const pillars = [
@@ -118,7 +125,7 @@ const faqs = [
 	},
 	{
 		q: 'Can my book be translated too?',
-		a: 'Yes. Spirit Media Publishing translates and publishes books in 80 languages, priced per language by word count, with bundle savings on 3 or more languages. Tick translation when you sign up.',
+		a: 'Yes. Spirit Media Publishing translates and publishes books in 80 languages, priced per language by word count, with bundle savings on 3 or more languages. Choose translation in the checkout.',
 	},
 	{
 		q: 'Do I keep the rights to my book?',
@@ -146,6 +153,49 @@ const serviceSchema = {
 	url: 'https://spiritmediapublishing.com/publish-your-book/',
 	areaServed: 'Worldwide',
 };
+// EXAMPLES (Kevin L5559: "The children's book examples should be at the top with see inside offered. We can do the
+// same for Only God Works, Mary's Book"). SMP R2 covers the book pages use; See inside = the live LookInside viewer,
+// only slugs present in src/data/books/lookinside.json. Cover sizes measured from the -600.webp files (2026-12-24).
+const COVER = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
+const kids = [
+	{
+		slug: 'yiayia-voulas-big-dream',
+		title: "YiaYia Voula's Big Dream",
+		author: 'Tyler Stavlas',
+		note: 'Also in Spanish',
+		w: 600,
+		h: 600,
+	},
+	{
+		slug: 'co-co-lazarus-dog',
+		title: 'Co-Co AKA The Lazarus Dog',
+		author: 'Molly Ann Pollock Birth',
+		note: 'Also in Spanish',
+		w: 600,
+		h: 750,
+	},
+	{
+		slug: 'missed-you-sleeping',
+		title: 'I Missed You While You Were Sleeping',
+		author: 'Dana House',
+		note: 'Picture book',
+		w: 600,
+		h: 600,
+	},
+];
+const ogw = [
+	['ogw-spanish', 'Spanish'],
+	['ogw-russian', 'Russian'],
+	['ogw-ukrainian', 'Ukrainian'],
+	['ogw-hindi', 'Hindi'],
+	['ogw-marathi', 'Marathi'],
+	['ogw-nepalese', 'Nepalese'],
+	['ogw-tamil', 'Tamil'],
+	['ogw-telugu', 'Telugu'],
+	['ogw-urdu', 'Urdu'],
+	['ogw-nagese', 'Nagese'],
+].map(([slug, lang]) => ({ slug, lang }));
 const TBL = {
 	src: 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png',
 	alt: "The Believer's Library by Spirit Media Publishing",
@@ -175,28 +225,146 @@ const ctaSecondary =
 		{isPreview && (
 			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="ao-preview-bar">
 				<div class="max-w-5xl mx-auto">
-					<strong>Preview for Kevin (not live). Sign-up form is a dry run. Decisions, the page shows each "a":</strong>
+					<strong>Preview for Kevin (not live). The checkout is a dry run: nothing is sent, signed or charged. Settled: royalties 50/50, worldwide distribution. Open choices, the page shows each "a":</strong>
 					<ol class="mt-1 space-y-0.5 text-stone-700">
 						{decisions.map((d) => <li>{d}</li>)}
 					</ol>
 				</div>
 			</div>
 		)}
-		<section class="bg-stone-50 px-6 py-12 lg:py-24 lg:px-8 overflow-hidden">
-			<div class="mx-auto max-w-3xl text-center">
-				<p class="eyebrow eyebrow-red mb-4">Publish with Spirit Media Publishing</p>
-				<h1 class="type-hero text-ink-soft">
-					Bring your book <span class="text-red">to the nations</span>
-				</h1>
-				<p class="mt-6 type-body-lg text-stone-700 max-w-2xl mx-auto">
-					Your book is already written. Let it reach readers in every nation, tribe and tongue. Spirit Media Publishing distributes your existing Christian book, in print or out of print, through The Believer's Library, and ships it in print to over 220 countries.
-				</p>
-				<div class="mt-8 flex flex-wrap gap-4 justify-center">
-					<a href="#sign-up" class={ctaPrimary}>Sign up your book →</a>
-					<a href="#how-it-works" class={ctaSecondary}>How it works</a>
+
+		{/* 1. THE EASY OFFER */}
+		<section class="tw-hero relative overflow-hidden bg-ink-soft text-white px-4 sm:px-6 lg:px-8 min-h-[420px] md:min-h-[65vh] flex items-center">
+			<div class="tw-glow" aria-hidden="true"></div>
+			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center py-12 lg:py-16">
+				<div>
+					<p class="eyebrow eyebrow-on-dark mb-4">Publish with Spirit Media Publishing</p>
+					<h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.05] text-white">
+						Your book, <span class="tw-shimmer">read in every nation.</span>
+					</h1>
+					<p class="mt-5 text-lg text-stone-200 max-w-xl">
+						Your book is already written. We publish it on The Believer's Library and ship it in print to <strong class="text-white">over 220 countries</strong>, with <strong class="text-white">no up-front fee</strong>. One easy checkout. Royalties shared 50/50.
+					</p>
+					<ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-stone-100 text-sm">
+						{[
+							'Worldwide distribution, print and eBook',
+							'Positioning research included',
+							'A monthly report of where it was read',
+							'You keep ownership of your book',
+						].map((t) => (
+							<li class="flex items-start gap-2"><svg class="h-5 w-5 shrink-0 text-[#fca5a5]" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>{t}</li>
+						))}
+					</ul>
+					<div class="mt-8 flex flex-wrap gap-3">
+						<a href="#checkout" class="tw-cta inline-block rounded-md bg-red px-7 py-3.5 text-base font-semibold text-white shadow-lg transition-colors hover:bg-red-deep">Start my book →</a>
+						<a href="#examples" class="inline-block rounded-md border border-white/40 px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/10">See inside our books</a>
+					</div>
+				</div>
+				<div class="tw-stage" aria-hidden="true">
+					<div class="tw-pair tw-pair-a">
+						<img src={COVER('co-co-lazarus-dog')} alt="" width="600" height="750" class="tw-cv tw-en" decoding="async" fetchpriority="high" />
+						<img src={COVER('yiayia-voulas-big-dream')} alt="" width="600" height="600" class="tw-cv tw-es" decoding="async" fetchpriority="high" />
+						<span class="tw-tag">To 220+ countries</span>
+					</div>
+					<div class="tw-pair tw-pair-b">
+						<img src={COVER('forever-changed')} alt="" width="600" height="927" class="tw-cv tw-en" loading="lazy" decoding="async" />
+						<img src={COVER('only-god-works')} alt="" width="600" height="840" class="tw-cv tw-es" loading="lazy" decoding="async" />
+						<span class="tw-tag">Print + eBook</span>
+					</div>
 				</div>
 			</div>
 		</section>
+
+		{/* 2. EXAMPLES, with See inside */}
+		<section id="examples" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div class="max-w-6xl mx-auto">
+				<div class="text-center mb-10">
+					<p class="eyebrow eyebrow-red mb-3">Published by Spirit Media Publishing</p>
+					<h2 class="type-section-heading text-ink-soft">Open the books. See what your readers will hold.</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Real books by our authors, published in print and eBook and on their way to readers in every nation.</p>
+				</div>
+
+				<h3 class="type-card-subheading text-ink-soft text-xl mb-5">Children's books</h3>
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+					{kids.map((b) => (
+						<article class="tw-card tw-look rounded-2xl border border-stone-200 bg-white p-5 shadow-sm flex flex-col">
+							<a href={`/books/${b.slug}/`} class="flex aspect-[4/5] items-center justify-center rounded-lg bg-stone-100 p-3">
+								<img src={COVER(b.slug)} alt={`Cover of ${b.title} by ${b.author}`} width={b.w} height={b.h} loading="lazy" decoding="async" class="max-h-full w-auto max-w-full rounded shadow-md" />
+							</a>
+							<p class="mt-4 text-xs font-bold uppercase tracking-wider text-red">{b.note}</p>
+							<h4 class="mt-1 font-serif text-xl font-bold text-ink-soft"><a href={`/books/${b.slug}/`} class="hover:text-red">{b.title}</a></h4>
+							<p class="type-body-sm text-stone-600 mt-1">By {b.author}.</p>
+							<div class="mt-auto pt-4"><LookInside slug={b.slug} title={b.title} label="See inside" size="lg" /></div>
+						</article>
+					))}
+				</div>
+
+				<div class="tw-look mt-14 rounded-3xl bg-white border border-stone-200 p-5 sm:p-8 shadow-sm">
+					<div class="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-8 items-start">
+						<div>
+							<p class="text-xs font-bold uppercase tracking-wider text-red">One book, {ogw.length + 1} languages</p>
+							<h3 class="mt-2 font-serif text-2xl font-bold text-ink-soft">Only God Works</h3>
+							<p class="mt-2 text-stone-700">Kevin White's book on resting in God while He works, published in English and ten more languages, each with its own readers. Your book can go as far.</p>
+							<div class="mt-4 flex flex-wrap gap-3 items-center">
+								<LookInside slug="only-god-works" title="Only God Works" label="See inside (English)" size="lg" />
+							</div>
+						</div>
+						<ul class="grid grid-cols-3 sm:grid-cols-5 gap-3">
+							{ogw.map((b) => (
+								<li class="text-center">
+									<a href={`/books/${b.slug}/`} class="block tw-lift">
+										<img src={COVER(b.slug)} alt={`Cover of Only God Works, ${b.lang} edition`} width="600" height="840" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
+									</a>
+									<span class="mt-1 block text-xs font-semibold text-stone-700">{b.lang}</span>
+									<LookInside slug={b.slug} title={`Only God Works (${b.lang})`} variant="link" label="See inside" />
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+
+				<div class="tw-look mt-8 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center rounded-3xl bg-red-wash border border-red/20 p-5 sm:p-8">
+					<a href="/books/forever-changed/" class="block w-32 sm:w-40 mx-auto md:mx-0 tw-lift">
+						<img src={COVER('forever-changed')} alt="Cover of Forever Changed by Mary Mowoe" width="600" height="927" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
+					</a>
+					<div>
+						<p class="text-xs font-bold uppercase tracking-wider text-red">A testimony for the nations</p>
+						<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">Forever Changed</h3>
+						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of coming to faith alone in Paris, published in English, with a French edition coming for the city where her story happened.</p>
+						<div class="mt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside" size="lg" /></div>
+					</div>
+				</div>
+
+				<div class="mt-10 text-center"><a href="#checkout" class={`${ctaPrimary} inline-block text-base px-8 py-3.5`}>Start my book →</a></div>
+			</div>
+		</section>
+
+		{/* 3. CHECKOUT */}
+		<section id="checkout" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
+			<div id="sign-up" class="scroll-mt-24 max-w-3xl mx-auto">
+				<div class="text-center mb-8">
+					<p class="eyebrow eyebrow-red mb-3">Easy Checkout</p>
+					<h2 class="type-section-heading text-ink-soft">Start your book in a few minutes</h2>
+					<p class="mt-4 text-stone-700">Set up your account, choose your plan, upload your book and fill in your agreement. You sign online, and any add-on is paid on the same secure screen. Nothing is charged until you sign.</p>
+				</div>
+				<AuthorSignUp preview={isPreview} />
+				<p class="mt-4 text-center type-body-sm text-stone-600">Questions first? <a href="/contact/" class="text-red underline">Contact us</a>.</p>
+			</div>
+		</section>
+
+		{/* 4. EVERYTHING YOU NEED TO DECIDE */}
+		<div class="bg-ink-soft text-center px-6 py-8">
+			<p class="eyebrow eyebrow-on-dark">Everything you need to decide</p>
+			<nav class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold" aria-label="On this page">
+				<a href="#why" class="text-white hover:text-[#fca5a5]">Why us</a>
+				<a href="#included" class="text-white hover:text-[#fca5a5]">What you get</a>
+				<a href="#add-ons" class="text-white hover:text-[#fca5a5]">Add-ons</a>
+				<a href="#how-it-works" class="text-white hover:text-[#fca5a5]">How it works</a>
+				<a href="#rights" class="text-white hover:text-[#fca5a5]">Rights and royalties</a>
+				<a href="#faq" class="text-white hover:text-[#fca5a5]">FAQ</a>
+			</nav>
+		</div>
+
 		<AnswerBlock
 			url="/publish-your-book/"
 			name="Publish Your Book with Spirit Media Publishing"
@@ -204,7 +372,8 @@ const ctaSecondary =
 			answer="Spirit Media Publishing distributes existing Christian books, in print or out of print, through The Believer's Library, with print copies shipping to over 220 countries. Your book is positioned for search, offered free or at low cost in developing countries, and you get a monthly report of where it was read. Distribution has no up-front fee: royalties on store sales are shared 50/50. Upload your files, answer a few rights questions and sign one agreement online."
 			updated="2026-12-24"
 		/>
-		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+
+		<section id="why" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-5xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Why Spirit Media Publishing</p>
@@ -222,7 +391,8 @@ const ctaSecondary =
 				</div>
 			</div>
 		</section>
-		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+
+		<section id="included" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto">
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">What You Get</p>
@@ -243,13 +413,15 @@ const ctaSecondary =
 				</div>
 			</div>
 		</section>
-		<section class="bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
+
+		<section id="add-ons" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-5xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">Add-ons</p>
 					<h2 class="type-section-heading text-ink-soft">Take your book further</h2>
+					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Choose any of these in the checkout. Each is paid on the same secure screen, after you sign.</p>
 				</div>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
 						<h3 class="type-card-subheading text-ink-soft text-xl">Translate your book</h3>
 						<p class="mt-1 font-semibold text-red">From $500 per language</p>
@@ -259,12 +431,18 @@ const ctaSecondary =
 					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
 						<h3 class="type-card-subheading text-ink-soft text-xl">Accessible eBook</h3>
 						<p class="mt-1 font-semibold text-red">Price coming soon</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">No eBook yet? We build an accessible eBook edition of your book to recognized accessibility standards. Tick it when you sign up and we will tell you when it opens.</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">No eBook yet? We build an accessible eBook edition of your book to recognized accessibility standards.</p>
+					</article>
+					<article class="bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
+						<h3 class="type-card-subheading text-ink-soft text-xl">Audiobook</h3>
+						<p class="mt-1 font-semibold text-red">Price coming soon</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Your book read aloud, so listeners everywhere can hear your message.</p>
 					</article>
 				</div>
 			</div>
 		</section>
-		<section id="how-it-works" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+
+		<section id="how-it-works" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-4xl mx-auto">
 				<div class="text-center mb-10">
 					<p class="eyebrow eyebrow-red mb-3">The Process</p>
@@ -283,17 +461,8 @@ const ctaSecondary =
 				</ol>
 			</div>
 		</section>
-		<section id="sign-up" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-6 lg:px-8">
-			<div class="max-w-3xl mx-auto">
-				<div class="text-center mb-8">
-					<p class="eyebrow eyebrow-red mb-3">Sign Up</p>
-					<h2 class="type-section-heading text-ink-soft">Sign up your book</h2>
-					<p class="mt-4 text-stone-700">The check and the positioning are free. Nothing is published until you sign your agreement.</p>
-				</div>
-				<AuthorSignUp preview={isPreview} />
-			</div>
-		</section>
-		<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8">
+
+		<section id="rights" class="scroll-mt-24 bg-stone-100 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto">
 				<div class="text-center mb-8">
 					<p class="eyebrow eyebrow-red mb-3">Rights and Royalties</p>
@@ -303,14 +472,42 @@ const ctaSecondary =
 				<p class="text-stone-700 leading-relaxed">Royalties on store sales are shared 50/50, with statements and payments every month. You keep 100% on copies you sell yourself, and on sales through your personal The Believer's Library link you receive 75%. Not published yet? See our <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> and <a href="/publishing-options/" class="text-red hover:underline">publishing options</a>.</p>
 			</div>
 		</section>
-		<FaqSection heading="Publishing your book with us, answered" faqs={faqs} />
-		<section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
-			<div class="mx-auto max-w-3xl text-center">
+
+		<div id="faq" class="scroll-mt-24">
+			<FaqSection heading="Publishing your book with us, answered" faqs={faqs} />
+		</div>
+
+		{/* 5. BACK TO THE EASY CHECKOUT */}
+		<section class="tw-final relative overflow-hidden bg-red px-6 py-14 lg:py-20 lg:px-8">
+			<div class="relative mx-auto max-w-3xl text-center">
 				<h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to bring your book to the nations?</h2>
-				<p class="text-stone-200 type-body-lg mb-8">Upload your book and answer a few questions. The check is free.</p>
-				<a href="#sign-up" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Sign up your book</a>
-				<p class="mt-6 text-stone-200">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
+				<p class="text-stone-100 type-body-lg mb-8">No up-front fee. Set up, choose, upload and sign in one easy checkout.</p>
+				<a href="#checkout" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Start my book →</a>
+				<p class="mt-6 text-stone-100">Questions first? <a href="/contact/" class="underline text-white">Contact us</a>.</p>
 			</div>
 		</section>
 	</main>
 </Layout>
+
+<style>
+	/* Ported as is from /translate-your-book/ (pmbuilder/translate-wow-20261223, 9314981 + 23eb0a0). */
+	.tw-glow { position:absolute; inset:-20% -10% auto auto; width:70%; height:140%; background:radial-gradient(closest-side, rgba(220,38,38,.35), transparent 70%); pointer-events:none; }
+	.tw-shimmer { background:linear-gradient(90deg,#fca5a5,#fff,#fca5a5); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:twShine 6s linear infinite; }
+	@keyframes twShine { to { background-position:-200% 0; } }
+	.tw-stage { position:relative; height:290px; max-width:30rem; width:100%; margin:0 auto 1.5rem; perspective:1200px; }
+	@media (min-width:1024px) { .tw-stage { height:440px; max-width:none; margin:0; } }
+	.tw-pair { position:absolute; width:46%; }
+	.tw-pair-a { left:12%; top:4%; z-index:2; }
+	.tw-pair-b { right:0; top:14%; width:40%; }
+	.tw-cv { position:absolute; width:100%; height:auto; border-radius:.5rem; box-shadow:0 20px 45px -12px rgba(0,0,0,.6); }
+	.tw-en { transform:rotate(-12deg) translate(-42%, -4%) scale(.84); opacity:.92; filter:saturate(.85); }
+	.tw-es { position:relative; transform:rotate(4deg) translate(8%, 6%); animation:twFloat 6s ease-in-out infinite; }
+	.tw-pair-b .tw-es { animation-delay:-3s; }
+	@keyframes twFloat { 0%,100% { transform:rotate(4deg) translate(8%, 6%); } 50% { transform:rotate(2deg) translate(8%, 0%); } }
+	.tw-tag { position:absolute; z-index:3; left:50%; bottom:-2.4rem; transform:translateX(-40%); white-space:nowrap; background:#fff; color:var(--color-red-deep); font-weight:700; font-size:.8rem; padding:.3rem .7rem; border-radius:9999px; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+	.tw-card { transition:transform .25s, box-shadow .25s; }
+	.tw-card:hover { transform:translateY(-4px); box-shadow:0 18px 40px -18px rgba(0,0,0,.35); }
+	.tw-lift { transition:transform .2s; }
+	.tw-lift:hover { transform:translateY(-4px) rotate(-1deg); }
+	@media (prefers-reduced-motion: reduce) { .tw-shimmer, .tw-es { animation:none; } .tw-shimmer { color:#fca5a5; background:none; } }
+</style>
