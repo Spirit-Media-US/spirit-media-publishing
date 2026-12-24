@@ -20,6 +20,7 @@ import Testimony from '../../components/yoof/honoree/Testimony.astro';
 import Timeline from '../../components/yoof/honoree/Timeline.astro';
 import WhyHonor from '../../components/yoof/honoree/WhyHonor.astro';
 import NationsBand from '../../components/yoof/NationsBand.astro';
+import { motifs } from '../../components/yoof/songart.mjs';
 import shareCards from '../../data/yoof-share-images.json';
 import videoDates from '../../data/yoof-video-dates.json';
 import Layout from '../../layouts/Layout.astro';
@@ -54,13 +55,20 @@ export async function getStaticPaths() {
 		throw new Error(
 			`[yoof] SAMPLE honoree ${sample.slug} in a release build: replace it from the dossier first`,
 		);
+	// Top art = the SAME drawing as this honoree's hub card (main-pm2027-1 17:02Z): same list, same motifs().
+	const hubArt = motifs(shown);
 	return shown.map((h, i) => ({
 		params: { slug: h.slug },
-		props: { h, prev: shown[i - 1] ?? null, next: shown[i + 1] ?? null },
+		props: {
+			h,
+			prev: shown[i - 1] ?? null,
+			next: shown[i + 1] ?? null,
+			hubMotif: hubArt.get(h.slug) ?? null,
+		},
 	}));
 }
 
-const { h, prev, next } = Astro.props;
+const { h, prev, next, hubMotif } = Astro.props;
 const site = 'https://spiritmediapublishing.com';
 const hub = `${site}${BASE}`;
 const url = `${hub}${h.slug}/`;
@@ -139,7 +147,11 @@ const schema = {
 			description: h.summary,
 			...(h.sameAs.length ? { sameAs: h.sameAs } : {}),
 			...(h.awards.length
-				? { award: h.awards.map((a) => (a.year ? `${a.name} (${a.year})` : a.name)) }
+				? {
+						award: [...h.awards]
+							.sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999))
+							.map((a) => (a.year ? `${a.name} (${a.year})` : a.name)),
+					}
 				: {}),
 			...(h.photo ? { image: h.photo.src } : {}),
 		},
@@ -195,7 +207,7 @@ const noindex = YOOF_PREVIEW || h.sample;
 			</div>
 		)}
 
-		<HonoreeHero h={h} />
+		<HonoreeHero h={h} hubMotif={hubMotif} />
 		<SongFeature h={h} credits={credits} />
 		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
 		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}

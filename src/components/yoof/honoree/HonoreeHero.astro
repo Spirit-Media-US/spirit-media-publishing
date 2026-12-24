@@ -1,16 +1,19 @@
 ---
 // Honoree hero. With a photo: the real person, never above the photo's real size. Without one: drawn song art + name.
 import { BASE, CAMPAIGN, monthDay } from '../../../lib/yoof.mjs';
+import HubArt from '../SongArt.astro';
+import { PALETTES as HUB_PALETTES } from '../songart.mjs';
 import { motifFor, paletteFor, pixels, seedFor, sized } from './art.mjs';
 import Credit from './Credit.astro';
 import SongArt from './SongArt.astro';
 
-const { h } = Astro.props;
+const { h, hubMotif = null } = Astro.props;
 const day = `${monthDay(h.date)}, 2027`;
 const pal = paletteFor(h.date);
 const px = h.photo ? pixels(h.photo.src) : { w: 800, h: 800 };
 const wide = px.w > px.h;
-const bg = h.photo ? (h.photo.tone ?? '#14110f') : pal.bg;
+const hubPal = hubMotif ? HUB_PALETTES[hubMotif as keyof typeof HUB_PALETTES] : null;
+const bg = h.photo ? (h.photo.tone ?? '#14110f') : (hubPal?.[0] ?? pal.bg);
 const words = h.name.split(' ');
 const song = h.songs[0];
 ---
@@ -20,7 +23,7 @@ const song = h.songs[0];
 		{h.photo ? (
 			<img src={sized(h.photo.src, 1200)} alt={h.photo.alt} width={px.w} height={px.h} loading="eager" fetchpriority="high" />
 		) : (
-			<SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />
+			hubMotif ? <HubArt motif={hubMotif} uid={`hero-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />
 		)}
 	</div>
 	<div class="inner">

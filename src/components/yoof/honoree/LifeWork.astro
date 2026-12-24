@@ -31,7 +31,7 @@ const { h } = Astro.props;
 		<div class="aw">
 			<h2 class="type-section-heading text-ink-soft">Awards and recognition</h2>
 			<ul>
-				{h.awards.map((a) => (
+				{[...h.awards].sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999)).map((a) => (
 					<li>
 						<div class="medal">
 							<svg viewBox="0 0 200 200" aria-hidden="true">
@@ -80,6 +80,7 @@ const { h } = Astro.props;
 	.aw { margin-top: 3.5rem; }
 	.aw h2 { text-align: center; }
 	.aw ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.75rem 1rem; margin-top: 1.5rem; }
+	.aw li a { color: inherit; }
 	.aw li { width: 150px; text-align: center; font-size: 0.98rem; line-height: 1.4; color: var(--color-ink-soft); }
 	.medal { position: relative; width: 150px; height: 150px; }
 	.medal b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.7rem; color: #7a4a12; }

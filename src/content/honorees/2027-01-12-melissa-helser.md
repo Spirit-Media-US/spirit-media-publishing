@@ -18,7 +18,7 @@ work:
     note: "co-founder"
 songs:
   - title: "No Longer Slaves"
-    year: 2014
+    year: 2015
     lyricists:
       - "Jonathan David Helser"
       - "Brian Johnson"
