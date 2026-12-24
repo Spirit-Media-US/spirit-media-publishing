@@ -17,7 +17,10 @@ const link = z.object({ label: z.string(), url: z.string().url() });
 
 const song = z.object({
 	title: z.string(),
+	/** Release year (shown on the art and timeline). */
 	year: z.number().int().optional(),
+	/** The © year from the CCLI/publisher record, only when it differs from the release year (pm2027 17:08Z). */
+	copyright: z.number().int().optional(),
 	/** Empty only when no writer credit is published (the page then shows the song without a Words/Music line). */
 	lyricists: z.array(z.string()).default([]),
 	composers: z.array(z.string()).default([]),

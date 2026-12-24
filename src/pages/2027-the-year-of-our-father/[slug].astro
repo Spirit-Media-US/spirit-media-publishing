@@ -64,11 +64,12 @@ export async function getStaticPaths() {
 			prev: shown[i - 1] ?? null,
 			next: shown[i + 1] ?? null,
 			hubMotif: hubArt.get(h.slug) ?? null,
+			hubArt,
 		},
 	}));
 }
 
-const { h, prev, next, hubMotif } = Astro.props;
+const { h, prev, next, hubMotif, hubArt } = Astro.props;
 const site = 'https://spiritmediapublishing.com';
 const hub = `${site}${BASE}`;
 const url = `${hub}${h.slug}/`;
@@ -78,7 +79,7 @@ const credits = (s: (typeof h.songs)[number]) =>
 	[
 		s.lyricists.length ? `Words: ${s.lyricists.join(', ')}` : '',
 		s.composers.length ? `Music: ${s.composers.join(', ')}` : '',
-		s.year ? `© ${s.year}` : '',
+		(s.copyright ?? s.year) ? `© ${s.copyright ?? s.year}` : '',
 		s.publisher ?? '',
 	]
 		.filter(Boolean)
@@ -162,6 +163,7 @@ const schema = {
 			...(s.lyricists.length ? { lyricist: s.lyricists.map(person) } : {}),
 			...(s.composers.length ? { composer: s.composers.map(person) } : {}),
 			...(s.year ? { dateCreated: String(s.year) } : {}),
+			...(s.copyright ? { copyrightYear: s.copyright } : {}),
 			...(s.publisher ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
 			...(s.lyricsUrl ? { url: s.lyricsUrl } : {}),
 		})),
@@ -237,7 +239,7 @@ const noindex = YOOF_PREVIEW || h.sample;
 		</div>
 
 		<section class="bg-stone-100 px-6 py-12 lg:px-8 lg:py-16">
-			<DayNav prev={prev} next={next} />
+			<DayNav prev={prev} next={next} hubArt={hubArt} />
 			<p class="mt-8 text-center text-sm text-stone-700">Published by <a href="/about/" class="underline">Spirit Media Publishing</a> · <a href="https://fathersheartbible.com" class="underline">Father's Heart Bible<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a> · <time datetime={h.date}>{day}</time></p>
 			<p class="mt-2 text-center text-sm text-stone-700">An honor given by Spirit Media Publishing. No affiliation with, or endorsement by, any honoree is implied.</p>
 		</section>

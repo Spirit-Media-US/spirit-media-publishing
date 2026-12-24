@@ -19,6 +19,7 @@ work:
 songs:
   - title: "No Longer Slaves"
     year: 2015
+    copyright: 2014
     lyricists:
       - "Jonathan David Helser"
       - "Brian Johnson"
