@@ -7,16 +7,16 @@
 // no secret); the Bible eBook v1 session path; and that a LEGACY link FHB signed before the move (a key SMP never
 // holds) still delivers, through Stripe, for the paid session only. Stripe and R2 are stubbed; no card, no real file.
 import { register } from 'tsx/esm/api';
-register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
+if (!process.features?.typescript) register(); // CF Pages git build = Node 20: no native .ts (Bethel's Node 22.18+ strips types)
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
-const EBOOK = (await import('../functions/ebook-current.json')).default;
+import EBOOK from '../functions/ebook-current.json' with { type: 'json' };
 const { onRequestGet: download } = await import('../functions/ebook-download.ts');
-const ebookFiles = (await import('../src/data/ebook-files.json')).default;
-const { PURPOSE_V1, sessionGrantsEbook, signEbookLink } = await import('../src/lib/ebookLink.ts');
-const bookSkus = (await import('../src/store-engine/data/book-skus.json')).default;
+import ebookFiles from '../src/data/ebook-files.json' with { type: 'json' };
+const { PURPOSE_V1, signEbookLink } = await import('../src/lib/ebookLink.ts');
+import bookSkus from '../src/store-engine/data/book-skus.json' with { type: 'json' };
 const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/ebook-session-completed.json', import.meta.url), 'utf8'));
@@ -168,15 +168,4 @@ test('REGISTRY: every committed eBook row has its private EPUB in src/data/ebook
 	for (const sku of Object.keys(files)) assert.ok(rows[sku], `${sku}: a file with no registry row`);
 	assert.match(EBOOK.key, /^fathers-heart-bible-.+\.epub$/);
 	assert.equal(EBOOK.bucket, 'fhb-ebook');
-});
-
-// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a paid print order that sold this eBook grants it; nothing else does.
-test('mixed order grants exactly its eBook; a print order without it, or unpaid, does not', () => {
-	const sku = Object.keys(EBOOK_SKUS)[0];
-	const s = (meta, paid = 'paid') => ({ id: 'cs_test_x', payment_status: paid, metadata: meta });
-	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print', ebook_sku: sku }), 'cs_test_x', sku), true);
-	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print' }), 'cs_test_x', sku), false);
-	assert.equal(sessionGrantsEbook(s({ kind: 'dvc_print', ebook_sku: sku }, 'unpaid'), 'cs_test_x', sku), false);
-	assert.equal(sessionGrantsEbook(s({ kind: 'print_bulk', ebook_sku: sku }), 'cs_test_x', sku), false);
-	assert.equal(sessionGrantsEbook(s({ kind: 'ebook_direct', ebook_sku: sku }), 'cs_test_x', sku), true);
 });

@@ -116,7 +116,7 @@
 				"shipping_options[0][shipping_rate_data][tax_behavior]": "exclusive",
 				"shipping_options[0][shipping_rate_data][tax_code]": "txcd_92010001",
 				"shipping_options[0][shipping_rate_data][delivery_estimate][minimum][unit]": "business_day",
-				"shipping_options[0][shipping_rate_data][delivery_estimate][minimum][value]": 15,
+				"shipping_options[0][shipping_rate_data][delivery_estimate][minimum][value]": 11,
 				"shipping_options[0][shipping_rate_data][delivery_estimate][maximum][unit]": "business_day",
 				"shipping_options[0][shipping_rate_data][delivery_estimate][maximum][value]": 22,
 				"custom_text[shipping_address][message]": "Orders to Ukraine ship through Nova Poshta. You will need the receiver's Nova Poshta US address and Nova Poshta account code to continue. The receiver registers free at npshopping.com. Enter that address here: the receiver's name, 27 Merry Lane, East Hanover, NJ 07936, United States, with their Nova Poshta account code on address line 2. Nova Poshta delivers it on to Ukraine.",

@@ -1,4 +1,4 @@
-import bookSkus from '../data/book-skus.json';
+import bookSkus from '../data/book-skus.json' with { type: 'json' };
 // ONE PRICING RULE for every print order form and for the server that charges it
 // (functions/dvc-checkout.ts imports this file). Kevin 2026-10-03.
 //

@@ -70,11 +70,6 @@ interface PublishingService {
 	body: string;
 }
 let publishingServices: PublishingService[] = [];
-// Translate card: 80 languages + link to /translate-your-book/ (pmseoaeo 2026-12-20). Applied over the
-// Sanity text too, so the card is right whatever publishingService-7 still says.
-const TRANSLATE_BODY =
-	'We translate and publish your book in 80 languages, in paperback and eBook.';
-const TRANSLATE_HREF = '/translate-your-book/';
 try {
 	const raw = await sanityClient.fetch(
 		`*[_type == "publishingService"] | order(order asc) { title, "body": description }`,
@@ -113,7 +108,7 @@ if (publishingServices.length === 0) {
 		},
 		{
 			title: 'Translate Your Book',
-			body: TRANSLATE_BODY,
+			body: 'We translate into the top 20 spoken languages — reaching over 75% of the human race.',
 		},
 		{
 			title: 'Market Your Book',
@@ -184,25 +179,7 @@ const publishingFaqs = [
 			"serviceType": "Book Publishing",
 			"description": "Full-service Christian book publishing including ghostwriting, editing, cover design, ISBN, global distribution, and audiobook production.",
 			"url": "https://spiritmediapublishing.com/publishing/",
-			"areaServed": "Worldwide",
-			// Prices = ONLY the ones visible on this page (compare table + FAQ): "An eBook starts at $300 to $600,
-			// and a print book is $3,000 or more." Change the visible text and these together.
-			"offers": [
-				{
-					"@type": "Offer",
-					"name": "eBook first",
-					"url": "https://spiritmediapublishing.com/publishing/",
-					"priceSpecification": { "@type": "PriceSpecification", "minPrice": 300, "maxPrice": 600, "priceCurrency": "USD" },
-					"description": "eBook publishing: $300 to $600."
-				},
-				{
-					"@type": "Offer",
-					"name": "Print book",
-					"url": "https://spiritmediapublishing.com/publishing/",
-					"priceSpecification": { "@type": "PriceSpecification", "minPrice": 3000, "priceCurrency": "USD" },
-					"description": "Print book publishing in paperback: $3,000 or more."
-				}
-			]
+			"areaServed": "Worldwide"
 		})}></script>
 	</Fragment>
 	<main id="main-content">
@@ -254,9 +231,9 @@ const publishingFaqs = [
 								<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-wash text-red">
 									<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
 								</div>
-								<h3 class="type-card-subheading">{title === 'Translate Your Book' ? <a href={TRANSLATE_HREF} class="hover:text-red">{title}</a> : title}</h3>
+								<h3 class="type-card-subheading">{title}</h3>
 							</div>
-							<p class="type-body-sm text-stone-700">{title === 'Translate Your Book' ? <>{TRANSLATE_BODY} <a href={TRANSLATE_HREF} class="text-red hover:underline">Translate your book →</a></> : body}</p>
+							<p class="type-body-sm text-stone-700">{body}</p>
 						</div>
 					))}
 				</div>
@@ -504,7 +481,7 @@ const publishingFaqs = [
 		<section class="bg-ink-soft text-white py-12 lg:py-20 px-6 lg:px-8">
 			<div class="max-w-4xl mx-auto text-center">
 				<p class="eyebrow eyebrow-red mb-3" data-animate="fade-up">Translation</p>
-				<h2 class="font-serif text-3xl font-bold mb-6 text-white" data-animate="fade-up">80 Languages. Covering the World.</h2>
+				<h2 class="font-serif text-3xl font-bold mb-6 text-white" data-animate="fade-up">20 Languages. 75% of Humanity.</h2>
 				<p class="text-stone-300 leading-relaxed mb-8" data-animate="fade-up" data-delay="2">We translate books into the world's most spoken languages:</p>
 				<div class="flex flex-wrap justify-center gap-3" data-animate="fade-in" data-delay="3">
 					{['English (1.5B)', 'Mandarin (1.1B)', 'Hindi (600M)', 'Spanish (550M)', 'French (280M)', 'Arabic (274M)', 'Bengali (272M)', 'Russian (258M)', 'Portuguese (257M)', 'Urdu (231M)', 'Indonesian (199M)', 'German (135M)', 'Japanese (125M)', 'Nigerian Pidgin (121M)', 'Marathi (99M)', 'Telugu (96M)', 'Turkish (88M)', 'Tamil (86M)', 'Yue Chinese (86M)', 'Vietnamese (85M)'].map((lang) => (
@@ -512,7 +489,6 @@ const publishingFaqs = [
 					))}
 				</div>
 				<img src="https://cdn.sanity.io/images/pmowd8uo/production/c125f27c87852cf012cf332796e0f24fa241eebf-1816x368.png?w=1200&fit=max&fm=webp&q=80" alt="Spirit Media book translations across languages" width="1200" height="243" loading="lazy" decoding="async" class="w-full h-auto mt-10 rounded-xl" data-animate="fade-in" data-delay="4" />
-				<a href={TRANSLATE_HREF} class="mt-8 inline-block rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Translate and publish your book →</a>
 			</div>
 		</section>
 

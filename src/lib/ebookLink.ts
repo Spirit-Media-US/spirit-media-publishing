@@ -91,8 +91,7 @@ export function sessionGrantsEbook(
 		!!s &&
 		s.id === sid &&
 		s.payment_status === 'paid' &&
-		// a lone eBook sale, or a print order that also sold this eBook (one checkout, plan s8d #3)
-		(s.metadata?.kind === 'ebook_direct' || s.metadata?.kind === 'dvc_print') &&
+		s.metadata?.kind === 'ebook_direct' &&
 		s.metadata?.ebook_sku === sku
 	);
 }

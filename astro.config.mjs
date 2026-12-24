@@ -8,10 +8,6 @@ import { loadEnv } from "vite";
 // Amazon Associates tag on every Amazon link (Kevin 2026-11-29 L3395 + L3397). Vendored copy of the master in
 // /home/deploy/bin/smp-amazon-link — refresh with `smp-amazon-link install .`, never edit it here.
 import smpAmazonAssociates from "./scripts/smp-amazon-link/astro.mjs";
-// 2027 The Year of Our Father release switch: campaign pages stay out of the sitemap while YOOF_PREVIEW is true.
-import { YOOF_PREVIEW } from "./src/lib/yoof.mjs";
-// Author offer (/publish-your-book/) release switch: out of the sitemap while AUTHOR_OFFER_PREVIEW is true.
-import { AUTHOR_OFFER_PREVIEW } from "./src/data/translate-release.ts";
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
@@ -115,7 +111,7 @@ export default defineConfig({
       customPages: [],
       // Keep noindex'd pages (/partnership, /thank-you) out of the sitemap: a sitemap lists only pages we want indexed.
       // /books/<slug>/buy/ = noindex,follow checkout pages (plan 3fb contract 3fe): never in a sitemap.
-      filter: (page) => !(AUTHOR_OFFER_PREVIEW && page.includes('/publish-your-book/')) && !(YOOF_PREVIEW && page.includes('/2027-the-year-of-our-father/')) && !page.includes('/2027-the-year-of-our-father/receive/') && !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
+      filter: (page) => !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
       serialize(item) {
         const lastmod = lastmodFor(item.url);
         if (lastmod) item = { ...item, lastmod };

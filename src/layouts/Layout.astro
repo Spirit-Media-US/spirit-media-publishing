@@ -281,8 +281,6 @@ const ogImageType =
 
     <!-- Robots -->
     <meta name="robots" content={robots} />
-    {/* Seznam Webmaster verification (pmseoaeo 2026-12-21, every-engine audit fix 7) */}
-    <meta name="seznam-wmt" content="MNTzatQKgJmpcWDJWNtXV6C9e8jqyFd5" />
     <meta name="author" content="Spirit Media Publishing" />
 
     <!-- Open Graph -->
@@ -300,6 +298,8 @@ const ogImageType =
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={twitterHandle} />
+    <meta name="twitter:creator" content={twitterHandle} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
