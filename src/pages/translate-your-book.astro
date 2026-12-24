@@ -146,7 +146,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'Is there a charge for the quote or the file check?',
-		a: 'No. The automatic check and your quote are free. If your book needs a closer look, a member of our team reviews it and sends your quote, also free.',
+		a: 'No. Your quote is free and instant: enter your word count and it shows your price per language. After you pay, upload your file and the automatic check reads it, also free. If the file puts your book in a different word-count price band, a member of our team sends you a new quote; nothing more is charged automatically.',
 	},
 	{
 		q: 'Do you offer a discount for more than one language?',
@@ -163,7 +163,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'What happens when the words are painted into the illustrations?',
-		a: `You choose. Overlaid text bubbles or panels are included in your price and are the faster option. Or we erase the painted English words and re-letter the art in the new language, which takes more work and is charged per page, per language, only for pages with painted-in words, at step rates: ${reletterText}. The automatic check shows which pages appear to have painted-in words.`,
+		a: `You choose. Overlaid text bubbles or panels are included in your price and are the faster option. Or we erase the painted English words and re-letter the art in the new language, which takes more work and is charged per page, per language, only for pages with painted-in words, at step rates: ${reletterText}. Enter the number of pages to re-letter in your quote; after you upload, the automatic check confirms which pages have painted-in words.`,
 	},
 	{
 		q: "What is the difference between the children's book and full-length book options?",
@@ -501,7 +501,7 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 					name="Translate and Publish Your Book — Spirit Media Publishing"
 					question="Who translates and publishes Christian books in other languages?"
 					answer={answerText(t)}
-					updated="2026-12-27"
+					updated="2026-12-24"
 				/>
 			</div>
 		))}
@@ -579,14 +579,14 @@ const topBundle = Math.max(...PRICING.bundles.map((b) => b.pct));
 								<span class="block type-body-sm text-stone-700 mt-1">We remove the painted English words and letter the new language into the art, so the page looks as if it was drawn that way. More work, so it costs more.</span>
 							</li>
 						</ul>
-						<p class="mt-3 type-body-sm text-stone-600">The automatic check shows which pages appear to have painted-in words, so you can decide before you approve.</p>
+						<p class="mt-3 type-body-sm text-stone-600">Enter how many pages need re-lettering in your quote. After you upload, the automatic check confirms which pages have painted-in words.</p>
 						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="childrens" class={`${ctaPrimary} inline-block`}>Start my children's book →</a></div>
 					</article>
 					<article id="all-books" class="scroll-mt-24 bg-stone-50 rounded-2xl p-6 lg:p-8 border border-stone-200 shadow-sm flex flex-col">
 						<h3 class="type-card-subheading text-ink-soft text-xl">All other books</h3>
 						<p class="mt-1 font-semibold text-red">From {money(lowest(A))} per language</p>
 						<p class="mt-3 text-stone-700 leading-relaxed">Nonfiction, devotionals, Bible studies, memoirs, novels and every other Christian book. We translate your final English text, typeset it in your existing interior design, rebuild the cover in the new language and publish it in paperback and eBook.</p>
-						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and the checkout shows it the moment your file is checked.</p>
+						<p class="mt-3 text-stone-700 leading-relaxed">Your price is set by your book's word count, per language, and your quote shows it the moment you enter your word count.</p>
 						<div class="mt-auto pt-6"><a href="#checkout" data-door-pick="all" class={`${ctaPrimary} inline-block`}>Start my book →</a></div>
 					</article>
 				</div>

@@ -334,9 +334,9 @@ const terms = [
 		root.dataset.stage = 'paid-check';
 		const reasons: Record<string, string> = {
 			not_paid: 'Your upload opens after your payment is confirmed.',
-			payment_confirming: 'We are still confirming your payment. Please try again in a minute.',
+			payment_confirming: 'We are still confirming your payment. Tap Check again in a minute.',
 			not_signed: 'Your upload opens after you sign your agreement.',
-			upload_link_invalid: 'This upload link is not valid. Please use the link from your payment page.',
+			upload_link_invalid: 'This upload link is not valid. Please use the link in your email or on your payment page.',
 		};
 		const status = async () => {
 			retry.classList.add('hidden');

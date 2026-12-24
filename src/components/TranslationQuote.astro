@@ -455,8 +455,8 @@ const trackSteps = [
 		root.dataset.stage = 'paid-check';
 		const reasons: Record<string, string> = {
 			not_paid: 'We could not confirm a payment for this link. If you have just paid, wait a minute and check again.',
-			payment_confirming: 'Your payment went through and we are confirming it now. Please check again in a minute.',
-			upload_link_invalid: 'This upload link is not valid. Please use the link from your payment page.',
+			payment_confirming: 'We are still confirming your payment. Tap Check again in a minute.',
+			upload_link_invalid: 'This upload link is not valid. Please use the link in your email or on your payment page.',
 		};
 		const openUpload = () => {
 			upform.classList.remove('hidden');
