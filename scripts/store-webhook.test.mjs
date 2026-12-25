@@ -156,7 +156,7 @@ test('item 10: every order email is From "SMP Orders"; every buyer email ends wi
 	for (const r of all) {
 		for (const m of [r.buyer, r.kevin]) assert.match(m.from, /^SMP Orders </, `${m.subject}: From name`);
 		assert.ok(endsWithSeven(r.buyer.text), `${r.buyer.subject}: signature`);
-		assert.ok(r.buyer.html.includes('Tel. 1-888-800-3744\nkevin@spiritmediapublishing.com'), `${r.buyer.subject}: html part too`);
+		assert.ok(r.buyer.html.includes('Tel. 1-888-800-3744<br>kevin@spiritmediapublishing.com'), `${r.buyer.subject}: html part too`);
 		assert.equal(r.buyer.text.split('Tel. 1-888-800-3744').length, 2, 'the signature once');
 	}
 	assert.equal(endsWithSeven('Thanks\n\nSpirit Media Publishing\n'), false, 'the check rejects a partial signature');
@@ -549,7 +549,7 @@ test('TBL lockup A-70: TBL-sale buyer emails (print + eBook) open with the locku
 	for (const meta of [{ site: 'smp', window: 'smp', family: 'smp_book' }, { site: 'fhb', window: 'fhb' }, { site: 'smp', window: 'smp', utm_source: 'thebelieverslibrary.com.evil.example' }]) {
 		const r = await confirm(meta);
 		assert.ok(!r.buyer.html.includes(IMG), JSON.stringify(meta));
-		assert.ok(r.buyer.html.startsWith('<pre'), JSON.stringify(meta));
+		assert.ok(r.buyer.html.includes('spirit-media-publishing/smp-logo.png'), `${JSON.stringify(meta)}: the one email standard`);
 	}
 	const plain = (await run(FIX)).sent.find((m) => m.to === 'buyer@example.com');
 	assert.ok(!plain.html.includes(IMG), 'SMP eBook unchanged');

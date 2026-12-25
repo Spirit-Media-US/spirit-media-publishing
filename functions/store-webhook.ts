@@ -23,6 +23,7 @@
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
 
 import { ebookLinkUrl, windowOrigin } from '../src/lib/ebookLink.ts';
+import { storeMailHtml } from '../src/lib/emailShell.ts';
 import { fmtAddr, fmtOrder, ingramLines } from '../src/lib/orderText.ts';
 import { readBreakdown, releaseDateText } from '../src/store-engine/lib/order-pricing.ts';
 import { countryFor } from '../src/store-engine/lib/shipCountries.ts';
@@ -409,6 +410,17 @@ export async function claimSession(
 	}
 }
 
+/** The HTML part of an order email. ONE EMAIL STANDARD (Kevin L5674 2026-12-24): the e-sign email design, same words as
+ *  the text part. Other brands keep today's look until Kevin rules on them: The Believer's Library sales and the Spirit
+ *  Media Charities gift receipt. */
+export function orderMailHtml(body: string, opts: { from?: string; tblLockup?: boolean }): string {
+	if (!body.startsWith(TBL_ORDER_LINE) && opts.from !== SMC_FROM)
+		return storeMailHtml(body, SIGNATURE);
+	return `${opts.tblLockup ? TBL_LOCKUP_HTML : ''}<pre style="font:14px/1.5 ui-monospace,monospace">${body
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')}</pre>`;
+}
+
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 	const ack = () => new Response('ok', { status: 200 });
 	// A 5xx makes Stripe redeliver this event with backoff for up to 3 days. Used only
@@ -520,12 +532,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		form.set('to', to);
 		form.set('subject', subject);
 		form.set('text', body);
-		form.set(
-			'html',
-			`${opts.tblLockup ? TBL_LOCKUP_HTML : ''}<pre style="font:14px/1.5 ui-monospace,monospace">${body
-				.replace(/&/g, '&amp;')
-				.replace(/</g, '&lt;')}</pre>`,
-		);
+		form.set('html', orderMailHtml(body, opts));
 		form.set('o:tracking', 'no');
 		if (replyTo) form.set('h:Reply-To', replyTo);
 		try {
