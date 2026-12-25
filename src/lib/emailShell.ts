@@ -31,7 +31,14 @@ export function emailHead(brand: EmailBrand = 'smp'): string {
 		.replaceAll('{hairline}', SHELL.hairline)
 		.replaceAll('{logo_url}', b.logo_url)
 		.replaceAll('{logo_alt}', esc(b.logo_alt))
-		.replaceAll('{logo_width}', String(b.logo_width));
+		.replaceAll('{logo_width}', String(b.logo_width))
+		// a brand's name as real text under its logo (fhb, deploy OPS 2026-12-25 01:35Z); other brands: empty slot
+		.replaceAll(
+			'{logo_text_block}',
+			'logo_text' in b && b.logo_text
+				? SHELL.logo_text_block.replaceAll('{logo_text}', esc(b.logo_text))
+				: '',
+		);
 	return SHELL.head + row + SHELL.head_end;
 }
 
