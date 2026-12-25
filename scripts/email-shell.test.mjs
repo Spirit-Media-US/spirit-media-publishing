@@ -49,7 +49,13 @@ test('the drift check refuses a changed copy (failure path)', () => {
 });
 
 test('every brand: same shell, only its own logo; an unknown brand throws', () => {
-	const strip = (h, b) => h.replaceAll(b.logo_url, '').replaceAll(`width="${b.logo_width}"`, '').replaceAll(`width:${b.logo_width}px`, '').replace(`alt="${b.logo_alt.replace(/&/g, '&amp;')}"`, '');
+	const strip = (h, b) =>
+		h
+			.replace(b.logo_text ? SHELL.logo_text_block.replace('{logo_text}', b.logo_text) : '\u0000', '')
+			.replaceAll(b.logo_url, '')
+			.replaceAll(`width="${b.logo_width}"`, '')
+			.replaceAll(`width:${b.logo_width}px`, '')
+			.replace(`alt="${b.logo_alt.replace(/&/g, '&amp;')}"`, 'alt=""');
 	const base = strip(storeMailHtml('Hi.', '', 'smp'), SHELL.brands.smp);
 	for (const [name, b] of Object.entries(SHELL.brands)) {
 		const h = storeMailHtml('Hi.', '', name);
@@ -58,4 +64,6 @@ test('every brand: same shell, only its own logo; an unknown brand throws', () =
 		assert.equal(strip(h, b), base, `${name} differs beyond the logo`);
 	}
 	assert.throws(() => emailHead('nobrand'));
+	assert.ok(!storeMailHtml('Hi.', '', 'fhb').includes('{'), 'no unfilled placeholder');
+	assert.ok(storeMailHtml('Hi.', '', 'fhb').includes("Father's Heart Bible™</div>"), 'fhb name line');
 });
