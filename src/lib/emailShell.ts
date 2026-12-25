@@ -8,19 +8,38 @@
 // fhb-order-reconcile.py mail_html (same record). Never edit one without the others.
 // The words are never touched: the HTML carries exactly the words of the plain-text part.
 
-export const EMAIL_LOGO_URL =
-	'https://assets.spiritmediapublishing.com/spirit-media-publishing/smp-logo.png';
-export const EMAIL_LOGO_ALT = 'Spirit Media Publishing';
-export const EMAIL_LOGO_WIDTH = 330;
-export const EMAIL_HAIRLINE = '#e7e2dd';
-export const EMAIL_ACCENT = '#c0392b';
+// 2026-12-25 (Kevin L5677: one shell for every brand, only the logo changes): the markup and the brands now come from
+// ./email-shell.json, a copy of the MASTER /home/deploy/claude-config/templates/email-shell/email-shell.json (copied by
+// scripts/sync-email-shell.mjs; scripts/email-shell.test.mjs refuses a copy that differs). Python renders the same master.
+import SHELL from './email-shell.json';
+
+export type EmailBrand = keyof typeof SHELL.brands;
+export const EMAIL_LOGO_URL = SHELL.brands.smp.logo_url;
+export const EMAIL_LOGO_ALT = SHELL.brands.smp.logo_alt;
+export const EMAIL_LOGO_WIDTH = SHELL.brands.smp.logo_width;
+export const EMAIL_HAIRLINE = SHELL.hairline;
+export const EMAIL_ACCENT = SHELL.accent;
 
 const esc = (s: string) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** One table row: centred logo, hairline under it. `alt` is what a reader sees when images are off. */
-function emailHeaderRow(): string {
-	return `<tr><td align="center" style="padding:28px 16px 18px;background:#ffffff;border-radius:11px 11px 0 0;border-bottom:1px solid ${EMAIL_HAIRLINE};text-align:center;"><img src="${EMAIL_LOGO_URL}" alt="${EMAIL_LOGO_ALT}" width="${EMAIL_LOGO_WIDTH}" style="display:block;margin:0 auto;width:${EMAIL_LOGO_WIDTH}px;max-width:100%;height:auto;border:0;"></td></tr>`;
+/** The shell's top: the brand's logo centred, hairline under it. An unknown brand throws (never another brand's logo). */
+export function emailHead(brand: EmailBrand = 'smp'): string {
+	const b = SHELL.brands[brand];
+	if (!b) throw new Error(`email shell: unknown brand ${String(brand)}`);
+	const row = SHELL.header_row
+		.replaceAll('{hairline}', SHELL.hairline)
+		.replaceAll('{logo_url}', b.logo_url)
+		.replaceAll('{logo_alt}', esc(b.logo_alt))
+		.replaceAll('{logo_width}', String(b.logo_width))
+		// a brand's name as real text under its logo (fhb, deploy OPS 2026-12-25 01:35Z); other brands: empty slot
+		.replaceAll(
+			'{logo_text_block}',
+			'logo_text' in b && b.logo_text
+				? SHELL.logo_text_block.replaceAll('{logo_text}', esc(b.logo_text))
+				: '',
+		);
+	return SHELL.head + row + SHELL.head_end;
 }
 
 /** The plain-text part breaks long sentences by hand at ~75 characters. In HTML those breaks would leave ragged half
@@ -29,7 +48,7 @@ const unwrap = (p: string) =>
 	p.replace(/^([^\n]{55,}[^\n.!?:])\n(?=[a-z])|^([^\n]{55,},)\n(?=[A-Za-z])/gm, '$1$2 ');
 
 /** The approved plain text as the standard email. `signature` (when the text ends with it) goes under its own hairline. */
-export function storeMailHtml(text: string, signature: string): string {
+export function storeMailHtml(text: string, signature: string, brand: EmailBrand = 'smp'): string {
 	const all = text.replace(/\r\n/g, '\n').trimEnd();
 	const sig = signature.trimEnd();
 	const signed = sig !== '' && all.endsWith(sig);
@@ -38,18 +57,17 @@ export function storeMailHtml(text: string, signature: string): string {
 		.map((p) => p.trim())
 		.filter(Boolean)
 		.map((p) => {
-			const body = esc(unwrap(p)).replace(
-				/https:\/\/\S+/g,
-				(u) => `<a href="${u}" style="color:${EMAIL_ACCENT};word-break:break-all">${u}</a>`,
+			const body = esc(unwrap(p)).replace(/https:\/\/\S+/g, (u) =>
+				SHELL.link.replaceAll('{accent}', SHELL.accent).replaceAll('{url}', u),
 			);
-			return `<p style="margin:0 0 14px;line-height:1.55">${body.replace(/\n/g, '<br>')}</p>`;
+			return SHELL.paragraph.replace('{body}', () => body.replace(/\n/g, '<br>'));
 		})
 		.join('');
 	const block = signed
-		? `<div style="margin:24px 0 0;padding:16px 0 0;border-top:1px solid #e4e4e4;font:12px/1.5 Arial,Helvetica,sans-serif;color:#6b6b6b;">${sig
+		? `${SHELL.signature_open}${sig
 				.split('\n')
 				.map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
-				.join('<br>')}</div>`
+				.join('<br>')}${SHELL.signature_close}`
 		: '';
-	return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1a1714;font-size:15px;max-width:600px;margin:0 auto;padding:0 24px 24px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px">${emailHeaderRow()}</table>${paras}${block}</div>`;
+	return `${emailHead(brand)}${paras}${block}${SHELL.close}`;
 }
