@@ -15,7 +15,9 @@ import fs from 'node:fs';
 
 const OUT = new URL('../src/data/books/tbl-reviews.json', import.meta.url);
 const TBL_COMMUNITY = 'fc6e9f33-481a-481e-811f-c6a58e6d16ce'; // public.communities slug=tbl
-const BOOKS = ['raised-in-a-barn']; // RIAB pilot (doc §6 M6); M12 extends to every TBL book
+// RIAB pilot (doc §6 M6); clowning-from-the-heart = reviews-gaps (pmsmp 2026-12-25: one book on TBL + SMP + its author
+// site); M12 extends to every TBL book
+const BOOKS = ['raised-in-a-barn', 'clowning-from-the-heart'];
 // M7 second book (deploy 2026-12-23 14:38Z; RIAB is hidden on TBL): listed now, but SWITCHED OFF until its Praise rows
 // exist on TBL. A book in this set gets NO entry (so nothing at all shows on its SMP page) while its praise list is empty.
 // Loading MMFI's rows waits on Kevin item 217 (endorsements public before the 2027-01-07 release + SMP ship).
