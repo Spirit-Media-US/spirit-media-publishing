@@ -10,6 +10,7 @@
 // Worker alongside the static assets. Route: POST /api/author-survey
 
 import TI_PRICING from '../../src/data/translation-pricing.json';
+import { wrapMailHtml } from '../../src/lib/emailShell.ts';
 
 const GHL_LOCATION_ID = 'oPP9m0hKJpU6cFB7yD9w';
 const MAILGUN_DOMAIN = 'notify.spiritmediapublishing.com';
@@ -142,7 +143,7 @@ export async function onRequestPost({ request, env }) {
 					(body.whyYes || '').trim() || '—',
 				],
 			];
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+			const html = wrapMailHtml(`
 				<h2 style="margin:0 0 4px;">New Author Motive Survey — ${esc(name)}</h2>
 				<div style="color:#78716c;font-size:13px;margin-bottom:14px;">${esc(email)}${phone ? ' · ' + esc(phone) : ''}</div>
 				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
@@ -151,8 +152,7 @@ export async function onRequestPost({ request, env }) {
 						<th style="text-align:left;padding:8px 12px;font-size:12px;color:#78716c;text-transform:uppercase;letter-spacing:.04em;">Response</th>
 					</tr>
 					${rows.map((r) => `<tr><td style="vertical-align:top;padding:10px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:50%;">${esc(r[0])}</td><td style="vertical-align:top;padding:10px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
-				</table>
-			</div>`;
+				</table>`);
 			const form = new URLSearchParams();
 			form.set('from', FROM);
 			form.set('to', env.NOTIFY_TO || DEFAULT_TO);
@@ -368,13 +368,12 @@ async function translationIntake(request, env) {
 	let ghlOk = false;
 	if (env.MAILGUN_API_KEY) {
 		try {
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+			const html = wrapMailHtml(`
 				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
 				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
 				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
 				</table>
-				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free inspection, then the Translation Edition agreement (e-sign).</p>
-			</div>`;
+				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free inspection, then the Translation Edition agreement (e-sign).</p>`);
 			const mg = new FormData();
 			mg.append('from', 'SMP Translation Editions <survey@notify.spiritmediapublishing.com>');
 			for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());
@@ -541,13 +540,12 @@ async function authorOfferIntake(request, env) {
 	let ghlOk = false;
 	if (env.MAILGUN_API_KEY) {
 		try {
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+			const html = wrapMailHtml(`
 				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
 				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
 				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
 				</table>
-				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free check and positioning, then the agreement (e-sign). Record it in the author offer sign-up log.</p>
-			</div>`;
+				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next step: free check and positioning, then the agreement (e-sign). Record it in the author offer sign-up log.</p>`);
 			const mg = new FormData();
 			mg.append('from', 'SMP Author Offer <survey@notify.spiritmediapublishing.com>');
 			for (const a of (env.NOTIFY_TO || DEFAULT_TO).split(',')) mg.append('to', a.trim());

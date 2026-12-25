@@ -11,7 +11,7 @@
 // 2026-12-25 (Kevin L5677: one shell for every brand, only the logo changes): the markup and the brands now come from
 // ./email-shell.json, a copy of the MASTER /home/deploy/claude-config/templates/email-shell/email-shell.json (copied by
 // scripts/sync-email-shell.mjs; scripts/email-shell.test.mjs refuses a copy that differs). Python renders the same master.
-import SHELL from './email-shell.json';
+import SHELL from './email-shell.json' with { type: 'json' };
 
 export type EmailBrand = keyof typeof SHELL.brands;
 export const EMAIL_LOGO_URL = SHELL.brands.smp.logo_url;
@@ -70,4 +70,10 @@ export function storeMailHtml(text: string, signature: string, brand: EmailBrand
 				.join('<br>')}${SHELL.signature_close}`
 		: '';
 	return `${emailHead(brand)}${paras}${block}${SHELL.close}`;
+}
+
+/** An email whose words are already HTML (a form notice: heading, table, links) inside the shell, brand logo on top
+ *  (Kevin L5677). Only the outer look changes; the words, tables and links stay as the caller wrote them. */
+export function wrapMailHtml(inner: string, brand: EmailBrand = 'smp'): string {
+	return `${emailHead(brand)}${inner}${SHELL.close}`;
 }
