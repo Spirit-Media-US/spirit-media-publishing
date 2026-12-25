@@ -4,9 +4,9 @@ export const R2 = 'https://assets.spiritmediapublishing.com/';
 
 export const PICS = {
 	heroWorship: `${FHB}7e6774ee23ba23ca84178a9cf6d30e7df98e7d92-1536x1024.png`,
-	sky: `${FHB}292f6552a6357b8fcb56daf458eb2aeddddccef9-4000x1916.jpg`,
-	flags: `${FHB}9f29bfca381f5c99ffa6ee6cd00f02572f0f7b96-5864x2503.jpg`,
-	hymnal: `${FHB}2a65be79e1e01ef014c11f5b98f9bcdc32496272-6016x4016.jpg`,
+	sky: `${FHB}36274e0aec379911a68840db4f085e54dbb8cd9b-3000x2260.jpg`, // Pexels 35468561, 哲聖 林
+	flags: `${FHB}09a6a816a7edcba66d8575968e0044b04d466e13-3000x2001.jpg`, // Pexels 14676984, Bhabin Tamang
+	hymnal: `${FHB}494a0a6be3aac56a664f1d7454a804ea9692e920-3000x2000.jpg`, // Pexels 33120490, Freek Wolsink
 	worshipper: `${FHB}60f88a8513509c4c97dd92603d06e32c0fe6098f-1536x1024.png`,
 	wlBible: `${R2}FHB/print/dvc-worship-leaders-1200.webp`,
 	plum: `${R2}FHB/print/general-regular-plum-600.webp`,
