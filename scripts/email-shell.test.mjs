@@ -31,3 +31,31 @@ test("other brands are untouched until Kevin rules: TBL sales and the Spirit Med
 	assert.ok(orderMailHtml(`${TBL_ORDER_LINE}\n\nThank you`, {}).startsWith('<pre'));
 	assert.ok(orderMailHtml('Thank you for your gift.', { from: SMC_FROM }).startsWith('<pre'));
 });
+
+// Kevin L5677 2026-12-25: ONE shell for every brand, only the logo changes; one master copied into each repo.
+const { emailHead } = await import('../src/lib/emailShell.ts');
+const { MASTER, drifted } = await import('./sync-email-shell.mjs');
+const SHELL = JSON.parse(fs.readFileSync(new URL('../src/lib/email-shell.json', import.meta.url), 'utf8'));
+
+test('this repo\'s shell is byte for byte the master (when the master is on this machine)', { skip: !fs.existsSync(MASTER) }, () => {
+	assert.deepEqual(drifted(MASTER, [new URL('../src/lib/email-shell.json', import.meta.url).pathname]), []);
+});
+
+test('the drift check refuses a changed copy (failure path)', () => {
+	const tmp = `${fs.mkdtempSync('/tmp/email-shell-')}/copy.json`;
+	fs.writeFileSync(tmp, '{}');
+	const src = fs.existsSync(MASTER) ? MASTER : new URL('../src/lib/email-shell.json', import.meta.url).pathname;
+	assert.deepEqual(drifted(src, [tmp]), [tmp]);
+});
+
+test('every brand: same shell, only its own logo; an unknown brand throws', () => {
+	const strip = (h, b) => h.replaceAll(b.logo_url, '').replaceAll(`width="${b.logo_width}"`, '').replaceAll(`width:${b.logo_width}px`, '').replace(`alt="${b.logo_alt.replace(/&/g, '&amp;')}"`, '');
+	const base = strip(storeMailHtml('Hi.', '', 'smp'), SHELL.brands.smp);
+	for (const [name, b] of Object.entries(SHELL.brands)) {
+		const h = storeMailHtml('Hi.', '', name);
+		assert.ok(h.includes(b.logo_url), name);
+		for (const [other, o] of Object.entries(SHELL.brands)) if (other !== name) assert.ok(!h.includes(o.logo_url), `${name} shows ${other}`);
+		assert.equal(strip(h, b), base, `${name} differs beyond the logo`);
+	}
+	assert.throws(() => emailHead('nobrand'));
+});
