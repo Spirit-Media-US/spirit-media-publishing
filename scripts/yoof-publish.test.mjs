@@ -10,12 +10,16 @@
 //     the hub links no future honoree. Runs inside `npm run build` after astro build, so every build proves it.
 //  3. the nomination validator (functions/api/yoof-nomination.js) refuses missing/invalid input.
 // Failure paths are asserted (a future item must be dropped, a bad body must be refused).
+// tsx loads the TypeScript the nomination function pulls in (src/lib/emailShell.ts), whose JSON import carries no
+// import attribute since main's 0a62b0e (CF wrangler 3.114 cannot parse them) — the same register() main's tests use.
+import { register } from 'tsx/esm/api';
+register();
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { asOfDate, BASE, easternToday, LAUNCH, PREVIEW_INDEX_PATH, PREVIEW_THROUGH, published } from '../src/lib/yoof.mjs';
-import { validate } from '../functions/api/yoof-nomination.js';
+const { validate } = await import('../functions/api/yoof-nomination.js'); // after register(), as main's tests do
 
 test('as-of day: US Eastern, production never time-shifted', () => {
 	// 2027-01-01 04:30Z is still Dec 31 in New York; 05:30Z is Jan 1.
