@@ -18,6 +18,17 @@ test('selectors: used ones stay (escapes, :not, attributes), unused and hover on
 	for (const s of ['.below', '.h .below', 'h1[data-y]', '#other', 'table', '.h:hover', '.w-1'])
 		assert.equal(couldMatch(s, N), false, s);
 });
+test('style names with square brackets are class names, not attributes', () => {
+	const n = namesIn('<div class="w-[220px] md:grid-cols-[minmax(0,320px)_1fr] text-[#5b4636] tracking-[0.14em]" data-x>');
+	for (const s of [
+		'.w-\\[220px\\]',
+		'.md\\:grid-cols-\\[minmax\\(0\\,320px\\)_1fr\\]',
+		'.text-\\[\\#5b4636\\]',
+		'.tracking-\\[0\\.14em\\][data-x]',
+	])
+		assert.equal(couldMatch(s, n), true, s);
+	for (const s of ['.w-\\[221px\\]', '.w-\\[220px\\][data-y]']) assert.equal(couldMatch(s, n), false, s);
+});
 test('variables are followed, unused ones dropped; layers and order are kept; fonts are left out', () => {
 	const css =
 		'@layer theme{:root{--a:var(--b);--b:1px;--c:2px}}@layer base{h1{margin:var(--a)}}@layer utilities{.below{color:red}@media (width>=64rem){.lg\\:block{display:block}}}@font-face{font-family:X}';
