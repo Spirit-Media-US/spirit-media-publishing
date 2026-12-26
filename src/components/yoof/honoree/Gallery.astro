@@ -14,7 +14,7 @@ const { heading, photos = [], embeds = [] } = Astro.props;
 			const px = pixels(p.src);
 			return (
 				<figure style={`--ar:${(px.w / px.h).toFixed(3)};--pw:${px.w}px`}>
-					<img src={sized(p.src, 1024)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
+					<img src={sized(p.src, 1600)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
 					<figcaption>{p.caption && <strong>{p.caption}</strong>}<Credit photo={p} /></figcaption>
 				</figure>
 			);
