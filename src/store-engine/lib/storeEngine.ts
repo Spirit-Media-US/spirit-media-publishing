@@ -44,6 +44,7 @@ import {
 	paidUnit,
 	preorderShipAfter,
 	releaseDateText,
+	SOLD_ROWS,
 	type Tier,
 	unitAfter,
 } from './order-pricing.ts';
@@ -1839,13 +1840,13 @@ const BOOK_EDITIONS: Record<
 	[
 		...(booksCatalog.books as { status: string; formats: string[] }[])
 			.filter((b) => b.status === 'live')
-			.map((b) => b.formats),
-		Object.entries(bookSkus.skus as Record<string, { owner_site?: string }>)
+			.map((b) => b.formats.filter((sku) => SOLD_ROWS[sku])),
+		Object.entries(SOLD_ROWS as Record<string, { owner_site?: string }>)
 			.filter(([, f]) => f.owner_site && f.owner_site !== 'fhb')
 			.map(([sku]) => sku),
 	].flatMap((formats) =>
 		formats.map((sku) => {
-			const f = (bookSkus.skus as Record<string, Record<string, unknown>>)[sku];
+			const f = SOLD_ROWS[sku];
 			return [
 				sku,
 				{

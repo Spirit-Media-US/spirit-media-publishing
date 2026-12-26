@@ -119,8 +119,22 @@ export interface BookFormatRow {
 	ownerSite: string | null;
 	/** Measured US per-copy print + ship cost (the US has no country-list cost row); null = unmeasured. */
 }
+// NOT AT THE PRINTER (book-skus.json `not_at_printer`, one line per book): the book's print rows are read as `pending`
+// (below), so nothing sells, feeds or offers them; its eBook and audiobook stay as they are.
+const NOT_AT_PRINTER =
+	(bookSkus as { not_at_printer?: Record<string, string> }).not_at_printer ?? {};
+const PRINT_ROWS = Object.entries(bookSkus.skus as Record<string, Record<string, unknown>>);
+const isHeld = (r: Record<string, unknown>) => Object.hasOwn(NOT_AT_PRINTER, String(r.book));
+/** The print rows on sale: book-skus.json `skus` without the books under `not_at_printer`. */
+export const SOLD_ROWS: Record<string, Record<string, unknown>> = Object.fromEntries(
+	PRINT_ROWS.filter(([, r]) => !isHeld(r)),
+);
+/** Print SKUs off sale because the printer does not have the title. */
+export const NOT_AT_PRINTER_SKUS: readonly string[] = PRINT_ROWS.filter(([, r]) => isHeld(r)).map(
+	([sku]) => sku,
+);
 export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
-	Object.entries(bookSkus.skus as Record<string, Record<string, unknown>>).map(([sku, f]) => [
+	Object.entries(SOLD_ROWS).map(([sku, f]) => [
 		sku,
 		{
 			title: f.ingram_title as string,
@@ -150,9 +164,11 @@ export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
 // live = moving its row into `skus` (+ a measured US cost); the checkout then charges the tiers by itself, but the
 // page's order box (BookOrder) does not display tier totals yet: add that before the book goes on sale.
 type RegistryRow = { bulk_tiers?: Tier[] | null };
-const PENDING_ROWS = ((bookSkus as { pending?: Record<string, RegistryRow> }).pending ??
-	{}) as Record<string, RegistryRow>;
-/** SKUs whose book has a page but is not sold yet (book-skus.json `pending`). */
+const PENDING_ROWS = {
+	...(bookSkus as { pending?: Record<string, RegistryRow> }).pending,
+	...Object.fromEntries(PRINT_ROWS.filter(([, r]) => isHeld(r))),
+} as Record<string, RegistryRow>;
+/** SKUs whose book has a page but is not sold (book-skus.json `pending`, and the books under `not_at_printer`). */
 export const PENDING_SKUS: readonly string[] = Object.keys(PENDING_ROWS);
 // BUY ON AMAZON (Kevin 2026-12-08 14:12Z, deploy ledger #3 "Swap our buy for their Amazon."): a `pending` row with
 // sku_status "amazon" is an author title not on Ingram (we cannot fulfil it). Being pending, nothing sells, feeds or
