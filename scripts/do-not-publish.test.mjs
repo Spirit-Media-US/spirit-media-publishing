@@ -136,3 +136,14 @@ test('the checks FAIL when a title is injected back (proof each gate can reject)
 	assert.equal(feedHits(feed).length, 1);
 	console.log('# injected-failure proof (feed): The Awakening Glossary (Paperback)');
 });
+
+// Amazon's own star ratings are not shown on an SMP page (affiliate rules; Kevin question S31). The nightly review data
+// may still carry them, so this reads the BUILT book pages, not the data.
+const amazonBox = (html) => /data-outside="amazon"/i.test(html);
+test('no built book page shows an Amazon ratings box', () => {
+	const pages = fs.readdirSync('dist/books', { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(`dist/books/${d.name}/index.html`));
+	assert.ok(pages.length > 100, `${pages.length} book pages`);
+	const bad = pages.filter((d) => amazonBox(fs.readFileSync(`dist/books/${d.name}/index.html`, 'utf8'))).map((d) => d.name);
+	assert.deepEqual(bad, []);
+	assert.ok(amazonBox('<div data-outside="amazon">'), 'the check sees a box');
+});

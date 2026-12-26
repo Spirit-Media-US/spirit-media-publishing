@@ -48,7 +48,7 @@ const loader =
 			</div>
 			{/* M8 outside ratings (Kevin L4284 "A yed": shown separately). Numbers only, NO link: SMP pages never link to
 			    Amazon (Kevin 11-13 L1973; store-checkout.test.mjs). raisedinabarn.org's box carries the link. */}
-			{(d.outside ?? []).map((o: any) => {
+			{(d.outside ?? []).filter((o: any) => o.source !== 'amazon').map((o: any) => {
 				const name = o.source === 'amazon' ? 'Amazon' : o.source === 'goodreads' ? 'Goodreads' : null;
 				return name && (
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stone-300 px-4 py-3" data-outside={o.source}>
