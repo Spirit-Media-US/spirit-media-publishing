@@ -1,20 +1,20 @@
 {
-	"_doc": "1200x630 share cards per honoree + the hub (pm2027 2026-12-24 16:42Z redo, Kevin's visuals rule): full-bleed cleared photo with credit (Gloria, Cody, Dante) or the page's own drawn song art, name + song, red dove + black SMP on a light strip. Source page: /2027-the-year-of-our-father/preview/cards/<slug>/ (preview builds only), screenshotted; stored in SMP Sanity pmowd8uo (images never in git).",
+	"_doc": "1200x630 share cards per honoree + the hub (pm2027 2026-12-24 16:42Z redo, Kevin's visuals rule): full-bleed cleared photo with credit (Gloria, Cody, Dante) or the page's own drawn song art, name + song, red dove + black SMP on a light strip. Source page: /2027-the-year-of-our-father/preview/cards/<slug>/ (preview builds only), screenshotted; stored in SMP Sanity pmowd8uo (images never in git). Re-shot 2026-12-26 20:5xZ with the real photos + \"Worship Leader of the Day\" (real-photos brief A1/B).",
 	"cards": {
-		"chandler-moore": "https://cdn.sanity.io/images/pmowd8uo/production/d450bca593e389cb6110adf8d36a7321a059dede-1200x630.png",
-		"cody-carnes": "https://cdn.sanity.io/images/pmowd8uo/production/6303f5f06116cd032e41f18fa43c217b29b28588-1200x630.png",
-		"cory-asbury": "https://cdn.sanity.io/images/pmowd8uo/production/890761462434a27d47f8e4c276356eae08d17008-1200x630.png",
-		"dante-bowe": "https://cdn.sanity.io/images/pmowd8uo/production/7e2c85ac0f2a87d31ccf6192d7ea41bb5abffb71-1200x630.png",
-		"don-moen": "https://cdn.sanity.io/images/pmowd8uo/production/0c407b8ffc59ddb29fb9c5b3327f2511851fbb2c-1200x630.png",
-		"elijah-oyelade": "https://cdn.sanity.io/images/pmowd8uo/production/939fddde583f4ec91d76dec09a2763ab1c926b62-1200x630.png",
-		"gloria-gaither": "https://cdn.sanity.io/images/pmowd8uo/production/f282fd8a0c460d3e6049c9178f880c5665f8a978-1200x630.png",
-		"hub": "https://cdn.sanity.io/images/pmowd8uo/production/01d5e5eb41aedab450c87056b74b0e5481f89d01-1200x630.png",
-		"jenn-johnson": "https://cdn.sanity.io/images/pmowd8uo/production/8eb54411d0b993fbd53b534afcb41b42be2fdfee-1200x630.png",
-		"jonathan-david-helser": "https://cdn.sanity.io/images/pmowd8uo/production/33e0b8fe7cbb03aeb54f939e2f170f086e3c2584-1200x630.png",
-		"melissa-helser": "https://cdn.sanity.io/images/pmowd8uo/production/e6d0b609d39c3fc21d58cb728bc5bda66f605d03-1200x630.png",
-		"pat-barrett": "https://cdn.sanity.io/images/pmowd8uo/production/6ee8688b898fc904642f1b84f2c95a3dad2ca738-1200x630.png",
-		"ryan-ellis": "https://cdn.sanity.io/images/pmowd8uo/production/f034b7934378acf92656490a4b44c9227ab6faf0-1200x630.png",
-		"stuart-townend": "https://cdn.sanity.io/images/pmowd8uo/production/644c0b4f0f15e492dc86bc892a20ae45bf1fa32a-1200x630.png",
-		"tony-brown": "https://cdn.sanity.io/images/pmowd8uo/production/653a0cde3566e42c08b8b26982f1600b52cdb037-1200x630.png"
+		"chandler-moore": "https://cdn.sanity.io/images/pmowd8uo/production/27faadb4ca7ccfab67931f31727847eae06fa3fc-1200x630.png",
+		"cody-carnes": "https://cdn.sanity.io/images/pmowd8uo/production/504529a08fbe5b171766e677237569a8c4533ef5-1200x630.png",
+		"cory-asbury": "https://cdn.sanity.io/images/pmowd8uo/production/e549a61e3d62220e8190b2f63874602883e3c28d-1200x630.png",
+		"dante-bowe": "https://cdn.sanity.io/images/pmowd8uo/production/7f0b09e17946dd6d781cd638bde8b72a5e198758-1200x630.png",
+		"don-moen": "https://cdn.sanity.io/images/pmowd8uo/production/f68afcd256e52916a5bda77daad88d6df6196216-1200x630.png",
+		"elijah-oyelade": "https://cdn.sanity.io/images/pmowd8uo/production/9e5dd23d527f862494abd1b7f03ab321e71f34df-1200x630.png",
+		"gloria-gaither": "https://cdn.sanity.io/images/pmowd8uo/production/56dff3c31a4554e248b23aa3ccc088eceec89c96-1200x630.png",
+		"hub": "https://cdn.sanity.io/images/pmowd8uo/production/39cad4fa8db47c364fd8fdde738aced70962413e-1200x630.png",
+		"jenn-johnson": "https://cdn.sanity.io/images/pmowd8uo/production/0dd0d8eeecf4559f53adfe90338fa2dbe8102114-1200x630.png",
+		"jonathan-david-helser": "https://cdn.sanity.io/images/pmowd8uo/production/3674deea7e05e225f0d35f5752431fa896d33172-1200x630.png",
+		"melissa-helser": "https://cdn.sanity.io/images/pmowd8uo/production/bbf5428b9d7ebe2ab91db23a11c7e0d294b20d5a-1200x630.png",
+		"pat-barrett": "https://cdn.sanity.io/images/pmowd8uo/production/aa07ac681553276447994283f67e44e6e6e87d79-1200x630.png",
+		"ryan-ellis": "https://cdn.sanity.io/images/pmowd8uo/production/ecc8ed80078523ee06bab49f9c62d945195c6295-1200x630.png",
+		"stuart-townend": "https://cdn.sanity.io/images/pmowd8uo/production/68aff1f68f8fed7fb40df98d1526931cf205711d-1200x630.png",
+		"tony-brown": "https://cdn.sanity.io/images/pmowd8uo/production/59c7e43e8614456c2956d9b71abbfe4655cba40d-1200x630.png"
 	}
 }

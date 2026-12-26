@@ -31,7 +31,7 @@ const photo = h
 	? (h.photo ?? null)
 	: { src: PICS.heroWorship, focus: '50% 35%', credit: '', license: '' };
 const credit = photo?.credit
-	? `${photo.credit}${photo.credit.includes(photo.license) ? '' : `, ${photo.license}`}`
+	? `${photo.credit}${!photo.license || photo.credit.includes(photo.license) ? '' : `, ${photo.license}`}`
 	: '';
 const panel =
 	!photo && motif ? (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0] : '#120e1c';
