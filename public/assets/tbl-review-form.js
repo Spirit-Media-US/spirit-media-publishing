@@ -19,7 +19,75 @@
 		origin_not_allowed:
 			'Reviews cannot be sent from this page. Please review on The Believer’s Library.',
 		not_found: 'This book could not be found. Please review on The Believer’s Library.',
+		check_wait:
+			'The security check above the button is not finished yet. Please complete it, then send again. Your review is still here.',
+		check_blocked:
+			'The security check could not be completed, so your review cannot be sent yet. It is still here. Please turn off any ad blocker for this page, or copy your review and try another browser, then send again.',
 	};
+	// BOT CHECK (Cloudflare Turnstile). Only when the form carries a site key (.tr-check[data-sitekey]); without one the
+	// form works exactly as before. This file itself loads only when the reader opens the form, so a closed form costs nothing.
+	function botCheck(f, onBlocked) {
+		var box = f.querySelector('.tr-check');
+		if (!box) return null;
+		var id, blocked, loading;
+		function fail() {
+			blocked = true;
+			onBlocked();
+			return true;
+		}
+		function render() {
+			if (id !== undefined) return;
+			try {
+				id = window.turnstile.render(box, {
+					sitekey: box.dataset.sitekey,
+					language: box.dataset.lang,
+					size: box.clientWidth < 300 ? 'compact' : 'flexible',
+					'response-field': false,
+					callback: () => {
+						blocked = false;
+						onBlocked(true);
+					},
+					'error-callback': fail,
+				});
+			} catch {
+				fail();
+			}
+		}
+		function load() {
+			if (window.turnstile) return render();
+			if (loading) return;
+			loading = true;
+			blocked = false;
+			var s = document.createElement('script');
+			s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+			s.onload = () => {
+				loading = false;
+				if (window.turnstile) render();
+				else fail();
+			};
+			s.onerror = () => {
+				loading = false;
+				s.remove();
+				fail();
+			};
+			document.head.appendChild(s);
+		}
+		load();
+		return {
+			box: box,
+			token: () => (id === undefined ? '' : window.turnstile.getResponse(id) || ''),
+			// why there is no token, as a message key; a script that did not load is tried again
+			why: () => {
+				var k = blocked ? 'check_blocked' : 'check_wait';
+				if (id === undefined) load();
+				return k;
+			},
+			// a token works once: after any refused send the reader needs a new one
+			renew: () => {
+				if (id !== undefined) window.turnstile.reset(id);
+			},
+		};
+	}
 	var DONE_DEFAULT =
 		'Thank you! Please check your email and click the link to confirm your review. Once confirmed and checked, ' +
 		'it will appear here, on The Believer’s Library and on Spirit Media Publishing.';
@@ -30,6 +98,12 @@
 		var M = f.dataset.msgs ? JSON.parse(f.dataset.msgs) : MSG;
 		var out = f.querySelector('.tr-msg'),
 			btn = f.querySelector('button[type=submit]');
+		var checkMsg = false; // the line under the button is about the check, so a passed check may clear it
+		var check = botCheck(f, (passed) => {
+			if (passed && checkMsg) out.textContent = '';
+			if (!passed) out.textContent = M.check_blocked || MSG.check_blocked;
+			checkMsg = !passed;
+		});
 		f.addEventListener('submit', (ev) => {
 			ev.preventDefault();
 			var d = new FormData(f),
@@ -52,6 +126,16 @@
 				out.textContent = M.missing_review;
 				return;
 			}
+			if (check) {
+				body.turnstile = check.token();
+				if (!body.turnstile) {
+					const k = check.why();
+					out.textContent = M[k] || MSG[k];
+					checkMsg = true;
+					return;
+				}
+			}
+			checkMsg = false;
 			btn.disabled = true;
 			out.textContent = M.sending || 'Sending…';
 			fetch(f.dataset.endpoint, {
@@ -66,8 +150,10 @@
 						f.querySelectorAll('label,fieldset,button').forEach((n) => {
 							n.hidden = true;
 						});
+						if (check) check.box.hidden = true;
 						out.textContent = f.dataset.done || DONE_DEFAULT;
 					} else {
+						if (check) check.renew();
 						btn.disabled = false;
 						out.textContent =
 							M[j && j.error] ||
@@ -76,6 +162,7 @@
 					}
 				})
 				.catch(() => {
+					if (check) check.renew();
 					btn.disabled = false;
 					out.textContent =
 						M.offline ||
