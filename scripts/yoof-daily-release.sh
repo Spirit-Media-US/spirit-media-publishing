@@ -41,6 +41,26 @@ flock -n 9 || { say "another release run holds the lock — exiting"; exit 0; }
 cd "$SMP" || fail "no SMP repo at $SMP"
 git fetch -q origin || fail "git fetch failed"
 [ -z "$(git status --porcelain --untracked-files=normal | grep -vE '^.. (canon-state\.json|src/data/rev-slides\.json)$')" ] || fail "release checkout $SMP is dirty (deploy-live --rebuild-main would refuse): $(git status --porcelain | head -3 | tr '\n' ' ')"
+# The build reads the git-ignored .env (PUBLIC_SITE_URL fails the build without it; YOUTUBE_API_KEY does NOT:
+# portfolio.astro would quietly lose its videos). The release clone links the shared one.
+for k in PUBLIC_SITE_URL YOUTUBE_API_KEY; do
+  grep -qE "^$k=." "$SMP/.env" 2>/dev/null || fail "$SMP/.env lacks $k (link it: ln -s /srv/sites/spirit-media-publishing/.env $SMP/.env)"
+done
+# node_modules must match origin/main's package-lock.json: npm ci again whenever it changed (stamp = lock's blob id).
+LOCK_ID=$(git rev-parse origin/main:package-lock.json) || fail "cannot read package-lock.json on origin/main"
+if [ "$(cat node_modules/.yoof-lock-id 2>/dev/null)" != "$LOCK_ID" ]; then
+  if [ $DRY = 1 ]; then say "DRY RUN: package-lock changed: would npm ci at origin/main"
+  else
+    say "package-lock changed ($LOCK_ID): npm ci at origin/main"
+    HERE=$(git rev-parse --abbrev-ref HEAD)
+    git checkout -q --detach origin/main || fail "cannot check out origin/main for npm ci"
+    npm ci --no-audit --no-fund >> "$LOG" 2>&1; rc=$?
+    git checkout -q "$HERE" || fail "cannot return to $HERE after npm ci"
+    [ $rc = 0 ] || fail "npm ci failed (rc $rc)"
+    echo "$LOCK_ID" > node_modules/.yoof-lock-id
+  fi
+fi
+
 git show origin/main:src/lib/yoof.mjs | grep -qE '^export const YOOF_PREVIEW = false;' || {
   say "YOOF_PREVIEW is not false on SMP origin/main: the campaign is not released. Nothing to do."; exit 0; }
 
