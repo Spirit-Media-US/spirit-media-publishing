@@ -1,0 +1,263 @@
+---
+// 2027 The Year of Our Father — honoree page template (pmbuilder 2026-12-23, T-20261223-YOOF-PAGES; plan s3).
+// One page per file in src/content/honorees. getStaticPaths emits ONLY honorees dated on or before the build's as-of
+// day (src/lib/yoof.mjs): a future honoree is never built. YouTube = <iframe> (never a video tag). Photo only from
+// Sanity with credit + licence. Lyrics: at most two credited lines (enforced in src/content.config.ts).
+// Schema (one @graph): WebPage + Person (sameAs, award) + MusicComposition (composer/lyricist) + BreadcrumbList,
+// publisher = Spirit Media Publishing; FAQPage from FaqSection (same array as the visible Q&A).
+import { getCollection } from 'astro:content';
+import FaqSection from '../../components/FaqSection.astro';
+import BibleAward from '../../components/yoof/BibleAward.astro';
+import ClosingBand from '../../components/yoof/ClosingBand.astro';
+import { motifFor, pixels, sized } from '../../components/yoof/honoree/art.mjs';
+import Credit from '../../components/yoof/honoree/Credit.astro';
+import DayNav from '../../components/yoof/honoree/DayNav.astro';
+import Gallery from '../../components/yoof/honoree/Gallery.astro';
+import HonoreeHero from '../../components/yoof/honoree/HonoreeHero.astro';
+import LifeWork from '../../components/yoof/honoree/LifeWork.astro';
+import MoreSongs from '../../components/yoof/honoree/MoreSongs.astro';
+import SongFeature from '../../components/yoof/honoree/SongFeature.astro';
+import Testimony from '../../components/yoof/honoree/Testimony.astro';
+import Timeline from '../../components/yoof/honoree/Timeline.astro';
+import WhyHonor from '../../components/yoof/honoree/WhyHonor.astro';
+import NationsBand from '../../components/yoof/NationsBand.astro';
+import { motifs } from '../../components/yoof/songart.mjs';
+import shareCards from '../../data/yoof-share-images.json';
+import videoDates from '../../data/yoof-video-dates.json';
+import Layout from '../../layouts/Layout.astro';
+import {
+	asOfDate,
+	BASE,
+	CAMPAIGN,
+	dayNameFor,
+	goLiveDate,
+	honoreeTitle,
+	monthDay,
+	NOMINATE_PATH,
+	ORG,
+	published,
+	RECEIVE_PATH,
+	YOOF_PREVIEW,
+} from '../../lib/yoof.mjs';
+import { modifiedDate } from '../../lib/yoof-dates.mjs';
+
+export async function getStaticPaths() {
+	const all = (await getCollection('honorees')).map((e) => e.data);
+	const seen = new Set<string>();
+	for (const h of all) {
+		for (const k of [`slug:${h.slug}`, `date:${h.date}`]) {
+			if (seen.has(k)) throw new Error(`[yoof] two honorees share ${k}`);
+			seen.add(k);
+		}
+	}
+	const shown = published(all, asOfDate(import.meta.env));
+	// A SAMPLE page never ships in a release build (YOOF_PREVIEW false): fail the build instead.
+	const sample = shown.find((h) => h.sample);
+	if (!YOOF_PREVIEW && sample)
+		throw new Error(
+			`[yoof] SAMPLE honoree ${sample.slug} in a release build: replace it from the dossier first`,
+		);
+	// Top art = the SAME drawing as this honoree's hub card (main-pm2027-1 17:02Z): same list, same motifs().
+	const hubArt = motifs(shown);
+	return shown.map((h, i) => ({
+		params: { slug: h.slug },
+		props: {
+			h,
+			prev: shown[i - 1] ?? null,
+			next: shown[i + 1] ?? null,
+			hubMotif: hubArt.get(h.slug) ?? null,
+			hubArt,
+		},
+	}));
+}
+
+const { h, prev, next, hubMotif, hubArt } = Astro.props;
+const site = 'https://spiritmediapublishing.com';
+const hub = `${site}${BASE}`;
+const url = `${hub}${h.slug}/`;
+const title = honoreeTitle(h.name, h.date);
+const day = `${monthDay(h.date)}, 2027`;
+const credits = (s: (typeof h.songs)[number]) =>
+	[
+		s.lyricists.length ? `Words: ${s.lyricists.join(', ')}` : '',
+		s.composers.length ? `Music: ${s.composers.join(', ')}` : '',
+		(s.copyright ?? s.year) ? `© ${s.copyright ?? s.year}` : '',
+		s.publisher ?? '',
+	]
+		.filter(Boolean)
+		.join(' · ');
+
+// NO WORD-FOR-WORD REPEATS (pm2027 Jan 1 brief item 6): the hero already shows h.summary and the Why section h.why, so the
+// Q&A answers with its own short fact and does not restate either.
+const faqs = [
+	{
+		q: `Who is the Worship Leader of the Day for ${day}?`,
+		a: `${h.name} (${h.role.toLowerCase()}), honored in ${CAMPAIGN}.`,
+	},
+	{
+		q: `Which ${h.name} songs point to our Father?`,
+		a:
+			h.songs
+				.map((s) => (credits(s) ? `"${s.title}" (${credits(s)})` : `"${s.title}"`))
+				.join('; ') + '.',
+	},
+];
+
+// True dates (pm2027 Jan 1 brief item 3): go-live, never a future honor date; modified = last commit to this page's files.
+const pubDate = goLiveDate(h.date);
+const modDate = modifiedDate(
+	[
+		`src/content/honorees/${h.date}-${h.slug}.md`,
+		'src/pages/2027-the-year-of-our-father/[slug].astro',
+		'src/components/yoof',
+	],
+	pubDate,
+);
+const personId = `${url}#person`;
+const person = (n: string) => (n === h.name ? { '@id': personId } : { '@type': 'Person', name: n });
+const schema = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'WebPage',
+			'@id': `${url}#webpage`,
+			url,
+			name: title,
+			description: h.summary,
+			inLanguage: 'en',
+			datePublished: pubDate,
+			dateModified: modDate,
+			isPartOf: { '@id': `${site}/#website` },
+			about: { '@id': personId },
+			publisher: ORG,
+			breadcrumb: { '@id': `${url}#breadcrumb` },
+			...(h.photo
+				? {
+						primaryImageOfPage: {
+							'@type': 'ImageObject',
+							url: h.photo.src,
+							creditText: h.photo.credit,
+						},
+					}
+				: {}),
+		},
+		{
+			'@type': 'Person',
+			'@id': personId,
+			name: h.name,
+			...(h.alternateName ? { alternateName: h.alternateName } : {}),
+			jobTitle: h.role,
+			description: h.summary,
+			...(h.sameAs.length ? { sameAs: h.sameAs } : {}),
+			// Our own honor first (Kevin L5716 name), then the honoree's published awards by year.
+			award: [
+				`${dayNameFor(day).replace(/^the /, '')} (${CAMPAIGN}, Spirit Media Publishing)`,
+				...[...h.awards]
+					.sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999))
+					.map((a) => (a.year ? `${a.name} (${a.year})` : a.name)),
+			],
+			...(h.photo ? { image: h.photo.src } : {}),
+		},
+		...h.songs.map((s, i) => ({
+			'@type': 'MusicComposition',
+			'@id': `${url}#song-${i + 1}`,
+			name: s.title,
+			...(s.lyricists.length ? { lyricist: s.lyricists.map(person) } : {}),
+			...(s.composers.length ? { composer: s.composers.map(person) } : {}),
+			...(s.year ? { dateCreated: String(s.year) } : {}),
+			...(s.copyright ? { copyrightYear: s.copyright } : {}),
+			...(s.publisher ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
+			...(s.lyricsUrl ? { url: s.lyricsUrl } : {}),
+		})),
+		// VideoObject for each embedded YouTube video (pm2027 Jan 1 brief item 4): only with its TRUE upload date
+		// (src/data/yoof-video-dates.json, read from YouTube); no date known = no VideoObject.
+		...h.songs
+			.filter((s) => s.youtubeId && (videoDates.dates as Record<string, string>)[s.youtubeId])
+			.map((s, i) => ({
+				'@type': 'VideoObject',
+				'@id': `${url}#video-${i + 1}`,
+				name: s.youtubeTitle ?? `${s.title} (${h.name})`,
+				description: `"${s.title}", the song ${h.name} is honored for in ${CAMPAIGN}.`,
+				thumbnailUrl: `https://i.ytimg.com/vi/${s.youtubeId}/hqdefault.jpg`,
+				uploadDate: (videoDates.dates as Record<string, string>)[s.youtubeId as string],
+				embedUrl: `https://www.youtube.com/embed/${s.youtubeId}`,
+				url: `https://www.youtube.com/watch?v=${s.youtubeId}`,
+			})),
+		{
+			'@type': 'BreadcrumbList',
+			'@id': `${url}#breadcrumb`,
+			itemListElement: [
+				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+				{ '@type': 'ListItem', position: 2, name: CAMPAIGN, item: hub },
+				{ '@type': 'ListItem', position: 3, name: h.name, item: url },
+			],
+		},
+	],
+};
+const noindex = YOOF_PREVIEW || h.sample;
+// Real photos where a picture of the person belongs (pm2027 section E1, Kevin L5714): "Why we honor" and the Q&A each
+// take a different photo out of the gallery (never the same photo twice on the page). Too few photos = that block runs
+// without a picture; drawn art never stands in for the person.
+const pool = h.gallery.filter((g) => g.src !== h.photo?.src && g.src !== h.whyPhoto?.src);
+const whyPic = h.whyPhoto ?? pool.shift();
+const faqPic = pool.shift();
+const faqPx = faqPic ? pixels(faqPic.src) : null;
+---
+
+<Layout title={title} description={h.summary} robots={noindex ? 'noindex, nofollow' : undefined} ogType="article" ogImage={(shareCards.cards as Record<string, string>)[h.slug]}>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+	</Fragment>
+	<main id="main-content">
+		{(YOOF_PREVIEW || h.sample) && (
+			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="yoof-preview-bar">
+				<div class="max-w-5xl mx-auto">
+					{h.sample && <strong>SAMPLE page: placeholder content until the research dossier is in. </strong>}
+					{YOOF_PREVIEW && <span><strong>Preview for Kevin:</strong> not public (noindex, out of the sitemap).</span>}
+				</div>
+			</div>
+		)}
+
+		<HonoreeHero h={h} hubMotif={hubMotif} />
+		<SongFeature h={h} credits={credits} />
+		{h.moreSongs && <MoreSongs h={h} />}
+		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
+		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}
+		<WhyHonor h={h} photo={whyPic} />
+		{h.timeline.length > 0 && <Timeline h={h} />}
+		{(pool.length > 0 || h.embeds.some((e) => !('youtubeId' in e))) && <Gallery heading={h.galleryHeading ?? h.name} photos={pool} embeds={h.embeds} />}
+		<LifeWork h={h} />
+
+		<BibleAward heading={`It is our honor to award ${h.name} the Father's Heart Bible Worship Leader's Bible`}>
+			<p>{h.name}, or a member of the team (manager, producer, assistant, label or publicist), is invited to receive a personalized Father's Heart Bible, Worship Leader's Bible. It is our gift; nothing is asked in return.</p>
+			<Fragment slot="actions">
+				<a href={RECEIVE_PATH} class="rounded-md bg-red px-6 py-3 font-semibold text-white text-center transition-colors hover:bg-red-deep">Receive your Worship Leader's Bible</a>
+				<a href={NOMINATE_PATH} class="rounded-md border border-ink-soft px-6 py-3 font-semibold text-ink-soft text-center transition-colors hover:bg-white">Nominate a worship leader or songwriter</a>
+			</Fragment>
+		</BibleAward>
+
+		<NationsBand />
+		<section class="bg-[#1d120a] px-6 pb-12 pt-4 text-center lg:pb-16">
+			<p class="mx-auto max-w-3xl text-lg leading-relaxed text-white">Every worship leader honored in {CAMPAIGN} helps lead a parade of believers from every nation toward that gathering. <a href={BASE} class="text-white underline underline-offset-4">See the whole year</a>.</p>
+		</section>
+
+		<div class:list={['grid bg-stone-50', { 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': faqPic }]}>
+			{faqPic && faqPx && (
+				<figure class="self-start">
+					{/* capped near 520px tall (pm2027 F4), face kept by focus; the credit sits under it, always visible (F1/H1) */}
+					<img src={sized(faqPic.src, 1024)} alt={faqPic.alt} width={faqPx.w} height={faqPx.h} loading="lazy" decoding="async" class="h-[300px] w-full object-cover sm:h-[420px] lg:h-[520px]" style={`object-position:${faqPic.focus ?? '50% 25%'}`} />
+					<figcaption class="px-6 py-2 text-sm text-stone-700"><Credit photo={faqPic} cropped /></figcaption>
+				</figure>
+			)}
+			<FaqSection heading={`${h.name}, answered`} faqs={faqs} />
+		</div>
+
+		<section class="bg-stone-100 px-6 py-12 lg:px-8 lg:py-16">
+			<DayNav prev={prev} next={next} hubArt={hubArt} />
+			<p class="mt-8 text-center text-sm text-stone-700">Published by <a href="/about/" class="underline">Spirit Media Publishing</a> · <a href="https://fathersheartbible.com" class="underline">Father's Heart Bible<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a> · <time datetime={h.date}>{day}</time></p>
+			<p class="mt-2 text-center text-sm text-stone-700">An honor given by Spirit Media Publishing. No affiliation with, or endorsement by, any honoree is implied.</p>
+		</section>
+
+		<ClosingBand />
+	</main>
+</Layout>

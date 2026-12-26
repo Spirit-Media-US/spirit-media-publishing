@@ -1,0 +1,28 @@
+---
+// Slow falling rain, drawn. Decoration only; still for visitors who ask for less motion.
+import { seeded } from './art.mjs';
+
+const { count = 70, color = '#8ea6ff' } = Astro.props;
+const r = seeded(31);
+const drops = Array.from({ length: count }, () => ({
+	x: r() * 1000,
+	y: r() * 600,
+	l: 14 + r() * 44,
+	o: 0.14 + r() * 0.4,
+}));
+---
+
+<div class="rain" aria-hidden="true">
+	{[0, 1].map((k) => (
+		<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style={`top:${k * 100 - 100}%`}>
+			{drops.map((d) => <line x1={d.x} y1={d.y} x2={d.x} y2={d.y + d.l} stroke={color} stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity={d.o} />)}
+		</svg>
+	))}
+</div>
+
+<style>
+	.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+	.rain svg { position: absolute; left: 0; width: 100%; height: 100%; animation: fall 9s linear infinite; }
+	@keyframes fall { to { transform: translateY(100%); } }
+	@media (prefers-reduced-motion: reduce) { .rain svg { animation: none; } }
+</style>

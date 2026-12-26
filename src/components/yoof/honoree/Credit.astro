@@ -1,0 +1,18 @@
+---
+// Photo credit: the credit text linked to the photo's source page (required), then the licence (linked) when one is
+// given, then "cropped" when the page crops it. Kevin 2026-12-26 L5714: credit + source link; licence optional.
+import { licenceUrl } from './art.mjs';
+
+const { photo, cropped = false } = Astro.props;
+const lic = photo.license ? (photo.licenseUrl ?? licenceUrl(photo.license)) : undefined;
+// "Photo: X, CC BY 2.0, via Y" keeps the licence inside the credit; older credits carry it after.
+const parts = photo.license ? photo.credit.split(photo.license) : [photo.credit];
+const who = parts[0].replace(/[,\s]+$/, '');
+---
+
+<span class="credit">Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} class="underline underline-offset-2" rel="noopener">{who}</a> : who}{photo.license && <>, {lic ? <a href={lic} class="underline underline-offset-2" rel="license noopener">{photo.license}</a> : photo.license}{parts[1] ?? ''}</>}{cropped && ', cropped'}</span>
+
+<style>
+	a { color: inherit; }
+	a:hover { text-decoration-thickness: 2px; }
+</style>
