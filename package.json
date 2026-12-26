@@ -11,6 +11,7 @@
 		"preview": "astro preview",
 		"astro": "astro",
 		"check": "biome check --write",
+		"postbuild:unlocked": "node --test scripts/book-critical-css.test.mjs",
 		"prepare": "lefthook install",
 		"deploy": "bun run build && bun run scripts/deploy.ts"
 	},
