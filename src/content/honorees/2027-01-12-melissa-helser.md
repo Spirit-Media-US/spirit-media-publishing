@@ -63,4 +63,21 @@ sources:
   - label: "Bethel Music: Raise a Hallelujah"
     url: "https://bethelmusic.com/resources/victory/raise-a-hallelujah"
 art: "path"
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/3328edec8e553c47f826611fec48dffd4be3908b-3000x3000.jpg"
+  alt: "Black and white portrait of Melissa Helser resting her face on her hand"
+  credit: "Apple Music"
+  sourceUrl: "https://music.apple.com/us/artist/354105809"
+  focus: "46% 45%"
+gallery:
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/62b3d2cef9c37cc084f042b3633d2a25fedbd3e4-2305x1537.jpg"
+    alt: "Melissa Helser standing and laughing while teaching, with Jonathan David Helser seated beside her"
+    credit: "Jonathan David & Melissa Helser"
+    sourceUrl: "https://www.jonathanhelser.com/about"
+    focus: "44% 38%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/c8a01c3e8cc6335850541e355bf94d145a05595c-2500x1667.jpg"
+    alt: "Melissa and Jonathan David Helser seated together at a wooden table"
+    credit: "The 18 Inch Journey"
+    sourceUrl: "https://www.18inchjourney.com"
+    focus: "39% 25%"
 ---

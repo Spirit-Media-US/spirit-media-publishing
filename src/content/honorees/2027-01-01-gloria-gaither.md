@@ -202,6 +202,12 @@ timeline:
     artAlt: "Drawing of a video screen in the rain"
     source: { label: "GaitherVEVO on YouTube", url: "https://www.youtube.com/watch?v=V4RGpOWr1qs" }
 galleryHeading: "Gloria onstage"
+onBehalf:
+  paragraphs:
+    - "In the 1980s, as a high school student being called into full-time ministry, I listened to \"It's Beginning to Rain\" every day. Then decades passed without it, until I came across the Gaither Vocal Band's live recording and was reminded of the song all over again."
+    - "On the day of Pentecost, Peter declared that Joel's prophecy had begun to be fulfilled (Acts 2). Since then the church has grown in its revelation of the Son and of the Spirit. Today, believers around the world are being led to the Father. The church is beginning to realize that the Spirit promised in Joel 2, and poured out since Acts 2, is our Father's Spirit. The Father's Heart Bible was given to serve this revelation of our Father and His heart."
+    - "Now, as a beloved son of our Father, \"It's Beginning to Rain\" means even more to me than it did in high school. We honor Gloria Gaither for seeing then what many are only now beginning to see."
+  signature: "Kevin White, Spirit Media Publishing"
 gallery:
   - src: "https://cdn.sanity.io/images/pmowd8uo/production/6f20100f98c3285573b5011aba2178a3a85c9d20-1024x768.jpg"
     alt: "Gloria Gaither speaking into a microphone in purple stage light, with David Phelps beside her"
@@ -216,10 +222,24 @@ gallery:
     sourceUrl: "https://www.flickr.com/photos/ruthdaniel/20794488072/"
     caption: "Singing with Jonathan Martin."
 # On Behalf of Spirit Media Publishing: APPROVED text verbatim from jobs/year-of-our-father/kevin-testimony-gloria-gaither-20261223.md (Kevin "1 yes" L5596, section L5597).
-onBehalf:
-  paragraphs:
-    - "In the 1980s, as a high school student being called into full-time ministry, I listened to \"It's Beginning to Rain\" every day. Then decades passed without it, until I came across the Gaither Vocal Band's live recording and was reminded of the song all over again."
-    - "On the day of Pentecost, Peter declared that Joel's prophecy had begun to be fulfilled (Acts 2). Since then the church has grown in its revelation of the Son and of the Spirit. Today, believers around the world are being led to the Father. The church is beginning to realize that the Spirit promised in Joel 2, and poured out since Acts 2, is our Father's Spirit. The Father's Heart Bible was given to serve this revelation of our Father and His heart."
-    - "Now, as a beloved son of our Father, \"It's Beginning to Rain\" means even more to me than it did in high school. We honor Gloria Gaither for seeing then what many are only now beginning to see."
-  signature: "Kevin White, Spirit Media Publishing"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/c74bf79738f7d0b3184169dcfd77f4e2fcd18e0b-3344x1882.webp"
+    alt: "Portrait of Gloria Gaither smiling in a purple top and a long bead necklace"
+    credit: "Gaither Music"
+    sourceUrl: "https://gaither.com/artists/gloria-gaither/"
+    focus: "60% 46%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/f9f872cf3dac5448be9fe13a979765d85417b8e4-1000x1500.jpg"
+    alt: "Gloria Gaither standing behind her husband Bill in a studio portrait, both in purple"
+    credit: "via Focus Daily News"
+    sourceUrl: "https://www.focusdailynews.com/songwriters-bill-gloria-gaither-return-to-north-texas/"
+    focus: "37% 37%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/586cb0a520d6db601734e80e2fdf2f91ec58f373-3000x1982.jpg"
+    alt: "Ruth Graham, Bill Gaither and Gloria Gaither sitting together at The Cove in 2001"
+    credit: "Billy Graham Library"
+    sourceUrl: "https://billygrahamlibrary.org/blog-archive-collection-thegaithers/"
+    focus: "64% 40%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/5df790ffb0af859672a936447de09c8f938c5fba-540x405.jpg"
+    alt: "Older black and white photo of Gloria and Bill Gaither seated side by side, Gloria in a striped jacket"
+    credit: "via Christian Music and Hymns"
+    sourceUrl: "https://christianmusicandhymns.com/2019/09/old-southern-gospel-hymns.html"
+    focus: "26% 27%"
 ---
