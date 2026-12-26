@@ -327,8 +327,8 @@
 					"basis": "same interior as the PB (90 pages)"
 				},
 				"gifts-pb": {
-					"trim": "6.0 x 9.0 in",
-					"basis": "projects/gifts/specsheet (trim 6.0 x 9.0, TrimBox) + interior 441x666pt"
+					"trim": "5.0 x 7.0 in",
+					"basis": "Ingram's live title page 2026-12-26 00:3xZ (paperback 5 x 7, 184 pages; question 329). The 6 x 9 specsheet is the hardback's (gifts-hb)"
 				},
 				"gifts-hb": {
 					"trim": "6.0 x 9.0 in",

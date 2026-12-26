@@ -1987,6 +1987,8 @@ export function storeTagErrors(form: Record<string, string | number>): string[] 
 // ebook_direct (2026-11-16): an eBook bought from the store is a store purchase too, so it ends the first order.
 // audiobook_direct, tbl_ebook, ebook_bundle (I22 2026-11-23): TBL's audiobook, FHB language eBook and series bundle
 // sales are store orders too (one store, TBL window), so they end the first order.
+// tbl_cart (315, Kevin L5692, 2026-12-26): a TBL cart purchase (library-billing-store kind tbl_cart) ends it too, so it
+// is not offered again on SMP or FHB (TBL's own tblIsFirstOrder already counts it).
 export const STORE_ORDER_KINDS: readonly string[] = [
 	'dvc_print',
 	'print_bulk',
@@ -1994,6 +1996,7 @@ export const STORE_ORDER_KINDS: readonly string[] = [
 	'audiobook_direct',
 	'tbl_ebook',
 	'ebook_bundle',
+	'tbl_cart',
 ];
 export async function isFirstOrder(email: string, key: string): Promise<boolean> {
 	const get = async (path: string) => {
