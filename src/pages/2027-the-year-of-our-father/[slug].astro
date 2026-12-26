@@ -243,8 +243,9 @@ const faqPx = faqPic ? pixels(faqPic.src) : null;
 
 		<div class:list={['grid bg-stone-50', { 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': faqPic }]}>
 			{faqPic && faqPx && (
-				<figure class="overflow-hidden lg:max-h-[900px]">
-					<img src={sized(faqPic.src, 1024)} alt={faqPic.alt} width={faqPx.w} height={faqPx.h} loading="lazy" decoding="async" class="h-[300px] w-full object-cover sm:h-[420px] lg:h-full" style={`object-position:${faqPic.focus ?? '50% 25%'}`} />
+				<figure class="self-start">
+					{/* capped near 520px tall (pm2027 F4), face kept by focus; the credit sits under it, always visible (F1/H1) */}
+					<img src={sized(faqPic.src, 1024)} alt={faqPic.alt} width={faqPx.w} height={faqPx.h} loading="lazy" decoding="async" class="h-[300px] w-full object-cover sm:h-[420px] lg:h-[520px]" style={`object-position:${faqPic.focus ?? '50% 25%'}`} />
 					<figcaption class="px-6 py-2 text-sm text-stone-700"><Credit photo={faqPic} cropped /></figcaption>
 				</figure>
 			)}

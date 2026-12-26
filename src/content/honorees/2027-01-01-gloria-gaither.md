@@ -127,8 +127,13 @@ timeline:
     thread: person
     title: "The Bill Gaither Trio"
     text: "She sings, travels and records with the Bill Gaither Trio, from 1965 to 1991."
-    art: mics
-    artAlt: "Drawing of three microphones on stands"
+    photo:
+      src: "https://cdn.sanity.io/images/pmowd8uo/production/5df790ffb0af859672a936447de09c8f938c5fba-540x405.jpg"
+      alt: "Older black and white photo of Gloria and Bill Gaither seated side by side, Gloria in a striped jacket"
+      credit: "via Christian Music and Hymns"
+      sourceUrl: "https://christianmusicandhymns.com/2019/09/old-southern-gospel-hymns.html"
+      focus: "26% 27%"
+      caption: "Bill and Gloria Gaither in an earlier year"
     source: { label: "Wikipedia: Gloria Gaither", url: "https://en.wikipedia.org/wiki/Gloria_Gaither" }
   - year: "1979"
     thread: song
@@ -201,7 +206,7 @@ timeline:
     art: play
     artAlt: "Drawing of a video screen in the rain"
     source: { label: "GaitherVEVO on YouTube", url: "https://www.youtube.com/watch?v=V4RGpOWr1qs" }
-galleryHeading: "Gloria onstage"
+galleryHeading: "Gloria Gaither in pictures"
 onBehalf:
   paragraphs:
     - "In the 1980s, as a high school student being called into full-time ministry, I listened to \"It's Beginning to Rain\" every day. Then decades passed without it, until I came across the Gaither Vocal Band's live recording and was reminded of the song all over again."
@@ -237,9 +242,4 @@ gallery:
     credit: "Billy Graham Library"
     sourceUrl: "https://billygrahamlibrary.org/blog-archive-collection-thegaithers/"
     focus: "64% 40%"
-  - src: "https://cdn.sanity.io/images/pmowd8uo/production/5df790ffb0af859672a936447de09c8f938c5fba-540x405.jpg"
-    alt: "Older black and white photo of Gloria and Bill Gaither seated side by side, Gloria in a striped jacket"
-    credit: "via Christian Music and Hymns"
-    sourceUrl: "https://christianmusicandhymns.com/2019/09/old-southern-gospel-hymns.html"
-    focus: "26% 27%"
 ---

@@ -88,10 +88,14 @@ const song = h.songs[0];
 	}
 	@media (min-width: 1024px) {
 		.media { position: absolute; right: 0; top: 0; height: 100%; max-height: var(--ph); width: min(44vw, var(--pw)); max-width: none; -webkit-mask-image: none; mask-image: none; }
-		.media.wide { aspect-ratio: auto; width: min(64vw, 880px, var(--pw)); -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 34%); mask-image: linear-gradient(90deg, transparent 2%, #000 34%); }
+		.media.wide { aspect-ratio: auto; width: min(64vw, 880px, var(--pw)); -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 34%), linear-gradient(transparent 0, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 2%, #000 34%), linear-gradient(transparent 0, #000 16%); mask-composite: intersect; top: auto; bottom: 0; height: 100%; max-height: var(--ph); }
 		.media.art { height: 100%; width: 100%; max-height: none; }
 		.media.embed { height: auto; width: min(44vw, 594px); top: 50%; transform: translateY(-50%); right: 2rem; }
 		.inner { min-height: 640px; display: flex; flex-direction: column; padding: 1.5rem 2rem 2.5rem; }
+		/* a photo shorter than 640px: the section takes the photo's own height (the text may still make it taller), and the
+		   photo sits on the section's bottom edge and fades out at its left and top edges, so it never stops with a hard edge and is never enlarged (pm2027 F3/H2) */
+		.media.tall ~ .inner, .media.wide ~ .inner { min-height: min(640px, var(--ph)); }
+		.media.tall { top: auto; bottom: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%), linear-gradient(transparent 0, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 18%), linear-gradient(transparent 0, #000 16%); mask-composite: intersect; }
 		.copy { margin-block: auto; padding-top: 1.5rem; max-width: 29rem; }
 		h1 { font-size: clamp(4.5rem, 7.4vw, 6.4rem); }
 	}

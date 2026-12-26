@@ -1,13 +1,11 @@
 ---
 // Life, work and awards (medallions), then official links and sources. Text comes from the honoree file unchanged.
-import { motifFor, paletteFor, seedFor } from './art.mjs';
-import SongArt from './SongArt.astro';
 
 const { h } = Astro.props;
 ---
 
 <section class="lw">
-	<div class="strip"><SongArt motif={motifFor(h.date, 5)} palette={paletteFor(h.date)} seed={seedFor(h.date) + 5} class="strip-art" /></div>
+	{/* the phone-only drawn strip above Life is gone (pm2027 sections F/G/H, Kevin L5714) */}
 	<div class="top">
 		<div>
 			<h2 class="type-section-heading text-ink-soft">Life</h2>

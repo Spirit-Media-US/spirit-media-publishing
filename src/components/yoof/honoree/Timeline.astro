@@ -36,7 +36,7 @@ const pal = paletteFor(h.date);
 						{e.photo ? (
 							<figure style={`max-width:${px.w}px`}>
 								<img src={sized(e.photo.src, 1024)} alt={e.photo.alt} width={px.w} height={px.h} loading="lazy" />
-								<figcaption><Credit photo={e.photo} /></figcaption>
+								<figcaption>{e.photo.caption && <strong class="tl-cap">{e.photo.caption}</strong>}<Credit photo={e.photo} /></figcaption>
 							</figure>
 						) : e.art && <TimelineArt art={e.art} label={e.artAlt} />}
 					</div>
@@ -88,4 +88,5 @@ const pal = paletteFor(h.date);
 		.feature { padding: 5.5rem 2rem; margin-bottom: 4.5rem; }
 		.f-in { grid-template-columns: auto 1fr; gap: 4rem; }
 	}
+	.tl-cap { display: block; font-weight: 600; }
 </style>
