@@ -76,3 +76,17 @@ for (const [site, url] of Object.entries(ORIGINS)) {
 	});
 }
 
+
+test('FAILING PATH (edit 3): a buyer with one earlier paid TBL cart order is no longer a first order', async () => {
+	assert.ok(E.STORE_ORDER_KINDS.includes('tbl_cart'), 'tbl_cart counts as a store order');
+	const real = globalThis.fetch;
+	globalThis.fetch = async (u) => {
+		assert.match(String(u), /^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\?/); // a read, answered by the stand-in
+		return new Response(JSON.stringify({ data: [{ payment_status: 'paid', metadata: { kind: 'tbl_cart' } }] }));
+	};
+	try {
+		assert.equal(await E.isFirstOrder('buyer@example.com', 'sk_test_standin'), false);
+	} finally {
+		globalThis.fetch = real;
+	}
+});
