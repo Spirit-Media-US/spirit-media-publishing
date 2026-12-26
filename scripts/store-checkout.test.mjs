@@ -359,7 +359,7 @@ const digitalErrs = (slug, main, row) => {
 	if (!/aria-label="Keep shopping"/.test(main)) errs.push(`${slug}: no Keep shopping`);
 	if (/<form id="order"/.test(main)) errs.push(`${slug}: an order form on a digital-only page`);
 	if (/class="bo-offer"|class="bo-marquee"/.test(main)) errs.push(`${slug}: offer line / marquee on a digital-only page (nothing to ship)`);
-	if (/<input[^>]+type="email"/.test(main)) errs.push(`${slug}: email field on a digital-only page`);
+	if (/<input[^>]+type="email"/.test(noReviews(main))) errs.push(`${slug}: email field on a digital-only page`);
 	if (/Available soon from our store\./.test(main)) errs.push(`${slug}: pending note on a digital-only page`);
 	if (/class="[^"]*\bbtn-primary\b[^"]*"[^>]*>\s*Order\s*</.test(main)) errs.push(`${slug}: an Order button with nothing to order`);
 	return errs;
@@ -386,6 +386,9 @@ const ebookOnSale = (slug) => {
 	const e = EBOOKS[`${slug}-ebook`];
 	return e && e.book === slug && (!e.select_until || today >= e.select_until) ? e : null;
 };
+// The TBL review block (src/components/TblReviews.astro) has a form of its own with a Country box and a Send button; it sells
+// nothing, so ONLY the three checks that look for a ship-to box, an order email box or a buy button read the page without it.
+const noReviews = (main) => main.replace(/<section[^>]*\sid="reader-reviews"[\s\S]*?<\/section>/, '');
 const ebookOnlyErrs = (slug, main, row) => {
 	const errs = [];
 	if (!/<form id="order"[^>]*data-status="ebook"/.test(main)) errs.push(`${slug}: no ebook-only order form`);
@@ -398,7 +401,7 @@ const ebookOnlyErrs = (slug, main, row) => {
 		if (/first order|first-order|15% off/i.test(main.replace(/data-msgs="[^"]*"/g, ''))) errs.push(`${slug}: first-order 15% shown on an SMP eBook`);
 	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
-	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
+	if (/[Ff]ree standard shipping|name="country"/.test(noReviews(main))) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
 	// a Buy-on-Amazon PRINT button (AMAZON) may sit beside our eBook; any other retailer button may not
 	if (/<a class="br-btn"(?![^>]*data-retailer="amazon")/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
 	if (!/aria-label="(Keep shopping|Seguir comprando|Continuer vos achats)"/.test(main)) errs.push(`${slug}: no Keep shopping`);
@@ -1536,7 +1539,7 @@ test('OL page (built): pending box with the bulk table, NO order form, NO buy/ch
 	assert.match(main, /id="order"[^>]*data-status="pending"/);
 	assert.match(main, /data-bulk-tiers/);
 	for (const s of ['$9.99', '$7.99', '$6.99', '$5.99', '20% off', '30% off', '40% off', '10–24', '25–99', '100+', 'Bulk pricing is available when the book is released.']) assert.ok(main.includes(s), `page shows ${s}`);
-	assert.doesNotMatch(main, /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
+	assert.doesNotMatch(noReviews(main), /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
 	assert.doesNotMatch(html, /"@type":"Offer"|"offers"/, 'no Offer');
 	assert.match(html, /979-8-89307-569-4|9798893075694/, 'ISBN on the page');
 	// FAILURE PATH of this check: a page that sells would be caught
