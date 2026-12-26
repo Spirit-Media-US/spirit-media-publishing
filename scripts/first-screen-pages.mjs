@@ -18,4 +18,8 @@ export const FIRST_SCREEN_PAGES = [
 	'privacy/index.html',
 	'terms/index.html',
 	'404.html',
+	// the Raised in a Barn order pages: styles only, the form and its scripts are not touched
+	'checkout/raised-in-a-barn/index.html',
+	'checkout/raised-in-a-barn/embed/index.html',
+	'checkout/raised-in-a-barn/reseller/index.html',
 ];
