@@ -1034,7 +1034,9 @@ const cardsOnly = cardsOnlyHrefs
 
   // Same cross-site rule as the server render (src/lib/xsite.ts, passed in as XS): keep the two in sync.
   const isSister = href => new RegExp('^(?:https?:)?//(?:www\\.)?' + XS.host.replace(/\./g, '\\.') + '(?:[/:?#]|$)', 'i').test(href || '');
-  const linkAttrs = href => (href.startsWith('/') || isSister(href) ? '' : ' target="_blank" rel="noopener noreferrer"');
+  // A tagged Amazon link is a paid link: rel=sponsored (the static HTML gets it from scripts/smp-amazon-link at build).
+  const paid = href => /^https?:\/\/(?:[^/]+\.)?(?:amazon\.[a-z.]+|amzn\.to|a\.co)\/[^#]*[?&]tag=/i.test(href);
+  const linkAttrs = href => (href.startsWith('/') || isSister(href) ? '' : ` target="_blank" rel="noopener noreferrer${paid(href) ? ' sponsored' : ''}"`);
   const linkTail = href => (href.startsWith('/') ? '' : isSister(href) ? XS.destSr : XS.newTab);
 
   // ONE BUY BUTTON PER BOOK (Kevin 12-12 L4793) — mirrors the server formatsHtml above.
