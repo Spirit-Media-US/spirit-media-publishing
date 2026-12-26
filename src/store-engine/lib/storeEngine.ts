@@ -37,6 +37,8 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isHardbackRow,
+	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
@@ -48,6 +50,8 @@ import {
 	unitAfter,
 } from './order-pricing.ts';
 import {
+	type BaseShippingRule,
+	baseShippingCents,
 	checkoutShippingForm,
 	countryFor,
 	type Forwarder,
@@ -2064,6 +2068,9 @@ export type EngineDeps = {
 	/** The live Stripe coupon id for a forwarder route's per-order credit, only if it still says the route's amount
 	 *  (absent or null = the credit cannot be given, so a forwarder order is refused: never sold without its credit). */
 	forwarderCoupon?: (f: Forwarder) => Promise<string | null>;
+	/** TBL's base-shipping rule (shipCountries TBL_BASE_SHIPPING, Kevin 2026-12-19 02:01Z); absent = shipping as before.
+	 *  A dep, never the payload: the buyer's request can never switch it. */
+	baseShipping?: BaseShippingRule;
 };
 export type EngineResult =
 	| { status: number; body: unknown }
@@ -2374,7 +2381,13 @@ export async function checkoutForm(
 		);
 	}
 	// `copies` = physical volumes (a Large Print set is three), which scales the expedited price.
-	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies);
+	// an SMP book hardcover in the cart (owner_site smp, the books on SMP's BookOrder box, which says the same): the
+	// standard estimate uses the measured hardcover print time (plan s8d #1). FHB Bibles and FHB books keep theirs: a
+	// change to those is its own decision.
+	const hasHardcover = Object.entries(counts).some(
+		([slug, n]) => n > 0 && isSmpBook(slug) && isHardbackRow(BOOK_SKUS[slug]),
+	);
+	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies, undefined, hasHardcover);
 	if (!shipForm) {
 		return reply(
 			{ error: 'country_not_served', message: 'We do not ship to that country yet.' },
@@ -2575,6 +2588,8 @@ export async function checkoutForm(
 	);
 
 	let li = 0;
+	// the books' subtotal as the lines charge it (before an order-level promotion code), for the base-shipping rule
+	let bookSubtotal = 0;
 	for (const [slug, qty] of Object.entries(counts)) {
 		if (qty <= 0) continue;
 		const e = EDITIONS[slug];
@@ -2582,6 +2597,7 @@ export async function checkoutForm(
 			? unitAfter(e.retail, bookPct[slug])
 			: (smp?.units[slug] ??
 				chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null));
+		bookSubtotal += unit * qty;
 		form[`line_items[${li}][quantity]`] = qty;
 		form[`line_items[${li}][price_data][currency]`] = 'usd';
 		form[`line_items[${li}][price_data][unit_amount]`] = unit;
@@ -2642,6 +2658,36 @@ export async function checkoutForm(
 		const k0 = 'shipping_options[0][shipping_rate_data][display_name]';
 		if (typeof form[k0] === 'string' && /^Free standard shipping/.test(form[k0] as string))
 			form[k0] = (form[k0] as string).replace(/^Free standard shipping/, 'Standard shipping');
+	}
+
+	// BASE SHIPPING RULE (TBL only: deps.baseShipping; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35"): the
+	// standard option is free when the books' subtotal is at or over the threshold ($35.00+), else the ruled buyer rate (US
+	// $3.99, L5560 222-10). A country the rule has no rate for (every country but the US) keeps its option exactly as before. Never on a forwarder
+	// route or an order that already pays its own shipping line (SMP books abroad, 1A).
+	const base =
+		deps.baseShipping && !fw && smpShipping <= 0
+			? baseShippingCents(deps.baseShipping, destCode, bookSubtotal)
+			: null;
+	if (base !== null) {
+		const o = 'shipping_options[0][shipping_rate_data]';
+		form[`${o}[fixed_amount][amount]`] = base;
+		const k0 = `${o}[display_name]`;
+		const after = String(form[k0] ?? '').replace(
+			/^(Free shipping|Free standard shipping|Shipping)/,
+			'',
+		);
+		form[k0] = `${base === 0 ? 'Free standard shipping' : 'Standard shipping'}${after}`;
+		// recorded for the desk/reporting only while a metadata key is free (the store tags are added after this)
+		if (
+			Object.keys(form).filter((k) => k.startsWith('metadata[')).length <
+			STRIPE_META_KEYS_MAX - STORE_TAG_KEYS.length
+		)
+			form['metadata[base_shipping_cents]'] = base;
+		// a book line never says "free shipping" when the buyer pays base shipping
+		if (base > 0)
+			for (const k of Object.keys(form))
+				if (k.endsWith('[product_data][description]'))
+					form[k] = String(form[k]).replace(/ · free shipping/gi, '');
 	}
 
 	if (validEmail) form.customer_email = email;
