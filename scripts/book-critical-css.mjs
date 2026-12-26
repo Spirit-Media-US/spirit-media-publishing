@@ -45,10 +45,11 @@ const LATER = /:(hover|focus|active|visited|disabled|target|checked|open|popover
 export function couldMatch(selector, n) {
 	if (LATER.test(selector)) return false;
 	const NAME = '((?:\\\\.|[\\w-]|[^\\x00-\\x7f])+)';
+	// an escaped bracket belongs to a class name (.w-\\[220px\\]); only a bare one opens an attribute
 	const s = selector.replace(/:(not|is|where|has)\((?:[^()]|\([^()]*\))*\)/g, '');
 	const un = (x) => x.replace(/\\(.)/g, '$1');
-	for (const [, a] of s.matchAll(/\[([\w-]+)[^\]]*\]/g)) if (!n.attrs.has(a)) return false;
-	const t = s.replace(/\[[^\]]*\]/g, '');
+	for (const [, a] of s.matchAll(/(?<!\\)\[([\w-]+)[^\]]*\]/g)) if (!n.attrs.has(a)) return false;
+	const t = s.replace(/(?<!\\)\[[^\]]*\]/g, '');
 	for (const [, c] of t.matchAll(new RegExp(`(?<!\\\\)\\.${NAME}`, 'g'))) if (!n.classes.has(un(c))) return false;
 	for (const [, i] of t.matchAll(new RegExp(`(?<!\\\\)#${NAME}`, 'g'))) if (!n.ids.has(un(i))) return false;
 	const bare = t.replace(new RegExp(`[.#]${NAME}`, 'g'), '').replace(/::?[\w-]+(\([^)]*\))?/g, '');
