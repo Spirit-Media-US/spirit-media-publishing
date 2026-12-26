@@ -17,6 +17,8 @@ const d = (data as Record<string, any>)[slug];
 const TBL = `https://thebelieverslibrary.com/books/${slug}`;
 const link = `${TBL}?from=spiritmediapublishing.com&ret=/books/${slug}/`;
 const API = 'https://thebelieverslibrary.com/api/library/guest-review';
+// THE ONE SETTING for the bot check: Cloudflare Turnstile's public site key, read at build time. Unset = no check, form as before.
+const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 // the book's own author site, where the same review block shows (reviews-gaps 2026-12-25: CFTH joins RIAB)
 const AUTHOR_SITE: Record<string, string> = {
 	'raised-in-a-barn': 'raisedinabarn.org',
@@ -116,6 +118,10 @@ const W = {
 			origin_not_allowed:
 				'No se pueden enviar reseñas desde esta página. Escribe tu reseña en The Believer’s Library.',
 			not_found: 'No encontramos este libro. Escribe tu reseña en The Believer’s Library.',
+			check_wait:
+				'La verificación de seguridad sobre el botón aún no ha terminado. Complétala y vuelve a enviar. Tu reseña sigue aquí.',
+			check_blocked:
+				'No se pudo completar la verificación de seguridad, así que tu reseña aún no se puede enviar. Sigue aquí. Desactiva el bloqueador de anuncios en esta página, o copia tu reseña y prueba con otro navegador, y vuelve a enviar.',
 			sending: 'Enviando…',
 			failed: 'No se pudo enviar. Inténtalo de nuevo.',
 			offline: 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.',
@@ -168,6 +174,10 @@ const W = {
 			origin_not_allowed:
 				'Les avis ne peuvent pas être envoyés depuis cette page. Écrivez votre avis sur The Believer’s Library.',
 			not_found: 'Ce livre est introuvable. Écrivez votre avis sur The Believer’s Library.',
+			check_wait:
+				'La vérification de sécurité au-dessus du bouton n’est pas terminée. Terminez-la, puis renvoyez. Votre avis est toujours ici.',
+			check_blocked:
+				'La vérification de sécurité n’a pas abouti ; votre avis ne peut donc pas encore être envoyé. Il est toujours ici. Désactivez le bloqueur de publicités sur cette page, ou copiez votre avis et essayez un autre navigateur, puis renvoyez.',
 			sending: 'Envoi…',
 			failed: 'L’envoi n’a pas abouti. Veuillez réessayer.',
 			offline: 'L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.',
@@ -258,6 +268,7 @@ const loader =
 					<label class="grid gap-1 font-semibold">{W.city}<input name="city" maxlength="60" autocomplete="address-level2" class="rounded border border-stone-300 p-2 font-normal" /></label>
 					<label class="grid gap-1 font-semibold">{W.country}<input name="country" maxlength="60" autocomplete="country-name" class="rounded border border-stone-300 p-2 font-normal" /></label>
 					<label class="absolute -left-[9999px]" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+					{SITE_KEY && <div class="tr-check" style="min-height:65px" data-sitekey={SITE_KEY} data-lang={lang}></div>}
 					<button type="submit" class="justify-self-start rounded bg-ink px-4 py-2 font-semibold text-white">{W.send}</button>
 					<p class="tr-msg min-h-[1.4em]" role="status" aria-live="polite"></p>
 				</form>
