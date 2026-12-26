@@ -32,7 +32,11 @@ const secret = 'whsec_test';
 const FHB_BY = 'fhb-print-webhook'; // what FHB /print-webhook writes when it claims (the same claimSession, ported back)
 
 // ---- a fake Stripe with Stripe's idempotency semantics + a Mailgun recorder ------------------------------------------
-function fakeStripe({ delayMs = 0 } = {}) {
+// holdKey: the first request on that Idempotency-Key stays IN FLIGHT until a second one on it has been refused (409).
+// An event, not a delay: a fixed 15 ms was shorter than a busy build server's pause (2 failed builds, 2026-12-26).
+function fakeStripe({ holdKey = null } = {}) {
+	let contended;
+	const second = new Promise((r) => (contended = r));
 	const sessions = {}; // sid -> metadata
 	const idem = new Map(); // key -> { body, done, status, json }
 	const mail = [];
@@ -53,13 +57,16 @@ function fakeStripe({ delayMs = 0 } = {}) {
 		const key = init.headers?.['Idempotency-Key'];
 		if (key) {
 			const prior = idem.get(key);
-			if (prior && !prior.done) return new Response(JSON.stringify({ error: { type: 'idempotency_error', code: 'idempotency_key_in_use' } }), { status: 409 });
+			if (prior && !prior.done) {
+				contended();
+				return new Response(JSON.stringify({ error: { type: 'idempotency_error', code: 'idempotency_key_in_use' } }), { status: 409 });
+			}
 			if (prior && prior.body !== body)
 				return new Response(JSON.stringify({ error: { type: 'idempotency_error', message: 'Keys for idempotent requests can only be used with the same parameters they were first used with.' } }), { status: 400 });
 			if (prior) return new Response(prior.json, { status: prior.status, headers: { 'idempotent-replayed': 'true' } });
 			idem.set(key, { body, done: false });
 		}
-		if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+		if (key && key === holdKey) await second;
 		for (const [k, v] of new URLSearchParams(body)) {
 			const mk = /^metadata\[(.+)\]$/.exec(k);
 			if (mk) sessions[sid][mk[1]] = v;
@@ -263,7 +270,7 @@ test('EBOOK WEBHOOK: no signing secret bound -> the session link (re-signed on c
 test('DUPLICATE-SAFE: the same event delivered to BOTH endpoints at once sends exactly one set of emails (either wins)', async () => {
 	for (const fhbFirst of [false, true]) {
 		const sid = fhbFirst ? 'cs_test_dup000000001b' : 'cs_test_dup000000001a';
-		const stripe = fakeStripe({ delayMs: 15 });
+		const stripe = fakeStripe({ holdKey: claimKey(sid) });
 		const ev = printEvent({ site: 'fhb', window: 'fhb', family: 'bible' }, { id: sid });
 		const real = globalThis.fetch;
 		globalThis.fetch = stripe.handle;
