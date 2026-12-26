@@ -254,10 +254,11 @@ export const isDiscountExempt = (slug: string): boolean => DISCOUNT_EXEMPT.inclu
 // (owner_site 'smp') never takes it, any country, any format, so it is always at list here (its own bulk tier is priced
 // by the engine, never through this function).
 export const isSmpBook = (slug: string): boolean => BOOK_SKUS[slug]?.ownerSite === 'smp';
-export const paidUnit = (slug: string, cents: number, pct: number, firstOrder = false): number =>
-	isDiscountExempt(slug) || (BOOK_SKUS[slug] && (!firstOrder || isSmpBook(slug)))
-		? cents
-		: unitAfter(cents, pct);
+// 315 (Kevin L5692 "Fix completely NOT some!"; rule L4316/L5477): the first-order 15% is for FHB BIBLE editions only,
+// so EVERY book line (SMP or FHB, any owner_site, or none) is paid at list on a first order. (The firstOrder flag is
+// kept for the callers; a book never takes the pct.)
+export const paidUnit = (slug: string, cents: number, pct: number, _firstOrder = false): number =>
+	isDiscountExempt(slug) || BOOK_SKUS[slug] ? cents : unitAfter(cents, pct);
 /** A book row is a hardback by its OWN format/binding fields (format Hardcover/Hardback, or binding case/cloth/
  *  hardcover), never by its SKU suffix: 2026-11-16 the engine sized "Hardback, Colored" rows whose SKU does not end
  *  in -hb (Only God Works, Home) on the PAPERBACK cost and undercharged their shipping. */
