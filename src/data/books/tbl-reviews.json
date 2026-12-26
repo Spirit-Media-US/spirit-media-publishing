@@ -57,5 +57,33 @@
 				"url": "https://www.amazon.com/dp/B0HRNTL745"
 			}
 		]
+	},
+	"make-me-feel-important": {
+		"tbl_page": true,
+		"avg": null,
+		"ratings": 0,
+		"reviews": 0,
+		"items": [],
+		"praise": [
+			{
+				"slug": "brad-d-smith",
+				"name": "Brad D. Smith",
+				"title": "President, Marshall University; Former Chairman and CEO, Intuit",
+				"quote": "The most enduring success in business, leadership and life comes from making others successful. Jim Matuga brings that timeless truth to life in Make Me Feel Important, reminding us that in a world increasingly defined by technology, our greatest competitive advantage remains our humanity. A powerful reminder that the best way to make a difference is to make someone feel they matter."
+			},
+			{
+				"slug": "malene-s-davis",
+				"name": "Malene S. Davis",
+				"title": "Chief Visionary Officer and Founding President, WV Caring",
+				"quote": "Jim is the very definition of a ‘Connector,’ as Malcolm Gladwell describes in The Tipping Point. He has that rare ability to bring people together, build meaningful relationships, and influence others in ways that make a lasting difference.\nHow fitting that his book is titled Make Me Feel Important, because that is precisely Jim’s gift—making people feel valued, heard, and important."
+			},
+			{
+				"slug": "john-boyle",
+				"name": "John Boyle",
+				"title": "Author, Civil Engineer and Entrepreneur",
+				"quote": "I love this book. I especially like the stories Jim tells. Simple and heart-felt like his stories with Doug, the pizza ad about 30 min lunch and the part where he talks about Bruce and explain business is ministry. Well done!"
+			}
+		],
+		"outside": []
 	}
 }
