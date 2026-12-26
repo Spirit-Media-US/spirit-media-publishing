@@ -18,19 +18,29 @@
 #   up to 3 tries with backoff -> live 200 check of the day's page + hub (cache-busted, retried) -> IndexNow (day page + hub)
 #   -> Google sitemap resubmit. Any failure: alert.sh + exit 1. Log: /home/deploy/aeo-logs/yoof-daily-release.log
 set -uo pipefail
-SMP=${YOOF_SMP_DIR:-/srv/sites/spirit-media-publishing}
+# The cron uses its OWN clean clone (nobody edits there): deploy-live --rebuild-main refuses a dirty tree, so one
+# stray edit in the shared /srv/sites checkout would skip a day. The folder must be named spirit-media-publishing
+# (deploy-live checks the folder name against origin) and needs its own node_modules (npm ci).
+SMP=${YOOF_SMP_DIR:-/home/deploy/release-checkouts/spirit-media-publishing}
+OPS_SEAT=${YOOF_OPS_SEAT:-main-pmdecisiondesk-2}
 LOG=${YOOF_RELEASE_LOG:-/home/deploy/aeo-logs/yoof-daily-release.log}
 LIVE=https://spiritmediapublishing.com/2027-the-year-of-our-father
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 case "${1:-}" in ''|--dry-run) ;; *) echo "usage: yoof-daily-release.sh [--dry-run]" >&2; exit 2 ;; esac
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
-fail() { say "FAILED: $*"; [ $DRY = 1 ] || /home/deploy/bin/alert.sh "YOOF daily release FAILED" "$* (log: $LOG)" high dev >/dev/null 2>&1; exit 1; }
+fail() { say "FAILED: $*"; [ $DRY = 1 ] || {
+    /home/deploy/bin/alert.sh "YOOF daily release FAILED" "$* (log: $LOG)" high dev >/dev/null 2>&1
+    SEAT=yoof-daily-release /usr/bin/python3 /home/deploy/bin/seat-channel.py send --to "$OPS_SEAT" --kind alert \
+      --body "YOOF daily release FAILED: $* (log: $LOG). Today's 2027 page may not be live." >/dev/null 2>&1 \
+      || say "seat-channel alert to $OPS_SEAT also failed"; }
+  exit 1; }
 
 exec 9>/tmp/yoof-daily-release.lock
 flock -n 9 || { say "another release run holds the lock — exiting"; exit 0; }
 
 cd "$SMP" || fail "no SMP repo at $SMP"
 git fetch -q origin || fail "git fetch failed"
+[ -z "$(git status --porcelain --untracked-files=normal | grep -vE '^.. (canon-state\.json|src/data/rev-slides\.json)$')" ] || fail "release checkout $SMP is dirty (deploy-live --rebuild-main would refuse): $(git status --porcelain | head -3 | tr '\n' ' ')"
 git show origin/main:src/lib/yoof.mjs | grep -qE '^export const YOOF_PREVIEW = false;' || {
   say "YOOF_PREVIEW is not false on SMP origin/main: the campaign is not released. Nothing to do."; exit 0; }
 
