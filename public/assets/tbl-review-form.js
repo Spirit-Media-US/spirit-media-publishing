@@ -26,6 +26,8 @@
 	function wire(f) {
 		if (f.dataset.wired) return;
 		f.dataset.wired = '1';
+		// es/fr pages send their own messages (data-msgs); a page without them keeps the English ones above
+		var M = f.dataset.msgs ? JSON.parse(f.dataset.msgs) : MSG;
 		var out = f.querySelector('.tr-msg'),
 			btn = f.querySelector('button[type=submit]');
 		f.addEventListener('submit', (ev) => {
@@ -43,15 +45,15 @@
 				website: d.get('website') || '',
 			};
 			if (!body.stars) {
-				out.textContent = MSG.bad_stars;
+				out.textContent = M.bad_stars;
 				return;
 			}
 			if (!body.review) {
-				out.textContent = MSG.missing_review;
+				out.textContent = M.missing_review;
 				return;
 			}
 			btn.disabled = true;
-			out.textContent = 'Sending…';
+			out.textContent = M.sending || 'Sending…';
 			fetch(f.dataset.endpoint, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
@@ -68,13 +70,15 @@
 					} else {
 						btn.disabled = false;
 						out.textContent =
-							MSG[j && j.error] ||
+							M[j && j.error] ||
+							M.failed ||
 							'Sorry, your review could not be sent. Please try again in a moment.';
 					}
 				})
 				.catch(() => {
 					btn.disabled = false;
 					out.textContent =
+						M.offline ||
 						'Sorry, your review could not be sent. Please check your connection and try again.';
 				});
 		});

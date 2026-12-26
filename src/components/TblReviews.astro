@@ -9,8 +9,10 @@ import data from '../data/books/tbl-reviews.json';
 interface Props {
 	slug: string;
 	title: string;
+	/** the book page's language: es/fr pages carry the block in their language, like the order box */
+	lang?: 'en' | 'es' | 'fr';
 }
-const { slug, title } = Astro.props;
+const { slug, title, lang = 'en' } = Astro.props;
 const d = (data as Record<string, any>)[slug];
 const TBL = `https://thebelieverslibrary.com/books/${slug}`;
 const link = `${TBL}?from=spiritmediapublishing.com&ret=/books/${slug}/`;
@@ -24,13 +26,159 @@ const AUTHOR_SITE: Record<string, string> = {
 const site = AUTHOR_SITE[slug];
 // "here, on The Believer’s Library and on <site>": names only places that really show the block (M12: most books have no
 // author site that does, so the old "and on the author’s site" fallback would promise a place that does not exist)
-const places = [
-	'here',
-	d?.tbl_page === false ? '' : 'on The Believer’s Library',
-	site ? `on ${site}` : '',
-].filter(Boolean);
+const num = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : lang);
+const dec = (n: number) => (lang === 'en' ? n.toFixed(1) : n.toFixed(1).replace('.', ','));
+// THE BLOCK'S WORDS per language. es/fr reuse TBL's own review wording (community src/i18n: "Escribe una reseña", "Tu
+// valoración" / "Écrire un avis", "Votre note"). msgs = the form script's messages; en keeps the script's own.
+const W = {
+	en: {
+		h: 'Reader Reviews',
+		here: 'here',
+		tbl: 'on The Believer’s Library',
+		on: 'on',
+		and: 'and',
+		outOf: (v: string) => `${v} out of 5`,
+		stars: (v: string) => `${v} out of 5 stars`,
+		starsOn: (v: string, on: string) => `${v} out of 5 stars on ${on}`,
+		noRatings: 'No ratings yet',
+		from: (n: number) => `from ${num(n)} reader rating${n === 1 ? '' : 's'}`,
+		none: 'No reader ratings yet. Be the first to rate',
+		outside: (v: string, n: number, on: string) =>
+			`${v} out of 5 from ${num(n)} ${on} rating${n === 1 ? '' : 's'}`,
+		onSite: 'On',
+		reply: 'Reply from',
+		all: (n: number) =>
+			`View all ${num(n)} reader review${n === 1 ? '' : 's'} on The Believer’s Library, Spirit Media Publishing’s bookstore`,
+		read: 'Read and write reviews on The Believer’s Library, Spirit Media Publishing’s bookstore',
+		write: 'Write a review',
+		done: (w: string) =>
+			`Thank you! Please check your email and click the link to confirm your review. Once confirmed and checked, it will appear ${w}.`,
+		show1: 'Your review will appear everywhere',
+		show2: 'is shown:',
+		rating: 'Your rating',
+		star: (n: number) => `star${n > 1 ? 's' : ''}`,
+		review: 'Your review',
+		name: 'Your name (shown as first name + last initial)',
+		email: 'Your email (never shown; we send one link to confirm your review)',
+		city: 'City (optional)',
+		country: 'Country (optional)',
+		send: 'Send my review',
+		already: 'Already reading on The Believer’s Library?',
+		signIn: 'Sign in and review there',
+		praise: 'Praise for',
+		msgs: undefined as Record<string, string> | undefined,
+	},
+	es: {
+		h: 'Reseñas de lectores',
+		here: 'aquí',
+		tbl: 'en The Believer’s Library',
+		on: 'en',
+		and: 'y',
+		outOf: (v: string) => `${v} de 5`,
+		stars: (v: string) => `${v} de 5 estrellas`,
+		starsOn: (v: string, on: string) => `${v} de 5 estrellas en ${on}`,
+		noRatings: 'Todavía no hay valoraciones',
+		from: (n: number) => `según ${num(n)} ${n === 1 ? 'valoración' : 'valoraciones'} de lectores`,
+		none: 'Todavía no hay valoraciones de lectores. Sé el primero en valorar',
+		outside: (v: string, n: number, on: string) =>
+			`${v} de 5 según ${num(n)} ${n === 1 ? 'valoración' : 'valoraciones'} de ${on}`,
+		onSite: 'En',
+		reply: 'Respuesta de',
+		all: (n: number) =>
+			`${n === 1 ? 'Ver la reseña' : `Ver las ${num(n)} reseñas`} de lectores en The Believer’s Library, la librería de Spirit Media Publishing`,
+		read: 'Lee y escribe reseñas en The Believer’s Library, la librería de Spirit Media Publishing',
+		write: 'Escribe una reseña',
+		done: (w: string) =>
+			`¡Gracias! Revisa tu correo electrónico y haz clic en el enlace para confirmar tu reseña. Una vez confirmada y revisada, aparecerá ${w}.`,
+		show1: 'Tu reseña aparecerá en todos los lugares donde se muestra',
+		show2: ':',
+		rating: 'Tu valoración',
+		star: (n: number) => `estrella${n > 1 ? 's' : ''}`,
+		review: 'Tu reseña',
+		name: 'Tu nombre (se muestra el nombre y la inicial del apellido)',
+		email:
+			'Tu correo electrónico (nunca se muestra; te enviamos un enlace para confirmar tu reseña)',
+		city: 'Ciudad (opcional)',
+		country: 'País (opcional)',
+		send: 'Enviar mi reseña',
+		already: '¿Ya lees en The Believer’s Library?',
+		signIn: 'Inicia sesión y escribe tu reseña allí',
+		praise: 'Elogios para',
+		msgs: {
+			bad_stars: 'Elige una valoración con estrellas.',
+			missing_review: 'Escribe unas palabras en tu reseña.',
+			missing_name: 'Escribe tu nombre.',
+			bad_name: 'En la casilla del nombre, escribe tu nombre y no un correo electrónico.',
+			bad_email: 'Revisa tu correo electrónico.',
+			rate_limited:
+				'¡Gracias! Ya hemos recibido varias reseñas tuyas. Inténtalo de nuevo más tarde.',
+			challenge_failed: 'No pudimos verificar esta solicitud. Inténtalo de nuevo.',
+			origin_not_allowed:
+				'No se pueden enviar reseñas desde esta página. Escribe tu reseña en The Believer’s Library.',
+			not_found: 'No encontramos este libro. Escribe tu reseña en The Believer’s Library.',
+			sending: 'Enviando…',
+			failed: 'Lo sentimos, no se pudo enviar tu reseña. Inténtalo de nuevo en un momento.',
+			offline: 'Lo sentimos, no se pudo enviar tu reseña. Revisa tu conexión e inténtalo de nuevo.',
+		} as Record<string, string>,
+	},
+	fr: {
+		h: 'Avis des lecteurs',
+		here: 'ici',
+		tbl: 'sur The Believer’s Library',
+		on: 'sur',
+		and: 'et',
+		outOf: (v: string) => `${v} sur 5`,
+		stars: (v: string) => `${v} étoiles sur 5`,
+		starsOn: (v: string, on: string) => `${v} étoiles sur 5 sur ${on}`,
+		noRatings: 'Aucune note pour l’instant',
+		from: (n: number) => `d’après ${num(n)} note${n === 1 ? '' : 's'} de lecteurs`,
+		none: 'Aucune note de lecteur pour l’instant. Soyez le premier à noter',
+		outside: (v: string, n: number, on: string) =>
+			`${v} sur 5 d’après ${num(n)} note${n === 1 ? '' : 's'} ${on}`,
+		onSite: 'Sur',
+		reply: 'Réponse de',
+		all: (n: number) =>
+			`${n === 1 ? 'Voir l’avis' : `Voir les ${num(n)} avis`} de lecteurs sur The Believer’s Library, la librairie de Spirit Media Publishing`,
+		read: 'Lire et écrire des avis sur The Believer’s Library, la librairie de Spirit Media Publishing',
+		write: 'Écrire un avis',
+		done: (w: string) =>
+			`Merci ! Consultez votre boîte mail et cliquez sur le lien pour confirmer votre avis. Une fois confirmé et vérifié, il apparaîtra ${w}.`,
+		show1: 'Votre avis apparaîtra partout où figure',
+		show2: ' :',
+		rating: 'Votre note',
+		star: (n: number) => `étoile${n > 1 ? 's' : ''}`,
+		review: 'Votre avis',
+		name: 'Votre nom (affiché : prénom et initiale du nom)',
+		email: 'Votre e-mail (jamais affiché ; nous envoyons un lien pour confirmer votre avis)',
+		city: 'Ville (facultatif)',
+		country: 'Pays (facultatif)',
+		send: 'Envoyer mon avis',
+		already: 'Vous lisez déjà sur The Believer’s Library ?',
+		signIn: 'Connectez-vous et écrivez votre avis là-bas',
+		praise: 'Éloges pour',
+		msgs: {
+			bad_stars: 'Veuillez choisir une note en étoiles.',
+			missing_review: 'Veuillez écrire quelques mots pour votre avis.',
+			missing_name: 'Veuillez indiquer votre nom.',
+			bad_name: 'Dans la case du nom, indiquez votre nom et non une adresse e-mail.',
+			bad_email: 'Veuillez vérifier votre adresse e-mail.',
+			rate_limited:
+				'Merci ! Nous avons déjà reçu plusieurs avis de votre part. Veuillez réessayer plus tard.',
+			challenge_failed: 'Nous n’avons pas pu vérifier cette demande. Veuillez réessayer.',
+			origin_not_allowed:
+				'Les avis ne peuvent pas être envoyés depuis cette page. Écrivez votre avis sur The Believer’s Library.',
+			not_found: 'Ce livre est introuvable. Écrivez votre avis sur The Believer’s Library.',
+			sending: 'Envoi…',
+			failed: 'Désolé, votre avis n’a pas pu être envoyé. Veuillez réessayer dans un instant.',
+			offline: 'Désolé, votre avis n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.',
+		} as Record<string, string>,
+	},
+}[lang];
+const places = [W.here, d?.tbl_page === false ? '' : W.tbl, site ? `${W.on} ${site}` : ''].filter(
+	Boolean,
+);
 const where =
-	places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places.at(-1)}` : places[0];
+	places.length > 1 ? `${places.slice(0, -1).join(', ')} ${W.and} ${places.at(-1)}` : places[0];
 const stars = (v: number | null) => {
 	const n = Math.round(Number(v ?? 0) * 2) / 2;
 	const full = Math.floor(n);
@@ -53,13 +201,13 @@ const loader =
 {d && (
 	<section class="px-4 py-10 sm:px-6 lg:px-8" id="reader-reviews" data-tbl-reviews={slug}>
 		<div class="mx-auto max-w-3xl space-y-6 text-stone-800">
-			<h2 class="text-2xl font-bold text-ink">Reader Reviews</h2>
+			<h2 class="text-2xl font-bold text-ink">{W.h}</h2>
 			<div class="flex flex-wrap items-center gap-3" data-tbl-review-count={d.reviews}>
-				<span class="text-2xl tracking-widest text-amber-700" role="img" aria-label={d.ratings ? `${Number(d.avg).toFixed(1)} out of 5 stars` : 'No ratings yet'}>{stars(d.ratings ? d.avg : 0)}</span>
+				<span class="text-2xl tracking-widest text-amber-700" role="img" aria-label={d.ratings ? W.stars(dec(Number(d.avg))) : W.noRatings}>{stars(d.ratings ? d.avg : 0)}</span>
 				{d.ratings ? (
-					<span><strong>{Number(d.avg).toFixed(1)} out of 5</strong> from {d.ratings.toLocaleString('en-US')} reader rating{d.ratings === 1 ? '' : 's'}</span>
+					<span><strong>{W.outOf(dec(Number(d.avg)))}</strong>{` ${W.from(d.ratings)}`}</span>
 				) : (
-					<span>No reader ratings yet. Be the first to rate <em>{title}</em>.</span>
+					<span>{`${W.none} `}<em>{title}</em>.</span>
 				)}
 			</div>
 			{/* M8 outside ratings (Kevin L4284 "A yed": shown separately). Numbers only, NO link: SMP pages never link to
@@ -68,9 +216,9 @@ const loader =
 				const name = o.source === 'amazon' ? 'Amazon' : o.source === 'goodreads' ? 'Goodreads' : null;
 				return name && (
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stone-300 px-4 py-3" data-outside={o.source}>
-						<strong>On {name}</strong>
-						<span class="tracking-widest text-amber-700" role="img" aria-label={`${o.avg.toFixed(1)} out of 5 stars on ${name}`}>{stars(o.avg)}</span>
-						<span>{`${o.avg.toFixed(1)} out of 5 from ${o.count.toLocaleString('en-US')} ${name} rating${o.count === 1 ? '' : 's'}`}</span>
+						<strong>{`${W.onSite} ${name}`}</strong>
+						<span class="tracking-widest text-amber-700" role="img" aria-label={W.starsOn(dec(o.avg), name)}>{stars(o.avg)}</span>
+						<span>{W.outside(dec(o.avg), o.count, name)}</span>
 					</div>
 				);
 			})}
@@ -78,12 +226,12 @@ const loader =
 				<ul class="grid gap-4">
 					{d.items.map((it: any) => (
 						<li class="rounded-lg border border-stone-300 bg-white p-4" data-tbl-review-item>
-							{it.stars && <span class="tracking-widest text-amber-700" role="img" aria-label={`${it.stars} out of 5 stars`}>{stars(it.stars)}</span>}
+							{it.stars && <span class="tracking-widest text-amber-700" role="img" aria-label={W.stars(String(it.stars))}>{stars(it.stars)}</span>}
 							<p class="mt-2 leading-relaxed">{it.review.length > 700 ? `${it.review.slice(0, 700).replace(/\s+\S*$/, '')}…` : it.review}</p>
 							<p class="mt-1 text-[0.95rem] text-stone-600">{it.name}{it.date && ` · ${it.date}`}</p>
 							{it.reply && (
 								<div class="mt-3 border-t border-stone-200 pt-3" data-tbl-review-reply={it.reply.role}>
-									<p class="text-[0.95rem] font-semibold text-ink">Reply from {it.reply.role === 'author' ? it.reply.name : 'Spirit Media Publishing'}{it.reply.date && <span class="font-normal text-stone-600"> · {it.reply.date}</span>}</p>
+									<p class="text-[0.95rem] font-semibold text-ink">{`${W.reply} ${it.reply.role === 'author' ? it.reply.name : 'Spirit Media Publishing'}`}{it.reply.date && <span class="font-normal text-stone-600"> · {it.reply.date}</span>}</p>
 									<p class="mt-1 leading-relaxed">{it.reply.text}</p>
 								</div>
 							)}
@@ -93,31 +241,31 @@ const loader =
 			)}
 			{d.tbl_page !== false && <p>
 				<a href={link} class="font-semibold text-ink underline underline-offset-4">
-					{d.reviews ? `View all ${d.reviews.toLocaleString('en-US')} reader review${d.reviews === 1 ? '' : 's'} on The Believer’s Library, Spirit Media Publishing’s bookstore` : 'Read and write reviews on The Believer’s Library, Spirit Media Publishing’s bookstore'}
+					{d.reviews ? W.all(d.reviews) : W.read}
 				</a>
 			</p>}
 			<details class="tr-form rounded-lg border border-stone-300 bg-white p-4" data-tbl-review-form ontoggle={loader}>
-				<summary class="cursor-pointer list-none font-semibold text-ink" data-tbl-review-toggle>Write a review</summary>
-				<form class="tr-guest mt-4 grid gap-3" data-endpoint={API} data-work-key={slug} data-done={`Thank you! Please check your email and click the link to confirm your review. Once confirmed and checked, it will appear ${where}.`} novalidate>
-					<p class="text-[0.95rem]">Your review will appear everywhere <em>{title}</em> is shown: {where}.</p>
+				<summary class="cursor-pointer list-none font-semibold text-ink" data-tbl-review-toggle>{W.write}</summary>
+				<form class="tr-guest mt-4 grid gap-3" data-endpoint={API} data-work-key={slug} data-done={W.done(where)} data-msgs={W.msgs && JSON.stringify(W.msgs)} novalidate>
+					<p class="text-[0.95rem]">{`${W.show1} `}<em>{title}</em>{`${lang === 'en' ? ' ' : ''}${W.show2} ${where}.`}</p>
 					<fieldset class="flex flex-wrap gap-x-4 gap-y-1">
-						<legend class="mb-1 font-semibold">Your rating</legend>
-						{[5, 4, 3, 2, 1].map((n) => <label class="inline-flex gap-1"><input type="radio" name="stars" value={n} required /> {n} star{n > 1 ? 's' : ''}</label>)}
+						<legend class="mb-1 font-semibold">{W.rating}</legend>
+						{[5, 4, 3, 2, 1].map((n) => <label class="inline-flex gap-1"><input type="radio" name="stars" value={n} required /> {`${n} ${W.star(n)}`}</label>)}
 					</fieldset>
-					<label class="grid gap-1 font-semibold">Your review<textarea name="review" rows="5" maxlength="4000" required class="rounded border border-stone-300 p-2 font-normal"></textarea></label>
-					<label class="grid gap-1 font-semibold">Your name (shown as first name + last initial)<input name="name" maxlength="40" autocomplete="name" required class="rounded border border-stone-300 p-2 font-normal" /></label>
-					<label class="grid gap-1 font-semibold">Your email (never shown; we send one link to confirm your review)<input type="email" name="email" maxlength="254" autocomplete="email" required class="rounded border border-stone-300 p-2 font-normal" /></label>
-					<label class="grid gap-1 font-semibold">City (optional)<input name="city" maxlength="60" autocomplete="address-level2" class="rounded border border-stone-300 p-2 font-normal" /></label>
-					<label class="grid gap-1 font-semibold">Country (optional)<input name="country" maxlength="60" autocomplete="country-name" class="rounded border border-stone-300 p-2 font-normal" /></label>
+					<label class="grid gap-1 font-semibold">{W.review}<textarea name="review" rows="5" maxlength="4000" required class="rounded border border-stone-300 p-2 font-normal"></textarea></label>
+					<label class="grid gap-1 font-semibold">{W.name}<input name="name" maxlength="40" autocomplete="name" required class="rounded border border-stone-300 p-2 font-normal" /></label>
+					<label class="grid gap-1 font-semibold">{W.email}<input type="email" name="email" maxlength="254" autocomplete="email" required class="rounded border border-stone-300 p-2 font-normal" /></label>
+					<label class="grid gap-1 font-semibold">{W.city}<input name="city" maxlength="60" autocomplete="address-level2" class="rounded border border-stone-300 p-2 font-normal" /></label>
+					<label class="grid gap-1 font-semibold">{W.country}<input name="country" maxlength="60" autocomplete="country-name" class="rounded border border-stone-300 p-2 font-normal" /></label>
 					<label class="absolute -left-[9999px]" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
-					<button type="submit" class="justify-self-start rounded bg-ink px-4 py-2 font-semibold text-white">Send my review</button>
+					<button type="submit" class="justify-self-start rounded bg-ink px-4 py-2 font-semibold text-white">{W.send}</button>
 					<p class="tr-msg min-h-[1.4em]" role="status" aria-live="polite"></p>
 				</form>
-				{d.tbl_page !== false && <p class="mt-3 text-[0.95rem]">Already reading on The Believer’s Library? <a href={`https://thebelieverslibrary.com/books/sign-in?next=/books/${slug}%23reviews`} class="underline">Sign in and review there</a>.</p>}
+				{d.tbl_page !== false && <p class="mt-3 text-[0.95rem]">{`${W.already} `}<a href={`https://thebelieverslibrary.com/books/sign-in?next=/books/${slug}%23reviews`} class="underline">{W.signIn}</a>.</p>}
 			</details>
 			{d.praise.length > 0 && (
 				<div data-tbl-praise={slug}>
-					<h2 class="text-2xl font-bold text-ink">Praise for <em>{title}</em></h2>
+					<h2 class="text-2xl font-bold text-ink">{`${W.praise} `}<em>{title}</em></h2>
 					<ul class="mt-4 grid gap-4">
 						{d.praise.map((p: any) => (
 							<li class="rounded-lg border border-stone-300 bg-white p-4">
