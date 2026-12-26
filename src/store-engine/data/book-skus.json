@@ -3120,6 +3120,12 @@
 			}
 		}
 	},
+	"_about_not_at_printer": "NOT AT THE PRINTER (2026-12-26): one line per BOOK whose print rows stay under skus (price, ISBN, spec unchanged) but are read as `pending`: not sold, fed or given an Offer on any site. The value is the date it was taken off. Back on sale = delete the book's line, once its ISBNs are in src/data/books/printer-titles.json (scripts/store-checkout.test.mjs fails the build otherwise). A book's eBook and audiobook are not affected.",
+	"not_at_printer": {
+		"audacious-generosity": "2026-12-26",
+		"the-fairies-and-the-elf-king": "2026-12-26",
+		"you-can-too": "2026-12-26"
+	},
 	"_about_pending": "PENDING (Kevin 2026-11-20, Outrageously Loved: \"build SMP page for this book with bulk pricing discount\"): one row per book FORMAT whose book has its SMP page but is NOT sold yet (no Ingram title). NEVER under \"skus\": every print path, the merchant feed and the checkout read skus, so a pending row is never sold, fed or given an Offer. The page reads it for its price and its own bulk_tiers ([{min, pct}], that SKU's quantity only, US only). Going on sale = moving the row into skus with its ingram_title, spec and a measured US cost in book-us-costs.json (the engine charges a tier only at or above floor_usd on that measured cost: storeEngine.bookTierFor). AMAZON (Kevin 2026-12-08 14:12Z, deploy ledger #3 \"Swap our buy for their Amazon.\"): a pending row with sku_status \"amazon\" is an author title NOT on Ingram that we cannot fulfil; its page shows a \"Buy on Amazon\" button per format to amazon_url (that format's live Amazon page, verified with bin/amazon-book.mjs + curl 200 on amazon_checked) in place of the order box, and no price of ours. amazon_url null = no live Amazon page for that format, so no button. Selling it again = moving the row back into skus once it has an Ingram title.",
 	"pending": {
 		"outrageously-loved-pb": {

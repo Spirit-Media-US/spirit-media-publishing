@@ -469,7 +469,7 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 	const set = JSON.parse(fs.readFileSync(new URL('../src/data/books/shipset-v2.json', import.meta.url), 'utf8'));
 	const sold = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/books.json', import.meta.url), 'utf8')).books;
 	const dist = new URL('../dist/books/', import.meta.url);
-	const REG = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const REG = (await import('../src/store-engine/lib/order-pricing.ts')).SOLD_ROWS; // the print rows on sale
 	assert.equal(set.titles.length, 150); // + 1 (Beloved Daily, Kevin L5458 2026-12-22: page, eBook sold now, PB pending Ingram) + 1 (Co-Co, alias la perrita Lázaro, Kevin L4752 2026-12-11: Spanish edition page, Buy on Amazon until Ingram) + 1 (Make Me Feel Important, Kevin 2026-11-24: pre-order page, PB + HB sold now, ships at release) + 30 (3fu) + 8 (3gc) + 6 (3ge) + 5 (3gf) + 1 (3gi) + 3 (3gk) + 2 (3gl) + 5 (3gs) + 84 (pmprint lane 5, 2026-11-16: lane-0 intake PRINT + DIGITAL-ONLY) + 1 (Outrageously Loved, Kevin 2026-11-20: page + bulk tiers, not sold yet) + 2 (Seed of David Book Two + Your Time, Kevin 2026-11-16 'we want book page for every book for SEO/AEO even if we can't sell it', worker L 2026-11-21)
 	// BOOK PAGES SWITCH: production builds only Kevin-approved pages (src/data/books/pages-live.json);
 	// a BOOKS_PREVIEW_ALL=1 preview builds every one. An unapproved page that builds on production fails here.
@@ -1448,6 +1448,47 @@ const OL = 'outrageously-loved-pb';
 const engineDeps = (first = false) => ({ enabled: true, isFirstOrder: async () => first, firstOrderPromo: async () => (first ? 'promo_1' : null) });
 const A_SMP = 'https://spiritmediapublishing.com/store-checkout';
 
+// PRINTER LIST (deploy OPS 2026-12-26): a print row on sale must be a title Ingram prints for us (src/data/books/
+// printer-titles.json, read from our title list on its `read` date), else we take money for a book nobody can print.
+const PRINTER = JSON.parse(fs.readFileSync(new URL('../src/data/books/printer-titles.json', import.meta.url), 'utf8'));
+const notPrintable = (rows, list) => Object.entries(rows).filter(([, r]) => !Object.hasOwn(list, String(r.isbn).replace(/\D/g, ''))).map(([sku]) => sku);
+test('every print row on sale is a title at the printer (printer-titles.json); the build fails naming the row', async () => {
+	const { SOLD_ROWS } = await import('../src/store-engine/lib/order-pricing.ts');
+	assert.match(PRINTER.read, /^\d{4}-\d{2}-\d{2}$/);
+	assert.ok(Object.keys(SOLD_ROWS).length > 50, 'rows on sale');
+	assert.deepEqual(notPrintable(SOLD_ROWS, PRINTER.isbns), [], 'on sale but not at the printer: add the book to not_at_printer in book-skus.json');
+	// failure path: a row whose ISBN is not on the list is named
+	const [sku, row] = Object.entries(SOLD_ROWS)[0];
+	assert.deepEqual(notPrintable({ [sku]: { ...row, isbn: '9790000000000' } }, PRINTER.isbns), [sku]);
+});
+
+test('a book under not_at_printer: no print SKU is sold, alone or in a mixed cart or with its eBook; pages show no print Offer or form', async () => {
+	const reg = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8'));
+	const { BOOK_SKUS, PENDING_SKUS, NOT_AT_PRINTER_SKUS } = await import('../src/store-engine/lib/order-pricing.ts');
+	const { checkoutForm, mixedCheckoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const books = Object.keys(reg.not_at_printer);
+	const skus = Object.entries(reg.skus).filter(([, r]) => books.includes(r.book)).map(([k]) => k);
+	assert.deepEqual([...NOT_AT_PRINTER_SKUS].sort(), [...skus].sort());
+	for (const b of books) assert.ok(skus.some((k) => reg.skus[k].book === b), `${b}: names a book with print rows`);
+	const feed = ['merchant-feed.xml', 'openai-feed.jsonl', 'openai-feed.json'].map((f) => new URL(`../dist/${f}`, import.meta.url)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('');
+	for (const sku of skus) {
+		assert.ok(!BOOK_SKUS[sku] && PENDING_SKUS.includes(sku), `${sku}: pending, not sold`);
+		const eb = `${reg.skus[sku].book}-ebook`;
+		for (const counts of [{ [sku]: 1 }, { 'the-pyramid-principle-pb': 1, [sku]: 1 }, ...(reg.ebooks[eb] ? [{ [eb]: 1, [sku]: 1 }] : [])]) {
+			const r = await post({ counts, country: 'US', returnPath: `/books/${reg.skus[sku].book}/` });
+			assert.equal(r.status, 400, JSON.stringify(counts));
+			assert.equal(r.json.error, 'invalid_selection', JSON.stringify(counts));
+			assert.equal(r.calls.filter((u) => u.includes('checkout/sessions')).length, 0, `${sku}: no session`);
+		}
+		for (const form of [checkoutForm, mixedCheckoutForm]) assert.ok(!('form' in (await form({ counts: { [sku]: 1 }, country: 'US' }, A_SMP, engineDeps()))), `${sku}: the engine builds no form`);
+		assert.ok(!feed.includes(`<g:id>${sku}<`) && !feed.includes(`"${sku}"`), `${sku}: in no feed`);
+		const page = new URL(`../dist/books/${reg.skus[sku].book}/index.html`, import.meta.url);
+		if (!fs.existsSync(page)) continue;
+		const html = fs.readFileSync(page, 'utf8');
+		assert.ok(!html.includes(`name="${sku}"`) && !html.includes(`"sku":"${sku}"`), `${sku}: no quantity field, no Offer`);
+	}
+});
+
 test('OL bulk tiers: 9 = list, 10 = 20%, 24 = 20%, 25 = 30%, 99 = 30%, 100 = 40%; US only; units $9.99/$7.99/$6.99/$5.99', async () => {
 	const { bookTierPct, BOOK_BULK_TIERS, PENDING_SKUS, unitAfter } = await import('../src/store-engine/lib/order-pricing.ts');
 	assert.ok(PENDING_SKUS.includes(OL), 'OL is a pending row');
@@ -1946,7 +1987,7 @@ test('UA ship-to: a BOOK and a BIBLE each get the ONE -$30 Nova Poshta credit, n
 test('UA ship-to: a BOOK nets >= its floor AFTER the credit (modelled NP cost + handling fee); a Bible stays fee-free', async () => {
 	const { netPerItemUsd, handlingFeeCents, forwarderLandedUsd, floorForSku, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	const ua = countryFor('UA');
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {
@@ -2026,7 +2067,7 @@ test('UA unchanged byte-for-byte vs the pre-PH-change golden: forms, $30 credit 
 	const { handlingFeeCents, netPerItemUsd } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const gold = JSON.parse(fs.readFileSync(new URL('./fixtures/ua-forwarder-golden.json', import.meta.url), 'utf8'));
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	const deps = { ...engineDeps(true), forwarderCoupon: async () => 'NOVA_POSHTA_30' };
 	const norm = (o) => JSON.parse(JSON.stringify(o).replace(/date=\d{4}-\d{2}-\d{2}/g, 'date=D'));
 	const carts = [
@@ -2042,7 +2083,8 @@ test('UA unchanged byte-for-byte vs the pre-PH-change golden: forms, $30 credit 
 	assert.deepEqual(shipToCredit('UA', ['the-pyramid-principle-hb', 'moms-hb', 'soar-to-success-pb']), gold.credit);
 	assert.equal(gold.credit.cents, 3000);
 	const ua = countryFor('UA');
-	const skus = Object.keys(gold.nets);
+	const { NOT_AT_PRINTER_SKUS } = await import('../src/store-engine/lib/order-pricing.ts');
+	const skus = Object.keys(gold.nets).filter((k) => !NOT_AT_PRINTER_SKUS.includes(k)); // off sale = no fee to compare
 	assert.ok(skus.length >= 200, `golden SKUs: ${skus.length}`);
 	for (const sku of skus) {
 		const list = bs[sku]?.list_cents ?? 9999;
@@ -2145,7 +2187,7 @@ test('PH ship-to: books ride the route too (scope all), NO credit; each book net
 	assert.ok(soarLine, 'the book line still carries its (small) handling fee');
 	// checkout charges SOAR PB at its raised list $10.99 (US 30% list raise, Kevin 2026-12-08 "1B"): its PH fee is $2.99
 	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 299);
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {
 		const landed = forwarderLandedUsd(sku, ph.forwarder);
