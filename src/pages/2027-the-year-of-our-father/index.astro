@@ -209,7 +209,23 @@ const schema = {
 		<!-- TODAY'S HONOREE -->
 		<section id="today" class="yt relative scroll-mt-20 overflow-hidden px-6 py-14 text-white lg:px-8 lg:py-24">
 			<div class="mx-auto max-w-6xl">
-				{today ? (
+				{today && !today.photo && today.cardEmbed ? (
+					<div class="grid items-center gap-8 md:grid-cols-[5fr_7fr] lg:gap-16">
+						<figure class="mx-auto w-full max-w-[594px]">
+							<div set:html={today.cardEmbed.html} aria-label={today.cardEmbed.title} />
+							{today.cardEmbed.caption && <figcaption class="mt-2 text-sm text-stone-200">{today.cardEmbed.caption}</figcaption>}
+						</figure>
+						<a href={`${BASE}${today.slug}/`} class="group block">
+							<p class="eyebrow yh-gold">{DAY_NAME}</p>
+							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time></p>
+							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
+							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
+							<p class="mt-1 text-stone-100">{today.role}</p>
+							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
+							<span class="mt-6 inline-block rounded-md bg-white px-6 py-3 font-semibold text-ink-soft transition-colors group-hover:bg-[#ffd98a]">Read why we honor {today.name} →</span>
+						</a>
+					</div>
+				) : today ? (
 					<>
 					<a href={`${BASE}${today.slug}/`} class="group grid items-center gap-8 md:grid-cols-[5fr_7fr] lg:gap-16">
 						<div class="yt-frame relative mx-auto w-full max-w-md overflow-hidden rounded-2xl">

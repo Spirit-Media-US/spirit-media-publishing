@@ -87,11 +87,4 @@ gallery:
     credit: "Dante Bowe"
     sourceUrl: "https://www.dantebowe.com/"
     focus: "34% 62%"
-embeds:
-  - youtubeId: "zwvSKPOaQVg"
-    title: "Joyful, Dante Bowe, official music video"
-  - youtubeId: "iYVStLLhh9k"
-    title: "The Blood, Dante Bowe, live"
-  - youtubeId: "B5XrfAw163w"
-    title: "A Conversation with Dante Bowe"
 ---

@@ -1,28 +1,21 @@
 ---
-// Why we honor: the reason beside a photo of the person, or drawn art with the song's year.
-import { motifFor, paletteFor, pixels, seedFor, sized } from './art.mjs';
+// Why we honor: the reason beside a real photo of the person (pm2027 section E1, Kevin L5714). No photo = the text
+// alone, full width: never drawn art where the person belongs.
+import { pixels, sized } from './art.mjs';
 import Credit from './Credit.astro';
-import SongArt from './SongArt.astro';
 
-const { h } = Astro.props;
-const pal = paletteFor(h.date);
-const p = h.whyPhoto;
+const { h, photo = h.whyPhoto } = Astro.props;
+const p = photo;
 const px = p ? pixels(p.src) : null;
-const year = h.songs[0].year;
 ---
 
 <section class="why">
-	<div class="g">
-		{p ? (
+	<div class:list={['g', { solo: !p }]}>
+		{p && (
 			<figure>
-				<img src={sized(p.src, 1024)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
+				<img src={sized(p.src, 1024)} alt={p.alt} width={px.w} height={px.h} loading="lazy" style={`max-width:${px.w}px`} />
 				<figcaption>{p.caption && <strong class="cap">{p.caption}</strong>}<Credit photo={p} /></figcaption>
 			</figure>
-		) : (
-			<div class="panel" style={`background:${pal.bg}`}>
-				<SongArt motif={motifFor(h.date, 2)} palette={pal} seed={seedFor(h.date) + 3} class="fill" />
-				<p class="label">{year && <strong>{year}</strong>}<span>"{h.songs[0].title}"</span></p>
-			</div>
 		)}
 		<div>
 			<h2 class="type-section-heading text-ink-soft">Why we honor {h.name}</h2>
@@ -43,5 +36,5 @@ const year = h.songs[0].year;
 	.label strong { display: block; font-size: 3.6rem; line-height: 1; font-weight: 800; }
 	.label span { font-style: italic; font-size: 1.3rem; }
 	.text { margin-top: 1.25rem; font-size: 1.15rem; line-height: 1.8; color: var(--color-stone-700); }
-	@media (min-width: 1024px) { .why { padding: 5.5rem 2rem; } .g { grid-template-columns: 1.15fr 1fr; gap: 4rem; } .panel { height: 460px; } }
+	@media (min-width: 1024px) { .why { padding: 5.5rem 2rem; } .g { grid-template-columns: 1.15fr 1fr; gap: 4rem; } .g.solo { grid-template-columns: 1fr; max-width: 52rem; } }
 </style>

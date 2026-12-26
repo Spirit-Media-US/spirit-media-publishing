@@ -10,6 +10,19 @@ const { h, motif = 'record' } = Astro.props;
 ---
 
 <article class="flex h-full flex-col">
+	{!h.photo && h.cardEmbed ? (
+		<>
+			{/* the owner's embed, whole and unaltered, credit bar showing; it has its own links, so it sits outside ours */}
+			<div class="owner-embed overflow-hidden rounded-xl bg-ink-soft" set:html={h.cardEmbed.html} aria-label={h.cardEmbed.title} />
+			{h.cardEmbed.caption && <p class="mt-1 text-xs leading-snug text-stone-700">{h.cardEmbed.caption}</p>}
+			<a href={`${BASE}${h.slug}/`} class="mt-2 block rounded-xl bg-ink-soft px-4 py-3 text-white">
+				<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
+				<span class="mt-1 block font-serif text-lg font-bold leading-tight text-white sm:text-2xl">{h.name}</span>
+				<span class="mt-1 block text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</span>
+			</a>
+		</>
+	) : (
+	<>
 	<a href={`${BASE}${h.slug}/`} class="honoree-card group relative block overflow-hidden rounded-xl bg-ink-soft text-white">
 		{h.photo ? (
 			<img src={crop(h.photo.src, 480, 640, 0.5, 0.42)} alt={h.photo.alt} width="480" height="640" loading="lazy" decoding="async" class="honoree-art" />
@@ -27,9 +40,12 @@ const { h, motif = 'record' } = Astro.props;
 			<Credit photo={h.photo} cropped />
 		</p>
 	)}
+	</>
+	)}
 </article>
 
 <style>
+	.owner-embed :global(a), .owner-embed :global(iframe) { max-width: 100%; }
 	.honoree-card {
 		aspect-ratio: 5 / 8;
 		box-shadow: 0 10px 26px -14px rgb(26 23 20 / 0.55);

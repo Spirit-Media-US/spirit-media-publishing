@@ -57,4 +57,16 @@ sources:
     url: "https://en.wikipedia.org/wiki/Good_Good_Father"
   - label: "Hymnary.org"
     url: "https://hymnary.org/text/o_ive_heard_a_thousand_stories"
+cardEmbed:
+  provider: "getty"
+  html: "<a id='yKQVtuxXQflafnfI2kltdg' class='gie-single' href='https://www.gettyimages.com/detail/614198630' target='_blank' style='color:#a7a7a7;text-decoration:none;font-weight:normal !important;border:none;display:inline-block;'>Embed from Getty Images</a><script>window.gie=window.gie||function(c){(gie.q=gie.q||[]).push(c)};gie(function(){gie.widgets.load({id:'yKQVtuxXQflafnfI2kltdg',sig:'v59BB9bVlWZeWajAn8A6aOpuF42E3nTV8A2VLDQN1I0=',w:'594px',h:'396px',items:'614198630',caption: false ,tld:'com',is360: false })});</script><script src='//embed-cdn.gettyimages.com/widgets.js' charset='utf-8' async></script>"
+  title: "Pat Barrett and Tony Brown perform at the 2016 Dove Awards Pre-Show"
+  caption: "Tony Brown, right, with Pat Barrett at the 2016 Dove Awards Pre-Show"
+embeds:
+  - provider: "getty"
+    html: "<a id='6OxR2YtNS7ZeTFVFXzhXNw' class='gie-single' href='https://www.gettyimages.com/detail/614198606' target='_blank' style='color:#a7a7a7;text-decoration:none;font-weight:normal !important;border:none;display:inline-block;'>Embed from Getty Images</a><script>window.gie=window.gie||function(c){(gie.q=gie.q||[]).push(c)};gie(function(){gie.widgets.load({id:'6OxR2YtNS7ZeTFVFXzhXNw',sig:'qPz50ZhyJPgpbCFe5agN5Xu0GHgOL71btuN6x9-YiZA=',w:'594px',h:'396px',items:'614198606',caption: false ,tld:'com',is360: false })});</script><script src='//embed-cdn.gettyimages.com/widgets.js' charset='utf-8' async></script>"
+    title: "47th Annual GMA Dove Awards - Pre-Show"
+  - provider: "getty"
+    html: "<a id='Vv2JGREJQ6JgGPv9Uzb5ww' class='gie-single' href='https://www.gettyimages.com/detail/614198648' target='_blank' style='color:#a7a7a7;text-decoration:none;font-weight:normal !important;border:none;display:inline-block;'>Embed from Getty Images</a><script>window.gie=window.gie||function(c){(gie.q=gie.q||[]).push(c)};gie(function(){gie.widgets.load({id:'Vv2JGREJQ6JgGPv9Uzb5ww',sig:'413fBCUgA-Aeg7hph2uGqijkcCbzKV4VokmqA2GktRI=',w:'594px',h:'396px',items:'614198648',caption: false ,tld:'com',is360: false })});</script><script src='//embed-cdn.gettyimages.com/widgets.js' charset='utf-8' async></script>"
+    title: "47th Annual GMA Dove Awards - Pre-Show"
 ---

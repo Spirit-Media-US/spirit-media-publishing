@@ -60,4 +60,21 @@ sources:
     url: "https://en.wikipedia.org/wiki/Jonathan_David_%26_Melissa_Helser"
   - label: "jonathanhelser.com"
     url: "https://jonathanhelser.com/"
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/30a1e022951bbf835930e98bb164e44abfd5cf31-1024x684.jpg"
+  alt: "Black and white photo of Jonathan David Helser singing with an acoustic guitar on stage"
+  credit: "Elijah Pantino"
+  sourceUrl: "https://www.flickr.com/photos/135916193@N02/25067934828/"
+  focus: "46% 28%"
+gallery:
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/bdd621f1b5ba64f32d2186ae846abbb03aeb3897-2304x1536.jpg"
+    alt: "Melissa and Jonathan David Helser leading worship, his arms raised"
+    credit: "Jonathan David & Melissa Helser"
+    sourceUrl: "https://www.jonathanhelser.com/about"
+    focus: "68% 38%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/b31257db9c261b56faa98d07a0e6f6c960b81581-2304x1536.jpg"
+    alt: "Jonathan David and Melissa Helser smiling at each other in a field at sunset"
+    credit: "Jonathan David & Melissa Helser"
+    sourceUrl: "https://www.jonathanhelser.com/"
+    focus: "47% 43%"
 ---

@@ -87,11 +87,4 @@ gallery:
     credit: "Meg McCauley"
     sourceUrl: "https://scottkelby.com/guest-blog-music-photographer-meg-mccauley/"
     focus: "54% 49%"
-embeds:
-  - youtubeId: "85B_DpmMunk"
-    title: "Omemma, Chandler Moore, Live in Los Angeles"
-  - youtubeId: "JV-51c-LkJE"
-    title: "All, Chandler Moore with Naomi Raine, Live in Los Angeles"
-  - youtubeId: "sbJNUODxK_8"
-    title: "Talk To Me: Chandler Moore"
 ---

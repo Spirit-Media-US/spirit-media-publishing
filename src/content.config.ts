@@ -82,8 +82,23 @@ const embed = z.union([
 				"embed links only to the owner's own host",
 			),
 		title: z.string(),
+		/** A plain line under the embed (e.g. who is who); the embed's own credit bar stays as printed. */
+		caption: z.string().optional(),
 	}),
 ]);
+/** Getty-style embed used IN PLACE of a card photo when no file can be used (brief D, Tony Brown). */
+const ownerEmbed = z.object({
+	provider: z.enum(['getty', 'instagram', 'x', 'facebook']),
+	html: z
+		.string()
+		.refine(
+			(s) =>
+				[...s.matchAll(/(?:src|href)=["']([^"']+)["']/gi)].every((m) => EMBED_HOSTS.test(m[1])),
+			"embed links only to the owner's own host",
+		),
+	title: z.string(),
+	caption: z.string().optional(),
+});
 
 const moment = z.object({
 	year: z.string(),
@@ -182,6 +197,8 @@ const honorees = defineCollection({
 		gallery: z.array(photo).max(6).default([]),
 		/** Official embeds of the person (credit as the embed prints it). Not counted as photos by the checker. */
 		embeds: z.array(embed).max(6).default([]),
+		/** No usable photo file: the owner's embed shown whole as the card picture (hub card + page top). */
+		cardEmbed: ownerEmbed.optional(),
 	}),
 });
 

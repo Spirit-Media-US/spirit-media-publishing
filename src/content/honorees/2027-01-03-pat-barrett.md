@@ -58,4 +58,21 @@ sources:
     url: "https://en.wikipedia.org/wiki/Pat_Barrett_(musician)"
   - label: "Wikidata Q111340943"
     url: "https://www.wikidata.org/wiki/Q111340943"
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/852c9b6b0dc298a92be014200a1e4991aa70e37d-2560x1440.jpg"
+  alt: "Pat Barrett in a plaid jacket, looking at the camera against a pale grey background"
+  credit: "Capitol Christian Music Group"
+  sourceUrl: "https://www.capitolcmglabelgroup.com/artist/pat-barrett-0/"
+  focus: "42% 37%"
+gallery:
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/cce60c44b140bdf43027833b379861d471d26b08-2000x800.jpg"
+    alt: "Pat Barrett in a brown hat standing in front of trees"
+    credit: "American Songwriter"
+    sourceUrl: "https://americansongwriter.com/pat-barrett-shares-his-process-of-working-out-faith/"
+    focus: "47% 38%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/d6c77eb3ad8b61e33a1932c2455171410689ea21-4383x6575.jpg"
+    alt: "Pat Barrett crouching and laughing in a plaid jacket"
+    credit: "Worship Together"
+    sourceUrl: "https://www.worshiptogether.com/worship-leaders/pat-barrett/"
+    focus: "44% 33%"
 ---

@@ -95,11 +95,4 @@ gallery:
     credit: "Tony Somervell, via Flickr"
     sourceUrl: "https://www.flickr.com/photos/tony-portfolio/3697960764/"
     focus: "39% 27%"
-embeds:
-  - youtubeId: "BdVQNyQmdM4"
-    title: "Stuart Townend tells the story behind How Deep the Father's Love for Us"
-  - youtubeId: "qCHWhDim-ls"
-    title: "Stuart Townend plays How Deep the Father's Love, Worship Together Session"
-  - youtubeId: "JRM15D6gOnI"
-    title: "Stuart Townend guitar lesson on How Deep the Father's Love"
 ---
