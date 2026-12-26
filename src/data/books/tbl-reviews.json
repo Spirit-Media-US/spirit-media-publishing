@@ -33,14 +33,21 @@
 		"reviews": 1,
 		"items": [
 			{
-				"name": "konstantinos.dalalas",
+				"name": "A reader",
 				"stars": 5,
 				"review": "Audacious Generosity is a book that touches you deep in your heart, and it must be read by everyone.",
 				"date": "2026-12-18"
 			}
 		],
 		"praise": [],
-		"outside": []
+		"outside": [
+			{
+				"source": "amazon",
+				"avg": 4.7,
+				"count": 77,
+				"url": "https://www.amazon.com/dp/B0D76MS84M"
+			}
+		]
 	},
 	"become": {
 		"tbl_page": true,
