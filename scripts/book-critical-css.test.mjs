@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { couldMatch, firstScreen, namesIn, subset } from './book-critical-css.mjs';
+import { couldMatch, firstScreen, firstSections, namesIn, subset } from './book-critical-css.mjs';
+import { FIRST_SCREEN_PAGES } from './first-screen-pages.mjs';
 
 const HTML =
 	'<body class="b"><header class="h lg:block"></header><main><section><h1 class="md:grid-cols-2 w-1.5" data-x>t</h1><form id="order"></form></section><section class="below"></section></main></body>';
@@ -11,6 +12,12 @@ const N = namesIn(firstScreen(HTML));
 test('the first screen ends with the section that holds the order box', () => {
 	assert.ok(N.classes.has('md:grid-cols-2') && N.ids.has('order') && !N.classes.has('below'));
 	assert.equal(firstScreen('<body><p>no main</p></body>'), null);
+});
+test('other pages: up to the end of the third section, or the whole body', () => {
+	const four = '<body><main><section>1</section><section>2</section><section>3</section><section>4</section></main></body>';
+	assert.ok(firstSections(four).endsWith('3') && !firstSections(four).includes('4'));
+	assert.equal(firstSections('<body><p>x</p></body>'), '<body><p>x</p></body>');
+	assert.equal(firstSections('no body'), null);
 });
 test('selectors: used ones stay (escapes, :not, attributes), unused and hover ones go', () => {
 	for (const s of ['.h', '.md\\:grid-cols-2', '.w-1\\.5', 'h1[data-x]', '#order', '.h:not(.zzz)', '*', ':root', '.b>.h'])
@@ -48,4 +55,18 @@ test('every built book page carries the desktop columns and the cover size befor
 		assert.match(first, /\.book-cover(\[[^\]]*\])?\{/, p);
 		assert.equal(h.match(/<link rel="stylesheet"[^>]*media="print"/g).length, h.match(/<style data-first-screen>/g).length, p);
 	}
+});
+test('every page listed in first-screen-pages.mjs is built and carries the copy; no unlisted page does', () => {
+	const dist = path.resolve('dist');
+	const has = (f) => {
+		const h = fs.readFileSync(path.join(dist, f), 'utf8');
+		const n = (h.match(/<style data-first-screen>/g) ?? []).length;
+		assert.ok(n === 0 || n === h.match(/<link rel="stylesheet"[^>]*media="print"/g).length, f);
+		return n > 0;
+	};
+	for (const f of FIRST_SCREEN_PAGES) {
+		assert.ok(fs.existsSync(path.join(dist, f)), `${f} is listed in scripts/first-screen-pages.mjs but is not built: page renamed or removed?`);
+		assert.ok(has(f), f);
+	}
+	for (const f of ['index.html', 'about/index.html', 'bookstore/index.html', 'publishing/index.html']) assert.equal(has(f), false, f);
 });
