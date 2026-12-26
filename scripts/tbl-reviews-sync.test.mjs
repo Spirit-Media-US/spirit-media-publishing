@@ -70,3 +70,10 @@ test('the site-wide security header lets the review form reach TBL (it did not u
 	const site = h.slice(h.indexOf('/*\n'), h.indexOf('\n/_astro/*'));
 	assert.match(site, /connect-src [^;\n]*https:\/\/thebelieverslibrary\.com[ ;]/);
 });
+test('the site-wide security header lets the bot check load, as one exact host in script-src and frame-src only', () => {
+	const h = fs.readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+	const csp = h.slice(h.indexOf('/*\n'), h.indexOf('\n/_astro/*')).match(/Content-Security-Policy: (.*)/)[1];
+	const having = csp.split(';').filter((d) => / https:\/\/challenges\.cloudflare\.com( |$)/.test(d));
+	assert.deepEqual(having.map((d) => d.trim().split(' ')[0]), ['script-src', 'frame-src']);
+	assert.doesNotMatch(csp, /\*\.cloudflare\.com/);
+});
