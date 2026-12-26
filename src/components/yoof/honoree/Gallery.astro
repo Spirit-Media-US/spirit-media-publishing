@@ -1,0 +1,52 @@
+---
+// Photos of the honoree at work, uncropped, on black, each with its own credit linked to its source; then official
+// embeds (YouTube / Getty / social) through the owner's own player, credit as the embed prints it. Never above real size.
+import { pixels, sized } from './art.mjs';
+import Credit from './Credit.astro';
+
+const { heading, photos = [], embeds = [] } = Astro.props;
+---
+
+<section class="gal">
+	<h2 class="type-section-heading">{heading}</h2>
+	<div class="row">
+		{photos.map((p) => {
+			const px = pixels(p.src);
+			return (
+				<figure style={`--ar:${(px.w / px.h).toFixed(3)};--pw:${px.w}px`}>
+					<img src={sized(p.src, 1600)} alt={p.alt} width={px.w} height={px.h} loading="lazy" />
+					<figcaption>{p.caption && <strong>{p.caption}</strong>}<Credit photo={p} /></figcaption>
+				</figure>
+			);
+		})}
+		{embeds.filter((e) => !('youtubeId' in e)).map((e) =>
+			'youtubeId' in e ? (
+				<div class="embed yt">
+					<iframe src={`https://www.youtube.com/embed/${e.youtubeId}`} title={e.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+				</div>
+			) : (
+				<figure class="embed-fig">
+					<div class="embed" data-provider={e.provider} aria-label={e.title} set:html={e.html} />
+					{e.caption && <figcaption>{e.caption}</figcaption>}
+				</figure>
+			),
+		)}
+	</div>
+</section>
+
+<style>
+	.gal { background: #0b0a12; padding: 3.5rem 0 3rem; }
+	h2 { color: #fff; text-align: center; margin-bottom: 2rem; padding-inline: 1.5rem; }
+	/* justified rows (pm2027 E3): each photo grows in proportion to its shape, so every photo in a row has the same height
+	   and no cell is left empty; nothing is cropped and a photo never exceeds its real width */
+	.row { max-width: 96rem; margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 1.5rem; }
+	.row > figure { flex: var(--ar, 1.5) 1 calc(var(--ar, 1.5) * 300px); max-width: min(100%, var(--pw, 100%)); }
+	.row > .embed-fig { flex: 1 1 360px; max-width: 594px; }
+	img { display: block; width: 100%; height: auto; margin-inline: auto; }
+	.embed { display: flex; justify-content: center; }
+	.embed.yt { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+	.embed iframe { width: 100%; height: 100%; border: 0; }
+	figcaption { padding: 0.9rem 1.5rem 0; font-size: 0.92rem; color: rgb(255 255 255 / 0.82); }
+	strong { display: block; color: #fff; font-size: 1.1rem; line-height: 1.45; font-weight: 600; margin-bottom: 0.25rem; }
+	@media (min-width: 768px) { .gal { padding: 5rem 1.5rem; } figcaption { padding-inline: 0.25rem; } }
+</style>
