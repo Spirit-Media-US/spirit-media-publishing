@@ -17,8 +17,9 @@ const d = (data as Record<string, any>)[slug];
 const TBL = `https://thebelieverslibrary.com/books/${slug}`;
 const link = `${TBL}?from=spiritmediapublishing.com&ret=/books/${slug}/`;
 const API = 'https://thebelieverslibrary.com/api/library/guest-review';
-// THE ONE SETTING for the bot check: Cloudflare Turnstile's public site key, read at build time. Unset = no check, form as before.
-const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+// THE ONE SETTING for the bot check: Cloudflare Turnstile's public site key (widget "Review forms", 2026-12-26). It stands
+// here, not in a build setting: The Believer's Library refuses a review without the check, so no build may lose it.
+const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAHDEld6xaoRlkmyG';
 // the book's own author site, where the same review block shows (reviews-gaps 2026-12-25: CFTH joins RIAB)
 const AUTHOR_SITE: Record<string, string> = {
 	'raised-in-a-barn': 'raisedinabarn.org',
