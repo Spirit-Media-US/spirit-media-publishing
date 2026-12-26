@@ -37,7 +37,6 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
-	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
 	packBreakdown,
@@ -2167,11 +2166,14 @@ export async function checkoutForm(
 	// Only Bibles can take a discount; a cart of nothing else has none to apply.
 	// Every line takes the first-order 15% (Bibles and books alike, Kevin 2026-11-14).
 	const discountable = Object.entries(counts).some(([, n]) => n > 0);
-	// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): only an FHB
-	// product (a Bible, or a book with no owner_site) can take it; a cart of SMP books alone never looks it up. paidUnit
-	// keeps every SMP book line at list.
-	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && isSmpBook(slug));
-	const firstOrderEligible = Object.entries(counts).some(([slug, n]) => n > 0 && !isSmpBook(slug));
+	// FIRST-ORDER 15% IS FOR FHB BIBLES ONLY (Kevin 2026-12-08 "15% off is FHB only"; 315, L5692, 2026-12-26: no book of
+	// any owner, print or eBook): a cart of books alone never looks it up, and paidUnit keeps every book line at list.
+	// 315 (Kevin L5692, rule L4316/L5477): only an FHB BIBLE edition is eligible; any book (SMP or FHB) is not, and an
+	// unknown SKU is not. A cart holding any book takes the 15% per Bible unit, never as a session-wide coupon.
+	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && Boolean(BOOK_SKUS[slug]));
+	const firstOrderEligible = Object.entries(counts).some(
+		([slug, n]) => n > 0 && familyOfSku(slug) === 'bible',
+	);
 	// A cart holding an SMP book takes the first-order 15% per FHB unit instead of Stripe's order-wide coupon, exactly like
 	// international carts, because the coupon would discount the SMP book too. An FHB-only US cart keeps the coupon.
 	const perUnitPromo = intl || smpLines;
@@ -2222,7 +2224,7 @@ export async function checkoutForm(
 			Math.round(
 				(Object.entries(counts).reduce(
 					// the first-order 15% saves only on FHB units (an SMP book takes none, Kevin 2026-12-08)
-					(s, [slug, n]) => s + (isSmpBook(slug) ? 0 : EDITIONS[slug].retail * n),
+					(s, [slug, n]) => s + (BOOK_SKUS[slug] ? 0 : EDITIONS[slug].retail * n),
 					0,
 				) *
 					FIRST_ORDER_PCT) /
@@ -2845,10 +2847,9 @@ export async function ebookCheckoutForm(
 	const validEmail = email.length <= 254 && EMAIL_RE.test(email);
 	// the first-order 15% applies to an FHB eBook only (no shipping, so no margin floor to size against); an SMP book's
 	// eBook is always list price and never looks the offer up (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
-	const promo =
-		e.ownerSite !== 'smp' && validEmail && (await deps.isFirstOrder(email))
-			? await deps.firstOrderPromo()
-			: null;
+	// 315 (Kevin L5692, rule L4316/L5477): no first-order 15% on ANY engine book eBook (EBOOK_SKUS holds books only;
+	// Bible eBooks sell through bibleEbook.ts). Always list price, and the offer is never looked up.
+	const promo: string | null = null;
 	const unit = promo ? unitAfter(e.listCents, FIRST_ORDER_PCT) : e.listCents;
 	const reqUrl = new URL(requestUrl);
 	const origin =

@@ -384,16 +384,16 @@ test('signature: a bad signature is refused (400) and an unconfigured endpoint o
 
 // ---- eBook ENGINE + REGISTRY tests, MOVED from FHB scripts/window-confirmations.test.mjs (store move 5): the engine's
 // master and the eBook registry live in SMP, so their tests do too.
-test('EBOOK ENGINE: no shipping, carries the tags, takes the first-order 15%', async () => {
+test('EBOOK ENGINE: no shipping, carries the tags, NO first-order 15% (books are list price, 315 Kevin L5692)', async () => {
 	const r = await ebookCheckoutForm({ counts: { [SKU]: 1 }, email: 'new@example.com', returnPath: '/books/fixture-book/' }, 'https://spiritmediapublishing.com/store-checkout', deps(true));
 	assert.ok('form' in r);
 	const f = { ...r.form, ...storeTags('smp', familyOf({ [SKU]: 1 })) };
 	assert.deepEqual(storeTagErrors(f), [], 'tagged');
 	assert.equal(f['metadata[family]'], 'smp_ebook');
 	assert.equal(f['metadata[kind]'], 'ebook_direct');
-	assert.equal(f['discounts[0][promotion_code]'], 'promo_WELCOME15', 'first order: WELCOME15 pre-applied');
-	assert.equal(f['metadata[offer]'], 'first_order');
-	assert.match(f['metadata[book_1]'], /unit_cents=509\|/, '15% off 5.99 recorded for author reporting');
+	assert.equal(f['discounts[0][promotion_code]'], undefined, 'first order of a book eBook: no code (315)');
+	assert.equal(f['metadata[offer]'], 'none');
+	assert.match(f['metadata[book_1]'], /unit_cents=599\|/, 'list 5.99 recorded for author reporting');
 	assert.ok(!Object.keys(f).some((k) => /shipping|phone_number/.test(k)), 'no shipping, no phone: nothing ships');
 	assert.equal(f['line_items[0][price_data][product_data][tax_code]'], 'txcd_10302000', 'e-book tax code: Digital Books, permanent rights');
 	assert.equal(f.billing_address_collection, 'required');

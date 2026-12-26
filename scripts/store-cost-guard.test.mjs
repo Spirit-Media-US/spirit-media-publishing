@@ -393,19 +393,22 @@ test('FHB-only 15%: mixed Bible + SMP book, first order: 15% on the Bible units 
 	assert.equal(rep['metadata[offer]'], 'none');
 });
 
-test('FHB-only 15%: FHB-only carts unchanged (US coupon; Who Am I / Beloved Identity still take it)', async () => {
+test('FHB-only 15%: a Bible cart keeps the US coupon; Who Am I / Beloved Identity take NO first-order 15% (315, Kevin L5692)', async () => {
 	const [E] = await engine();
 	const us = await form1A(E, { 'athletes-hb': 2 }, 'US', true);
 	assert.equal(us['discounts[0][promotion_code]'], 'promo_1', 'US Bible: the order-wide coupon as before');
 	assert.deepEqual(lines1A(us).map((l) => l.slice(1)), [[9999, 2]]);
 	assert.equal(us['metadata[offer]'], 'first_order');
+	// 315 (2026-12-26): the first-order 15% is for FHB Bible editions only; a book of any owner stays at list
 	const who = await form1A(E, { 'who-am-i-pb': 1 }, 'US', true);
-	assert.equal(who['discounts[0][promotion_code]'], 'promo_1', 'an FHB book (no owner_site) keeps the 15%');
+	assert.equal(who['discounts[0][promotion_code]'], undefined, 'Who Am I: no first-order code');
+	assert.notEqual(who['metadata[offer]'], 'first_order');
 	const bi = await form1A(E, { 'beloved-identity-pb': 3 }, 'US', true);
-	assert.equal(bi['discounts[0][promotion_code]'], 'promo_1', 'Beloved Identity (no owner_site) keeps the 15%');
+	assert.equal(bi['discounts[0][promotion_code]'], undefined, 'Beloved Identity: no first-order code');
+	assert.notEqual(bi['metadata[offer]'], 'first_order');
 });
 
-test('FHB-only 15%: an SMP eBook first order is list price; an FHB eBook keeps the 15%', async () => {
+test('FHB-only 15%: no engine eBook takes the first-order 15%, SMP or FHB (315, Kevin L5692)', async () => {
 	const [E] = await engine();
 	const now = new Date('2030-01-01T00:00:00Z');
 	const smp = Object.keys(E.EBOOK_SKUS).find((k) => E.EBOOK_SKUS[k].ownerSite === 'smp' && E.ebookOnSale(k, now));
@@ -423,9 +426,17 @@ test('FHB-only 15%: an SMP eBook first order is list price; an FHB eBook keeps t
 	assert.equal(a.form['metadata[pct_off]'], 0);
 	assert.match(a.form['metadata[book_1]'], new RegExp(`unit_cents=${E.EBOOK_SKUS[smp].listCents}\\|`));
 	assert.equal(looked, false, 'an SMP eBook never looks the first order up');
-	const b = await E.ebookCheckoutForm({ counts: { [fhb]: 1 }, email: 'new@buyer.co' }, 'https://example.test/x', deps1A(true), now);
-	assert.equal(b.form['discounts[0][promotion_code]'], 'promo_1', `${fhb}: FHB eBook keeps the 15%`);
-	assert.equal(b.form['metadata[offer]'], 'first_order');
+	let looked2 = false;
+	const b = await E.ebookCheckoutForm(
+		{ counts: { [fhb]: 1 }, email: 'new@buyer.co' },
+		'https://example.test/x',
+		{ ...deps1A(true), isFirstOrder: async () => ((looked2 = true), true) },
+		now,
+	);
+	assert.equal(b.form['discounts[0][promotion_code]'], undefined, `${fhb}: an FHB book eBook is list price too`);
+	assert.equal(b.form['metadata[offer]'], 'none');
+	assert.match(b.form['metadata[book_1]'], new RegExp(`unit_cents=${E.EBOOK_SKUS[fhb].listCents}\\|`));
+	assert.equal(looked2, false, 'no engine eBook looks the first order up');
 });
 
 test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged + one eBook line; desk sees only print', async () => {
@@ -477,7 +488,11 @@ test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged +
 	assert.equal((await pay({ [GODS]: 1, [eb]: 2 })).body.error, 'ebook_separate');
 	assert.equal((await pay({ [eb]: 1 })).body.error, 'invalid_selection');
 	assert.equal((await pay({ [GODS]: 1 })).body.error, 'invalid_selection');
-	// an order-wide discount (FHB first-order code) would also cut the eBook: refused, never silently discounted
+	// an order-wide discount (the first-order code on a Bible) would also cut the eBook: refused, never silently discounted
+	const bible = await pay({ 'athletes-hb': 1, [eb]: 1 }, true);
+	assert.equal(bible.body?.error, 'ebook_separate', JSON.stringify(bible.body ?? 'form'));
+	// 315 (2026-12-26): an FHB BOOK takes no first-order 15%, so book + eBook is one checkout at list, no code
 	const fhbBook = await pay({ 'who-am-i-pb': 1, [eb]: 1 }, true);
-	assert.equal(fhbBook.body?.error, 'ebook_separate', JSON.stringify(fhbBook.body ?? 'form'));
+	assert.ok(fhbBook.form, JSON.stringify(fhbBook.body ?? 'form'));
+	assert.equal(fhbBook.form['discounts[0][promotion_code]'], undefined);
 });
