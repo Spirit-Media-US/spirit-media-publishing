@@ -157,9 +157,9 @@ test('FC eBook row carries the Send to Kindle line, exactly, and no other book p
 test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipping"; the US still does', async () => {
 	const { shipToCredit, checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
 	const FREE = /free (standard )?shipping/i;
-	const skus = ['audacious-generosity-pb', 'audacious-generosity-hb', 'moms-hb'];
+	const skus = ['the-pyramid-principle-pb', 'the-pyramid-principle-hb', 'moms-hb'];
 	const form = async (code, deps) =>
-		(await checkoutForm({ counts: { 'audacious-generosity-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
+		(await checkoutForm({ counts: { 'the-pyramid-principle-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
 	// PH has NO credit (Kevin 2026-12-03 "Ukhraine is in a war. PH is not"): empty name, no coupon
 	for (const [code, name, credit, coupon] of [
 		['PH', 'Buyandship', '', null],
@@ -205,7 +205,7 @@ test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipp
 // The box's script, run for real (no browser): BookOrder's inline <script> on the built page, in jsdom, with the store's
 // answer stubbed. PH/UA: nothing near the box says "free standard shipping"; US and GB keep the page's own words.
 test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near the box; US/GB unchanged', async (t) => {
-	const page = new URL('../dist/books/audacious-generosity/index.html', import.meta.url);
+	const page = new URL('../dist/books/the-pyramid-principle/index.html', import.meta.url);
 	if (!fs.existsSync(page)) return t.skip('dist missing: run the build first');
 	let JSDOM, build;
 	try { ({ JSDOM } = await import('jsdom')); ({ build } = await import('esbuild')); } catch { return t.skip('jsdom/esbuild not installed'); }
@@ -214,7 +214,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	const src = fs.readFileSync(new URL('../src/components/BookOrder.astro', import.meta.url), 'utf8');
 	const script = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));
 	const js = (await build({ stdin: { contents: script, loader: 'ts' }, write: false, format: 'iife', platform: 'browser' })).outputFiles[0].text;
-	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/audacious-generosity/' });
+	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/the-pyramid-principle/' });
 	const w = dom.window, d = w.document;
 	const VIA = { PH: "Shipped through Buyandship to the receiver's US address", UA: "Shipped through Nova Poshta to the receiver's US address" };
 	// the server's answers: UA with its $30 credit; PH with NONE (cents 0, empty label + name: Kevin 2026-12-03)
