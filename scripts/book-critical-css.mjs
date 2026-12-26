@@ -1,5 +1,5 @@
 /**
- * The CSS a book page's first screen needs, copied out of the page's own stylesheets (called by async-css.mjs).
+ * The CSS a page's first screen needs (book pages, and the pages listed in first-screen-pages.mjs), copied out of the page's own stylesheets (called by async-css.mjs).
  *
  * WHY: async-css.mjs lets the page paint before its stylesheets arrive, on the hand-written critical CSS in Layout.astro.
  * That set never had the book page's desktop layout, so the cover and the text painted stacked and then jumped into two
@@ -21,6 +21,18 @@ export function firstScreen(html) {
 	const order = html.indexOf('id="order"', main);
 	const end = html.indexOf('</section>', order < 0 ? main : order);
 	return end < 0 ? null : html.slice(start, end);
+}
+
+/** any other page: from <body> to the end of the third section after <main> (the whole body when it has fewer) */
+export function firstSections(html, count = 3) {
+	const start = html.indexOf('<body');
+	if (start < 0) return null;
+	let at = Math.max(html.indexOf('<main', start), start);
+	for (let i = 0; i < count; i++) {
+		at = html.indexOf('</section>', at + 1);
+		if (at < 0) return html.slice(start);
+	}
+	return html.slice(start, at);
 }
 
 /** every class, id, tag and attribute name the fragment uses */
