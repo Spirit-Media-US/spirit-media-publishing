@@ -8,10 +8,10 @@
 		"lib/marginGuard.ts": "525a16e305ed6e14c8c51ee3ce4ebaba8bdca837913b9ce2384190c35ce473c2",
 		"lib/order-pricing.ts": "1c3c0c849b72a2e0670c897f89492b607e8315b35c9dbd8699071966070abf75",
 		"lib/shipCountries.ts": "1d924277bd5a942fe9fcdd9581ee6929f21fea13791b4f6652ca4c02a31a83bc",
-		"data/book-skus.json": "eaaf306995f7388bc5c731ba5fa483d97cecfbb5c947ddc343abef2bddc86583",
+		"data/book-skus.json": "0981111739ad5a74d92216a274b14fc01d90c939a7f8335dd45ce95646893714",
 		"data/book-us-costs.json": "b31e0d999bc919988d111a6176f9e3bcbd7da8037f31f9c419c13b769d3d675e",
 		"data/books.json": "9687599f8955b61b30200dfa7b90e4667a8bee087d4e9b6bff31402bb06330e6",
 		"data/isbn-list.json": "239cfb917859ac489ff1492e86d75f31eadd3a9e01b759ff8f179fbecb681a1c",
-		"data/ship-countries.json": "3bec91c0278c23b297ebe873f86562e333e7b148dca96aa1a6e5d67bcbdf86d2"
+		"data/ship-countries.json": "fcb219ed980e0bbc4d7863f3e2b693538d91fc84ec3013bd0478e4a1b17c8e47"
 	}
 }
