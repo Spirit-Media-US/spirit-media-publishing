@@ -14,6 +14,7 @@ import DayNav from '../../components/yoof/honoree/DayNav.astro';
 import Gallery from '../../components/yoof/honoree/Gallery.astro';
 import HonoreeHero from '../../components/yoof/honoree/HonoreeHero.astro';
 import LifeWork from '../../components/yoof/honoree/LifeWork.astro';
+import MoreSongs from '../../components/yoof/honoree/MoreSongs.astro';
 import SongArt from '../../components/yoof/honoree/SongArt.astro';
 import SongFeature from '../../components/yoof/honoree/SongFeature.astro';
 import Testimony from '../../components/yoof/honoree/Testimony.astro';
@@ -28,6 +29,7 @@ import {
 	asOfDate,
 	BASE,
 	CAMPAIGN,
+	dayNameFor,
 	goLiveDate,
 	honoreeTitle,
 	monthDay,
@@ -89,8 +91,8 @@ const credits = (s: (typeof h.songs)[number]) =>
 // Q&A answers with its own short fact and does not restate either.
 const faqs = [
 	{
-		q: `Who is honored in 2027 The Year of Our Father on ${day}?`,
-		a: `${h.name} (${h.role.toLowerCase()}).`,
+		q: `Who is the Worship Leader of the Day for ${day}?`,
+		a: `${h.name} (${h.role.toLowerCase()}), honored in ${CAMPAIGN}.`,
 	},
 	{
 		q: `Which ${h.name} songs point to our Father?`,
@@ -147,13 +149,13 @@ const schema = {
 			jobTitle: h.role,
 			description: h.summary,
 			...(h.sameAs.length ? { sameAs: h.sameAs } : {}),
-			...(h.awards.length
-				? {
-						award: [...h.awards]
-							.sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999))
-							.map((a) => (a.year ? `${a.name} (${a.year})` : a.name)),
-					}
-				: {}),
+			// Our own honor first (Kevin L5716 name), then the honoree's published awards by year.
+			award: [
+				`${dayNameFor(day).replace(/^the /, '')} (${CAMPAIGN}, Spirit Media Publishing)`,
+				...[...h.awards]
+					.sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999))
+					.map((a) => (a.year ? `${a.name} (${a.year})` : a.name)),
+			],
 			...(h.photo ? { image: h.photo.src } : {}),
 		},
 		...h.songs.map((s, i) => ({
@@ -211,11 +213,12 @@ const noindex = YOOF_PREVIEW || h.sample;
 
 		<HonoreeHero h={h} hubMotif={hubMotif} />
 		<SongFeature h={h} credits={credits} />
+		{h.moreSongs && <MoreSongs h={h} />}
 		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
 		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}
 		<WhyHonor h={h} />
 		{h.timeline.length > 0 && <Timeline h={h} />}
-		{h.gallery.length > 0 && <Gallery heading={h.galleryHeading ?? h.name} photos={h.gallery} />}
+		{(h.gallery.length > 0 || h.embeds.length > 0) && <Gallery heading={h.galleryHeading ?? h.name} photos={h.gallery} embeds={h.embeds} />}
 		<LifeWork h={h} />
 
 		<BibleAward heading={`It is our honor to award ${h.name} the Father's Heart Bible Worship Leader's Bible`}>

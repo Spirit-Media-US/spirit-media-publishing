@@ -42,13 +42,15 @@ const song = z.object({
 	sources: z.array(link).default([]),
 });
 
-/** A cleared photo of the real person: Sanity only, with credit + licence. Never displayed above its real size. */
+/** A photo of the real person: Sanity only. Credit + a link to the source page are REQUIRED; the licence is optional
+ * (Kevin 2026-12-26 L5714: "use credit links to the source like 'Image from Getty'"). Crop and resize only, faces
+ * whole, never displayed above its real size, never a watermark or credit touched. */
 const photo = z.object({
 	src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
 	alt: z.string(),
-	credit: z.string(),
-	license: z.string(),
-	sourceUrl: z.string().url().optional(),
+	credit: z.string().min(1),
+	license: z.string().optional(),
+	sourceUrl: z.string().url(),
 	/** CSS object-position that keeps the face in view when a layout crops, e.g. "45% 20%". */
 	focus: z.string().optional(),
 	/** Hero background that matches the photo's own background, so its edge can fade out. */
@@ -61,6 +63,28 @@ const photo = z.object({
 });
 
 /** One dated moment. thread = whose history it belongs to; the art is drawn, and a photo is its own dated entry. */
+/** An official embed shown through the owner's own player (YouTube, Getty's free embed, an official social post).
+ * Its credit is left as the embed prints it. html = the owner's embed code, verbatim; only these hosts may appear. */
+const EMBED_HOSTS =
+	/^(?:https?:)?\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com|embed\.gettyimages\.com|embed-cdn\.gettyimages\.com|gettyimages\.com|instagram\.com|platform\.instagram\.com|twitter\.com|x\.com|platform\.twitter\.com|facebook\.com|connect\.facebook\.net)\//i;
+const embed = z.union([
+	z.object({
+		youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+		title: z.string(),
+	}),
+	z.object({
+		provider: z.enum(['getty', 'instagram', 'x', 'facebook']),
+		html: z
+			.string()
+			.refine(
+				(s) =>
+					[...s.matchAll(/(?:src|href)=["']([^"']+)["']/gi)].every((m) => EMBED_HOSTS.test(m[1])),
+				"embed links only to the owner's own host",
+			),
+		title: z.string(),
+	}),
+]);
+
 const moment = z.object({
 	year: z.string(),
 	thread: z.enum(['person', 'song']),
@@ -127,13 +151,37 @@ const honorees = defineCollection({
 				signature: z.string(),
 			})
 			.optional(),
+		/** "More songs of the Father by <name>" (Kevin L5714-L5718): first song may carry a two-line lyric; the rest are
+		 * titles with credits only. Every credit links to its source. */
+		moreSongs: z
+			.object({
+				heading: z.string(),
+				songs: z
+					.array(
+						z.object({
+							title: z.string(),
+							line: z
+								.string()
+								.refine((s) => s.split('\n').length <= 2, 'a quoted lyric is at most two lines')
+								.optional(),
+							credit: z.string(),
+							sourceUrl: z.string().url().optional(),
+						}),
+					)
+					.min(1)
+					.refine((a) => a.slice(1).every((s) => !s.line), 'only the first song may quote words'),
+			})
+			.optional(),
 		photo: photo.optional(),
 		/** Optional, for the illustrated page: a second photo, the dated history, and a photo gallery. */
 		whyPhoto: photo.optional(),
 		timelineHeading: z.string().optional(),
 		timeline: z.array(moment).default([]),
 		galleryHeading: z.string().optional(),
-		gallery: z.array(photo).default([]),
+		/** 3 to 6 photos of the person, each with its own visible credit linked to its source (Kevin L5714). */
+		gallery: z.array(photo).max(6).default([]),
+		/** Official embeds of the person (credit as the embed prints it). Not counted as photos by the checker. */
+		embeds: z.array(embed).max(6).default([]),
 	}),
 });
 

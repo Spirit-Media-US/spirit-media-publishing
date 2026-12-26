@@ -9,7 +9,7 @@ import { getCollection } from 'astro:content';
 import { PICS } from '../../../../components/yoof/images.mjs';
 import SongArt from '../../../../components/yoof/SongArt.astro';
 import { motifs, PALETTES } from '../../../../components/yoof/songart.mjs';
-import { CAMPAIGN, monthDay } from '../../../../lib/yoof.mjs';
+import { CAMPAIGN, DAY_NAME, monthDay } from '../../../../lib/yoof.mjs';
 import '../../../../styles/global.css';
 
 export async function getStaticPaths() {
@@ -57,10 +57,10 @@ const imgSrc = photo
 			</div>
 			{photo && <div class="shade" />}
 			<div class="copy">
-				{h && <p class="kicker">{CAMPAIGN}</p>}
+				<p class="kicker">{h ? 'Worship Leader of the Day' : DAY_NAME}</p>
 				<h1 class:list={['name', { long: title.length > 18 }]}>{title}</h1>
 				{h && <p class="song">Honored for “{song}”</p>}
-				{h && <p class="date">{date}</p>}
+				{h && <p class="date">{date} · {CAMPAIGN}</p>}
 				{!h && <p class="song">Every day of 2027, a songwriter or worship leader who points us to our Father</p>}
 			</div>
 			{credit && <p class="credit">Photo: {credit}</p>}

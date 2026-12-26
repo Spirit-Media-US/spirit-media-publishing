@@ -1,9 +1,10 @@
 ---
 import { BASE, monthDay } from '../../lib/yoof.mjs';
-// Calendar picture card: the honoree's cleared photo with its credit, else drawn song art. Never a stand-in person.
+// Calendar picture card: the honoree's real photo with its credit. No photo yet = a plain colour panel with the name:
+// never an icon, microphone or drawn art where the person should be (Kevin 2026-12-26 L5714).
 import Credit from './honoree/Credit.astro';
 import { crop } from './images.mjs';
-import SongArt from './SongArt.astro';
+import { PALETTES } from './songart.mjs';
 
 const { h, motif = 'record' } = Astro.props;
 ---
@@ -13,7 +14,7 @@ const { h, motif = 'record' } = Astro.props;
 		{h.photo ? (
 			<img src={crop(h.photo.src, 480, 640, 0.5, 0.42)} alt={h.photo.alt} width="480" height="640" loading="lazy" decoding="async" class="honoree-art" />
 		) : (
-			<SongArt motif={motif} uid={h.slug} class="honoree-art" />
+			<span class="honoree-art" style={`background:${(PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0]}`} aria-hidden="true" />
 		)}
 		<div class="honoree-text">
 			<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>

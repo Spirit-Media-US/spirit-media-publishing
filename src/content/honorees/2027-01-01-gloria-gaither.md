@@ -45,6 +45,25 @@ songs:
         url: "https://sheetmusic.santacruzpl.org/items/show/52735"
       - label: "Official video, GaitherVEVO"
         url: "https://www.youtube.com/watch?v=V4RGpOWr1qs"
+moreSongs:
+  heading: "More songs of the Father by Gloria"
+  songs:
+    - title: "I Then Shall Live"
+      line: "I know my name is clear before my Father;\nI am His child, and I am not afraid."
+      credit: "Words: Gloria Gaither. Tune: Finlandia, Jean Sibelius. © 1981 Hanna Street Music"
+      sourceUrl: "https://songselect.ccli.com/songs/19643/i-then-shall-live"
+    - title: "Broken and Spilled Out"
+      credit: "With Bill George, 1984 · CCLI SongSelect #10910"
+      sourceUrl: "https://songselect.ccli.com/songs/10910"
+    - title: "Here I Stand"
+      credit: "With Stuart Townend, 2021 · CCLI SongSelect #7181100"
+      sourceUrl: "https://songselect.ccli.com/songs/7181100"
+    - title: "Come Sunday"
+      credit: "CCLI SongSelect #5627930"
+      sourceUrl: "https://songselect.ccli.com/songs/5627930"
+    - title: "Going Home"
+      credit: "CCLI SongSelect #65996"
+      sourceUrl: "https://songselect.ccli.com/songs/65996"
 awards:
   - name: "GMA Dove Award, Song of the Year, \"Upon This Rock\""
     year: 1985

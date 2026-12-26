@@ -8,6 +8,7 @@ import FaqSection from '../../components/FaqSection.astro';
 import BibleAward from '../../components/yoof/BibleAward.astro';
 import ClosingBand from '../../components/yoof/ClosingBand.astro';
 import HonoreeCard from '../../components/yoof/HonoreeCard.astro';
+import Credit from '../../components/yoof/honoree/Credit.astro';
 import { crop, PICS, sized, srcset } from '../../components/yoof/images.mjs';
 import NationsBand from '../../components/yoof/NationsBand.astro';
 import SongArt from '../../components/yoof/SongArt.astro';
@@ -18,7 +19,9 @@ import {
 	asOfDate,
 	BASE,
 	CAMPAIGN,
+	DAY_NAME,
 	goLiveDate,
+	HUB_TITLE,
 	LAUNCH,
 	monthDay,
 	NOMINATE_PATH,
@@ -48,7 +51,7 @@ for (const h of past) {
 const site = 'https://spiritmediapublishing.com';
 const url = `${site}${BASE}`;
 const description =
-	"Spirit Media Publishing declares 2027 The Year of Our Father: every day of 2027 it honors one worship leader or songwriter whose songs point worshippers to our Father, with a personalized Worship Leader's Bible.";
+	"Spirit Media Publishing declares 2027 The Year of Our Father: every day of 2027 it honors one of the Worship Leaders of the Day, a worship leader or songwriter whose songs point worshippers to our Father, with a personalized Worship Leader's Bible.";
 
 const faqs = [
 	{
@@ -57,7 +60,7 @@ const faqs = [
 	},
 	{
 		q: 'Who is honored?',
-		a: 'Worship leaders and songwriters whose lyrics point worshippers to "our Father", not only to "God". One person is honored each day, starting January 1, 2027.',
+		a: 'Worship leaders and songwriters whose lyrics point worshippers to "our Father", not only to "God". One person is honored each day, starting January 1, 2027: the Worship Leaders of the Day.',
 	},
 	{
 		q: 'Can I nominate a worship leader or songwriter?',
@@ -95,7 +98,7 @@ const schema = {
 			breadcrumb: { '@id': `${url}#breadcrumb` },
 			mainEntity: {
 				'@type': 'ItemList',
-				name: `${CAMPAIGN}: honorees`, // 'Worship Leader of the Day' is not a decided name (Kevin 12-23 23:49Z)
+				name: `${CAMPAIGN}: ${DAY_NAME}`, // the daily honor's name (Kevin 12-26 L5716)
 				itemListOrder: 'https://schema.org/ItemListOrderAscending',
 				numberOfItems: shown.length,
 				itemListElement: shown.map((h, i) => ({
@@ -119,7 +122,7 @@ const schema = {
 ---
 
 <Layout
-	title={`${CAMPAIGN} | Spirit Media Publishing`}
+	title={HUB_TITLE}
 	description={description}
 	robots={YOOF_PREVIEW ? 'noindex, nofollow' : undefined}
 	ogImage={shareCards.cards.hub}
@@ -152,7 +155,7 @@ const schema = {
 				<div class="hero-stagger yh-copy">
 					<p class="eyebrow yh-gold">Spirit Media Publishing declares</p>
 					<h1 class="font-serif font-extrabold"><span class="yh-year">2027</span> <span class="yh-title">The Year of Our Father</span></h1>
-					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. Nothing is asked in return.</p>
+					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one of the Worship Leaders of the Day: a worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. Nothing is asked in return.</p>
 					<div class="mt-8 flex flex-col gap-4 sm:flex-row">
 						<a href={NOMINATE_PATH} class="rounded-md bg-red px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
 						<a href="#today" class="rounded-md border border-[#ffd98a] px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white transition-colors hover:bg-white/10">Today's honoree</a>
@@ -213,11 +216,11 @@ const schema = {
 							{today.photo ? (
 								<img src={crop(today.photo.src, 800, 1000, 0.5, 0.35)} alt={today.photo.alt} width="800" height="1000" loading="lazy" decoding="async" class="h-full w-full object-cover" />
 							) : (
-								<SongArt motif={art.get(today.slug) ?? 'record'} uid="today" class="h-full w-full" />
+								<span class="block aspect-[4/5] w-full bg-[#2a1f3d]" aria-hidden="true" />
 							)}
 						</div>
 						<div>
-							<p class="eyebrow yh-gold">Today we honor</p>
+							<p class="eyebrow yh-gold">{DAY_NAME}</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
@@ -226,7 +229,7 @@ const schema = {
 							<span class="mt-6 inline-block rounded-md bg-white px-6 py-3 font-semibold text-ink-soft transition-colors group-hover:bg-[#ffd98a]">Read why we honor {today.name} →</span>
 						</div>
 					</a>
-					{today.photo && <p class="mt-4 text-sm text-stone-200">Photo: {today.photo.credit}, {today.photo.license}, cropped</p>}
+					{today.photo && <p class="mt-4 text-sm text-stone-200"><Credit photo={today.photo} cropped /></p>}
 					</>
 				) : (
 					<p class="text-center font-serif text-3xl">The first worship leader or songwriter is honored on {monthDay(LAUNCH)}, 2027.</p>
@@ -242,7 +245,7 @@ const schema = {
 		{past.length > 0 && (
 			<section class="bg-stone-50 px-4 py-14 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="calendar-heading">
 				<div class="mx-auto max-w-7xl">
-					<p class="eyebrow eyebrow-red text-center">Honored so far</p>
+					<p class="eyebrow eyebrow-red text-center">{DAY_NAME} so far</p>
 					<h2 id="calendar-heading" class="text-center font-serif text-4xl font-bold text-ink-soft lg:text-5xl">The 2027 calendar</h2>
 					{[...byMonth].map(([month, list], m) => (
 						<div class="mt-8">

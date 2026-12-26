@@ -22,6 +22,10 @@ export const YOOF_PREVIEW = true;
 
 export const BASE = '/2027-the-year-of-our-father/';
 export const CAMPAIGN = '2027 The Year of Our Father';
+/** The name of the daily honor (Kevin 2026-12-26, L5716): exactly this wording wherever the honor is named. */
+export const DAY_NAME = 'Worship Leaders of the Day';
+/** In a sentence about one person: "the Worship Leader of the Day for January 2, 2027". */
+export const dayNameFor = (dayText) => `the Worship Leader of the Day for ${dayText}`;
 export const LAUNCH = '2027-01-01';
 /** Preview builds only: the last day Kevin's review batch covers (first batch = Days 1-14, T-20261223-YOOF-FIRST14).
  * Move it forward with each new batch. Production ignores it. */
@@ -83,10 +87,13 @@ export function monthDay(iso) {
 	});
 }
 
-/** Page title. The daily honor has no name yet (Kevin 2026-12-23), so none is used. `iso` stays for callers. */
+/** Page title: name first, then the daily honor's name where 60 characters allow (Kevin L5716). `iso` stays for callers. */
 export function honoreeTitle(name, iso) {
-	return `${name} | ${CAMPAIGN}`;
+	const t = `${name} | ${DAY_NAME}`;
+	return t.length <= 60 ? t : `${name} | ${CAMPAIGN}`;
 }
+/** Hub title, same 60-character rule. */
+export const HUB_TITLE = `${DAY_NAME} | ${CAMPAIGN}`.length <= 60 ? `${DAY_NAME} | ${CAMPAIGN}` : `${CAMPAIGN} | Spirit Media Publishing`;
 
 // ── TRUE DATES (pm2027 Jan 1 brief item 3, 2026-12-24): datePublished is the real go-live day, never a future honor
 // date (the honor date stays in the page text); dateModified is the last git commit to the page's own files, never
