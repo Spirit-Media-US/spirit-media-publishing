@@ -65,3 +65,8 @@ test('404 for every book at once is treated as a TBL fault, not a mass hide; --a
 	assert.equal(ok.code, 0, ok.log);
 	assert.deepEqual(Object.keys(JSON.parse(ok.text)), [RIAB]);
 });
+test('the site-wide security header lets the review form reach TBL (it did not until 2026-12-26: every send failed)', () => {
+	const h = fs.readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+	const site = h.slice(h.indexOf('/*\n'), h.indexOf('\n/_astro/*'));
+	assert.match(site, /connect-src [^;\n]*https:\/\/thebelieverslibrary\.com[ ;]/);
+});
