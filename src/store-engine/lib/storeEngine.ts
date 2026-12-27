@@ -8,11 +8,11 @@
 // request for 11 fixed carts is byte-identical to the pre-extraction golden.
 // MASTER = SMP src/store-engine/ (Kevin 2026-11-16 "1 store SMP. 2 shop windows FHB and SMP"). FHB's src/lib + src/data
 // copy is byte-identical, written ONLY by FHB's node scripts/sync-store-engine.mjs; its prebuild fails on drift.
-import bookSkus from '../data/book-skus.json' with { type: 'json' };
+import bookSkus from '../data/book-skus.json';
 // SERVER-ONLY measured US costs (kept out of book-skus.json, which order-pricing.ts carries into the browser).
-import bookUsCosts from '../data/book-us-costs.json' with { type: 'json' };
-import booksCatalog from '../data/books.json' with { type: 'json' };
-import isbnList from '../data/isbn-list.json' with { type: 'json' };
+import bookUsCosts from '../data/book-us-costs.json';
+import booksCatalog from '../data/books.json';
+import isbnList from '../data/isbn-list.json';
 
 import { BULK_QUOTE_COPY, bulkQuoteRequired, tierPctFor } from './farBand.ts';
 import {
@@ -37,6 +37,7 @@ import {
 	FIRST_ORDER_CODE,
 	FIRST_ORDER_PCT,
 	isDiscountExempt,
+	isHardbackRow,
 	isSmpBook,
 	MAX_LINE_ITEMS,
 	META_VALUE_MAX,
@@ -44,10 +45,13 @@ import {
 	paidUnit,
 	preorderShipAfter,
 	releaseDateText,
+	SOLD_ROWS,
 	type Tier,
 	unitAfter,
 } from './order-pricing.ts';
 import {
+	type BaseShippingRule,
+	baseShippingCents,
 	checkoutShippingForm,
 	countryFor,
 	type Forwarder,
@@ -442,6 +446,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-am-600.webp`,
 	},
+	'lang-njo-hb': {
+		title: 'Ao Laishiba (Ao) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
+	'lang-njo-pb': {
+		title: 'Ao Laishiba (Ao) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-njo-600.webp`,
+	},
 	'lang-ar-hb': {
 		title: 'الكتاب المقدس العربي (Arabic) — Hardback',
 		retail: 9999,
@@ -492,6 +506,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-ceb-600.webp`,
 	},
+	'lang-nbc-hb': {
+		title: 'Chang Laishiba (Chang) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
+	},
+	'lang-nbc-pb': {
+		title: 'Chang Laishiba (Chang) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nbc-600.webp`,
+	},
 	'lang-ny-hb': {
 		title: 'Baibulo la Chicheŵa (Chichewa) — Hardback',
 		retail: 9999,
@@ -501,6 +525,16 @@ const EDITIONS: Record<
 		title: 'Baibulo la Chicheŵa (Chichewa) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-ny-600.webp`,
+	},
+	'lang-nri-hb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
+	},
+	'lang-nri-pb': {
+		title: 'Chokri Ketholesi (Chokri Naga) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nri-600.webp`,
 	},
 	'lang-nl-hb': {
 		title: 'Nederlandse Bijbel (Dutch) — Hardback',
@@ -632,6 +666,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-id-600.webp`,
 	},
+	'lang-nkf-hb': {
+		title: 'Inpui Bathiangnu Chongdip (Inpui Naga) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nkf-600.webp`,
+	},
+	'lang-nkf-pb': {
+		title: 'Inpui Bathiangnu Chongdip (Inpui Naga) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nkf-600.webp`,
+	},
 	'lang-it-hb': {
 		title: 'Bibbia Italiana (Italian) — Hardback',
 		retail: 9999,
@@ -692,6 +736,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-rw-600.webp`,
 	},
+	'lang-sgc-hb': {
+		title: 'Bukuit ne Tilil ab Kipsigis (Kipsigis) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-sgc-600.webp`,
+	},
+	'lang-sgc-pb': {
+		title: 'Bukuit ne Tilil ab Kipsigis (Kipsigis) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-sgc-600.webp`,
+	},
 	'lang-rn-hb': {
 		title: "Bibiliya y'Ikirundi (Kirundi) — Hardback",
 		retail: 9999,
@@ -702,6 +756,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-rn-600.webp`,
 	},
+	'lang-mkw-hb': {
+		title: 'Biblia ya Kituba (Kituba) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-mkw-600.webp`,
+	},
+	'lang-mkw-pb': {
+		title: 'Biblia ya Kituba (Kituba) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-mkw-600.webp`,
+	},
 	'lang-ko-hb': {
 		title: '한국어 성경 (Korean) — Hardback',
 		retail: 9999,
@@ -711,6 +775,36 @@ const EDITIONS: Record<
 		title: '한국어 성경 (Korean) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-ko-600.webp`,
+	},
+	'lang-kmr-hb': {
+		title: 'Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-kmr-600.webp`,
+	},
+	'lang-kmr-pb': {
+		title: 'Kitêba Pîroz a Kurmancî (Kurmanji Kurdish) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-kmr-600.webp`,
+	},
+	'lang-ln-hb': {
+		title: 'Biblia ya Lingala (Lingala) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
+	},
+	'lang-ln-pb': {
+		title: 'Biblia ya Lingala (Lingala) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ln-600.webp`,
+	},
+	'lang-mg-hb': {
+		title: 'Baiboly Malagasy (Malagasy) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-mg-600.webp`,
+	},
+	'lang-mg-pb': {
+		title: 'Baiboly Malagasy (Malagasy) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-mg-600.webp`,
 	},
 	'lang-ms-hb': {
 		title: 'Alkitab Melayu (Malay) — Hardback',
@@ -752,6 +846,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-el-600.webp`,
 	},
+	'lang-nag-hb': {
+		title: 'Nagamese Pobitro Kitab (Nagamese) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-nag-600.webp`,
+	},
+	'lang-nag-pb': {
+		title: 'Nagamese Pobitro Kitab (Nagamese) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-nag-600.webp`,
+	},
 	'lang-ne-hb': {
 		title: 'नेपाली बाइबल (Nepali) — Hardback',
 		retail: 9999,
@@ -781,6 +885,26 @@ const EDITIONS: Record<
 		title: 'ଓଡ଼ିଆ ବାଇବଲ (Odia) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-or-600.webp`,
+	},
+	'lang-om-hb': {
+		title: 'Macaafa Qulqulluu Oromoo (Oromo) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-om-600.webp`,
+	},
+	'lang-om-pb': {
+		title: 'Macaafa Qulqulluu Oromoo (Oromo) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-om-600.webp`,
+	},
+	'lang-ps-hb': {
+		title: 'د پښتو سپیڅلی کتاب (Pashto) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-ps-600.webp`,
+	},
+	'lang-ps-pb': {
+		title: 'د پښتو سپیڅلی کتاب (Pashto) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-ps-600.webp`,
 	},
 	'lang-fa-hb': {
 		title: 'کتاب مقدس فارسی (Persian (Farsi)) — Hardback',
@@ -871,6 +995,36 @@ const EDITIONS: Record<
 		title: '中文圣经 (Simplified Chinese) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-zh-hans-600.webp`,
+	},
+	'lang-sd-hb': {
+		title: 'سنڌي بائيبل (Sindhi) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-sd-600.webp`,
+	},
+	'lang-sd-pb': {
+		title: 'سنڌي بائيبل (Sindhi) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-sd-600.webp`,
+	},
+	'lang-so-hb': {
+		title: 'Kitaabka Quduuska ah ee Soomaaliga (Somali) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-so-600.webp`,
+	},
+	'lang-so-pb': {
+		title: 'Kitaabka Quduuska ah ee Soomaaliga (Somali) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-so-600.webp`,
+	},
+	'lang-azb-hb': {
+		title: 'تۆرکجه موقدس کتاب (South Azerbaijani) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-azb-600.webp`,
+	},
+	'lang-azb-pb': {
+		title: 'تۆرکجه موقدس کتاب (South Azerbaijani) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-azb-600.webp`,
 	},
 	'lang-es-hb': {
 		title: 'Biblia Española (Spanish) — Hardback',
@@ -972,6 +1126,16 @@ const EDITIONS: Record<
 		retail: 7999,
 		img: `${ASSETS}/lang/v1/lang-tr-600.webp`,
 	},
+	'lang-tw-hb': {
+		title: 'Twi Twerɛ Kronkron (Twi) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-tw-600.webp`,
+	},
+	'lang-tw-pb': {
+		title: 'Twi Twerɛ Kronkron (Twi) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-tw-600.webp`,
+	},
 	'lang-uk-hb': {
 		title: 'Українська Біблія (Ukrainian) — Hardback',
 		retail: 9999,
@@ -1021,6 +1185,16 @@ const EDITIONS: Record<
 		title: 'IBhayibhile yesiXhosa (Xhosa) — Paperback',
 		retail: 7999,
 		img: `${ASSETS}/lang/v2/lang-xh-600.webp`,
+	},
+	'lang-yaf-hb': {
+		title: 'Masonuku Matoma ma Kiyaka (Yaka) — Hardback',
+		retail: 9999,
+		img: `${ASSETS}/lang/v2/lang-yaf-600.webp`,
+	},
+	'lang-yaf-pb': {
+		title: 'Masonuku Matoma ma Kiyaka (Yaka) — Paperback',
+		retail: 7999,
+		img: `${ASSETS}/lang/v2/lang-yaf-600.webp`,
 	},
 	'lang-yo-hb': {
 		title: 'Bíbélì Yorùbá (Yoruba) — Hardback',
@@ -1669,13 +1843,13 @@ const BOOK_EDITIONS: Record<
 	[
 		...(booksCatalog.books as { status: string; formats: string[] }[])
 			.filter((b) => b.status === 'live')
-			.map((b) => b.formats),
-		Object.entries(bookSkus.skus as Record<string, { owner_site?: string }>)
+			.map((b) => b.formats.filter((sku) => SOLD_ROWS[sku])),
+		Object.entries(SOLD_ROWS as Record<string, { owner_site?: string }>)
 			.filter(([, f]) => f.owner_site && f.owner_site !== 'fhb')
 			.map(([sku]) => sku),
 	].flatMap((formats) =>
 		formats.map((sku) => {
-			const f = (bookSkus.skus as Record<string, Record<string, unknown>>)[sku];
+			const f = SOLD_ROWS[sku];
 			return [
 				sku,
 				{
@@ -1817,6 +1991,8 @@ export function storeTagErrors(form: Record<string, string | number>): string[] 
 // ebook_direct (2026-11-16): an eBook bought from the store is a store purchase too, so it ends the first order.
 // audiobook_direct, tbl_ebook, ebook_bundle (I22 2026-11-23): TBL's audiobook, FHB language eBook and series bundle
 // sales are store orders too (one store, TBL window), so they end the first order.
+// tbl_cart (315, Kevin L5692, 2026-12-26): a TBL cart purchase (library-billing-store kind tbl_cart) ends it too, so it
+// is not offered again on SMP or FHB (TBL's own tblIsFirstOrder already counts it).
 export const STORE_ORDER_KINDS: readonly string[] = [
 	'dvc_print',
 	'print_bulk',
@@ -1824,6 +2000,7 @@ export const STORE_ORDER_KINDS: readonly string[] = [
 	'audiobook_direct',
 	'tbl_ebook',
 	'ebook_bundle',
+	'tbl_cart',
 ];
 export async function isFirstOrder(email: string, key: string): Promise<boolean> {
 	const get = async (path: string) => {
@@ -1891,6 +2068,9 @@ export type EngineDeps = {
 	/** The live Stripe coupon id for a forwarder route's per-order credit, only if it still says the route's amount
 	 *  (absent or null = the credit cannot be given, so a forwarder order is refused: never sold without its credit). */
 	forwarderCoupon?: (f: Forwarder) => Promise<string | null>;
+	/** TBL's base-shipping rule (shipCountries TBL_BASE_SHIPPING, Kevin 2026-12-19 02:01Z); absent = shipping as before.
+	 *  A dep, never the payload: the buyer's request can never switch it. */
+	baseShipping?: BaseShippingRule;
 };
 export type EngineResult =
 	| { status: number; body: unknown }
@@ -1996,11 +2176,14 @@ export async function checkoutForm(
 	// Only Bibles can take a discount; a cart of nothing else has none to apply.
 	// Every line takes the first-order 15% (Bibles and books alike, Kevin 2026-11-14).
 	const discountable = Object.entries(counts).some(([, n]) => n > 0);
-	// FIRST-ORDER 15% IS FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): only an FHB
-	// product (a Bible, or a book with no owner_site) can take it; a cart of SMP books alone never looks it up. paidUnit
-	// keeps every SMP book line at list.
-	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && isSmpBook(slug));
-	const firstOrderEligible = Object.entries(counts).some(([slug, n]) => n > 0 && !isSmpBook(slug));
+	// FIRST-ORDER 15% IS FOR FHB BIBLES ONLY (Kevin 2026-12-08 "15% off is FHB only"; 315, L5692, 2026-12-26: no book of
+	// any owner, print or eBook): a cart of books alone never looks it up, and paidUnit keeps every book line at list.
+	// 315 (Kevin L5692, rule L4316/L5477): only an FHB BIBLE edition is eligible; any book (SMP or FHB) is not, and an
+	// unknown SKU is not. A cart holding any book takes the 15% per Bible unit, never as a session-wide coupon.
+	const smpLines = Object.entries(counts).some(([slug, n]) => n > 0 && Boolean(BOOK_SKUS[slug]));
+	const firstOrderEligible = Object.entries(counts).some(
+		([slug, n]) => n > 0 && familyOfSku(slug) === 'bible',
+	);
 	// A cart holding an SMP book takes the first-order 15% per FHB unit instead of Stripe's order-wide coupon, exactly like
 	// international carts, because the coupon would discount the SMP book too. An FHB-only US cart keeps the coupon.
 	const perUnitPromo = intl || smpLines;
@@ -2051,7 +2234,7 @@ export async function checkoutForm(
 			Math.round(
 				(Object.entries(counts).reduce(
 					// the first-order 15% saves only on FHB units (an SMP book takes none, Kevin 2026-12-08)
-					(s, [slug, n]) => s + (isSmpBook(slug) ? 0 : EDITIONS[slug].retail * n),
+					(s, [slug, n]) => s + (BOOK_SKUS[slug] ? 0 : EDITIONS[slug].retail * n),
 					0,
 				) *
 					FIRST_ORDER_PCT) /
@@ -2198,7 +2381,13 @@ export async function checkoutForm(
 		);
 	}
 	// `copies` = physical volumes (a Large Print set is three), which scales the expedited price.
-	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies);
+	// an SMP book hardcover in the cart (owner_site smp, the books on SMP's BookOrder box, which says the same): the
+	// standard estimate uses the measured hardcover print time (plan s8d #1). FHB Bibles and FHB books keep theirs: a
+	// change to those is its own decision.
+	const hasHardcover = Object.entries(counts).some(
+		([slug, n]) => n > 0 && isSmpBook(slug) && isHardbackRow(BOOK_SKUS[slug]),
+	);
+	const shipForm = checkoutShippingForm(payload.country ?? 'US', copies, undefined, hasHardcover);
 	if (!shipForm) {
 		return reply(
 			{ error: 'country_not_served', message: 'We do not ship to that country yet.' },
@@ -2399,6 +2588,8 @@ export async function checkoutForm(
 	);
 
 	let li = 0;
+	// the books' subtotal as the lines charge it (before an order-level promotion code), for the base-shipping rule
+	let bookSubtotal = 0;
 	for (const [slug, qty] of Object.entries(counts)) {
 		if (qty <= 0) continue;
 		const e = EDITIONS[slug];
@@ -2406,6 +2597,7 @@ export async function checkoutForm(
 			? unitAfter(e.retail, bookPct[slug])
 			: (smp?.units[slug] ??
 				chargedUnit(slug, e.retail, unitPctFinal, Boolean(promo), intl ? dest : null));
+		bookSubtotal += unit * qty;
 		form[`line_items[${li}][quantity]`] = qty;
 		form[`line_items[${li}][price_data][currency]`] = 'usd';
 		form[`line_items[${li}][price_data][unit_amount]`] = unit;
@@ -2466,6 +2658,36 @@ export async function checkoutForm(
 		const k0 = 'shipping_options[0][shipping_rate_data][display_name]';
 		if (typeof form[k0] === 'string' && /^Free standard shipping/.test(form[k0] as string))
 			form[k0] = (form[k0] as string).replace(/^Free standard shipping/, 'Standard shipping');
+	}
+
+	// BASE SHIPPING RULE (TBL only: deps.baseShipping; Kevin 2026-12-19 02:01Z "1 B we pay base shipping over $35"): the
+	// standard option is free when the books' subtotal is at or over the threshold ($35.00+), else the ruled buyer rate (US
+	// $3.99, L5560 222-10). A country the rule has no rate for (every country but the US) keeps its option exactly as before. Never on a forwarder
+	// route or an order that already pays its own shipping line (SMP books abroad, 1A).
+	const base =
+		deps.baseShipping && !fw && smpShipping <= 0
+			? baseShippingCents(deps.baseShipping, destCode, bookSubtotal)
+			: null;
+	if (base !== null) {
+		const o = 'shipping_options[0][shipping_rate_data]';
+		form[`${o}[fixed_amount][amount]`] = base;
+		const k0 = `${o}[display_name]`;
+		const after = String(form[k0] ?? '').replace(
+			/^(Free shipping|Free standard shipping|Shipping)/,
+			'',
+		);
+		form[k0] = `${base === 0 ? 'Free standard shipping' : 'Standard shipping'}${after}`;
+		// recorded for the desk/reporting only while a metadata key is free (the store tags are added after this)
+		if (
+			Object.keys(form).filter((k) => k.startsWith('metadata[')).length <
+			STRIPE_META_KEYS_MAX - STORE_TAG_KEYS.length
+		)
+			form['metadata[base_shipping_cents]'] = base;
+		// a book line never says "free shipping" when the buyer pays base shipping
+		if (base > 0)
+			for (const k of Object.keys(form))
+				if (k.endsWith('[product_data][description]'))
+					form[k] = String(form[k]).replace(/ · free shipping/gi, '');
 	}
 
 	if (validEmail) form.customer_email = email;
@@ -2674,10 +2896,9 @@ export async function ebookCheckoutForm(
 	const validEmail = email.length <= 254 && EMAIL_RE.test(email);
 	// the first-order 15% applies to an FHB eBook only (no shipping, so no margin floor to size against); an SMP book's
 	// eBook is always list price and never looks the offer up (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books.")
-	const promo =
-		e.ownerSite !== 'smp' && validEmail && (await deps.isFirstOrder(email))
-			? await deps.firstOrderPromo()
-			: null;
+	// 315 (Kevin L5692, rule L4316/L5477): no first-order 15% on ANY engine book eBook (EBOOK_SKUS holds books only;
+	// Bible eBooks sell through bibleEbook.ts). Always list price, and the offer is never looked up.
+	const promo: string | null = null;
 	const unit = promo ? unitAfter(e.listCents, FIRST_ORDER_PCT) : e.listCents;
 	const reqUrl = new URL(requestUrl);
 	const origin =
@@ -2734,5 +2955,88 @@ export async function ebookCheckoutForm(
 	if (validEmail) form.customer_email = email;
 	// pre-applied, so Stripe shows WELCOME15 on the summary and counts its redemptions (the line stays at list price)
 	if (promo) form['discounts[0][promotion_code]'] = promo;
+	return { form };
+}
+
+/** Metadata keys a mixed cart may use before the eBook's 3 are added: Stripe allows 50, and the window/family tags and
+ *  utm keys (functions/store-checkout.ts) are added after the engine. */
+const MIXED_META_MAX = 40;
+
+/**
+ * ONE CHECKOUT FOR PRINT + EBOOK (SMP Master Plan s8d #3, Kevin L5162): one payment, print shipped by the shipper desk and
+ * the eBook delivered by its own signed link. The print part is EXACTLY checkoutForm's order (same prices, shipping,
+ * margin guard, breakdown); the eBook is one more line at its list price. Nothing else changes:
+ *  - `metadata[kind]` stays `dvc_print` and `breakdown` holds the print SKUs only, so desk.py places only the print lines;
+ *  - `metadata[ebook_sku]` + `metadata[ebook_cents]` say which eBook was sold and for how much (desk.py subtracts it from
+ *    the print budget; /ebook-download, sessionGrantsEbook and the webhook deliver it);
+ *  - the eBook's author line is one more `book_N` (format=eBook), as a lone eBook sale records it.
+ * Refused, with `ebook_separate` (the buyer checks the eBook out alone, as before): more than one eBook or more than one
+ * copy, an eBook not on sale, or an order-wide discount on the print form (a promotion code or coupon would also cut the
+ * eBook line, and an SMP eBook is never discounted). A cart with only print or only an eBook is not a mixed cart.
+ */
+export async function mixedCheckoutForm(
+	payload: OrderPayload,
+	requestUrl: string,
+	deps: EngineDeps,
+	now = new Date(),
+): Promise<EngineResult> {
+	const reply = (body: unknown, status = 200): EngineResult => ({ status, body });
+	const separate = () =>
+		reply(
+			{
+				error: 'ebook_separate',
+				message: 'Please check out the eBook on its own; print copies ship separately.',
+			},
+			400,
+		);
+	const lines = Object.entries(payload.counts ?? {}).filter(([, n]) => Number(n) > 0);
+	const ebooks = lines.filter(([sku]) => isEbookSku(sku));
+	const print = lines.filter(([sku]) => !isEbookSku(sku));
+	if (!ebooks.length || !print.length) return reply({ error: 'invalid_selection' }, 400);
+	if (ebooks.length !== 1 || Number(ebooks[0][1]) !== 1) return separate();
+	const sku = ebooks[0][0];
+	const e = EBOOK_SKUS[sku];
+	if (!ebookOnSale(sku, now)) return reply({ error: 'not_on_sale' }, 400);
+
+	const r = await checkoutForm(
+		{ ...payload, counts: Object.fromEntries(print.map(([k, n]) => [k, Number(n)])) },
+		requestUrl,
+		deps,
+	);
+	if (!('form' in r)) return r;
+	const form = r.form;
+	if ('discounts[0][promotion_code]' in form || 'discounts[0][coupon]' in form) return separate();
+	if (Object.keys(form).filter((k) => k.startsWith('metadata[')).length > MIXED_META_MAX)
+		return separate();
+
+	let li = 0;
+	while (`line_items[${li}][quantity]` in form) li += 1;
+	form[`line_items[${li}][quantity]`] = 1;
+	form[`line_items[${li}][price_data][currency]`] = 'usd';
+	form[`line_items[${li}][price_data][unit_amount]`] = e.listCents;
+	form[`line_items[${li}][price_data][tax_behavior]`] = 'exclusive';
+	form[`line_items[${li}][price_data][product_data][name]`] = `${e.title} — eBook`;
+	form[`line_items[${li}][price_data][product_data][description]`] =
+		'eBook · instant download · DRM-free EPUB (delivered by email; print copies ship separately)';
+	form[`line_items[${li}][price_data][product_data][tax_code]`] = EBOOK_TAX_CODE;
+	if (e.img) form[`line_items[${li}][price_data][product_data][images][0]`] = e.img;
+
+	const k = Number(form['metadata[book_lines]'] ?? 0) + 1;
+	form[`metadata[book_${k}]`] = [
+		`title=${e.title}`,
+		`isbn=${e.isbn || 'none'}`,
+		'format=eBook',
+		'qty=1',
+		`unit_cents=${e.listCents}`,
+		'fee_cents=0',
+		'country=billing_address',
+		`date=${now.toISOString().slice(0, 10)}`,
+		`net_usd=${(e.listCents / 100 - (e.listCents / 100) * US_CARD_PCT).toFixed(2)}`,
+	]
+		.join('|')
+		.slice(0, META_VALUE_MAX);
+	form['metadata[book_lines]'] = String(k);
+	form['metadata[ebook_sku]'] = sku;
+	form['metadata[ebook_cents]'] = e.listCents;
 	return { form };
 }

@@ -23,6 +23,7 @@
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
 
 import { ebookLinkUrl, windowOrigin } from '../src/lib/ebookLink.ts';
+import { storeMailHtml } from '../src/lib/emailShell.ts';
 import { fmtAddr, fmtOrder, ingramLines } from '../src/lib/orderText.ts';
 import { readBreakdown, releaseDateText } from '../src/store-engine/lib/order-pricing.ts';
 import { countryFor } from '../src/store-engine/lib/shipCountries.ts';
@@ -85,6 +86,10 @@ export const BUYER_REPLY_TO = 'hello@spiritmediapublishing.com';
 // (community src/lib/library-billing-store.ts tblCheckoutForm/audiobookForm). Its BUYER email subject + first line say
 // TBL_ORDER_LINE; From stays "SMP Orders", the body + signature are unchanged, and every FHB/SMP order is untouched.
 export const TBL_ORDER_LINE = "Spirit Media Publishing Order through The Believer's Library";
+// Lockup A-70 (Kevin 2026-12-19 "A-70 please"): a TBL-sale BUYER email opens with The Believer's Library lockup (TBL mark +
+// wordmark + "by" SMP logo, black on transparent, R2 2x PNG 601x92 shown 300x46). FHB/SMP orders and Kevin's notice: none.
+export const TBL_LOCKUP_HTML =
+	'<p style="margin:0 0 16px;"><img src="https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png" width="300" height="46" alt="The Believer\'s Library by Spirit Media Publishing" style="display:block;width:300px;max-width:100%;height:auto;border:0;"></p>';
 const TBL_HOST_RE =
 	/^(?:(?:www\.)?thebelieverslibrary\.com|tbl[a-z0-9-]*\.community-cm1\.pages\.dev)$/i;
 /** True when the session was sold through The Believer's Library (its utm_source is a TBL host). */
@@ -405,6 +410,17 @@ export async function claimSession(
 	}
 }
 
+/** The HTML part of an order email. ONE EMAIL STANDARD (Kevin L5674 2026-12-24): the e-sign email design, same words as
+ *  the text part. Other brands keep today's look until Kevin rules on them: The Believer's Library sales and the Spirit
+ *  Media Charities gift receipt. */
+export function orderMailHtml(body: string, opts: { from?: string; tblLockup?: boolean }): string {
+	if (!body.startsWith(TBL_ORDER_LINE) && opts.from !== SMC_FROM)
+		return storeMailHtml(body, SIGNATURE);
+	return `${opts.tblLockup ? TBL_LOCKUP_HTML : ''}<pre style="font:14px/1.5 ui-monospace,monospace">${body
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')}</pre>`;
+}
+
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 	const ack = () => new Response('ok', { status: 200 });
 	// A 5xx makes Stripe redeliver this event with backoff for up to 3 days. Used only
@@ -506,7 +522,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		subject: string,
 		body: string,
 		replyTo?: string,
-		opts: { from?: string; bcc?: string } = {},
+		opts: { from?: string; bcc?: string; tblLockup?: boolean } = {},
 	) => {
 		if (!env.MAILGUN_API_KEY) return false;
 		const domain = env.MAILGUN_SENDING_DOMAIN || 'send.spiritmediapublishing.com';
@@ -516,12 +532,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		form.set('to', to);
 		form.set('subject', subject);
 		form.set('text', body);
-		form.set(
-			'html',
-			`<pre style="font:14px/1.5 ui-monospace,monospace">${body
-				.replace(/&/g, '&amp;')
-				.replace(/</g, '&lt;')}</pre>`,
-		);
+		form.set('html', orderMailHtml(body, opts));
 		form.set('o:tracking', 'no');
 		if (replyTo) form.set('h:Reply-To', replyTo);
 		try {
@@ -606,12 +617,87 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 					`Order reference: ${s.id ?? '?'}\n\n` +
 					`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
 				BUYER_REPLY_TO,
+				{ tblLockup: buyerBrand(m, amount).tbl },
 			));
 		if (okKevin && okCust) {
 			await markNotified();
 			return ack();
 		}
 		return retry();
+	}
+
+	// ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3): a print order that also sold a book's eBook (engine mixedCheckoutForm:
+	// metadata ebook_sku). The buyer gets the eBook's signed link now, in its own email, ONCE (ebook_sent_at on the session,
+	// so a retry of the print notice below never sends it twice); the print part then goes on exactly as any print order.
+	// A Stripe redelivery carries the FROZEN event payload (no ebook_sent_at), so after a print-email failure (5xx below)
+	// the live session is read: the stamp there means the eBook already went (deploy 03:55Z M10: never twice).
+	let ebookSentLive = false;
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		env.STRIPE_STORE_SECRET_KEY &&
+		s.id
+	) {
+		try {
+			const g = await fetch(
+				`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}`,
+				{
+					headers: { Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}` },
+				},
+			);
+			if (g.ok)
+				ebookSentLive = Boolean(
+					((await g.json()) as { metadata?: Record<string, string> }).metadata?.ebook_sent_at,
+				);
+		} catch {
+			/* unreadable: fall through (a duplicate eBook link is a smaller harm than none) */
+		}
+	}
+	if (
+		kind === 'dvc_print' &&
+		m.ebook_sku &&
+		!m.ebook_sent_at &&
+		!ebookSentLive &&
+		email !== '(no email)'
+	) {
+		const ebookSku: string = m.ebook_sku;
+		const bookTitle = EBOOK_SKUS[ebookSku]?.title ?? ebookSku;
+		const origin = windowOrigin(buyerBrand(m, amount).window);
+		const link = env.EBOOK_LINK_SECRET
+			? await ebookLinkUrl(env.EBOOK_LINK_SECRET, origin, s.id ?? '', ebookSku)
+			: /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(s.id ?? '')
+				? `${origin}/ebook-download?s=${encodeURIComponent(s.id ?? '')}`
+				: null;
+		if (!link) return retry();
+		const ok = await send(
+			email,
+			buyerBrand(m, amount).tbl
+				? `${TBL_ORDER_LINE} — ${bookTitle} (eBook)`
+				: `Your eBook — ${bookTitle}`,
+			`${buyerBrand(m, amount).heading}Thank you — your eBook is ready.\n\n${bookTitle}\n\n` +
+				`Download it here (the link stays valid, so keep this email):\n${link}\n\n` +
+				`It's a DRM-free EPUB — open it in Apple Books, Google Play Books,\nor any reader. ` +
+				`Your printed copies ship separately; their confirmation comes in its own email.\n\n` +
+				`Order reference: ${s.id ?? '?'}\n\n` +
+				`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
+			BUYER_REPLY_TO,
+		);
+		if (!ok) return retry();
+		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
+			try {
+				await fetch(`https://api.stripe.com/v1/checkout/sessions/${s.id}`, {
+					method: 'POST',
+					headers: {
+						Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}`,
+						'Content-Type': 'application/x-www-form-urlencoded',
+					},
+					body: new URLSearchParams({ 'metadata[ebook_sent_at]': new Date().toISOString() }),
+				});
+			} catch {
+				/* a retry may resend the eBook link once; never a reason to drop the print notice */
+			}
+		}
 	}
 
 	// One store (Kevin 2026-11-20 ~16:07Z): every order notice is headed Spirit Media Publishing; the window is logged below.
@@ -673,7 +759,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		email !== '(no email)' ? email : undefined,
 	);
 	const okCust =
-		email === '(no email)' || (await send(email, brand.subject, custText, BUYER_REPLY_TO));
+		email === '(no email)' ||
+		(await send(email, brand.subject, custText, BUYER_REPLY_TO, { tblLockup: brand.tbl }));
 	// An order WITH a gift: a SECOND, separate email, the tax receipt from Spirit Media Charities; a copy goes to the
 	// order notice address for SMC's books. A gift-free order sends nothing more.
 	let okGift = true;

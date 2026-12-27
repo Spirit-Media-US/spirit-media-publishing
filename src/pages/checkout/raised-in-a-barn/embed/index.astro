@@ -24,16 +24,20 @@ const cover =
 		<link rel="icon" type="image/svg+xml" href="/favicon-final.svg" />
 	</head>
 	<body class="bg-[#f7f2ea] text-[#2b1d14] antialiased">
-		<main data-riab-embed class="riab mx-auto max-w-2xl px-4 pb-6 pt-4">
-			<div class="flex items-center gap-4">
-				<img src={cover} width="1200" height="1855" alt="Raised in a Barn by Van Eure, book cover" decoding="async" class="h-auto w-16 rounded shadow" />
+		<!-- the book shown properly (Kevin 2026-12-12 "This still does not show the book"): ~220px cover above the form
+		     on a phone, beside it on desktop. data-riab-embed wraps both so the posted {riabHeight} covers the cover too. -->
+		<main data-riab-embed class="riab mx-auto max-w-5xl px-4 pb-6 pt-4">
+			<div class="grid gap-6 md:grid-cols-[240px_1fr] md:items-start">
+				<div class="text-center md:sticky md:top-4">
+					<img src={cover} width="1200" height="1855" alt="Raised in a Barn by Van Eure, book cover" fetchpriority="high" decoding="async" class="mx-auto h-auto w-[220px] rounded shadow-xl md:w-[240px]" />
+				</div>
 				<div>
 					<h1 class="text-xl font-bold leading-tight sm:text-2xl">Raised in a Barn</h1>
 					<p class="font-semibold">by Van Eure</p>
 					<p class="text-sm text-[#5b4636]">Sold and shipped by <strong>Spirit Media Publishing</strong></p>
+					<RiabOrderForm embed />
 				</div>
 			</div>
-			<RiabOrderForm embed />
 		</main>
 	</body>
 </html>

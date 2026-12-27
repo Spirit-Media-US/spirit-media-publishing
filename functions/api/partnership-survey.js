@@ -1,3 +1,5 @@
+import { wrapMailHtml } from '../../src/lib/emailShell.ts';
+
 // Cloudflare Pages Function — Partnership (doctrine/collaboration) survey → scored email
 //
 // Scores the private /partnership survey server-side (respondent never sees a score)
@@ -231,7 +233,7 @@ export async function onRequestPost({ request, env }) {
 		)
 		.join('');
 
-	const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;color:#292524;">
+	const html = wrapMailHtml(`
 		<h2 style="margin:0 0 4px;">Partnership Survey — ${esc(name)}</h2>
 		<div style="color:#78716c;font-size:13px;margin-bottom:14px;">${esc(email)}${b.phone ? ' · ' + esc(b.phone) : ''}</div>
 		<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
@@ -247,8 +249,7 @@ export async function onRequestPost({ request, env }) {
 			<div style="font-size:14px;color:#292524;">${esc(rec)}</div>
 			${flag ? `<div style="margin-top:8px;font-size:13px;color:#b45309;font-weight:600;">⚠ ${esc(flag)}</div>` : ''}
 			<div style="margin-top:10px;font-size:12px;color:#78716c;">Scales(health) ${scaleAvg.toFixed(1)}/10 · Scenarios ${scenarioBlock}/9 · Picture ${picPts}/3 · Select-all ${selPts}/4</div>
-		</div>
-	</div>`;
+		</div>`);
 
 	// --- Send via Mailgun ---
 	let emailed = false;

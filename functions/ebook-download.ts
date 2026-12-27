@@ -24,7 +24,7 @@
 // NOT-REUSED-BECAUSE: this IS that code, MOVED into SMP (a Pages project cannot import another's files or bindings).
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
 
-import ebookFiles from '../src/data/ebook-files.json' with { type: 'json' };
+import ebookFiles from '../src/data/ebook-files.json';
 import {
 	SID_RE,
 	sessionGrantsEbook,
@@ -32,7 +32,7 @@ import {
 	verifyEbookLink,
 } from '../src/lib/ebookLink.ts';
 import { EBOOK_SKUS } from '../src/store-engine/lib/storeEngine.ts';
-import EBOOK from './ebook-current.json' with { type: 'json' };
+import EBOOK from './ebook-current.json';
 
 interface Env {
 	STRIPE_STORE_SECRET_KEY?: string;
@@ -149,7 +149,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 	}
 
 	const s = await getSession(env, sid);
-	if (!(s?.payment_status === 'paid' && s.metadata?.kind === 'ebook_direct')) return REFUSED();
+	// a lone eBook sale, or a print order that also sold a book's eBook (one checkout, plan s8d #3: ebook_sku set)
+	const grants =
+		s?.metadata?.kind === 'ebook_direct' ||
+		(s?.metadata?.kind === 'dvc_print' && !!s.metadata?.ebook_sku);
+	if (!(s?.payment_status === 'paid' && grants)) return REFUSED();
 
 	// Stripe's success redirect for a book's eBook carries only the session: sign it here and send the buyer on.
 	if (s.metadata?.ebook_sku) return toSigned(env, sid, s.metadata.ebook_sku);

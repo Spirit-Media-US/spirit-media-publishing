@@ -1,0 +1,59 @@
+---
+// /translate-your-book/spanish/ — answer page for "how to translate my book into spanish" (pmseoaeo 2026-12-20,
+// queue 9252ab89; search map cluster 2: Spanish is the top completion of every translate search).
+import TranslateAnswerPage from '../../components/TranslateAnswerPage.astro';
+import PRICING from '../../data/translation-pricing.json';
+
+const m = (n: number) => `$${n.toLocaleString('en-US')}`;
+const A = PRICING.doors.all;
+const C = PRICING.doors.childrens;
+const low = Math.min(A.bands[0].price, C.bands[0].price);
+const full = A.bands[A.bands.length - 1];
+const answer = `Upload your published book to Spirit Media Publishing for an instant quote, approve it, then sign and pay on one screen. We translate your book into Spanish and publish it in paperback and eBook with new ISBNs, from ${m(low)} for a short children's book to ${m(full.price)} for a book of up to ${full.max.toLocaleString('en-US')} words, translated and published. You approve the Spanish proofs before anything is published, and royalties are shared 50/50.`;
+---
+<TranslateAnswerPage
+	path="/translate-your-book/spanish/"
+	crumb="Translate Your Book into Spanish"
+	title="Translate Your Book into Spanish | Spirit Media Publishing"
+	description={`Translate and publish your Christian book in Spanish, in paperback and eBook. From ${m(low)}, priced by word count, with an instant quote.`}
+	eyebrow="Spanish Editions"
+	h1="How to translate your book into Spanish"
+	intro="Your book is already written and published in English. Spirit Media Publishing translates it into Spanish, publishes the Spanish edition in paperback and eBook, and makes it available to Spanish-speaking readers through The Believer's Library and the major stores."
+	question="How do I translate my book into Spanish?"
+	answer={answer}
+	updated="2026-12-20"
+	sections={[
+		{
+			h: 'Translating your book into Spanish, step by step',
+			paras: [
+				'<strong>1. Upload your book.</strong> Upload the finished PDF your book was published with: the interior, and the cover if you have it.',
+				'<strong>2. Get your instant quote.</strong> Your word count sets the price for the Spanish edition, and it appears on the spot. If anything needs a closer look, a member of our team reviews your book and sends your quote, free.',
+				'<strong>3. Sign and pay on one screen.</strong> Your Translation Edition agreement is filled in with your fee and formats.',
+				'<strong>4. Review your Spanish proofs.</strong> Your Spanish edition is proofread by a fluent Spanish reader, and you approve the proofs before anything is published.',
+				'<strong>5. Published within 30 days</strong> of signing and payment, plus the time you take to review your proofs.',
+			],
+		},
+		{
+			h: 'What your Spanish edition includes',
+			paras: [
+				'A Spanish paperback and eBook, typeset in your existing interior design with your illustrations and cover art, new ISBNs for each format, and copyright in the Spanish edition registered in your name. Your English edition does not change.',
+				"The Spanish edition is distributed through The Believer's Library, Amazon in every marketplace, IngramSpark bookstores and the major eBook stores, with print copies shipping to over 220 countries.",
+			],
+		},
+		{
+			h: 'Already published in Spanish',
+			paras: [
+				'Spirit Media Publishing has translated and published Spanish editions of two children\'s books, shown with their English originals on <a href="/translate-your-book/" class="text-red hover:underline">Translate Your Book</a>.',
+				'Want more languages than Spanish? We publish in 80 languages, and choosing 3 or more saves up to 30%. Read <a href="/translate-your-book/cost/" class="text-red hover:underline">what translation costs</a> and <a href="/translate-your-book/childrens-books/" class="text-red hover:underline">children\'s book translation</a>.',
+			],
+		},
+	]}
+	faqHeading="Spanish translation, answered"
+	faqs={[
+		{ q: 'How much does it cost to translate a book from English to Spanish?', a: `With Spirit Media Publishing the Spanish edition is priced by word count: ${A.bands.map((b) => `up to ${b.max.toLocaleString('en-US')} words ${m(b.price)}`).join(', ')}, translated and fully published in paperback and eBook. Over ${full.max.toLocaleString('en-US')} words, add ${m(A.over.price)} for each further ${A.over.per.toLocaleString('en-US')} words.` },
+		{ q: 'How long does it take to translate a book into Spanish?', a: 'Your Spanish edition is published within 30 days of signing your agreement and paying, plus the time you take to review your proofs.' },
+		{ q: 'Who checks the Spanish translation?', a: "Your Spanish edition is proofread by a fluent Spanish reader under Spirit Media Publishing's supervision. Spirit Media Publishing is responsible for the accuracy and quality of the translation, and you approve the proofs before publication." },
+		{ q: 'Do I keep the rights to my book in Spanish?', a: 'Yes. You keep ownership of your original book, and copyright in the Spanish edition is registered in your name. Royalties on store sales are shared 50/50 and paid monthly.' },
+		{ q: 'Can you translate a Christian book into Spanish?', a: "Yes. Spirit Media Publishing is a Christian publisher and translates already-published Christian books, including devotionals, Bible studies, memoirs, novels and children's books, into Spanish and 79 other languages." },
+	]}
+/>

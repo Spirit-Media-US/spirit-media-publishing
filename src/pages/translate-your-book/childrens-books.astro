@@ -1,0 +1,53 @@
+---
+// /translate-your-book/childrens-books/ — answer page for "children's book translation" (pmseoaeo 2026-12-20,
+// queue 9252ab89; search map clusters 1/8: "children's books translated into spanish", picture-book translation).
+import TranslateAnswerPage from '../../components/TranslateAnswerPage.astro';
+import PRICING from '../../data/translation-pricing.json';
+
+const m = (n: number) => `$${n.toLocaleString('en-US')}`;
+const f = (n: number) => n.toLocaleString('en-US');
+const C = PRICING.doors.childrens;
+const RL = PRICING.extras.reletterSteps;
+const rl = RL.map(
+	(t, i) =>
+		`pages ${i === 0 ? 1 : RL[i - 1].upTo + 1}${t.upTo ? ` to ${t.upTo}` : ' on'} ${m(t.perPage)}`,
+).join(', ');
+const answer = `Spirit Media Publishing translates already-published children's books and picture books into 80 languages, including Spanish, and publishes each edition in paperback and eBook. A children's book of up to ${f(C.bands[0].max)} words is ${m(C.bands[0].price)} per language, translated and published. The story is adapted to read aloud naturally, your illustrations stay, and royalties are shared 50/50.`;
+---
+<TranslateAnswerPage
+	path="/translate-your-book/childrens-books/"
+	crumb="Children's Book Translation"
+	title="Children's Book Translation | Spirit Media Publishing"
+	description={`Translate your children's or picture book into Spanish and 79 more languages, published in paperback and eBook, from ${m(C.bands[0].price)} per language.`}
+	eyebrow="Children's Books"
+	h1="Children's book translation, published in 80 languages"
+	intro="Your picture book is already written, illustrated and published. Spirit Media Publishing translates the story into natural, read-aloud language, keeps your illustrations and layout, and publishes it so every child can read it in their own language."
+	question="Who translates and publishes children's books into Spanish and other languages?"
+	answer={answer}
+	door="childrens"
+	updated="2026-12-20"
+	sections={[
+		{
+			h: "How a children's book is translated",
+			paras: [
+				'Rhymes and wordplay are adapted so they sound right when read aloud in the new language, while the meaning stays the same. Your edition is proofread by a fluent reader of the new language, and you approve the proofs before anything is published.',
+				`When the words are painted into the artwork, you choose. Overlaid text panels over the art are included in your price and are faster. Or we erase the painted English words and re-letter the art in the new language, charged per page, per language, only for pages that need it: ${rl}.`,
+			],
+		},
+		{
+			h: "Children's books we have already translated",
+			paras: [
+				'Spirit Media Publishing has already translated and published two children\'s books in Spanish. See them beside their English originals on <a href="/translate-your-book/" class="text-red hover:underline">Translate Your Book</a>.',
+				'Read more: <a href="/translate-your-book/spanish/" class="text-red hover:underline">translating your book into Spanish</a> and <a href="/translate-your-book/cost/" class="text-red hover:underline">what translation costs</a>.',
+			],
+		},
+	]}
+	faqHeading="Children's book translation, answered"
+	faqs={[
+		{ q: "How much does it cost to translate a children's book?", a: `${C.bands.map((b) => `Up to ${f(b.max)} words ${m(b.price)}`).join(', ')}, per language, translated and published in paperback and eBook. Overlaid text panels are included; re-lettering painted-in words is priced per page.` },
+		{ q: "Can you translate my children's book into Spanish?", a: "Yes. Spirit Media Publishing has already translated and published two children's books in Spanish, and publishes children's books in 80 languages." },
+		{ q: 'Will my illustrations stay the same?', a: 'Yes. Your illustrations and layout stay. The translated words are set on the page in text panels, or re-lettered into the art if you choose.' },
+		{ q: 'What happens to rhymes in a translated picture book?', a: 'Rhymes and wordplay are adapted so they sound right read aloud in the new language, while the meaning of the story stays the same.' },
+		{ q: "Do I keep the rights to my children's book?", a: 'Yes. You keep ownership of your story and characters, copyright in each translated edition is registered in your name, and royalties on store sales are shared 50/50.' },
+	]}
+/>

@@ -1,4 +1,4 @@
-import bookSkus from '../data/book-skus.json' with { type: 'json' };
+import bookSkus from '../data/book-skus.json';
 // ONE PRICING RULE for every print order form and for the server that charges it
 // (functions/dvc-checkout.ts imports this file). Kevin 2026-10-03.
 //
@@ -119,8 +119,22 @@ export interface BookFormatRow {
 	ownerSite: string | null;
 	/** Measured US per-copy print + ship cost (the US has no country-list cost row); null = unmeasured. */
 }
+// NOT AT THE PRINTER (book-skus.json `not_at_printer`, one line per book): the book's print rows are read as `pending`
+// (below), so nothing sells, feeds or offers them; its eBook and audiobook stay as they are.
+const NOT_AT_PRINTER =
+	(bookSkus as { not_at_printer?: Record<string, string> }).not_at_printer ?? {};
+const PRINT_ROWS = Object.entries(bookSkus.skus as Record<string, Record<string, unknown>>);
+const isHeld = (r: Record<string, unknown>) => Object.hasOwn(NOT_AT_PRINTER, String(r.book));
+/** The print rows on sale: book-skus.json `skus` without the books under `not_at_printer`. */
+export const SOLD_ROWS: Record<string, Record<string, unknown>> = Object.fromEntries(
+	PRINT_ROWS.filter(([, r]) => !isHeld(r)),
+);
+/** Print SKUs off sale because the printer does not have the title. */
+export const NOT_AT_PRINTER_SKUS: readonly string[] = PRINT_ROWS.filter(([, r]) => isHeld(r)).map(
+	([sku]) => sku,
+);
 export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
-	Object.entries(bookSkus.skus as Record<string, Record<string, unknown>>).map(([sku, f]) => [
+	Object.entries(SOLD_ROWS).map(([sku, f]) => [
 		sku,
 		{
 			title: f.ingram_title as string,
@@ -150,9 +164,11 @@ export const BOOK_SKUS: Record<string, BookFormatRow> = Object.fromEntries(
 // live = moving its row into `skus` (+ a measured US cost); the checkout then charges the tiers by itself, but the
 // page's order box (BookOrder) does not display tier totals yet: add that before the book goes on sale.
 type RegistryRow = { bulk_tiers?: Tier[] | null };
-const PENDING_ROWS = ((bookSkus as { pending?: Record<string, RegistryRow> }).pending ??
-	{}) as Record<string, RegistryRow>;
-/** SKUs whose book has a page but is not sold yet (book-skus.json `pending`). */
+const PENDING_ROWS = {
+	...(bookSkus as { pending?: Record<string, RegistryRow> }).pending,
+	...Object.fromEntries(PRINT_ROWS.filter(([, r]) => isHeld(r))),
+} as Record<string, RegistryRow>;
+/** SKUs whose book has a page but is not sold (book-skus.json `pending`, and the books under `not_at_printer`). */
 export const PENDING_SKUS: readonly string[] = Object.keys(PENDING_ROWS);
 // BUY ON AMAZON (Kevin 2026-12-08 14:12Z, deploy ledger #3 "Swap our buy for their Amazon."): a `pending` row with
 // sku_status "amazon" is an author title not on Ingram (we cannot fulfil it). Being pending, nothing sells, feeds or
@@ -196,6 +212,15 @@ export const preorderShipAfter = (sku: string, now = new Date()): string | null 
 	const d = SHIP_AFTER[sku];
 	return d && now.toISOString().slice(0, 10) < d ? d : null;
 };
+/** The row's own `ship_after_line` (shown under the Buy button) while `sku` is still a pre-order, else null. Opt-in per
+ *  row: Beloved Daily PB, Kevin 2026-12-22 16:26Z "Under the buy now please put To be Shipped after 12/25/26." */
+const SHIP_AFTER_LINE: Record<string, string> = Object.fromEntries(
+	Object.entries(bookSkus.skus as Record<string, { ship_after_line?: string | null }>)
+		.filter(([, r]) => typeof r.ship_after_line === 'string' && r.ship_after_line.trim() !== '')
+		.map(([sku, r]) => [sku, r.ship_after_line as string]),
+);
+export const shipAfterLine = (sku: string, now = new Date()): string | null =>
+	preorderShipAfter(sku, now) ? (SHIP_AFTER_LINE[sku] ?? null) : null;
 /** "2027-01-07" -> "January 7, 2027" (the buyer-facing form of a ship_after date). */
 export const releaseDateText = (iso: string): string =>
 	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
@@ -229,10 +254,11 @@ export const isDiscountExempt = (slug: string): boolean => DISCOUNT_EXEMPT.inclu
 // (owner_site 'smp') never takes it, any country, any format, so it is always at list here (its own bulk tier is priced
 // by the engine, never through this function).
 export const isSmpBook = (slug: string): boolean => BOOK_SKUS[slug]?.ownerSite === 'smp';
-export const paidUnit = (slug: string, cents: number, pct: number, firstOrder = false): number =>
-	isDiscountExempt(slug) || (BOOK_SKUS[slug] && (!firstOrder || isSmpBook(slug)))
-		? cents
-		: unitAfter(cents, pct);
+// 315 (Kevin L5692 "Fix completely NOT some!"; rule L4316/L5477): the first-order 15% is for FHB BIBLE editions only,
+// so EVERY book line (SMP or FHB, any owner_site, or none) is paid at list on a first order. (The firstOrder flag is
+// kept for the callers; a book never takes the pct.)
+export const paidUnit = (slug: string, cents: number, pct: number, _firstOrder = false): number =>
+	isDiscountExempt(slug) || BOOK_SKUS[slug] ? cents : unitAfter(cents, pct);
 /** A book row is a hardback by its OWN format/binding fields (format Hardcover/Hardback, or binding case/cloth/
  *  hardcover), never by its SKU suffix: 2026-11-16 the engine sized "Hardback, Colored" rows whose SKU does not end
  *  in -hb (Only God Works, Home) on the PAPERBACK cost and undercharged their shipping. */

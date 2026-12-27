@@ -30,3 +30,14 @@
 /books/what-s-your-word/ /books/whats-your-word/ 301
 /books/get-out-of-the-fast-food-lane/ /books/get-out-of-the-fast/ 301
 /books/the-brothers-and-their-lunch-basket/ /books/brothers-lunch-basket/ 301
+# TEMPORARY 302s (deploy OPS P0 2026-12-24): pages shown by mistake and rolled back; the edge still keeps copies for up to 7 days.
+# REMOVE the matching lines in the same commit that ships each approved page.
+/2027-the-year-of-our-father /publishing/ 302
+/2027-the-year-of-our-father/ /publishing/ 302
+/2027-the-year-of-our-father/* /publishing/ 302
+/publish-your-book /publishing/ 302
+/publish-your-book/ /publishing/ 302
+/publish-your-book/* /publishing/ 302
+/translate-your-book /publishing/ 302
+/translate-your-book/ /publishing/ 302
+/translate-your-book/* /publishing/ 302

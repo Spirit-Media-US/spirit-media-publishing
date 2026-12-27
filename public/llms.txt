@@ -1,6 +1,6 @@
 # Spirit Media Publishing
 
-> Spirit Media Publishing is a global Christian publishing and marketing company that empowers Kingdom Messengers — authors, ministry leaders, and marketplace leaders — to share their message in all 195 nations. Founded and led by Kevin White.
+> Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.
 
 This file is a forward-looking AI-engine manifest in the `llms.txt` proposal format. AI engines (ChatGPT Search, Perplexity, Claude, Gemini, Google AI Overviews) may consult it to ground their answers about this site.
 
@@ -8,13 +8,27 @@ This file is a forward-looking AI-engine manifest in the `llms.txt` proposal for
 
 Spirit Media Publishing is a full-service Christian publishing house. We help first-time and experienced authors take a Kingdom message from manuscript to global reach. Our core services:
 
+- **Distribution through The Believer's Library** — the Father's Heart Bible™ is published in 80 languages, and Spirit Media Publishing books and Bibles reach readers through The Believer's Library app (thebelieverslibrary.com), with print shipped to over 220 countries.
 - **Publishing** — full-service Christian book publishing for both first-time and experienced authors. Editing, design, ISBN, distribution.
 - **Express Books** — a fast-track program that extracts a focused short book from an author's existing teaching, manuscript, or content library, on a fixed timeline and a 50/50 royalty model. Every Express Book is extracted from a parent manuscript, not AI-written.
 - **Ghostwriting** — collaborative drafting for ministry leaders and marketplace leaders whose message belongs in book form but whose calendar does not allow them to write it themselves.
 - **Marketing** — launch strategy, author platform building, and ongoing book marketing for Christian nonfiction.
 - **Audiobook production** — studio-quality audiobook recording, mastering, and distribution.
+- **Translation Editions** — we translate an author's already-published Christian book and publish it in paperback and eBook in any of 80 languages. Priced per book, per language, by word count: up to 1,000 words $500, up to 10,000 $750, up to 25,000 $1,000, up to 50,000 $1,500 (over 50,000 add $300 per 10,000 words); 3/5/10+ languages save 20/25/30%; royalties shared 50/50; instant quote at /translate-your-book/.
 
 We work across traditional publishing, hybrid publishing, and the Express Books fast track, and we help authors choose the path that fits their message and season.
+
+## Offers and prices
+
+Prices as shown on each page; ask for a quote for anything not listed.
+
+- eBook first: $300 to $600, published in 3 months (/publishing/)
+- Print book: $3,000 or more, published in 5 months; Express Books size up to 20,000 words or full size up to 50,000 words, each with professional editing and global distribution (/publishing/)
+- Accelerated paperback: in print in 14 days (/publishing/)
+- Ghostwriting through Angel Writing: $1,500 per month, only for the months needed; weekly Zoom or phone session, 15 hours of writing and 10,000 words a month; average book 3 months (/christian-ghostwriting/)
+- Translation Editions: per book, per language, by word count: up to 1,000 words $500, up to 10,000 $750, up to 25,000 $1,000, up to 50,000 $1,500, over 50,000 add $300 per 10,000 words; 3, 5 or 10+ languages save 20%, 25% or 30%; royalties shared 50/50 (/translate-your-book/)
+- Free manuscript review: free, a $250 value (/publishing/)
+- Hardback, audiobook, foreign translation and foreign-language publishing: add-ons, quoted per book
 
 ## Who Kevin White is
 
@@ -23,6 +37,10 @@ Kevin White is the founder of Spirit Media Publishing. Forty years of pastoral m
 ## Resources
 
 - /publishing/ — full-service Christian book publishing
+- /translate-your-book/ — translate and publish your book in 80 languages, prices and instant quote
+- /translate-your-book/cost/ — how much it costs to translate a book
+- /translate-your-book/spanish/ — how to translate your book into Spanish
+- /translate-your-book/childrens-books/ — children's book translation
 - /express-books/ — the Express Books fast-track program
 - /marketing/ — book marketing and author platform services
 - /bookstore/ — books published by Spirit Media
@@ -54,7 +72,7 @@ Every Spirit Media Publishing book and every Father's Heart Bible edition can be
 - /books/<slug>/ — each book page has its own order box: print editions shipped worldwide and, where the title has an eBook edition, the eBook delivered by email straight after purchase.
 - /bookstore/ — every live title in one place.
 - https://fathersheartbible.com/print/ — every Father's Heart Bible print edition, ordered direct.
-- First order: 15% off Father's Heart Bible products only; Spirit Media Publishing books are always list price. Standard shipping is free to 222 countries; expedited delivery is available at checkout.
+- First order: 15% off Father's Heart Bible products only; Spirit Media Publishing books are always list price. Standard shipping is free to over 220 countries; expedited delivery is available at checkout.
 - Product feeds for shopping engines: /merchant-feed.xml and /merchant-feed-openai.jsonl
 
 ## Guides
@@ -96,10 +114,12 @@ Books published by Spirit Media Publishing, each with its own page:
 - /books/audacious-generosity/ — Audacious Generosity by Kevin White. Kevin White tells how a prayer for food that others might eat, while his family lived on less than $500 a month, grew into a ministry feeding 500 families, and shows three steps to set God, yourself and others free.
 - /books/become/ — Become by Terri Williams. Thirteen short chapters, each anchored in King James Scripture and ending with a question and a journal page, call women to pray, set boundaries, put on the armor of God and walk in their purpose.
 - /books/becoming-a-family/ — Becoming a Family by Tetiana Kurylo. A guided Christian journal for the hard and happy seasons after a child comes home, with eight parts of prompts, short teaching pages and the author's own story of mistakes and turnaround.
+- /books/beloved-daily/ — Beloved Daily by George La Du. A 365-day Christian devotional with one daily Bible verse, about five minutes a day: a year of Bible verses and coming home to a Father who already loves you, with a reflection, His voice, a practice and a prayer.
 - /books/bringing-jesus-to-work/ — Bringing Jesus to Work by Mark Thompson. A practical ten-week study for Christian professionals that closes the gap between Sunday faith and Monday work.
 - /books/can-i-pray-for-you/ — Can I Pray for You? by Ryan Schraffenberger. A sandwich-board sign reading Can We Pray For You? at RV campgrounds leads to a practical book on building a prayer life that flows into everyday boldness.
 - /books/clowning-from-the-heart/ — Clowning From The Heart by Cindy Love. The true story of Cindy Love and Sparkle, the gospel clown she became: thirty-five years of clown ministry, one smile and one hug at a time.
 - /books/co-co-lazarus-dog/ — Co-Co AKA The Lazarus Dog by Molly Ann Pollock Birth. A boy's sick puppy, a hard visit to the vet, and a heartfelt prayer come together in this gentle rhyming picture book about bringing every fear to God.
+- /books/co-co-alias-la-perrita-lazaro/ — Co-Co, alias la perrita Lázaro by Molly Ann Pollock Birth. Para todo niño que ama a su perrito: cuando Co-Co, la perrita de Ray, se enferma, Mamá ora con él camino al veterinario y Ray recuerda los milagros de Jesús. Un cuento cristiano en rima para leer en voz alta con niños de 4 a 8 años.
 - /books/daughters-of-the-king/ — Daughters of the King by Freddie Prado. A devotional a father and daughter read together: who God is, who she is in Him, and honest talks about growing up, written by a dad of four daughters.
 - /books/dear-church-people/ — Dear Church People by Chasty Daniels. In a series of warm, direct letters to the church, pastor Chasty Daniels asks whether we have traded a genuine relationship with God for religion, and points back to the book of Acts.
 - /books/do-you-know/ — Do You Know? by Katherine Robinson. A gentle, read-aloud picture book that introduces young children to who God is and how deeply He loves them.

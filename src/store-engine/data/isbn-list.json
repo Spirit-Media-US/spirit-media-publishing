@@ -185,7 +185,7 @@
 			"hb": "979-8-89307-385-0",
 			"pb": "979-8-89307-386-7",
 			"code": "af",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Amharic (አማርኛ)",
@@ -199,7 +199,7 @@
 			"hb": "979-8-89307-462-8",
 			"pb": "979-8-89307-463-5",
 			"code": "njo",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Arabic (العربية)",
@@ -241,7 +241,7 @@
 			"hb": "979-8-89307-458-1",
 			"pb": "979-8-89307-459-8",
 			"code": "nbc",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Chichewa (Chicheŵa)",
@@ -255,7 +255,7 @@
 			"hb": "979-8-89307-573-1",
 			"pb": "979-8-89307-572-4",
 			"code": "nri",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Dutch (Nederlands)",
@@ -290,7 +290,7 @@
 			"hb": "979-8-89307-435-2",
 			"pb": "979-8-89307-436-9",
 			"code": "ki",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Greek (Ελληνικά)",
@@ -304,14 +304,14 @@
 			"hb": "979-8-89307-410-9",
 			"pb": "979-8-89307-411-6",
 			"code": "gu",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Haitian Creole (Kreyòl Ayisyen)",
 			"hb": "979-8-89307-418-5",
 			"pb": "979-8-89307-419-2",
 			"code": "ht",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Hausa",
@@ -325,7 +325,7 @@
 			"hb": "979-8-89307-416-1",
 			"pb": "979-8-89307-417-8",
 			"code": "hil",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Hindi (हिन्दी)",
@@ -346,14 +346,14 @@
 			"hb": "979-8-89307-424-6",
 			"pb": "979-8-89307-425-3",
 			"code": "ig",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Ilocano (Ilokano)",
 			"hb": "979-8-89307-426-0",
 			"pb": "979-8-89307-428-4",
 			"code": "ilo",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Indonesian (Bahasa Indonesia)",
@@ -367,7 +367,7 @@
 			"hb": "979-8-89307-581-6",
 			"pb": "979-8-89307-580-9",
 			"code": "nkf",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Italian (Italiano)",
@@ -388,42 +388,42 @@
 			"hb": "979-8-89307-433-8",
 			"pb": "979-8-89307-434-5",
 			"code": "jv",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Kannada (ಕನ್ನಡ)",
 			"hb": "979-8-89307-439-0",
 			"pb": "979-8-89307-440-6",
 			"code": "kn",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Kinyarwanda (Ikinyarwanda)",
 			"hb": "979-8-89307-490-1",
 			"pb": "979-8-89307-491-8",
 			"code": "rw",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Kipsigis",
 			"hb": "979-8-89307-577-9",
 			"pb": "979-8-89307-576-2",
 			"code": "sgc",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Kirundi (Ikirundi)",
 			"hb": "979-8-89307-484-0",
 			"pb": "979-8-89307-485-7",
 			"code": "rn",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Kituba",
 			"hb": "979-8-89307-579-3",
 			"pb": "979-8-89307-578-6",
 			"code": "mkw",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Korean (한국어)",
@@ -437,35 +437,35 @@
 			"hb": "979-8-89307-437-6",
 			"pb": "979-8-89307-438-3",
 			"code": "kmr",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Lingala",
 			"hb": "979-8-89307-443-7",
 			"pb": "979-8-89307-444-4",
 			"code": "ln",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Malagasy",
 			"hb": "979-8-89307-445-1",
 			"pb": "979-8-89307-446-8",
 			"code": "mg",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Malay (Bahasa Melayu)",
 			"hb": "979-8-89307-451-2",
 			"pb": "979-8-89307-452-9",
 			"code": "ms",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Malayalam (മലയാളം)",
 			"hb": "979-8-89307-447-5",
 			"pb": "979-8-89307-448-2",
 			"code": "ml",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Marathi (मराठी)",
@@ -479,7 +479,7 @@
 			"hb": "979-8-89307-456-7",
 			"pb": "979-8-89307-457-4",
 			"code": "nag",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Nepali (नेपाली)",
@@ -500,21 +500,21 @@
 			"hb": "979-8-89307-472-7",
 			"pb": "979-8-89307-473-4",
 			"code": "or",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Oromo (Afaan Oromoo)",
 			"hb": "979-8-89307-470-3",
 			"pb": "979-8-89307-471-0",
 			"code": "om",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Pashto (پښتو)",
 			"hb": "979-8-89307-480-2",
 			"pb": "979-8-89307-481-9",
 			"code": "ps",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Persian (فارسی)",
@@ -584,21 +584,21 @@
 			"hb": "979-8-89307-492-5",
 			"pb": "979-8-89307-493-2",
 			"code": "sd",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Somali (Soomaali)",
 			"hb": "979-8-89307-498-7",
 			"pb": "979-8-89307-499-4",
 			"code": "so",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "South Azerbaijani (تۆرکجه)",
 			"hb": "979-8-89307-392-8",
 			"pb": "979-8-89307-393-5",
 			"code": "azb",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Spanish (Español)",
@@ -647,14 +647,14 @@
 			"hb": "979-8-89307-507-6",
 			"pb": "979-8-89307-508-3",
 			"code": "th",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Tigrinya (ትግርኛ)",
 			"hb": "979-8-89307-509-0",
 			"pb": "979-8-89307-510-6",
 			"code": "ti",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Traditional Chinese (繁體中文)",
@@ -676,7 +676,7 @@
 			"pb": "979-8-89307-514-4",
 			"code": "tw",
 			"aliases": ["ak"],
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Ukrainian (Українська)",
@@ -711,14 +711,14 @@
 			"hb": "979-8-89307-523-6",
 			"pb": "979-8-89307-524-3",
 			"code": "xh",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Yaka",
 			"hb": "979-8-89307-575-5",
 			"pb": "979-8-89307-574-8",
 			"code": "yaf",
-			"onSale": false
+			"onSale": true
 		},
 		{
 			"name": "Yoruba (Yorùbá)",
@@ -1450,15 +1450,15 @@
 		},
 		{
 			"label": "ISBNs on sale",
-			"n": 149
+			"n": 217
 		},
 		{
 			"label": "Print editions on sale, hardcover",
-			"n": 74
+			"n": 108
 		},
 		{
 			"label": "Print editions on sale, paperback",
-			"n": 74
+			"n": 108
 		},
 		{
 			"label": "Audiobooks published (languages)",

@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { build } from 'esbuild';
-import { addBusinessDays, buildOptIn, optInSnippet, GCR_MERCHANT_ID } from '../src/lib/customerReviews.ts';
+import { register } from 'tsx/esm/api';
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
+const { addBusinessDays, buildOptIn, optInSnippet, GCR_MERCHANT_ID } = await import('../src/lib/customerReviews.ts');
 
 const T = Date.UTC(2026, 10, 10, 21, 0, 0) / 1000; // Tue 2026-11-10 21:00Z
 const sess = (o = {}) => ({
@@ -29,11 +31,11 @@ test('business days skip weekends: Tue + 10 = Tue two weeks later', () => {
 	assert.equal(addBusinessDays(new Date(Date.UTC(2026, 10, 14)), 1), '2026-11-16'); // Sat -> Mon
 });
 
-test('US paid live session: order date + 10 business days (handling 3 + transit 7)', () => {
+test('US paid live session: order date + 12 business days (handling 5 + transit 7; a024e0b US economy handlingDays [3,5])', () => {
 	const o = buildOptIn(sess());
 	assert.deepEqual(o, {
 		merchant_id: GCR_MERCHANT_ID, order_id: 'cs_live_a1B2c3d4e5f6', email: 'buyer@example.com',
-		delivery_country: 'US', estimated_delivery_date: '2026-11-24',
+		delivery_country: 'US', estimated_delivery_date: '2026-11-26',
 	});
 });
 
@@ -79,7 +81,7 @@ test('/order renders the module once, with server-side values, after the card', 
 	const { html, seen } = await render(sess());
 	assert.match(html, /^<!doctype html>/);
 	assert.equal((html.match(/apis\.google\.com\/js\/platform\.js\?onload=renderOptIn/g) || []).length, 1);
-	assert.match(html, /gapi\.surveyoptin\.render\(\{"merchant_id":5402182771,"order_id":"cs_live_a1B2c3d4e5f6","email":"buyer@example\.com","delivery_country":"US","estimated_delivery_date":"2026-11-24"\}\)/);
+	assert.match(html, /gapi\.surveyoptin\.render\(\{"merchant_id":5402182771,"order_id":"cs_live_a1B2c3d4e5f6","email":"buyer@example\.com","delivery_country":"US","estimated_delivery_date":"2026-11-26"\}\)/);
 	assert.ok(html.indexOf('platform.js') > html.indexOf('Order reference') && html.indexOf('platform.js') < html.indexOf('</body>'));
 	assert.match(seen[0].u, /\/checkout\/sessions\/cs_live_a1B2c3d4e5f6\?expand\[\]=line_items&expand\[\]=shipping_cost\.shipping_rate$/);
 });

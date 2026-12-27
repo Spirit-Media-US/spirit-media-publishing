@@ -1,0 +1,55 @@
+{
+	"_source": "Ingram Print and Ship Calculator via pmpublish shipgrid.mjs 2026-12-12, US 27609 NC, RESIDENTIAL services; cents; measured rows only (no extrapolation). /home/deploy/projects/pmpublish/checks/riab-xmas-air-20261212/riab-xmas-air-grid.jsonl",
+	"raised-in-a-barn-pb": {
+		"1": {
+			"second": 5099,
+			"next": 12594
+		},
+		"2": {
+			"second": 5447,
+			"next": 13589
+		},
+		"3": {
+			"second": 5810,
+			"next": 14626
+		},
+		"4": {
+			"second": 6173,
+			"next": 15664
+		},
+		"5": {
+			"second": 6536,
+			"next": 16700
+		},
+		"10": {
+			"second": 8347,
+			"next": 21887
+		}
+	},
+	"raised-in-a-barn-hb": {
+		"1": {
+			"second": 5209,
+			"next": 12904
+		},
+		"2": {
+			"second": 5693,
+			"next": 14293
+		},
+		"3": {
+			"second": 6179,
+			"next": 15683
+		},
+		"4": {
+			"second": 6665,
+			"next": 17072
+		},
+		"5": {
+			"second": 7151,
+			"next": 18462
+		},
+		"10": {
+			"second": 9579,
+			"next": 25410
+		}
+	}
+}

@@ -1,4 +1,6 @@
 // node --test scripts/store-checkout.test.mjs — /store-checkout (plan 3fb Phase 3) with Stripe mocked.
+import { register } from 'tsx/esm/api';
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -320,7 +322,9 @@ const AMAZON_BTN = /<a class="br-btn"[^>]*data-retailer="amazon"[^>]*>[\s\S]*?<\
 const amazonErrs = (slug, main, rows) => {
 	const errs = [];
 	const want = rows.filter((r) => r.href);
-	const btns = [...main.matchAll(/<a class="br-btn" href="([^"]+)"[^>]*data-retailer="amazon"[^>]*>([^<]*)/g)].map((m) => ({ href: m[1], label: m[2].trim() }));
+	// the Associates tag is appended at build (01f3472, smp-amazon-link) when AMAZON_ASSOCIATES_TAG is set: compare without it
+	const untag = (h) => h.replace(/[?&]tag=[\w-]+$/, "");
+	const btns = [...main.matchAll(/<a class="br-btn" href="([^"]+)"[^>]*data-retailer="amazon"[^>]*>([^<]*)/g)].map((m) => ({ href: untag(m[1]), label: m[2].trim() }));
 	if (btns.length !== want.length) errs.push(`${slug}: ${btns.length} Amazon buttons, want ${want.length}`);
 	for (const r of want) {
 		const b = btns.find((x) => x.href === r.href);
@@ -344,7 +348,8 @@ const RETAIL_LABEL = { ebook: 'Buy the eBook', audiobook: 'Listen on Audible', p
 const RETAIL_BTN = /<a class="br-btn"[^>]*href="([^"]+)"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>|<a[^>]*href="([^"]+)"[^>]*class="br-btn"[^>]*>([^<]*)(?:<span class="xsite-sr">[^<]*<\/span>)?<\/a>/g;
 const digitalErrs = (slug, main, row) => {
 	const errs = [];
-	const btns = [...main.matchAll(RETAIL_BTN)].map((m) => ({ href: m[1] ?? m[3], label: (m[2] ?? m[4]).trim() }));
+	// Amazon hrefs carry the build-time Associates tag (01f3472) when AMAZON_ASSOCIATES_TAG is set: compare without it
+	const btns = [...main.matchAll(RETAIL_BTN)].map((m) => ({ href: (m[1] ?? m[3]).replace(/^(https:\/\/www\.amazon\.[^?]+)[?&]tag=[\w-]+$/, "$1"), label: (m[2] ?? m[4]).trim() }));
 	if (btns.length !== 1) errs.push(`${slug}: ${btns.length} retailer buttons, want 1`);
 	else {
 		if (btns[0].href !== row.href) errs.push(`${slug}: retailer button -> ${btns[0].href}, want ${row.href}`);
@@ -354,7 +359,7 @@ const digitalErrs = (slug, main, row) => {
 	if (!/aria-label="Keep shopping"/.test(main)) errs.push(`${slug}: no Keep shopping`);
 	if (/<form id="order"/.test(main)) errs.push(`${slug}: an order form on a digital-only page`);
 	if (/class="bo-offer"|class="bo-marquee"/.test(main)) errs.push(`${slug}: offer line / marquee on a digital-only page (nothing to ship)`);
-	if (/<input[^>]+type="email"/.test(main)) errs.push(`${slug}: email field on a digital-only page`);
+	if (/<input[^>]+type="email"/.test(noReviews(main))) errs.push(`${slug}: email field on a digital-only page`);
 	if (/Available soon from our store\./.test(main)) errs.push(`${slug}: pending note on a digital-only page`);
 	if (/class="[^"]*\bbtn-primary\b[^"]*"[^>]*>\s*Order\s*</.test(main)) errs.push(`${slug}: an Order button with nothing to order`);
 	return errs;
@@ -381,6 +386,9 @@ const ebookOnSale = (slug) => {
 	const e = EBOOKS[`${slug}-ebook`];
 	return e && e.book === slug && (!e.select_until || today >= e.select_until) ? e : null;
 };
+// The TBL review block (src/components/TblReviews.astro) has a form of its own with a Country box and a Send button; it sells
+// nothing, so ONLY the three checks that look for a ship-to box, an order email box or a buy button read the page without it.
+const noReviews = (main) => main.replace(/<section[^>]*\sid="reader-reviews"[\s\S]*?<\/section>/, '');
 const ebookOnlyErrs = (slug, main, row) => {
 	const errs = [];
 	if (!/<form id="order"[^>]*data-status="ebook"/.test(main)) errs.push(`${slug}: no ebook-only order form`);
@@ -393,7 +401,7 @@ const ebookOnlyErrs = (slug, main, row) => {
 		if (/first order|first-order|15% off/i.test(main.replace(/data-msgs="[^"]*"/g, ''))) errs.push(`${slug}: first-order 15% shown on an SMP eBook`);
 	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
-	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
+	if (/[Ff]ree standard shipping|name="country"/.test(noReviews(main))) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
 	// a Buy-on-Amazon PRINT button (AMAZON) may sit beside our eBook; any other retailer button may not
 	if (/<a class="br-btn"(?![^>]*data-retailer="amazon")/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
 	if (!/aria-label="(Keep shopping|Seguir comprando|Continuer vos achats)"/.test(main)) errs.push(`${slug}: no Keep shopping`);
@@ -419,7 +427,7 @@ test('ebook-only check FAILS on a page with a marquee, a shipping line, no email
 	assert.deepEqual(ebookOnlyErrs('x', smpGood, smpRow), []);
 	assert.ok(ebookOnlyErrs('x', good, smpRow).length, 'a 15% offer on an SMP eBook must fail');
 });
-test('store-checkout routes an eBook cart to the engine eBook form (no shipping) and refuses a mixed cart', async () => {
+test('store-checkout routes an eBook cart to the engine eBook form (no shipping); print + eBook = ONE print checkout', async () => {
 	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
 	EBOOK_SKUS['fixture-book-ebook'] = { title: 'Fixture Book', isbn: '', listCents: 599, bookSlug: 'fixture-book', img: null, selectUntil: null };
 	try {
@@ -430,11 +438,18 @@ test('store-checkout routes an eBook cart to the engine eBook form (no shipping)
 		assert.equal(r.form.get('metadata[family]'), 'smp_ebook');
 		assert.equal(r.form.get('metadata[window]'), 'smp');
 		assert.ok(![...r.form.keys()].some((k) => /shipping/.test(k)), 'no shipping on an eBook');
-		const pb = Object.keys(JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus).find((k) => k.endsWith('-pb'));
-		const mixed = await post({ counts: { 'fixture-book-ebook': 1, [pb]: 1 }, site: 'smp' });
-		assert.equal(mixed.status, 400);
-		assert.equal(mixed.json.error, 'ebook_separate');
-		assert.equal(mixed.form.toString(), '', 'nothing sent to Stripe');
+		// ONE CHECKOUT (plan s8d #3, was refused as ebook_separate): one print session, the eBook as one more line
+		const mixed = await post({ counts: { 'fixture-book-ebook': 1, 'gods-dream-pb': 1 }, country: 'US', email: 'a@example.com', site: 'smp' });
+		assert.equal(mixed.status, 200, JSON.stringify(mixed.json));
+		assert.equal(mixed.form.get('metadata[kind]'), 'dvc_print', 'the shipper desk ingests it');
+		assert.equal(mixed.form.get('metadata[ebook_sku]'), 'fixture-book-ebook');
+		assert.ok(!String(mixed.form.get('metadata[breakdown]')).includes('fixture-book-ebook'), 'print lines only to Ingram');
+		assert.ok([...mixed.form.values()].includes('Fixture Book — eBook'), 'the eBook line');
+		// still refused: two copies of the eBook (nothing sent to Stripe)
+		const two = await post({ counts: { 'fixture-book-ebook': 2, 'gods-dream-pb': 1 }, country: 'US', site: 'smp' });
+		assert.equal(two.status, 400);
+		assert.equal(two.json.error, 'ebook_separate');
+		assert.equal(two.form.toString(), '', 'nothing sent to Stripe');
 	} finally {
 		delete EBOOK_SKUS['fixture-book-ebook'];
 	}
@@ -457,8 +472,8 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 	const set = JSON.parse(fs.readFileSync(new URL('../src/data/books/shipset-v2.json', import.meta.url), 'utf8'));
 	const sold = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/books.json', import.meta.url), 'utf8')).books;
 	const dist = new URL('../dist/books/', import.meta.url);
-	const REG = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
-	assert.equal(set.titles.length, 148); // + 1 (Make Me Feel Important, Kevin 2026-11-24: pre-order page, PB + HB sold now, ships at release) + 30 (3fu) + 8 (3gc) + 6 (3ge) + 5 (3gf) + 1 (3gi) + 3 (3gk) + 2 (3gl) + 5 (3gs) + 84 (pmprint lane 5, 2026-11-16: lane-0 intake PRINT + DIGITAL-ONLY) + 1 (Outrageously Loved, Kevin 2026-11-20: page + bulk tiers, not sold yet) + 2 (Seed of David Book Two + Your Time, Kevin 2026-11-16 'we want book page for every book for SEO/AEO even if we can't sell it', worker L 2026-11-21)
+	const REG = (await import('../src/store-engine/lib/order-pricing.ts')).SOLD_ROWS; // the print rows on sale
+	assert.equal(set.titles.length, 150); // + 1 (Beloved Daily, Kevin L5458 2026-12-22: page, eBook sold now, PB pending Ingram) + 1 (Co-Co, alias la perrita Lázaro, Kevin L4752 2026-12-11: Spanish edition page, Buy on Amazon until Ingram) + 1 (Make Me Feel Important, Kevin 2026-11-24: pre-order page, PB + HB sold now, ships at release) + 30 (3fu) + 8 (3gc) + 6 (3ge) + 5 (3gf) + 1 (3gi) + 3 (3gk) + 2 (3gl) + 5 (3gs) + 84 (pmprint lane 5, 2026-11-16: lane-0 intake PRINT + DIGITAL-ONLY) + 1 (Outrageously Loved, Kevin 2026-11-20: page + bulk tiers, not sold yet) + 2 (Seed of David Book Two + Your Time, Kevin 2026-11-16 'we want book page for every book for SEO/AEO even if we can't sell it', worker L 2026-11-21)
 	// BOOK PAGES SWITCH: production builds only Kevin-approved pages (src/data/books/pages-live.json);
 	// a BOOKS_PREVIEW_ALL=1 preview builds every one. An unapproved page that builds on production fails here.
 	const ALL = process.env.BOOKS_PREVIEW_ALL === '1';
@@ -510,6 +525,9 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 			if (AMAZON[t.slug]) assert.deepEqual(amazonErrs(t.slug, main, AMAZON[t.slug]), [], `${t.slug}: Buy on Amazon per format`);
 		} else if (retailOf(t.slug)) {
 			assert.deepEqual(digitalErrs(t.slug, main, retailOf(t.slug)), [], `${t.slug}: digital-only retailer box`);
+		} else if (AMAZON[t.slug]) {
+			// Buy on Amazon with no eBook of ours on sale (Co-Co Spanish, Kevin L4752: Ingram PB still processing)
+			assert.deepEqual(amazonErrs(t.slug, main, AMAZON[t.slug]), [], `${t.slug}: Buy on Amazon per format`);
 		} else {
 			assert.match(main, /id="order"[^>]*data-status="pending"/, `${t.slug}: #order anchor (pending)`);
 			assert.match(main, { es: /Pronto disponible en nuestra tienda\./, fr: /Bientôt disponible dans notre librairie\./ }[t.book?.language] ?? /Available soon from our store\./, `${t.slug}: pending note`);
@@ -539,8 +557,9 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 		// second exception (Kevin 2026-12-08 14:12Z "Swap our buy for their Amazon."): an AMAZON title's own Amazon box, and only it
 		const amazonBox = /<div[^>]*data-status="amazon"[^>]*>\s*<div class="br-box"[^>]*>[\s\S]*?<\/div>\s*<\/div>/;
 		assert.doesNotMatch(textOf(OWN[t.slug] ? body : AMAZON[t.slug] ? main.replace(amazonBox, '') : main), /\b(buy|order|purchase|available|find it|get it)\b[^.]{0,40}\bamazon\b/i, `${t.slug}: Amazon offered as a place to buy`);
-		// the order box's choices are <summary data-choice>, not questions
-		assert.equal([...html.matchAll(/"@type":"Question"/g)].length, [...main.matchAll(/<summary(?![^>]*data-choice)[^>]*>/g)].length, `${t.slug}: FAQPage == visible`);
+		// the order box's choices are <summary data-choice>, not questions; nor is the reviews block's "Write a review"
+		// toggle (<summary data-tbl-review-toggle>, tbl-book-reviews M6, components/TblReviews.astro)
+		assert.equal([...html.matchAll(/"@type":"Question"/g)].length, [...main.matchAll(/<summary(?![^>]*(?:data-choice|data-tbl-review-toggle))[^>]*>/g)].length, `${t.slug}: FAQPage == visible`);
 		// support is a Contact us BUTTON, never a printed address (Kevin 2026-11-15)
 		assert.doesNotMatch(textOf(main), /[\w.+-]+@[\w-]+\.[\w.]+/, `${t.slug}: an email address printed on the page`);
 	}
@@ -875,7 +894,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(tag > 0, 'tagline');
 	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
 	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
-	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to \d+ countries · free standard shipping in the US<\/p>/);
+	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to (?:over )?\d+ countries · free standard shipping in the US<\/p>/); // 'over 220' (Kevin L5355)
 	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
 	const band = html.search(/<div class="eo-marquee[^"]*" role="region"/);
 	const cta = html.indexOf('>Publish Your Book →</a>');
@@ -888,16 +907,27 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
 	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
-	if (LIVE_COUNTRIES) assert.match(html, new RegExp(`Ships to ${LIVE_COUNTRIES.length} countries · free standard shipping in the US</p>`));
+	if (LIVE_COUNTRIES) {
+		const { shipsCountText } = await import('../src/lib/shipsCount.ts');
+		assert.match(html, new RegExp(`Ships to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries · free standard shipping in the US</p>`));
+	}
 	assert.doesNotMatch(storePage('smp'), /data-ship-band/, 'the hero band is on /bookstore/ only');
 	// the YouVersion bar: exactly ONE, at the top under the global nav, from the Layout (Kevin 2026-11-16 ~16:40Z "should be at
 	// the top under global nav", superseding the 16:0xZ no-banner-on-bookstore), so it never sits on the country marquee
+	const BANNER_READERS = Number(
+		/\{ n: (\d+), dec: 0, suffix: '\+', label: 'readers & listeners'/.exec(
+			fs.readFileSync(new URL('../src/components/YouVersionBanner.astro', import.meta.url), 'utf8'),
+		)?.[1],
+	);
+	assert.ok(BANNER_READERS > 0, 'YouVersionBanner.astro readers number readable');
 	for (const slug of ['', 'smp', 'express-books', 'fhb-english']) {
 		const h = storePage(slug);
 		assert.equal(h.split('class="fhb-yv-banner">FHB + DVC<').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
 		assert.ok(h.indexOf('class="fhb-yv-banner">FHB + DVC<') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
 		// Kevin 2026-12-08 L4440 + 22:53Z: same design, new numbers, no YouVersion icon in the bar.
-		assert.match(h, /data-to="124000"[^>]*>124,000\+<\/b> readers &amp; listeners/, `/bookstore/${slug}: reach counter`);
+		// The number is READ FROM THE COMPONENT, never pinned here: fhb-analytics-daily.sh --banner-update rewrites it twice
+		// a week (Kevin 2026-12-16 "have tool built that updates the sites 2 times a week"); a constant broke that build.
+		assert.match(h, new RegExp(`data-to="${BANNER_READERS}"[^>]*>${BANNER_READERS.toLocaleString('en-US')}\\+</b> readers &amp; listeners`), `/bookstore/${slug}: reach counter`);
 		assert.doesNotMatch(h.slice(h.indexOf('fhb-yv-wrap'), h.indexOf('fhb-yv-asof')), /youversion-icon/, `/bookstore/${slug}: no YV icon in the bar`);
 	}
 });
@@ -1047,13 +1077,14 @@ test('RIAB end to end (TEST key): branded session, tier price, RIAB return, no c
 	assert.equal(r.calls.filter((u) => u.endsWith('/v1/checkout/sessions')).length, 1);
 	const f = r.form;
 	const line = (i, k) => f.get(`line_items[${i}][${k}]`);
-	assert.equal(line(0, 'price_data][product_data][name'), 'Raised in a Barn — Hardback');
+	assert.equal(line(0, 'price_data][product_data][name'), 'Raised in a Barn — Hardback with dustjacket');
 	assert.equal(line(0, 'quantity'), '30');
 	assert.equal(line(0, 'price_data][unit_amount'), '2399', '50 copies = 20% tier');
 	assert.equal(line(1, 'price_data][product_data][name'), 'Raised in a Barn — Paperback');
 	assert.equal(line(1, 'price_data][unit_amount'), '1599');
 	assert.equal(f.get('line_items[2][quantity]'), null, 'no extra lines');
 	assert.match(line(0, 'price_data][product_data][description'), /by Van Eure · 20% bulk discount · sold by Spirit Media Publishing/);
+	assert.match(line(0, 'price_data][product_data][description'), /^Hardback with dustjacket · by /, 'buyers see "Hardback with dustjacket" (Kevin 12-12)');
 	assert.match(line(0, 'price_data][product_data][images][0'), /raised-in-a-barn-1200\.jpg$/);
 	assert.equal(f.get('cancel_url'), 'https://spiritmediapublishing.com/checkout/raised-in-a-barn/?order=canceled');
 	assert.equal(f.get('success_url'), 'https://spiritmediapublishing.com/order?s={CHECKOUT_SESSION_ID}');
@@ -1420,6 +1451,47 @@ const OL = 'outrageously-loved-pb';
 const engineDeps = (first = false) => ({ enabled: true, isFirstOrder: async () => first, firstOrderPromo: async () => (first ? 'promo_1' : null) });
 const A_SMP = 'https://spiritmediapublishing.com/store-checkout';
 
+// PRINTER LIST (deploy OPS 2026-12-26): a print row on sale must be a title Ingram prints for us (src/data/books/
+// printer-titles.json, read from our title list on its `read` date), else we take money for a book nobody can print.
+const PRINTER = JSON.parse(fs.readFileSync(new URL('../src/data/books/printer-titles.json', import.meta.url), 'utf8'));
+const notPrintable = (rows, list) => Object.entries(rows).filter(([, r]) => !Object.hasOwn(list, String(r.isbn).replace(/\D/g, ''))).map(([sku]) => sku);
+test('every print row on sale is a title at the printer (printer-titles.json); the build fails naming the row', async () => {
+	const { SOLD_ROWS } = await import('../src/store-engine/lib/order-pricing.ts');
+	assert.match(PRINTER.read, /^\d{4}-\d{2}-\d{2}$/);
+	assert.ok(Object.keys(SOLD_ROWS).length > 50, 'rows on sale');
+	assert.deepEqual(notPrintable(SOLD_ROWS, PRINTER.isbns), [], 'on sale but not at the printer: add the book to not_at_printer in book-skus.json');
+	// failure path: a row whose ISBN is not on the list is named
+	const [sku, row] = Object.entries(SOLD_ROWS)[0];
+	assert.deepEqual(notPrintable({ [sku]: { ...row, isbn: '9790000000000' } }, PRINTER.isbns), [sku]);
+});
+
+test('a book under not_at_printer: no print SKU is sold, alone or in a mixed cart or with its eBook; pages show no print Offer or form', async () => {
+	const reg = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8'));
+	const { BOOK_SKUS, PENDING_SKUS, NOT_AT_PRINTER_SKUS } = await import('../src/store-engine/lib/order-pricing.ts');
+	const { checkoutForm, mixedCheckoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const books = Object.keys(reg.not_at_printer);
+	const skus = Object.entries(reg.skus).filter(([, r]) => books.includes(r.book)).map(([k]) => k);
+	assert.deepEqual([...NOT_AT_PRINTER_SKUS].sort(), [...skus].sort());
+	for (const b of books) assert.ok(skus.some((k) => reg.skus[k].book === b), `${b}: names a book with print rows`);
+	const feed = ['merchant-feed.xml', 'openai-feed.jsonl', 'openai-feed.json'].map((f) => new URL(`../dist/${f}`, import.meta.url)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('');
+	for (const sku of skus) {
+		assert.ok(!BOOK_SKUS[sku] && PENDING_SKUS.includes(sku), `${sku}: pending, not sold`);
+		const eb = `${reg.skus[sku].book}-ebook`;
+		for (const counts of [{ [sku]: 1 }, { 'the-pyramid-principle-pb': 1, [sku]: 1 }, ...(reg.ebooks[eb] ? [{ [eb]: 1, [sku]: 1 }] : [])]) {
+			const r = await post({ counts, country: 'US', returnPath: `/books/${reg.skus[sku].book}/` });
+			assert.equal(r.status, 400, JSON.stringify(counts));
+			assert.equal(r.json.error, 'invalid_selection', JSON.stringify(counts));
+			assert.equal(r.calls.filter((u) => u.includes('checkout/sessions')).length, 0, `${sku}: no session`);
+		}
+		for (const form of [checkoutForm, mixedCheckoutForm]) assert.ok(!('form' in (await form({ counts: { [sku]: 1 }, country: 'US' }, A_SMP, engineDeps()))), `${sku}: the engine builds no form`);
+		assert.ok(!feed.includes(`<g:id>${sku}<`) && !feed.includes(`"${sku}"`), `${sku}: in no feed`);
+		const page = new URL(`../dist/books/${reg.skus[sku].book}/index.html`, import.meta.url);
+		if (!fs.existsSync(page)) continue;
+		const html = fs.readFileSync(page, 'utf8');
+		assert.ok(!html.includes(`name="${sku}"`) && !html.includes(`"sku":"${sku}"`), `${sku}: no quantity field, no Offer`);
+	}
+});
+
 test('OL bulk tiers: 9 = list, 10 = 20%, 24 = 20%, 25 = 30%, 99 = 30%, 100 = 40%; US only; units $9.99/$7.99/$6.99/$5.99', async () => {
 	const { bookTierPct, BOOK_BULK_TIERS, PENDING_SKUS, unitAfter } = await import('../src/store-engine/lib/order-pricing.ts');
 	assert.ok(PENDING_SKUS.includes(OL), 'OL is a pending row');
@@ -1448,7 +1520,7 @@ test('OL FAILURE: a pending SKU cannot check out (store + engine), an unknown SK
 
 test('per-book tier in the ENGINE (ladder injected on a sold SKU): own quantity only, never with the first-order 15%, margin floor holds', async () => {
 	const { BOOK_BULK_TIERS } = await import('../src/store-engine/lib/order-pricing.ts');
-	const costs = (await import('../src/store-engine/data/book-us-costs.json', { with: { type: 'json' } })).default.usd;
+	const costs = (await import('../src/store-engine/data/book-us-costs.json')).default.usd;
 	const { checkoutForm, bookTierFor, usBookNet } = await import('../src/store-engine/lib/storeEngine.ts');
 	const S = 'the-pyramid-principle-pb'; // list $18.99, measured US cost
 	const savedCost = costs[S];
@@ -1508,7 +1580,7 @@ test('OL page (built): pending box with the bulk table, NO order form, NO buy/ch
 	assert.match(main, /id="order"[^>]*data-status="pending"/);
 	assert.match(main, /data-bulk-tiers/);
 	for (const s of ['$9.99', '$7.99', '$6.99', '$5.99', '20% off', '30% off', '40% off', '10–24', '25–99', '100+', 'Bulk pricing is available when the book is released.']) assert.ok(main.includes(s), `page shows ${s}`);
-	assert.doesNotMatch(main, /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
+	assert.doesNotMatch(noReviews(main), /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
 	assert.doesNotMatch(html, /"@type":"Offer"|"offers"/, 'no Offer');
 	assert.match(html, /979-8-89307-569-4|9798893075694/, 'ISBN on the page');
 	// FAILURE PATH of this check: a page that sells would be caught
@@ -1767,6 +1839,27 @@ test('pre-order: a ship_after SKU is charged now, its session says preorder + sh
 	assert.doesNotMatch(o.form.get('shipping_options[0][shipping_rate_data][display_name]'), /release/);
 });
 
+// Beloved Daily PB (Kevin 2026-12-22 16:26Z "There is NO rule anywhere to wait until it is orderable on Ingram. Under the
+// buy now please put To be Shipped after 12/25/26."): sold now at $17.99 on the SAME ship_after mechanism + its own line.
+test('Beloved Daily PB: sold now $17.99, ship_after 2026-12-25 on the session, own "To be shipped after" line until then', async () => {
+	const { preorderShipAfter, shipAfterLine } = await import('../src/store-engine/lib/order-pricing.ts');
+	const before = new Date('2026-12-22T12:00:00Z');
+	const on = new Date('2026-12-25T00:00:00Z');
+	assert.equal(preorderShipAfter('beloved-daily-pb', before), '2026-12-25');
+	assert.equal(shipAfterLine('beloved-daily-pb', before), 'To be shipped after 12/25/26');
+	assert.equal(shipAfterLine('beloved-daily-pb', on), null, 'on the date: an ordinary sale, no line');
+	assert.equal(shipAfterLine('make-me-feel-important-pb', before), null, 'opt-in: MMFI keeps its own pre-order wording');
+	assert.equal(preorderShipAfter('beloved-daily-ebook', before), null, 'the eBook is an ordinary sale');
+	const r = await post({ counts: { 'beloved-daily-pb': 1 }, country: 'US', returnPath: '/books/beloved-daily/' });
+	assert.equal(r.status, 200);
+	assert.equal(r.form.get('mode'), 'payment');
+	assert.equal(r.form.get('line_items[0][price_data][unit_amount]'), '1799');
+	if (preorderShipAfter('beloved-daily-pb')) {
+		assert.equal(r.form.get('metadata[preorder]'), 'true');
+		assert.equal(r.form.get('metadata[ship_after]'), '2026-12-25');
+	}
+});
+
 // ── UKRAINE / NOVA POSHTA FORWARDER ROUTE (Kevin 2026-11-25, brief jobs/pmshipping-ukraine-np-route-20261125.md) ──────
 // Bibles to UA ship Standard Ground to the buyer's Nova Poshta US address: NO first-order 15%, ONE $30.00 "Nova Poshta
 // delivery credit" per order (Stripe amount_off coupon), net per SKU = the measured CSV, and a SKU below $0 is REFUSED.
@@ -1800,7 +1893,7 @@ test('UA forwarder: a Bible cart gets the -$30 Nova Poshta credit once, NO WELCO
 	assert.deepEqual([f['metadata[ship_via]'], f['metadata[credit_cents]'], f['metadata[ship_country]']], ['NP_US', 3000, 'UA']);
 });
 
-test('UA forwarder: every one of the 150 CSV SKUs nets exactly the measured CSV figure (>= $0) and carries no handling fee', async () => {
+test('UA forwarder: every one of the 150 CSV SKUs nets exactly the measured CSV figure (>= $0) and carries no handling fee', { skip: !fs.existsSync(NP_CSV) && 'Bethel-only CSV absent (CF build)' }, async () => {
 	const { netPerItemUsd, handlingFeeCents } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const ua = countryFor('UA');
@@ -1897,7 +1990,7 @@ test('UA ship-to: a BOOK and a BIBLE each get the ONE -$30 Nova Poshta credit, n
 test('UA ship-to: a BOOK nets >= its floor AFTER the credit (modelled NP cost + handling fee); a Bible stays fee-free', async () => {
 	const { netPerItemUsd, handlingFeeCents, forwarderLandedUsd, floorForSku, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	const ua = countryFor('UA');
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {
@@ -1977,7 +2070,7 @@ test('UA unchanged byte-for-byte vs the pre-PH-change golden: forms, $30 credit 
 	const { handlingFeeCents, netPerItemUsd } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const gold = JSON.parse(fs.readFileSync(new URL('./fixtures/ua-forwarder-golden.json', import.meta.url), 'utf8'));
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	const deps = { ...engineDeps(true), forwarderCoupon: async () => 'NOVA_POSHTA_30' };
 	const norm = (o) => JSON.parse(JSON.stringify(o).replace(/date=\d{4}-\d{2}-\d{2}/g, 'date=D'));
 	const carts = [
@@ -1993,7 +2086,8 @@ test('UA unchanged byte-for-byte vs the pre-PH-change golden: forms, $30 credit 
 	assert.deepEqual(shipToCredit('UA', ['the-pyramid-principle-hb', 'moms-hb', 'soar-to-success-pb']), gold.credit);
 	assert.equal(gold.credit.cents, 3000);
 	const ua = countryFor('UA');
-	const skus = Object.keys(gold.nets);
+	const { NOT_AT_PRINTER_SKUS } = await import('../src/store-engine/lib/order-pricing.ts');
+	const skus = Object.keys(gold.nets).filter((k) => !NOT_AT_PRINTER_SKUS.includes(k)); // off sale = no fee to compare
 	assert.ok(skus.length >= 200, `golden SKUs: ${skus.length}`);
 	for (const sku of skus) {
 		const list = bs[sku]?.list_cents ?? 9999;
@@ -2056,7 +2150,7 @@ test('PH forwarder: a Bible cart gets NO credit, NO coupon, NO WELCOME15, list p
 	for (const t of [addr, submit]) assert.ok(t.length <= 1200, 'Stripe custom_text cap');
 });
 
-test('PH forwarder: every one of the 150 Bible SKUs nets list - Stripe - landed, NO credit deduction (Oregon tax 0), no fee', async () => {
+test('PH forwarder: every one of the 150 Bible SKUs nets list - Stripe - landed, NO credit deduction (Oregon tax 0), no fee', { skip: !fs.existsSync(NP_CSV) && 'Bethel-only CSV absent (CF build)' }, async () => {
 	const { netPerItemUsd, handlingFeeCents, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
 	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
 	const ph = countryFor('PH');
@@ -2096,7 +2190,7 @@ test('PH ship-to: books ride the route too (scope all), NO credit; each book net
 	assert.ok(soarLine, 'the book line still carries its (small) handling fee');
 	// checkout charges SOAR PB at its raised list $10.99 (US 30% list raise, Kevin 2026-12-08 "1B"): its PH fee is $2.99
 	assert.equal(f[soarLine[0].replace('[product_data][name]', '[unit_amount]')], 299);
-	const bs = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/book-skus.json', import.meta.url), 'utf8')).skus;
+	const { SOLD_ROWS: bs } = await import('../src/store-engine/lib/order-pricing.ts');
 	let n = 0;
 	for (const [sku, b] of Object.entries(bs)) {
 		const landed = forwarderLandedUsd(sku, ph.forwarder);
@@ -2157,6 +2251,30 @@ test('PH forwarder FAILURE PATHS: a session WITHOUT a coupon (no lookup at all);
 	}
 });
 
+test('FORWARDER ONE ENGINE RULE (Kevin 2026-11-15 "NEVER bottleneck us"): a language Bible with NO measured route cost ships PH + UA on the route\'s costliest measured single-volume Bible of its binding; a set never borrows it', async () => {
+	const { checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
+	const { forwarderLandedUsd, marginCheck } = await import('../src/store-engine/lib/marginGuard.ts');
+	const { countryFor } = await import('../src/store-engine/lib/shipCountries.ts');
+	for (const code of ['PH', 'UA']) {
+		const c = countryFor(code);
+		const lu = c.forwarder.landed_usd;
+		for (const [sku, b] of [['lang-ki-pb', 'pb'], ['lang-ki-hb', 'hb'], ['lang-nri-pb', 'pb'], ['lang-yaf-hb', 'hb']]) {
+			assert.equal(typeof lu[sku], 'undefined', `${code} ${sku}: the case under test is UNMEASURED`);
+			const max = Math.max(...Object.entries(lu).filter(([k, v]) => /^lang-.*-(hb|pb)$/.test(k) && k.endsWith(`-${b}`) && typeof v === 'number').map(([, v]) => v));
+			assert.ok(forwarderLandedUsd(sku, c.forwarder) >= max - 1e-9, `${code} ${sku}: costed at the dearest measured ${b}`);
+			assert.ok(marginCheck([{ slug: sku, retail: b === 'hb' ? 9999 : 7999 }], 0, code, [c]).ok, `${code} ${sku}`);
+		}
+		const r = await checkoutForm({ counts: { 'lang-ki-pb': 1, 'lang-ki-hb': 1 }, country: code, email: 'new@y.co' }, A_SMP, basDeps(true));
+		assert.ok(r.form, `${code}: ${JSON.stringify(r.body ?? r).slice(0, 200)}`);
+		assert.equal(r.form['metadata[ship_via]'], c.forwarder.id);
+		// a measured SKU keeps its OWN cost (never the max)
+		assert.equal(forwarderLandedUsd('lang-zh-hant-pb', c.forwarder), lu['lang-zh-hant-pb']);
+		// a 3-volume set with no measured cost is never priced off a single volume
+		const noSet = { ...c.forwarder, landed_usd: Object.fromEntries(Object.entries(lu).filter(([k]) => !k.startsWith('lp-set-'))) };
+		assert.equal(forwarderLandedUsd('lp-set-pb', noSet), null, `${code}: an unmeasured set stays refused`);
+	}
+});
+
 test('no built SMP page or bundle names the Nova Poshta route (it reaches a page only from the server)', () => {
 	const dist = new URL('../dist/', import.meta.url);
 	if (!fs.existsSync(dist)) return;
@@ -2180,11 +2298,15 @@ test('direct-sale language not yet on sale: sold (200, session) with "(ships on 
 	const hil = await post({ counts: { 'lang-hil-hb': 4 }, country: 'US', returnPath: '/print/order/' }, fhb);
 	assert.equal(hil.status, 200);
 	assert.equal(hil.json.url, 'https://stripe.test/s', 'still sells: Kevin 10-29 direct sale');
-	assert.match(line(hil.form), /Hiligaynon.*Hardback \(ships on publication\)$/);
 	const am = await post({ counts: { 'lang-am-hb': 1 }, country: 'US', returnPath: '/print/order/' }, fhb);
 	assert.equal(am.status, 200);
 	assert.doesNotMatch(line(am.form), /ships on publication/);
 	const isbn = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/isbn-list.json', import.meta.url), 'utf8'));
+	// hil was the not-yet-on-sale example until Ingram listed it (Title Available, on sale 2026-12-10); the line follows
+	// hil's REAL state in isbn-list, so this still proves the label both ways as the catalogue moves.
+	const hilOnSale = isbn.languages.find((l) => l.code === 'hil')?.onSale;
+	if (hilOnSale === false) assert.match(line(hil.form), /Hiligaynon.*Hardback \(ships on publication\)$/);
+	else assert.doesNotMatch(line(hil.form), /ships on publication/);
 	const { shipsOnPublication } = await import('../src/store-engine/lib/storeEngine.ts');
 	for (const l of isbn.languages)
 		for (const b of ['hb', 'pb'])
@@ -2312,7 +2434,7 @@ test('RIAB reseller: 40% off ($17.99 / $11.99), tax-exempt customer, missing cer
 	const units = {};
 	for (let i = 0; r.form.get(`line_items[${i}][quantity]`); i++)
 		units[r.form.get(`line_items[${i}][price_data][product_data][name]`)] = Number(r.form.get(`line_items[${i}][price_data][unit_amount]`));
-	assert.equal(units['Raised in a Barn — Hardback'], 1799);
+	assert.equal(units['Raised in a Barn — Hardback with dustjacket'], 1799);
 	assert.equal(units['Raised in a Barn — Paperback'], 1199);
 	assert.equal(r.cust.get('tax_exempt'), 'exempt');
 	assert.equal(r.cust.get('name'), "Taylor's Wine Shop");

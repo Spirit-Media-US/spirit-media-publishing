@@ -2,6 +2,8 @@
 // accuracy): (1) a first-order discount never raises the total above list, and the order box shows the first-order fee
 // Stripe charges; (3) AX (Ingram: no ship method) is off sale; (4) the Forever Changed eBook devices line.
 // Engine-only: storeEngine.checkoutForm with stubbed deps (no network, no Stripe, no session). Build-gating (package.json).
+import { register } from 'tsx/esm/api';
+register(); // CF Pages git build = Node 20 (no native .ts); the engine's JSON imports carry no import attribute (CF wrangler 3 cannot parse one)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -119,10 +121,12 @@ test('AX is not sold: no_method countries never go live without a forwarder; shi
 		const p = sc.PENDING_COUNTRIES.find((r) => r.code === c.code);
 		assert.ok(!p?.no_method || p.forwarder, `${c.code}: no_method only with a forwarder route`);
 	}
-	// the hand-written llms files carry the live count
+	// the hand-written llms files carry the live count, in the claimed form (Kevin 2026-12-20 L5355 "over 220")
+	const { shipsCountText } = await import('../src/lib/shipsCount.ts');
+	const claim = shipsCountText('en', sc.LIVE_COUNTRIES.length);
 	for (const f of ['llms.txt', 'llms-full.txt']) {
 		const t = fs.readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
-		assert.match(t, new RegExp(`free to ${sc.LIVE_COUNTRIES.length} countries`), `${f}: ${sc.LIVE_COUNTRIES.length} countries`);
+		assert.match(t, new RegExp(`free to ${claim} countries`), `${f}: ${claim} countries`);
 	}
 	const page = new URL('../dist/books/forever-changed/index.html', import.meta.url);
 	if (fs.existsSync(page)) assert.doesNotMatch(fs.readFileSync(page, 'utf8'), /<option value="AX"/, 'AX not in the FC dropdown');
@@ -135,9 +139,11 @@ test('FC eBook row carries the Send to Kindle line, exactly, and no other book p
 	const LINE = 'Reads on any device: open the EPUB in Apple Books (iPhone, iPad, Mac), upload it to Google Play Books (Android), copy it to a Kobo, Nook or other e-reader, or send it to your Kindle with Amazon’s free Send to Kindle (amazon.com/sendtokindle) — including in countries with no Kindle store.';
 	const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;/g, "'").replace(/’/g, "'");
 	const fc = fs.readFileSync(new URL('forever-changed/index.html', dist), 'utf8');
-	const seg = fc.match(/<span class="bo-row__note bo-row__devices"[^>]*data-ebook-devices[^>]*>([\s\S]*?)<\/span>/);
-	assert.ok(seg, 'the devices line sits in the eBook row');
+	// Kevin 2026-12-24 L5621 (252): the eBook row is ONE line; the device text moved into a pop-up opened from it
+	const seg = fc.match(/<div id="bo-ebook-devices"[^>]*popover[^>]*data-ebook-devices[^>]*>\s*<p[^>]*>([\s\S]*?)<\/p>/);
+	assert.ok(seg, 'the devices text sits in the eBook row pop-up');
 	assert.equal(text(seg[1]).trim(), LINE.replace(/’/g, "'"));
+	assert.match(fc, /popovertarget="bo-ebook-devices"[^>]*>Which devices\?</, 'the one-line eBook row opens it');
 	assert.ok(fc.indexOf('data-ebook-devices') > fc.indexOf('bo-row--ebook'), 'inside the eBook row');
 	const others = fs.readdirSync(dist).filter((d) => d !== 'forever-changed' && fs.existsSync(new URL(`${d}/index.html`, dist)));
 	for (const d of others) assert.doesNotMatch(fs.readFileSync(new URL(`${d}/index.html`, dist), 'utf8'), /data-ebook-devices|sendtokindle/, `${d}: no devices line`);
@@ -151,9 +157,9 @@ test('FC eBook row carries the Send to Kindle line, exactly, and no other book p
 test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipping"; the US still does', async () => {
 	const { shipToCredit, checkoutForm } = await import('../src/store-engine/lib/storeEngine.ts');
 	const FREE = /free (standard )?shipping/i;
-	const skus = ['audacious-generosity-pb', 'audacious-generosity-hb', 'moms-hb'];
+	const skus = ['the-pyramid-principle-pb', 'the-pyramid-principle-hb', 'moms-hb'];
 	const form = async (code, deps) =>
-		(await checkoutForm({ counts: { 'audacious-generosity-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
+		(await checkoutForm({ counts: { 'the-pyramid-principle-pb': 1 }, country: code, email: 'buyer@example.com' }, 'https://engine.invalid/', deps)).form;
 	// PH has NO credit (Kevin 2026-12-03 "Ukhraine is in a war. PH is not"): empty name, no coupon
 	for (const [code, name, credit, coupon] of [
 		['PH', 'Buyandship', '', null],
@@ -199,7 +205,7 @@ test('forwarder ship-to (PH BAS_US, UA NP_US) never renders "Free standard shipp
 // The box's script, run for real (no browser): BookOrder's inline <script> on the built page, in jsdom, with the store's
 // answer stubbed. PH/UA: nothing near the box says "free standard shipping"; US and GB keep the page's own words.
 test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near the box; US/GB unchanged', async (t) => {
-	const page = new URL('../dist/books/audacious-generosity/index.html', import.meta.url);
+	const page = new URL('../dist/books/the-pyramid-principle/index.html', import.meta.url);
 	if (!fs.existsSync(page)) return t.skip('dist missing: run the build first');
 	let JSDOM, build;
 	try { ({ JSDOM } = await import('jsdom')); ({ build } = await import('esbuild')); } catch { return t.skip('jsdom/esbuild not installed'); }
@@ -208,7 +214,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	const src = fs.readFileSync(new URL('../src/components/BookOrder.astro', import.meta.url), 'utf8');
 	const script = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));
 	const js = (await build({ stdin: { contents: script, loader: 'ts' }, write: false, format: 'iife', platform: 'browser' })).outputFiles[0].text;
-	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/audacious-generosity/' });
+	const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { runScripts: 'outside-only', url: 'https://spiritmediapublishing.com/books/the-pyramid-principle/' });
 	const w = dom.window, d = w.document;
 	const VIA = { PH: "Shipped through Buyandship to the receiver's US address", UA: "Shipped through Nova Poshta to the receiver's US address" };
 	// the server's answers: UA with its $30 credit; PH with NONE (cents 0, empty label + name: Kevin 2026-12-03)
@@ -240,7 +246,7 @@ test('dist + jsdom: SMP book box on PH/UA shows no "free standard shipping" near
 	for (const code of ['US', 'GB']) {
 		await pick(code);
 		assert.equal(form.querySelector('[data-note]').textContent, 'Free standard shipping · tax calculated at checkout', code);
-		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to \d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
+		assert.match(d.querySelector('[data-ship-offer]').textContent, /ships to (?:over )?\d+ countries · free standard shipping in the US/i, `${code}: offer line unchanged`);
 		assert.doesNotMatch(near(), /Buyandship|Nova Poshta/, `${code}: no route words`);
 	}
 });

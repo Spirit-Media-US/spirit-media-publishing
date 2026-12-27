@@ -1,4 +1,5 @@
 ---
+import { shipsCountText } from '../lib/shipsCount.ts';
 import { destHtml, SISTER_HOST } from '../lib/xsite';
 // THE ORDER AREA ON AN SMP BOOK PAGE (/books/<slug>/#order), mirroring the approved FHB edition-page order area
 // (FHB src/components/EditionOrder.astro + OrderSummary.astro, grandparents-bible, Kevin 2026-11-14/15):
@@ -12,6 +13,7 @@ import { destHtml, SISTER_HOST } from '../lib/xsite';
 // the POST is the existing /store-checkout. The server stays authoritative.
 // English only for now: es/fr book pages keep their reviewed-string form until their own strings exist.
 import MailtoLink from './MailtoLink.astro';
+import RiabChristmasLine from './RiabChristmasLine.astro';
 
 interface Props {
 	slug: string;
@@ -31,11 +33,15 @@ interface Props {
 	lang?: 'en' | 'es' | 'fr';
 	/** the book's eBook on sale from our store today (engine ebookForBook), or undefined. With no print formats the box
 	 *  is EBOOK-ONLY: email field + the 15% offer line, no shipping line, no marquee, no Ship to (Kevin 2026-11-16 "We point
-	 *  to our own ebook sales"). Beside print it is one more row, chosen INSTEAD of print (an eBook checks out alone). */
+	 *  to our own ebook sales"). Beside print it is one more row; print + eBook check out together (plan s8d #3). */
 	ebook?: { sku: string; list_cents: number };
 	/** PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): the release date as text ("January 7, 2027") when a
 	 *  format here sells as a pre-order; the box then says when it ships and the button reads "Preorder Now". English only. */
 	preorder?: string;
+	/** the pre-order row's own line under the Buy button (book-skus.json ship_after_line; Beloved Daily PB, Kevin
+	 *  2026-12-22 "Under the buy now please put To be Shipped after 12/25/26"). When set, the button keeps its Buy label
+	 *  and this line replaces the pre-order paragraph; hidden while the eBook is chosen. */
+	shipAfterLine?: string;
 	/** the eBook row's reading-devices line (src/data/books/ebook-devices.json; Forever Changed only, Kevin 2026-11-28) */
 	ebookDevices?: string;
 }
@@ -52,9 +58,12 @@ const {
 	lang = 'en',
 	ebook,
 	preorder,
+	shipAfterLine,
 	ebookDevices,
 } = Astro.props;
 const ebookOnly = formats.length === 0 && Boolean(ebook);
+// NO DELIVERY ESTIMATE IN THIS BOX (Kevin L2066, 2026-11-14: it belongs where the buyer picks a faster shipping option): the
+// hardcover-correct estimate shows only at Stripe's shipping-choice step (engine checkoutShippingForm). deploy 03:55Z M10.
 // THE BOX'S WORDS per language (Kevin 2026-11-15 "2A": "from the wording those pages already use"). es/fr come from the
 // SMP es/fr book pages' own strings (Enviar a, Pagar, Total, Envío y manejo) and FHB's order-strings/{es,fr}.json
 // (offer, shipping, guarantee title, Correo electrónico, messages); the few lines neither had are marked DRAFT for a
@@ -191,7 +200,7 @@ const n = countries.length;
 const names = countries.map(cname).sort((a, b) => a.localeCompare(b, lang));
 const shipLine =
 	n > 1
-		? fill(L.ship, { n })
+		? fill(L.ship, { n: shipsCountText(lang, n) })
 		: lang === 'en'
 			? fill(L.ship1, { c: names[0] ?? 'United States' })
 			: L.ship1;
@@ -215,6 +224,7 @@ const anyFee = Object.values(feeTable).some((row) => Object.values(row).some((c)
 const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 ---
 {offerLine && <p class="bo-offer" data-ship-offer={slug}>{offerLine}</p>}
+{slug === 'raised-in-a-barn' && <RiabChristmasLine />}
 {!ebookOnly && (
 <div class="bo-marquee" role="region" aria-label={shipLine}>
 	<p class="bo-sr">{names.join(', ')}</p>
@@ -286,11 +296,18 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 						<span class="bo-row__binding">{L.ebook}</span>
 						<b class="bo-row__list">{money(ebook.list_cents)}</b>
 						{firstOrderPct > 0 && <span class="bo-row__first">{fill(L.first, { p: money(firstUnit(ebook.list_cents)) })}</span>}
-						<span class="bo-row__note">{L.ebookRow}</span>
+						<span class="bo-row__note">
+							{L.ebookRow}
+							{ebookDevices && (
+								<button type="button" class="bo-dev__btn" popovertarget="bo-ebook-devices">Which devices?</button>
+							)}
+						</span>
+						{/* Kevin 2026-12-24 L5621 (252): eBook text = ONE line; device instructions in a pop-up */}
 						{ebookDevices && (
-							<span class="bo-row__note bo-row__devices" data-ebook-devices>
-								{ebookDevices}
-							</span>
+							<div id="bo-ebook-devices" class="bo-dev__pop" popover data-ebook-devices>
+								<p>{ebookDevices}</p>
+								<button type="button" class="bo-dev__close" popovertarget="bo-ebook-devices" popovertargetaction="hide">Close</button>
+							</div>
 						)}
 					</div>
 					<div class="bo-qty">
@@ -327,8 +344,9 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 			<input id={`bo-${slug}-email`} class="bo-select" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby={firstOrder || ebookFirst ? `bo-${slug}-email-hint` : undefined} data-email />
 		</div>
 		<p class="bo-note" data-note data-print-note={ebookOnly ? undefined : L.note} data-ebook-note={L.ebookNote}>{ebookOnly ? L.ebookNote : L.note}</p>
-		{preorder && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
-		<button type="submit" class="bo-checkout">{preorder ? 'Preorder Now →' : L.checkout}</button>
+		{preorder && !shipAfterLine && <p class="bo-preorder" data-preorder>Pre-order: your payment is taken today and your book ships at release. Releasing {preorder}.</p>}
+		<button type="submit" class="bo-checkout">{preorder && !shipAfterLine ? 'Preorder Now →' : L.checkout}</button>
+		{shipAfterLine && <p class="bo-preorder" data-ship-after-line hidden={ebookOnly}>{shipAfterLine}</p>}
 		<p class="bo-seller">{ebookOnly ? L.sellerEbook : L.seller}</p>
 		<p id="buy-msg" class="bo-msg" role="status"></p>
 		<p class="bo-help"><MailtoLink email="hello@spiritmediapublishing.com" class="bo-help-btn">{L.contact}</MailtoLink></p>
@@ -377,7 +395,10 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 	.bo-row__first { color: #9d174d; font-size: 0.8rem; font-weight: 600; }
 	.bo-row__first[hidden] { display: none; }
 	.bo-row__note { color: #57534e; font-size: 0.78rem; }
-	.bo-row__devices { margin-top: 0.2rem; }
+	.bo-dev__btn { margin-left: 0.35rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+	.bo-dev__pop { max-width: min(26rem, calc(100vw - 32px)); margin: auto; padding: 1.1rem 1.2rem; border: 1px solid #d9d0c4; border-radius: 0.9rem; background: #fff; color: var(--color-ink); font-size: 0.95rem; line-height: 1.5; box-shadow: 0 12px 40px rgb(0 0 0 / 0.18); }
+	.bo-dev__pop::backdrop { background: rgb(0 0 0 / 0.35); }
+	.bo-dev__close { margin-top: 0.8rem; min-height: 44px; padding: 0 1.1rem; border: 1.5px solid #d9d0c4; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 	[data-ship][hidden] { display: none; }
 	.bo-qty { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; }
 	.bo-step { width: 44px; height: 44px; border: 1.5px solid #d9d0c4; border-radius: 999px; background: #fff; color: var(--color-ink); font-size: 1.2rem; line-height: 1; cursor: pointer; }
@@ -440,9 +461,10 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 		const inputs = [...form.querySelectorAll<HTMLInputElement>('input[type=number]')];
 		const qty = (i: HTMLInputElement) =>
 			Math.max(0, Math.min(i === ebookIn ? 1 : 999, Math.floor(Number(i.value) || 0)));
-		// An eBook checks out on its own (nothing ships): choosing it clears print, choosing print clears it.
+		// ONE CHECKOUT (plan s8d #3): an eBook and print go in one payment (print ships, the eBook downloads). Only where a
+		// first-order discount is in play do they stay apart (the engine refuses that mix: the code would cut the eBook too).
 		const exclusive = (changed: HTMLInputElement) => {
-			if (!ebookIn || qty(changed) < 1) return;
+			if (!ebookIn || qty(changed) < 1 || !(pct > 0)) return;
 			for (const i of inputs) if ((changed === ebookIn) !== (i === ebookIn)) i.value = '0';
 		};
 		const label = (i: HTMLInputElement) =>
@@ -555,9 +577,13 @@ const firstUnit = (c: number) => Math.round((c * (100 - firstOrderPct)) / 100);
 				fwd.hidden = !n;
 			}
 			(form.querySelector('[data-total]') as HTMLElement).textContent = cents(sub + fees - creditOff);
-			const eb = Boolean(ebookIn && qty(ebookIn) > 0);
+			// eBook ONLY = nothing ships (an eBook beside print keeps the ship-to and the print note)
+			const printQ = inputs.filter((i) => i !== ebookIn && qty(i) > 0);
+			const eb = Boolean(ebookIn && qty(ebookIn) > 0) && printQ.length === 0;
 			const ship = form.querySelector<HTMLElement>('[data-ship]');
 			if (ship) ship.hidden = eb;
+			const shipLine = form.querySelector<HTMLElement>('[data-ship-after-line]');
+			if (shipLine) shipLine.hidden = eb;
 			const note = form.querySelector<HTMLElement>('[data-note]');
 			// FORWARDER SHIP-TO (deploy-1 2026-12-03 19:28Z): never "Free standard shipping" beside a handling fee and a
 			// delivery credit. The server's `via` line says how it ships, with the handling and credit the summary shows;

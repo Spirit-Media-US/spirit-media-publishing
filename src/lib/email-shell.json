@@ -1,0 +1,37 @@
+{
+	"_about": "THE email shell for every brand (Kevin L5677 2026-12-24 23:51Z: 'Why do we need to redesign it over and over for each application?'; L5674 one standard, L5676 approved). The e-sign look (community src/lib/email-header.ts, 12-23). ONLY the logo changes per brand; words, sender and footer stay each brand's own. MASTER copy: edit here, then run `node /srv/sites/spirit-media-publishing/scripts/sync-email-shell.mjs` to copy it into every repo; each repo's test refuses a copy that differs and renders the fixtures byte for byte. Placeholders: {hairline} {accent} {logo_url} {logo_alt} {logo_width} {url} {body}. A brand may carry logo_text (its name as real text under the logo, e.g. fhb, deploy OPS 2026-12-25 01:35Z); then its logo_alt is empty so a screen reader says the name once.",
+	"hairline": "#e7e2dd",
+	"accent": "#c0392b",
+	"head": "<div style=\"font-family:Arial,Helvetica,sans-serif;color:#1a1714;font-size:15px;max-width:600px;margin:0 auto;padding:0 24px 24px\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"margin:0 0 22px\">",
+	"header_row": "<tr><td align=\"center\" style=\"padding:28px 16px 18px;background:#ffffff;border-radius:11px 11px 0 0;border-bottom:1px solid {hairline};text-align:center;\"><img src=\"{logo_url}\" alt=\"{logo_alt}\" width=\"{logo_width}\" style=\"display:block;margin:0 auto;width:{logo_width}px;max-width:100%;height:auto;border:0;\">{logo_text_block}</td></tr>",
+	"head_end": "</table>",
+	"paragraph": "<p style=\"margin:0 0 14px;line-height:1.55\">{body}</p>",
+	"link": "<a href=\"{url}\" style=\"color:{accent};word-break:break-all\">{url}</a>",
+	"signature_open": "<div style=\"margin:24px 0 0;padding:16px 0 0;border-top:1px solid #e4e4e4;font:12px/1.5 Arial,Helvetica,sans-serif;color:#6b6b6b;\">",
+	"signature_close": "</div>",
+	"close": "</div>",
+	"brands": {
+		"smp": {
+			"logo_url": "https://assets.spiritmediapublishing.com/spirit-media-publishing/smp-logo.png",
+			"logo_alt": "Spirit Media Publishing",
+			"logo_width": 330
+		},
+		"tbl": {
+			"logo_url": "https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png",
+			"logo_alt": "The Believer's Library by Spirit Media Publishing",
+			"logo_width": 300
+		},
+		"fhb": {
+			"logo_url": "https://assets.spiritmediapublishing.com/FHB/fhb-logo.png",
+			"logo_alt": "",
+			"logo_width": 200,
+			"logo_text": "Father's Heart Bible™"
+		},
+		"charities": {
+			"logo_url": "https://cdn.sanity.io/images/6iqqd83h/production/39ebed6f22528f218129e9d3b4437e99fde707c0-1024x239.png?w=660&fm=png",
+			"logo_alt": "Spirit Media Charities",
+			"logo_width": 280
+		}
+	},
+	"logo_text_block": "<div style=\"margin:10px 0 0;font:700 20px/1.3 Arial,Helvetica,sans-serif;color:#1a1a1a;text-align:center;\">{logo_text}</div>"
+}
