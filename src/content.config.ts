@@ -32,6 +32,15 @@ const song = z.object({
 		.refine((s) => s.split('\n').length <= 2, 'a quoted lyric is at most two lines')
 		.optional(),
 	lineCredit: z.string().optional(),
+	/** No licensed lyric: the Scripture the song title comes from, copied exactly from the FHB canon, shown ONLY when there
+	 * is no `line`, as Scripture (never class "lyric"). Brief 2026-12-27 step 4 (Eddie James, Joth Hunt). */
+	scripture: z
+		.object({
+			text: z.string(),
+			ref: z.string(),
+			url: z.string().url().optional(),
+		})
+		.optional(),
 	youtubeId: z
 		.string()
 		.regex(/^[A-Za-z0-9_-]{11}$/)
@@ -195,6 +204,8 @@ const honorees = defineCollection({
 		galleryHeading: z.string().optional(),
 		/** 3 to 6 photos of the person, each with its own visible credit linked to its source (Kevin L5714). */
 		gallery: z.array(photo).max(6).default([]),
+		/** true = the Q&A shows no photo (every photo left is too small for its 520px frame); the photo stays in the gallery. */
+		faqNoPhoto: z.boolean().optional(),
 		/** Official embeds of the person (credit as the embed prints it). Not counted as photos by the checker. */
 		embeds: z.array(embed).max(6).default([]),
 		/** No usable photo file: the owner's embed shown whole as the card picture (hub card + page top). */

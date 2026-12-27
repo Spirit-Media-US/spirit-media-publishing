@@ -200,7 +200,9 @@ const noindex = YOOF_PREVIEW || h.sample;
 // without a picture; drawn art never stands in for the person.
 const pool = h.gallery.filter((g) => g.src !== h.photo?.src && g.src !== h.whyPhoto?.src);
 const whyPic = h.whyPhoto ?? pool.shift();
-const faqPic = pool.shift();
+// faqNoPhoto: every photo left is smaller than the Q&A frame (520px high), so the Q&A runs as text and the photo stays
+// in the gallery at its real size (brief 2026-12-27: small photos never upscaled; Joth Hunt).
+const faqPic = h.faqNoPhoto ? undefined : pool.shift();
 const faqPx = faqPic ? pixels(faqPic.src) : null;
 ---
 

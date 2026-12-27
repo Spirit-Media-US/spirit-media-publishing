@@ -16,11 +16,19 @@ const rainy = motifFor(h.date) === 'rain';
 		{h.songs.map((s) => (
 			<article>
 				<h3>"{s.title}"</h3>
-				{s.line && (
+				{s.line ? (
 					<figure class="lyric">
 						<span class="orn" aria-hidden="true" style={`color:${pal.line}`}>&ldquo;</span>
 						<blockquote>{s.line.split('\n').map((l) => <span class="ln">{l}</span>)}</blockquote>
 						{s.lineCredit && <figcaption>{s.lineCredit}</figcaption>}
+					</figure>
+				) : s.scripture && (
+					/* No licensed lyric (brief 2026-12-27 step 4): the Scripture the title comes from, marked as Scripture, never a
+					   lyric. Inline styles and one expression on purpose, so the shared stylesheet and the other pages' HTML stay byte-identical. */
+					<figure class="scripture" style="text-align:center;margin:0 auto 2.5rem;max-width:52rem">
+						<p class="scripture-label" style="font-size:0.85rem;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;color:rgb(255 255 255 / 0.85);margin-bottom:0.9rem">Scripture</p>
+						<blockquote cite={s.scripture.url} style="font-size:clamp(1.5rem,3.6vw,2.4rem)"><span class="ln">{s.scripture.text}</span></blockquote>
+						<figcaption>{s.scripture.url ? <a href={s.scripture.url} rel="noopener">{s.scripture.ref}<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a> : s.scripture.ref}</figcaption>
 					</figure>
 				)}
 				{s.youtubeId && (

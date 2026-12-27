@@ -29,7 +29,7 @@ export const dayNameFor = (dayText) => `the Worship Leader of the Day for ${dayT
 export const LAUNCH = '2027-01-01';
 /** Preview builds only: the last day Kevin's review batch covers (first batch = Days 1-14, T-20261223-YOOF-FIRST14).
  * Move it forward with each new batch. Production ignores it. */
-export const PREVIEW_THROUGH = '2027-01-14';
+export const PREVIEW_THROUGH = '2027-01-31';
 export const TZ = 'America/New_York';
 /** Paths under BASE that are not honorees (nomination form now, private claim page later). */
 export const RESERVED_SLUGS = ['nominate', 'receive', 'preview'];
