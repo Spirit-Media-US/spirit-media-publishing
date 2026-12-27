@@ -500,12 +500,13 @@ test('ONE CHECKOUT (plan s8d #3): print + one eBook = the print form unchanged +
 test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = paid - card - (wholesale + fees + shipping), NO tax, NO 30%; Buy only when discount >= 20% AND net > 0; NOT live', async () => {
 	const [, M] = await engine();
 	const live = { ...M.SUPPLIER_CONFIG, live: true };
-	// the config ships switched OFF: no Buy anywhere, however good the arithmetic
-	assert.equal(M.SUPPLIER_CONFIG.live, false);
+	// SWITCHED ON 2026-12-27 (Kevin L5742, deploy switch-on word 18:14Z): live; a switched-off config still never Buys
+	assert.equal(M.SUPPLIER_CONFIG.live, true);
+	const off = { ...M.SUPPLIER_CONFIG, live: false };
 	// the minimum retailer discount is a named value: Kevin 2026-12-19 02:12Z (L5183) "Let's set 20% as the lowest"
 	assert.equal(M.SUPPLIER_MIN_DISCOUNT, 0.2);
 	const rich = { isbn: '9780000000001', listCents: 3000, wholesaleUsd: 10 };
-	assert.equal(M.supplierBuyable(rich, 'US'), false, 'not live = never Buy');
+	assert.equal(M.supplierBuyable(rich, 'US', off), false, 'not live = never Buy');
 	// US, 1 copy of a $30 book, wholesale $10: the buyer pays the store's CURRENT shipping, $3.99 under $35 (L5648, no new
 	// charge): total 33.99; card 2.9% + 0.30; cost 10 + 0.65 fee + 8.40 Ground Residential = 19.05 (no tax); net 13.65
 	const r = M.supplierOrderNet(rich, 1, 'US', live);
@@ -563,7 +564,7 @@ test('INGRAM-SUPPLIED titles (Kevin 2026-12-19): net = paid - card - (wholesale 
 test('INGRAM DIRECT TO HOME real cost (TBL Buy Now, brief 2026-12-24 ADDED item 1): $0.65/item (caps $4 per title, $20 per shipment) + tracked shipping; one US copy = $9.05', async () => {
 	const [, M, S] = await engine();
 	const C = M.SUPPLIER_CONFIG;
-	assert.equal(C.live, false, 'stays live:false (ADDED item 4)');
+	assert.equal(C.live, true, 'switched on 2026-12-27 (Kevin L5742, deploy 18:14Z)');
 	assert.equal(C.dropShipFeeUsd, 0, 'no per-order fee on DTH');
 	// one US copy: fee 0.65 + Ground Residential 8.40 = 9.05 (the placeholder said 2.00 + 4.00 = 6.00)
 	assert.equal(M.supplierFeeUsd(1) + C.ratesUsd.US.first, 9.05);

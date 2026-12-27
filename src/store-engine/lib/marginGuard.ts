@@ -828,8 +828,8 @@ export function smpOrderPlan(
 // touched (its own free-abroad rule, L1588). The check FLAGS (supplierMarginFlag / supplierFlags) every title x country
 // that nets under $3 or loses money; flags go to Kevin and never change a price or a charge.
 //
-// NOT LIVE: `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says (ADDED item 4: no live
-// switch and no test order before Kevin's yes to the exact total for a named title). dailyOrderCap is a PROPOSAL for
+// LIVE SWITCH: `live: false` keeps supplierBuyable() false everywhere, whatever the arithmetic says. SWITCHED ON
+// 2026-12-27 (Kevin L5742; deploy switch-on word 18:14Z); TBL keeps its runtime stop (env TBL_BUYNOW_STOP). dailyOrderCap is a PROPOSAL for
 // Kevin to set (ADDED item 3); the community checkout enforces it and a runtime stop switch.
 
 /** The lowest retailer discount off list (1 - wholesale/list) a supplier title may have and still show Buy.
@@ -872,7 +872,7 @@ export interface SupplierConfig {
 const DTH_GROUND = 'Ground Residential (tracked)';
 const DTH_INTL = 'International Mail (tracked)';
 export const SUPPLIER_CONFIG: SupplierConfig = {
-	live: false,
+	live: true, // SWITCHED ON 2026-12-27 (Kevin L5742 "every possible product we can now sell through iPage to have an active buy now button on TBL"; deploy switch-on word 18:14Z)
 	dropShipFeeUsd: 0,
 	itemFeeUsd: 0.65,
 	titleFeeCapUsd: 4.0,
