@@ -10,7 +10,7 @@ const parts = photo.license ? photo.credit.split(photo.license) : [photo.credit]
 const who = parts[0].replace(/[,\s]+$/, '');
 ---
 
-<span class="credit">Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} class="underline underline-offset-2" rel="noopener">{who}</a> : who}{photo.license && <>, {lic ? <a href={lic} class="underline underline-offset-2" rel="license noopener">{photo.license}</a> : photo.license}{parts[1] ?? ''}</>}{cropped && ', cropped'}</span>
+<span class="credit">{/^Video still:/.test(who) ? '' : 'Photo: '}{photo.sourceUrl ? <a href={photo.sourceUrl} class="underline underline-offset-2" rel="noopener">{who}</a> : who}{photo.license && <>, {lic ? <a href={lic} class="underline underline-offset-2" rel="license noopener">{photo.license}</a> : photo.license}{parts[1] ?? ''}</>}{cropped && ', cropped'}</span>
 
 <style>
 	a { color: inherit; }

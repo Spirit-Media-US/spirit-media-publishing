@@ -63,7 +63,7 @@ const imgSrc = photo
 				{h && <p class="date">{date} · {CAMPAIGN}</p>}
 				{!h && <p class="song">Every day of 2027, a songwriter or worship leader who points us to our Father</p>}
 			</div>
-			{credit && <p class="credit">Photo: {credit}</p>}
+			{credit && <p class="credit">{/^Video still:/.test(credit) ? '' : 'Photo: '}{credit}</p>}
 			<div class="strip">
 				<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/smp-logo.webp" alt="Spirit Media Publishing" class="logo" />
 				<span class="url">spiritmediapublishing.com</span>
