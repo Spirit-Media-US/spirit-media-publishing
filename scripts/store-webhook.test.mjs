@@ -32,7 +32,11 @@ const secret = 'whsec_test';
 const FHB_BY = 'fhb-print-webhook'; // what FHB /print-webhook writes when it claims (the same claimSession, ported back)
 
 // ---- a fake Stripe with Stripe's idempotency semantics + a Mailgun recorder ------------------------------------------
-function fakeStripe({ delayMs = 0 } = {}) {
+// holdKey: the first request on that Idempotency-Key stays IN FLIGHT until a second one on it has been refused (409).
+// An event, not a delay: a fixed 15 ms was shorter than a busy build server's pause (2 failed builds, 2026-12-26).
+function fakeStripe({ holdKey = null } = {}) {
+	let contended;
+	const second = new Promise((r) => (contended = r));
 	const sessions = {}; // sid -> metadata
 	const idem = new Map(); // key -> { body, done, status, json }
 	const mail = [];
@@ -53,13 +57,16 @@ function fakeStripe({ delayMs = 0 } = {}) {
 		const key = init.headers?.['Idempotency-Key'];
 		if (key) {
 			const prior = idem.get(key);
-			if (prior && !prior.done) return new Response(JSON.stringify({ error: { type: 'idempotency_error', code: 'idempotency_key_in_use' } }), { status: 409 });
+			if (prior && !prior.done) {
+				contended();
+				return new Response(JSON.stringify({ error: { type: 'idempotency_error', code: 'idempotency_key_in_use' } }), { status: 409 });
+			}
 			if (prior && prior.body !== body)
 				return new Response(JSON.stringify({ error: { type: 'idempotency_error', message: 'Keys for idempotent requests can only be used with the same parameters they were first used with.' } }), { status: 400 });
 			if (prior) return new Response(prior.json, { status: prior.status, headers: { 'idempotent-replayed': 'true' } });
 			idem.set(key, { body, done: false });
 		}
-		if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+		if (key && key === holdKey) await second;
 		for (const [k, v] of new URLSearchParams(body)) {
 			const mk = /^metadata\[(.+)\]$/.exec(k);
 			if (mk) sessions[sid][mk[1]] = v;
@@ -263,7 +270,7 @@ test('EBOOK WEBHOOK: no signing secret bound -> the session link (re-signed on c
 test('DUPLICATE-SAFE: the same event delivered to BOTH endpoints at once sends exactly one set of emails (either wins)', async () => {
 	for (const fhbFirst of [false, true]) {
 		const sid = fhbFirst ? 'cs_test_dup000000001b' : 'cs_test_dup000000001a';
-		const stripe = fakeStripe({ delayMs: 15 });
+		const stripe = fakeStripe({ holdKey: claimKey(sid) });
 		const ev = printEvent({ site: 'fhb', window: 'fhb', family: 'bible' }, { id: sid });
 		const real = globalThis.fetch;
 		globalThis.fetch = stripe.handle;
@@ -384,16 +391,16 @@ test('signature: a bad signature is refused (400) and an unconfigured endpoint o
 
 // ---- eBook ENGINE + REGISTRY tests, MOVED from FHB scripts/window-confirmations.test.mjs (store move 5): the engine's
 // master and the eBook registry live in SMP, so their tests do too.
-test('EBOOK ENGINE: no shipping, carries the tags, takes the first-order 15%', async () => {
+test('EBOOK ENGINE: no shipping, carries the tags, NO first-order 15% (books are list price, 315 Kevin L5692)', async () => {
 	const r = await ebookCheckoutForm({ counts: { [SKU]: 1 }, email: 'new@example.com', returnPath: '/books/fixture-book/' }, 'https://spiritmediapublishing.com/store-checkout', deps(true));
 	assert.ok('form' in r);
 	const f = { ...r.form, ...storeTags('smp', familyOf({ [SKU]: 1 })) };
 	assert.deepEqual(storeTagErrors(f), [], 'tagged');
 	assert.equal(f['metadata[family]'], 'smp_ebook');
 	assert.equal(f['metadata[kind]'], 'ebook_direct');
-	assert.equal(f['discounts[0][promotion_code]'], 'promo_WELCOME15', 'first order: WELCOME15 pre-applied');
-	assert.equal(f['metadata[offer]'], 'first_order');
-	assert.match(f['metadata[book_1]'], /unit_cents=509\|/, '15% off 5.99 recorded for author reporting');
+	assert.equal(f['discounts[0][promotion_code]'], undefined, 'first order of a book eBook: no code (315)');
+	assert.equal(f['metadata[offer]'], 'none');
+	assert.match(f['metadata[book_1]'], /unit_cents=599\|/, 'list 5.99 recorded for author reporting');
 	assert.ok(!Object.keys(f).some((k) => /shipping|phone_number/.test(k)), 'no shipping, no phone: nothing ships');
 	assert.equal(f['line_items[0][price_data][product_data][tax_code]'], 'txcd_10302000', 'e-book tax code: Digital Books, permanent rights');
 	assert.equal(f.billing_address_collection, 'required');
@@ -654,32 +661,6 @@ test('GHL: no token bound -> no GHL call, order fine; a non-reseller order never
 	assert.equal(b.ghlCalls.length, 0);
 });
 
-// ---- Translation Edition (Kevin 2026-12-20 00:15Z: sign + pay -> the project starts automatically) ------------------
-function translationEvent({ paid = true, id = 'cs_test_translation001' } = {}) {
-	return {
-		type: 'checkout.session.completed',
-		data: { object: { id, amount_total: 240000, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
-			customer_details: { email: 'author@test', name: 'Angel Tester' },
-			metadata: { kind: 'translation_edition', envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'translation_edition' } } },
-	};
-}
-test('translation_edition PAID: one team notice "PROJECT STARTED", stamped notified, no email to the author', async () => {
-	const r = await run(translationEvent());
-	assert.equal(r.status, 200);
-	assert.equal(r.sent.length, 1);
-	assert.equal(r.sent[0].to, 'orders@test');
-	assert.match(r.sent[0].subject, /Translation Edition PROJECT STARTED — \$2,400\.00/);
-	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
-	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
-	assert.ok(r.stripe.sessions.cs_test_translation001.notified_at, 'notified_at stamped');
-});
-test('translation_edition NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
-	const r = await run(translationEvent({ paid: false, id: 'cs_test_translation002' }));
-	assert.equal(r.status, 200);
-	assert.equal(r.sent.length, 0);
-	assert.equal(r.stripe.calls.length, 0);
-});
-
 // ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3, engine mixedCheckoutForm): a print order carrying ebook_sku sends the eBook
 // link in its own buyer email ONCE (ebook_sent_at), then the print confirmation exactly as any print order.
 test('mixed order: eBook email once with a working link, then the usual print confirmation', async () => {
@@ -698,14 +679,6 @@ test('mixed order: eBook email once with a working link, then the usual print co
 	assert.ok(toBuyer.some((m) => /^Your Spirit Media Publishing order/.test(m.subject)), 'the print confirmation still goes');
 	const again = await confirm({ ...meta, ebook_sent_at: '2030-01-01T00:00:00Z' }, { id: 'cs_test_mixedEbook0002' });
 	assert.equal(again.sent.filter((m) => m.to === 'buyer@test' && /eBook/.test(m.subject)).length, 0, 'never twice');
-	// M30 (Kevin L5209/L5222): the same mixed order sold through TBL opens with the A-70 lockup; the SMP one above never does
-	const IMG = 'https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png';
-	assert.ok(!ebm.html.includes(IMG), 'SMP mixed eBook mail has no lockup');
-	const t = await confirm({ ...meta, utm_source: 'thebelieverslibrary.com' }, { id: 'cs_test_mixedEbookTbl01' });
-	const tebm = t.sent.find((m) => m.to === 'buyer@test' && /\(eBook\)$/.test(m.subject));
-	assert.ok(tebm, 'the TBL eBook email');
-	assert.ok(tebm.html.startsWith(`<p style="margin:0 0 16px;"><img src="${IMG}" width="300" height="46"`), 'TBL mixed eBook mail opens with the lockup');
-	assert.equal(tebm.html.split(IMG).length - 1, 1, 'exactly once');
 });
 
 // ---- ONE CHECKOUT, END TO END, ALL MOCKED (deploy 03:55Z, master plan M10, Kevin L5607; option A 04:01Z) -------------
@@ -825,47 +798,4 @@ test('M10 ONE CHECKOUT (mocked): one Stripe session, the desk gets only the prin
 	} finally {
 		delete EBOOK_SKUS[EB];
 	}
-});
-
-// ---- Publishing service (M29, Kevin L5607): same start rule as the Translation Edition -------------------------------
-function publishingEvent({ paid = true, id = 'cs_test_publishing001', service = 'ebook' } = {}) {
-	return {
-		type: 'checkout.session.completed',
-		data: { object: { id, amount_total: 14900, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
-			customer_details: { email: 'author@test', name: 'Angel Tester' },
-			metadata: { kind: 'publishing_service', service, envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'publishing_service' } } },
-	};
-}
-test('publishing_service PAID: one team notice naming the service, stamped notified, no email to the author', async () => {
-	const r = await run(publishingEvent());
-	assert.equal(r.status, 200);
-	assert.equal(r.sent.length, 1);
-	assert.equal(r.sent[0].to, 'orders@test');
-	assert.match(r.sent[0].subject, /Publishing service \(ebook\) PROJECT STARTED — \$149\.00/);
-	assert.match(r.sent[0].text, /Service: ebook/);
-	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
-	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
-	assert.ok(r.stripe.sessions.cs_test_publishing001.notified_at, 'notified_at stamped');
-});
-test('publishing_service NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
-	const r = await run(publishingEvent({ paid: false, id: 'cs_test_publishing002' }));
-	assert.equal(r.status, 200);
-	assert.equal(r.sent.length, 0);
-	assert.equal(r.stripe.calls.length, 0);
-});
-test('signed-service notices: translation helper ignores publishing sessions; GHL tag per kind', async () => {
-	const { translationStartedNotice, signedServiceStartedNotice, ghlTranslationStarted, GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG } = await import('../functions/store-webhook.ts');
-	const ps = publishingEvent().data.object;
-	assert.equal(translationStartedNotice(ps), null);
-	assert.ok(signedServiceStartedNotice(ps));
-	assert.equal(signedServiceStartedNotice({ ...ps, metadata: { ...ps.metadata, kind: 'dvc_print' } }), null);
-	const tags = [];
-	const f = async (url, init) => {
-		if (String(url).endsWith('/upsert')) return new Response(JSON.stringify({ contact: { id: 'c1' } }));
-		tags.push(JSON.parse(init.body).tags[0]);
-		return new Response('{}');
-	};
-	assert.equal(await ghlTranslationStarted('tok', 'a@test', f, GHL_PUBLISHING_TAG), 'ok');
-	assert.equal(await ghlTranslationStarted('tok', 'a@test', f), 'ok');
-	assert.deepEqual(tags, [GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG]);
 });

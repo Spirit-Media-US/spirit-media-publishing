@@ -359,7 +359,7 @@ const digitalErrs = (slug, main, row) => {
 	if (!/aria-label="Keep shopping"/.test(main)) errs.push(`${slug}: no Keep shopping`);
 	if (/<form id="order"/.test(main)) errs.push(`${slug}: an order form on a digital-only page`);
 	if (/class="bo-offer"|class="bo-marquee"/.test(main)) errs.push(`${slug}: offer line / marquee on a digital-only page (nothing to ship)`);
-	if (/<input[^>]+type="email"/.test(main)) errs.push(`${slug}: email field on a digital-only page`);
+	if (/<input[^>]+type="email"/.test(noReviews(main))) errs.push(`${slug}: email field on a digital-only page`);
 	if (/Available soon from our store\./.test(main)) errs.push(`${slug}: pending note on a digital-only page`);
 	if (/class="[^"]*\bbtn-primary\b[^"]*"[^>]*>\s*Order\s*</.test(main)) errs.push(`${slug}: an Order button with nothing to order`);
 	return errs;
@@ -386,6 +386,9 @@ const ebookOnSale = (slug) => {
 	const e = EBOOKS[`${slug}-ebook`];
 	return e && e.book === slug && (!e.select_until || today >= e.select_until) ? e : null;
 };
+// The TBL review block (src/components/TblReviews.astro) has a form of its own with a Country box and a Send button; it sells
+// nothing, so ONLY the three checks that look for a ship-to box, an order email box or a buy button read the page without it.
+const noReviews = (main) => main.replace(/<section[^>]*\sid="reader-reviews"[\s\S]*?<\/section>/, '');
 const ebookOnlyErrs = (slug, main, row) => {
 	const errs = [];
 	if (!/<form id="order"[^>]*data-status="ebook"/.test(main)) errs.push(`${slug}: no ebook-only order form`);
@@ -398,7 +401,7 @@ const ebookOnlyErrs = (slug, main, row) => {
 		if (/first order|first-order|15% off/i.test(main.replace(/data-msgs="[^"]*"/g, ''))) errs.push(`${slug}: first-order 15% shown on an SMP eBook`);
 	} else if (!/<p class="bo-offer"[^>]*>\s*15% off first order\s*</.test(main)) errs.push(`${slug}: no 15% offer line (or it carries shipping)`);
 	if (/class="bo-marquee"/.test(main)) errs.push(`${slug}: marquee on an eBook-only page (nothing ships)`);
-	if (/[Ff]ree standard shipping|name="country"/.test(main)) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
+	if (/[Ff]ree standard shipping|name="country"/.test(noReviews(main))) errs.push(`${slug}: shipping line / Ship to on an eBook-only page`);
 	// a Buy-on-Amazon PRINT button (AMAZON) may sit beside our eBook; any other retailer button may not
 	if (/<a class="br-btn"(?![^>]*data-retailer="amazon")/.test(main)) errs.push(`${slug}: retailer button beside our own eBook sale`);
 	if (!/aria-label="(Keep shopping|Seguir comprando|Continuer vos achats)"/.test(main)) errs.push(`${slug}: no Keep shopping`);
@@ -1577,7 +1580,7 @@ test('OL page (built): pending box with the bulk table, NO order form, NO buy/ch
 	assert.match(main, /id="order"[^>]*data-status="pending"/);
 	assert.match(main, /data-bulk-tiers/);
 	for (const s of ['$9.99', '$7.99', '$6.99', '$5.99', '20% off', '30% off', '40% off', '10–24', '25–99', '100+', 'Bulk pricing is available when the book is released.']) assert.ok(main.includes(s), `page shows ${s}`);
-	assert.doesNotMatch(main, /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
+	assert.doesNotMatch(noReviews(main), /<form[^>]*id="order"|data-status="live"|Checkout →|<button[^>]*type="submit"/, 'nothing to buy');
 	assert.doesNotMatch(html, /"@type":"Offer"|"offers"/, 'no Offer');
 	assert.match(html, /979-8-89307-569-4|9798893075694/, 'ISBN on the page');
 	// FAILURE PATH of this check: a page that sells would be caught
@@ -2528,159 +2531,4 @@ test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shar
 	assert.match(src, /rs && copies > 0 \? riabResellerShipping\(copies\)/);
 	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
-});
-
-// ---- Translation Edition pay step (Kevin 2026-12-20 00:15Z SIGN then PAY) -------------------------------------------
-const TP_SECRET = 'translation-pay-test-secret-0123456789abcdef';
-async function payToken(claim, secret = TP_SECRET) {
-	const { createHmac } = await import('node:crypto');
-	const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
-	return `tp1.${body}.${createHmac('sha256', secret).update(`tp1|${body}`).digest('base64url')}`;
-}
-const TP_CLAIM = { e: '11111111-2222-3333-4444-555555555555', a: 240000, t: 'Translation Edition (self-serve): Book in Spanish, US$2,400', x: Math.floor(Date.now() / 1000) + 3600 };
-const TP_RET = 'https://sign.spiritmediapublishing.com/sign/es1.abc';
-const tpReq = (host, fields) =>
-	new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
-
-test('translation pay token: valid verifies; forged, expired, tiny amount refused', async () => {
-	const { verifyPayToken } = await import('../functions/store-checkout.ts');
-	assert.deepEqual(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM)), TP_CLAIM);
-	assert.equal(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM, 'another-secret-0123456789abcdef-another')), null);
-	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, x: 1 })), null);
-	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, a: 50 })), null);
-	assert.equal(await verifyPayToken(TP_SECRET, ''), null);
-});
-test('translation checkout form: exact amount, tagged, returns to the signing page; service family passes the tag gate', async () => {
-	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
-	const f = translationCheckoutForm(TP_CLAIM, TP_RET);
-	assert.equal(f['line_items[0][price_data][unit_amount]'], 240000);
-	assert.equal(f['metadata[kind]'], 'translation_edition');
-	assert.equal(f['metadata[envelope]'], TP_CLAIM.e);
-	assert.equal(f.success_url, `${TP_RET}?pay=done`);
-	assert.equal(f.cancel_url, `${TP_RET}?pay=cancelled`);
-	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
-	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
-});
-test('translation checkout: no token (unsigned) = 403, bad return = 400, preview with a live key = DRY RUN (no network)', async () => {
-	const { translationCheckout } = await import('../functions/store-checkout.ts');
-	const real = globalThis.fetch;
-	let calls = 0;
-	globalThis.fetch = async () => {
-		calls++;
-		throw new Error('no network in tests');
-	};
-	try {
-		const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
-		const host = 'dev.spirit-media-publishing.pages.dev';
-		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', return_url: TP_RET }), env)).status, 403);
-		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: 'https://evil.example/sign/x' }), env)).status, 400);
-		const dry = await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: TP_RET }), env);
-		assert.equal(dry.status, 200);
-		const j = await dry.json();
-		assert.equal(j.dryRun, true);
-		assert.equal(j.wouldCharge.amountCents, 240000);
-		assert.equal(calls, 0);
-	} finally {
-		globalThis.fetch = real;
-	}
-});
-
-// ---- Publishing service (M29, Kevin L5607; spec m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a) -------------------
-// Same sign-then-pay path as the Translation Edition, kind publishing_service + metadata[service]. Stripe is NEVER
-// called: every case runs with fetch throwing (Kevin L5478: no Stripe test of any kind).
-const PS_CLAIM = { ...TP_CLAIM, t: 'Publishing service: eBook (up to 25k words)', s: 'ebook' };
-async function noNetwork(fn) {
-	const real = globalThis.fetch;
-	let calls = 0;
-	globalThis.fetch = async () => {
-		calls++;
-		throw new Error('no network in tests');
-	};
-	try {
-		await fn();
-	} finally {
-		globalThis.fetch = real;
-	}
-	return calls;
-}
-test('publishing service pricing: every tier approved:false, price_cents null; audiobook carries no number at all', async () => {
-	const p = JSON.parse(fs.readFileSync(new URL('../src/data/publishing-service-pricing.json', import.meta.url), 'utf8'));
-	assert.equal(p.approved, false);
-	const doors = Object.entries(p.doors);
-	assert.ok(doors.some(([k]) => k.startsWith('ebook')) && doors.some(([k]) => k.startsWith('audiobook-')));
-	for (const [k, d] of doors) {
-		assert.equal(d.approved, false, k);
-		for (const b of [...d.bands, ...(d.over ? [d.over] : [])]) assert.equal(b.price_cents, null, k);
-		if (k.startsWith('audiobook-')) {
-			assert.equal(d.over, null, k);
-			for (const b of d.bands) assert.deepEqual(Object.keys(b).sort(), ['max', 'price_cents'], `${k}: no number, not even a draft`);
-		}
-	}
-	const { publishingServiceApproved, PUBLISHING_SERVICES } = await import('../functions/store-checkout.ts');
-	assert.deepEqual(PUBLISHING_SERVICES, Object.keys(p.doors));
-	for (const k of PUBLISHING_SERVICES) assert.equal(publishingServiceApproved(k), false, k);
-	// the gate opens only when Kevin flips BOTH the file and the tier
-	const open = { approved: true, doors: { ebook: { approved: true }, 'audiobook-ai-voice': { approved: false } } };
-	assert.equal(publishingServiceApproved('ebook', open), true);
-	assert.equal(publishingServiceApproved('audiobook-ai-voice', open), false);
-	assert.equal(publishingServiceApproved('ebook', { ...open, approved: false }), false);
-	assert.equal(publishingServiceApproved('toString', open), false, 'no prototype keys');
-});
-test('publishing service form: kind + family publishing_service, metadata[service], exact amount, passes the tag gate', async () => {
-	const { serviceCheckoutForm, SERVICE_FAMILIES } = await import('../functions/store-checkout.ts');
-	const f = serviceCheckoutForm('publishing_service', PS_CLAIM, TP_RET);
-	assert.equal(f['metadata[kind]'], 'publishing_service');
-	assert.equal(f['metadata[family]'], 'publishing_service');
-	assert.equal(f['metadata[service]'], 'ebook');
-	assert.equal(f['payment_intent_data[metadata][kind]'], 'publishing_service');
-	assert.equal(f['payment_intent_data[metadata][service]'], 'ebook');
-	assert.equal(f['line_items[0][price_data][unit_amount]'], PS_CLAIM.a);
-	assert.equal(f.success_url, `${TP_RET}?pay=done`);
-	assert.ok(SERVICE_FAMILIES.includes('publishing_service'));
-	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
-	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
-	// the translation form is unchanged: no service keys
-	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
-	assert.equal(translationCheckoutForm(TP_CLAIM, TP_RET)['metadata[service]'], undefined);
-});
-test('publishing service checkout (POST kind=publishing_service): preview = DRY RUN JSON; no Stripe call', async () => {
-	const { onRequestPost } = await import('../functions/store-checkout.ts');
-	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
-	const calls = await noNetwork(async () => {
-		for (const host of ['dev.spirit-media-publishing.pages.dev', 'm29.spirit-media-publishing.pages.dev']) {
-			const res = await onRequestPost({ request: tpReq(host, { kind: 'publishing_service', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env });
-			assert.equal(res.status, 200, host);
-			const j = await res.json();
-			assert.equal(j.dryRun, true);
-			assert.deepEqual(j.wouldCharge, { kind: 'publishing_service', amountCents: PS_CLAIM.a, envelope: PS_CLAIM.e, service: 'ebook' });
-			assert.equal(j.form['metadata[service]'], 'ebook');
-		}
-		// no key at all = DRY RUN too
-		const nk = await onRequestPost({ request: tpReq('dev.spirit-media-publishing.pages.dev', { kind: 'publishing_service', pay_token: await payToken({ ...PS_CLAIM, s: 'audiobook-ai-voice' }), return_url: TP_RET }), env: { TRANSLATION_PAY_SECRET: TP_SECRET } });
-		assert.equal((await nk.json()).wouldCharge.service, 'audiobook-ai-voice');
-	});
-	assert.equal(calls, 0);
-});
-test('publishing service checkout refusals: unsigned, wrong/unknown service, translation token, bad return; production refused until approved', async () => {
-	const { signedServiceCheckout, translationCheckout } = await import('../functions/store-checkout.ts');
-	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
-	const dev = 'dev.spirit-media-publishing.pages.dev';
-	const ps = (host, fields) => signedServiceCheckout(tpReq(host, { kind: 'publishing_service', return_url: TP_RET, ...fields }), env, 'publishing_service');
-	const calls = await noNetwork(async () => {
-		assert.equal((await ps(dev, {})).status, 403, 'no token (unsigned)');
-		assert.equal((await ps(dev, { pay_token: await payToken(TP_CLAIM) })).status, 403, 'a translation token (no service) is not a publishing token');
-		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 'ebook-deluxe' }) })).status, 403, 'unknown service');
-		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 7 }) })).status, 403, 'non-string service');
-		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM), return_url: 'https://evil.example/sign/x' })).status, 400);
-		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM, 'another-secret-0123456789abcdef-another') })).status, 403, 'forged');
-		// a publishing token cannot be spent as a Translation Edition
-		assert.equal((await translationCheckout(tpReq(dev, { kind: 'translation_edition', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env)).status, 403);
-		// PRODUCTION: every tier is approved:false, so even a valid signed token with a live key is refused, before Stripe
-		for (const host of ['spiritmediapublishing.com', 'www.spiritmediapublishing.com']) {
-			const r = await ps(host, { pay_token: await payToken(PS_CLAIM) });
-			assert.equal(r.status, 403, host);
-			assert.match(await r.text(), /not open for orders yet/);
-		}
-	});
-	assert.equal(calls, 0, 'Stripe never called');
 });

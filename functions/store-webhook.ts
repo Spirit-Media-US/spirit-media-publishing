@@ -187,94 +187,6 @@ export function ghlResellerContact(
 	const tags = [GHL_RESELLER_TAG, ...(m.reseller_cert === 'on_file' ? [] : [GHL_CERT_MISSING_TAG])];
 	return { contact, tags };
 }
-// ── TRANSLATION EDITION started (Kevin 2026-12-20 00:15Z: approved quote -> sign + pay -> the project starts
-// automatically). store-checkout.ts translationCheckout opens these sessions (metadata kind translation_edition +
-// envelope = the signed e-sign envelope). A PAID session = the project starts: the team notice below (same Mailgun
-// path and recipient as every store sale) and the author's GHL contact (created by the intake, author-survey.js)
-// gets GHL_TRANSLATION_TAG. An unpaid session never starts anything. No email to the author from here.
-export const GHL_TRANSLATION_TAG = 'translation-project-started';
-// PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a): the
-// publish-your-book ebook / audiobook fee is paid on the same sign-then-pay path (store-checkout.ts
-// signedServiceCheckout, metadata kind publishing_service + service = the pricing door). Same start rule: PAID only,
-// one team notice, the author's GHL contact tagged GHL_PUBLISHING_TAG, no email to the author.
-export const GHL_PUBLISHING_TAG = 'publishing-project-started';
-export const SIGNED_SERVICE_KINDS: readonly string[] = [
-	'translation_edition',
-	'publishing_service',
-];
-export function translationStartedNotice(s: any): { subject: string; body: string } | null {
-	return s?.metadata?.kind === 'translation_edition' ? signedServiceStartedNotice(s) : null;
-}
-/** The team notice for a PAID signed-service session (either kind); null = not such a session, or not paid. */
-export function signedServiceStartedNotice(s: any): { subject: string; body: string } | null {
-	const kind = s?.metadata?.kind;
-	if (!SIGNED_SERVICE_KINDS.includes(kind) || s?.payment_status !== 'paid') return null;
-	const amount = ((s.amount_total ?? 0) / 100).toLocaleString('en-US', {
-		style: 'currency',
-		currency: (s.currency ?? 'usd').toUpperCase(),
-	});
-	const envelope = String(s.metadata?.envelope ?? '?');
-	if (kind === 'publishing_service') {
-		const service = String(s.metadata?.service ?? '?');
-		return {
-			subject: `Publishing service (${service}) PROJECT STARTED — ${amount}`,
-			body:
-				`A publishing service agreement (${service}) was signed and paid. The project has started.\n\n` +
-				`Paid: ${amount}\nService: ${service}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
-				`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
-				`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
-				`Stripe session: ${s.id ?? '?'}\n`,
-		};
-	}
-	return {
-		subject: `Translation Edition PROJECT STARTED — ${amount}`,
-		body:
-			`A Translation Edition agreement was signed and paid. The project has started.\n\n` +
-			`Paid: ${amount}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
-			`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
-			`E-sign envelope: ${envelope} (countersign on /admin/esign, sign.spiritmediapublishing.com)\n` +
-			`Stripe session: ${s.id ?? '?'}\n\n` +
-			`Clock: published within 30 days of signing and payment, plus the author's proof review time.\n`,
-	};
-}
-/** Tag the author's existing GHL contact (EMAIL ONLY identity, as author-survey.js). 'skipped' | 'ok' | 'failed'. */
-export async function ghlTranslationStarted(
-	token: string | undefined,
-	email: string | undefined,
-	f: typeof fetch = fetch,
-	tag: string = GHL_TRANSLATION_TAG,
-): Promise<'skipped' | 'ok' | 'failed'> {
-	if (!token || !email || !email.includes('@')) return 'skipped';
-	try {
-		const headers = {
-			Authorization: `Bearer ${token}`,
-			Version: '2021-07-28',
-			'Content-Type': 'application/json',
-		};
-		const signal = AbortSignal.timeout(8000);
-		const up = await f(`${GHL_BASE}/contacts/upsert`, {
-			method: 'POST',
-			headers,
-			body: JSON.stringify({ locationId: GHL_LOCATION_ID, email: email.toLowerCase() }),
-			signal,
-		});
-		const id = up.ok
-			? ((await up.json()) as { contact?: { id?: string } })?.contact?.id
-			: undefined;
-		if (!id) return 'failed';
-		const tg = await f(`${GHL_BASE}/contacts/${encodeURIComponent(id)}/tags`, {
-			method: 'POST',
-			headers,
-			body: JSON.stringify({ tags: [tag] }),
-			signal,
-		});
-		return tg.ok ? 'ok' : 'failed';
-	} catch (e) {
-		console.error('ghl translation tag threw', e);
-		return 'failed';
-	}
-}
-
 /** Upsert + tag. Returns 'skipped' | 'ok' | 'failed'; never throws. */
 export async function ghlResellerUpsert(
 	token: string | undefined,
@@ -549,13 +461,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		kind !== 'print_bulk' &&
 		kind !== 'dvc_print' &&
 		kind !== 'ebook_direct' &&
-		!SIGNED_SERVICE_KINDS.includes(kind) &&
 		!TBL_DELIVERED_KINDS.includes(kind)
 	)
 		return ack();
-	// A Translation Edition / publishing service session that is not PAID starts nothing (acknowledged, no notice,
-	// no tag, no claim).
-	if (SIGNED_SERVICE_KINDS.includes(kind) && !signedServiceStartedNotice(s)) return ack();
 
 	const email = s.customer_details?.email ?? '(no email)';
 	// Stripe moved the collected address to collected_information.shipping_details;
@@ -641,20 +549,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			return false;
 		}
 	};
-
-	if (SIGNED_SERVICE_KINDS.includes(kind)) {
-		const n = signedServiceStartedNotice(s) as { subject: string; body: string };
-		const ok = await send(env.PRINT_ORDER_NOTIFY_TO || NOTIFY_TO_DEFAULT, n.subject, n.body);
-		if (!ok) return retry();
-		await ghlTranslationStarted(
-			env.GHL_API_TOKEN,
-			s.customer_details?.email,
-			fetch,
-			kind === 'publishing_service' ? GHL_PUBLISHING_TAG : GHL_TRANSLATION_TAG,
-		);
-		await markNotified();
-		return ack();
-	}
 
 	if (TBL_DELIVERED_KINDS.includes(kind)) {
 		const label =
@@ -788,7 +682,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 				`Order reference: ${s.id ?? '?'}\n\n` +
 				`Trouble opening it? Just reply to this email.\n\n${signoffBlock(buyerBrand(m, amount).signoff)}${SIGNATURE}\n`,
 			BUYER_REPLY_TO,
-			{ tblLockup: buyerBrand(m, amount).tbl }, // M30 A-70 lockup on the TBL sale, as the other buyer mails (L5222)
 		);
 		if (!ok) return retry();
 		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
