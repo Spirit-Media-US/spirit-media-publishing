@@ -47,6 +47,11 @@ import Layout from '../../../layouts/Layout.astro';
 import { authorLd } from '../../../lib/author-sites.mjs';
 import { heroSizes, heroSrcset, heroStyle } from '../../../lib/cover-hero.mjs';
 import { dnpMatcher } from '../../../lib/do-not-publish.mjs';
+import {
+	type AvailDoc,
+	outOfStockTable,
+	printAvailability,
+} from '../../../lib/ingram-availability.ts';
 import { seoTitles } from '../../../lib/seo-title.mjs';
 import bookSkus from '../../../store-engine/data/book-skus.json';
 import engineBooks from '../../../store-engine/data/books.json';
@@ -817,14 +822,21 @@ const returnChunks: ReturnType<typeof returnPolicyFor>[] = [];
 for (let i = 0; i < p.served.length; i += MAX_RETURN_COUNTRIES)
 	returnChunks.push(returnPolicyFor(p.served.slice(i, i + MAX_RETURN_COUNTRIES)));
 const returnPolicy = returnChunks.length === 1 ? returnChunks[0] : returnChunks;
+// M10 LINE 8: Ingram availability, generated at prebuild (gitignored); missing file = empty table = InStock
+const INGRAM_OUT = outOfStockTable(
+	Object.values(
+		import.meta.glob<{ default: AvailDoc }>('../../../data/ingram-availability.json', {
+			eager: true,
+		}),
+	)[0]?.default,
+);
 // PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): sold now, ships at release -> PreOrder + availabilityStarts
 const offerFor = (f: Fmt) => ({
 	'@type': 'Offer',
 	price: ((f.list_cents as number) / 100).toFixed(2),
 	priceCurrency: 'USD',
-	availability: preorderShipAfter(f.sku)
-		? 'https://schema.org/PreOrder'
-		: 'https://schema.org/InStock',
+	// M10 LINE 8: PreOrder > OutOfStock (Ingram not selling this ISBN, shipper-desk rule) > InStock
+	availability: printAvailability(preorderShipAfter(f.sku), f.isbn, INGRAM_OUT),
 	...(preorderShipAfter(f.sku) ? { availabilityStarts: preorderShipAfter(f.sku) } : {}),
 	itemCondition: 'https://schema.org/NewCondition',
 	url: `${url}#order`,

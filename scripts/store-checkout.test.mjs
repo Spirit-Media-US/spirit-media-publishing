@@ -2532,3 +2532,35 @@ test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shar
 	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
 });
+
+// ── M10 LINE 8 (2026-12-24): SMP book-page stock from Ingram, PORTED from TBL (community/src/lib/ingram-availability.ts +
+// scripts/gen-ingram-availability.mjs, same rule and cases as community's ingram-availability.test.ts). ──
+test('M10 stock: gen-ingram-availability = the desk.py rule (expired/cancelled/Processing out; Revision Incomplete sells)', async () => {
+	const { availabilityFrom } = await import('./gen-ingram-availability.mjs');
+	const titles = { titles: [
+		{ id: 'A1', isbn: '979-8-89307-121-4' }, { id: 'B1', isbn: '9798893070132' }, { id: 'B2', isbn: '9798893070132' },
+		{ id: 'C1', isbn: '9781958304358' }, { id: 'D1', isbn: '9798893075946' }, { id: 'E1', isbn: '9798893073645' },
+		{ id: 'F1', isbn: '9798893072914' }, { id: 'G1', isbn: '9781111111111' } ] };
+	const state = { A1: { status: 'Title has expired' }, B1: { status: 'Title has expired' }, B2: { status: 'Title Available' },
+		C1: { status: 'Revision Incomplete' }, D1: { status: 'Processing' }, E1: { status: 'Title has been cancelled' },
+		F1: { status: 'Title has been cancelled' } };
+	const r = availabilityFrom(titles, state, { '9798893073645': { status: 'Title Available' } });
+	assert.deepEqual(r.outOfStock, { '9798893071214': 'Title has expired', '9798893072914': 'Title has been cancelled', '9798893075946': 'Processing' });
+	assert.deepEqual(availabilityFrom(null, null, null).outOfStock, {});
+});
+test('M10 stock: page availability PreOrder > OutOfStock > InStock; an unreadable file (ok:false) marks nothing out', async () => {
+	const A = await import('../src/lib/ingram-availability.ts');
+	const t = A.outOfStockTable({ ok: true, outOfStock: { '9798893072914': 'Title has been cancelled' } });
+	assert.equal(A.printAvailability(null, '979-8-89307-291-4', t), 'https://schema.org/OutOfStock');
+	assert.equal(A.printAvailability('2027-02-01', '979-8-89307-291-4', t), 'https://schema.org/PreOrder');
+	assert.equal(A.printAvailability(null, '9781958304358', t), 'https://schema.org/InStock');
+	assert.deepEqual(A.outOfStockTable({ ok: false, outOfStock: { '9798893072914': 'x' } }), {});
+	assert.deepEqual(A.outOfStockTable(undefined), {});
+});
+test('M10 stock: the book page no longer hard-codes InStock for print offers (it asks printAvailability)', async () => {
+	const fs = await import('node:fs');
+	const src = fs.readFileSync(new URL('../src/pages/books/[slug]/index.astro', import.meta.url), 'utf8');
+	const offer = src.slice(src.indexOf('const offerFor'), src.indexOf('const offerFor') + 600);
+	assert.match(offer, /printAvailability\(preorderShipAfter\(f\.sku\), f\.isbn, INGRAM_OUT\)/);
+	assert.doesNotMatch(offer, /:\s*'https:\/\/schema\.org\/InStock'/);
+});
