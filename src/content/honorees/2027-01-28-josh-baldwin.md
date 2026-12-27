@@ -59,8 +59,6 @@ songs:
     publisher: "Bethel Music Publishing and co-publishers"
     line: "I know I am Yours\nAnd I was made for more"
     lineCredit: "Josh Baldwin, Jessie Early, Jonathan Smith, Blake Wiggins, © 2022 Bethel Music Publishing"
-    youtubeId: "Ov9Ls4npIrc"
-    youtubeTitle: "Made For More - Josh Baldwin, feat. Jenn Johnson"
     lyricsUrl: "https://bethelmusic.com/resources/we-must-respond-live/made-for-more-live"
     lyricsLabel: "Licensed lyrics on Bethel Music (CCLI 7207758)"
     sources:

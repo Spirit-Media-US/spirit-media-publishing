@@ -14,6 +14,9 @@ const day = `${monthDay(h.date)}, 2027`;
 const pal = paletteFor(h.date);
 const px = h.photo ? pixels(h.photo.src) : { w: 800, h: 800 };
 const wide = px.w > px.h;
+// A photo wider than 2:1 (Brooke Ligertwood, 2000x600) would be a thin strip on a phone: its phone box uses 1.75:1 (about 220px tall
+// at 390), cropped at the sides around its focus; desktop ignores --ratio (pm2027 fixes brief 2026-12-27 item 2). Inline so every
+// other page's HTML stays byte-identical.
 const hubPal = hubMotif ? HUB_PALETTES[hubMotif as keyof typeof HUB_PALETTES] : null;
 const bg = h.photo ? (h.photo.tone ?? '#14110f') : (hubPal?.[0] ?? pal.bg);
 const words = h.name.split(' ');
@@ -25,7 +28,7 @@ const song = h.songs[0];
 	{!h.photo && h.cardEmbed && (
 		<div class="media art" aria-hidden="true">{hubMotif ? <HubArt motif={hubMotif} uid={`hero-bg-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />}</div>
 	)}
-	<div class:list={['media', { wide: h.photo && wide, tall: h.photo && !wide, art: !h.photo && !h.cardEmbed, embed: !h.photo && h.cardEmbed }]}>
+	<div class:list={['media', { wide: h.photo && wide, tall: h.photo && !wide, art: !h.photo && !h.cardEmbed, embed: !h.photo && h.cardEmbed }]} style={h.photo && px.w > 2 * px.h ? '--ratio:1.75' : undefined}>
 		{!h.photo && h.cardEmbed ? (
 			<figure class="owner-embed"><div set:html={h.cardEmbed.html} aria-label={h.cardEmbed.title} />{h.cardEmbed.caption && <figcaption>{h.cardEmbed.caption}</figcaption>}</figure>
 		) : h.photo ? (

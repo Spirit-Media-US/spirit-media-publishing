@@ -83,4 +83,9 @@ gallery:
     credit: "Gospel Music Association"
     sourceUrl: "https://gospelmusic.org/news/essential-music-publishings-ethan-hulse-named-bmi-christian-songwriter-of-the-year"
     focus: "48% 31%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/bf0873e86fbd06b5707f0ac9692e639b3790eb72-1280x542.jpg"
+    alt: "Ethan Hulse singing at a studio microphone in a dark blue shirt"
+    credit: "Video still: Essential Worship"
+    sourceUrl: "https://www.youtube.com/watch?v=e1f2ioJWnAw"
+    focus: "80% 42%"
 ---

@@ -1,7 +1,8 @@
 ---
 # Built from jobs/year-of-our-father/dossiers/2027-01-30-don-hamilton.md (pmseoaeo dossier, researched 2026-12-23) by pmbuilder 2026-12-27,
 # brief-pmbuilder-jan15-31-pages-20261227.md. Only dossier-verified facts; UNVERIFIED items left out (church title, background,
-# exact single date, copyright line, CCLI). NO PHOTO (brief: no photo a source names as him): name + song only, no art, no icon.
+# exact single date, copyright line, CCLI). Photos: OPS found and checked 4 (fixes brief 2026-12-27): 1 = card (Spotify), 2-4 =
+# James River Worship video stills trimmed to the picture area (letterbox bars off), 2 and 4 not side by side.
 # Lyric line from the official James River Worship video description (also on MultiTracks).
 date: "2027-01-30"
 name: "Don Hamilton"
@@ -55,4 +56,26 @@ sources:
     url: "https://en.bgospel.com/jamesriverworship-abba-father-release-2025"
   - label: "Wikipedia: James River Church"
     url: "https://en.wikipedia.org/wiki/James_River_Church"
+photo:
+  src: "https://cdn.sanity.io/images/pmowd8uo/production/0df8a9d48c04c82a39e32b8b897a7c19c85291ad-640x640.jpg"
+  alt: "Don Hamilton standing in a light grey sweatshirt against a white background"
+  credit: "Don Hamilton / Spotify"
+  sourceUrl: "https://open.spotify.com/artist/18V3kyDcTPbvX64LuejNvS"
+  focus: "50% 22%"
+gallery:
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/e37947882cb9a82c6037876a1066473501ca4b0e-1280x545.jpg"
+    alt: "Don Hamilton leading worship at a microphone with both arms spread wide, in glasses and a checked hoodie"
+    credit: "Video still: James River Worship"
+    sourceUrl: "https://www.youtube.com/watch?v=KiV5lmiDuCc"
+    focus: "51% 38%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/8f55ffaa224920978313df0eb164c6b952bab159-1280x545.jpg"
+    alt: "Don Hamilton at a microphone in a cream hoodie and dark denim jacket"
+    credit: "Video still: James River Worship"
+    sourceUrl: "https://www.youtube.com/watch?v=ABjMFk6yCt4"
+    focus: "45% 40%"
+  - src: "https://cdn.sanity.io/images/pmowd8uo/production/5452b845fcd5b396e7357c62883d69503da335ca-1280x545.jpg"
+    alt: "Don Hamilton singing at a microphone, side view, in glasses and a checked hoodie"
+    credit: "Video still: James River Worship"
+    sourceUrl: "https://www.youtube.com/watch?v=KiV5lmiDuCc"
+    focus: "61% 40%"
 ---

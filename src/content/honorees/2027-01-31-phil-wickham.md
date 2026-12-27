@@ -51,8 +51,6 @@ songs:
       - "Jonathan Smith"
     line: "When I consider the wonders\nYour hands have made"
     lineCredit: "Phil Wickham, Jonathan Smith"
-    youtubeId: "VJktySIPkrY"
-    youtubeTitle: "Phil Wickham - Psalm 8 (Hallé) [Official Music Video]"
     lyricsUrl: "https://www.multitracks.com/songs/Phil-Wickham/Song-Of-The-Saints-(Deluxe)/Psalm-8-(Halle)/overview/"
     lyricsLabel: "Licensed lyrics on MultiTracks"
     sources:
