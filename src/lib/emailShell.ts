@@ -71,3 +71,9 @@ export function storeMailHtml(text: string, signature: string, brand: EmailBrand
 		: '';
 	return `${emailHead(brand)}${paras}${block}${SHELL.close}`;
 }
+
+/** An email whose words are already HTML (a form notice: heading, table, links) inside the shell, brand logo on top
+ *  (Kevin L5677). Only the outer look changes; the words, tables and links stay as the caller wrote them. */
+export function wrapMailHtml(inner: string, brand: EmailBrand = 'smp'): string {
+	return `${emailHead(brand)}${inner}${SHELL.close}`;
+}

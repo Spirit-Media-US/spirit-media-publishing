@@ -9,6 +9,8 @@
 // root) because a root-level functions/ directory is compiled into the Pages
 // Worker alongside the static assets. Route: POST /api/author-survey
 
+import { wrapMailHtml } from '../../src/lib/emailShell.ts';
+
 const GHL_LOCATION_ID = 'oPP9m0hKJpU6cFB7yD9w';
 const MAILGUN_DOMAIN = 'notify.spiritmediapublishing.com';
 const FROM = 'SMP Author Survey <survey@notify.spiritmediapublishing.com>';
@@ -131,7 +133,7 @@ export async function onRequestPost({ request, env }) {
 					(body.whyYes || '').trim() || '—',
 				],
 			];
-			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
+			const html = wrapMailHtml(`
 				<h2 style="margin:0 0 4px;">New Author Motive Survey — ${esc(name)}</h2>
 				<div style="color:#78716c;font-size:13px;margin-bottom:14px;">${esc(email)}${phone ? ' · ' + esc(phone) : ''}</div>
 				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
@@ -140,8 +142,7 @@ export async function onRequestPost({ request, env }) {
 						<th style="text-align:left;padding:8px 12px;font-size:12px;color:#78716c;text-transform:uppercase;letter-spacing:.04em;">Response</th>
 					</tr>
 					${rows.map((r) => `<tr><td style="vertical-align:top;padding:10px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:50%;">${esc(r[0])}</td><td style="vertical-align:top;padding:10px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
-				</table>
-			</div>`;
+				</table>`);
 			const form = new URLSearchParams();
 			form.set('from', FROM);
 			form.set('to', env.NOTIFY_TO || DEFAULT_TO);
