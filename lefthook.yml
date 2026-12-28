@@ -32,6 +32,9 @@ pre-push:
 
 pre-commit:
   commands:
+    email-shell-guard:
+      # Kevin L5677 (2026-12-25): ONE email shell for every brand; a commit adding an own-shell mail is refused.
+      run: python3 /home/deploy/bin/email-shell-guard.py staged
     perf-traits-doc:
       run: /home/deploy/bin/perf-traits-audit.sh --commit-hook
       stage_fixed: true
