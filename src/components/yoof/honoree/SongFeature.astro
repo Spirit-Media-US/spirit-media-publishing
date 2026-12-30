@@ -4,7 +4,9 @@ import { motifFor, paletteFor, seedFor } from './art.mjs';
 import Rain from './Rain.astro';
 import SongArt from './SongArt.astro';
 
-const { h, credits } = Astro.props;
+// leadMoved (Kevin 2026-12-30 lyrics lead): the first song's lyric / Scripture now prints in LyricsSheet under the top, so
+// it is not printed here again; its video, writers, links and sources stay.
+const { h, credits, leadMoved = false } = Astro.props;
 const pal = paletteFor(h.date);
 const rainy = motifFor(h.date) === 'rain';
 ---
@@ -13,10 +15,10 @@ const rainy = motifFor(h.date) === 'rain';
 	{rainy ? <Rain color={pal.line} /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="back" />}
 	<div class="wrap">
 		<h2 id="songs-heading" class="lead">Songs that point to our Father</h2>
-		{h.songs.map((s) => (
+		{h.songs.map((s, si) => (
 			<article>
 				<h3>"{s.title}"</h3>
-				{s.line ? (
+				{leadMoved && si === 0 ? null : s.line ? (
 					<figure class="lyric">
 						<span class="orn" aria-hidden="true" style={`color:${pal.line}`}>&ldquo;</span>
 						<blockquote>{s.line.split('\n').map((l) => <span class="ln">{l}</span>)}</blockquote>

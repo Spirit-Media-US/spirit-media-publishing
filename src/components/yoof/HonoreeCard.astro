@@ -1,4 +1,5 @@
 ---
+import lyricWords from '../../data/yoof-lyrics-lead.json';
 import { BASE, monthDay } from '../../lib/yoof.mjs';
 // Calendar picture card: the honoree's real photo with its credit. No photo yet = a plain colour panel with the name:
 // never an icon, microphone or drawn art where the person should be (Kevin 2026-12-26 L5714).
@@ -7,6 +8,8 @@ import { crop } from './images.mjs';
 import { PALETTES } from './songart.mjs';
 
 const { h, motif = 'record' } = Astro.props;
+// LYRICS LEAD (Kevin 2026-12-30): the card shows the honoree's checked phrase under the photo (pm2027's words, copied).
+const lead = ((lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead ?? []).join(' ');
 ---
 
 <article class="flex h-full flex-col">
@@ -19,6 +22,7 @@ const { h, motif = 'record' } = Astro.props;
 				<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
 				<span class="mt-1 block font-serif text-lg font-bold leading-tight text-white sm:text-2xl">{h.name}</span>
 				<span class="mt-1 block text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</span>
+				{lead && <span class="card-lead mt-2 block font-serif italic leading-snug text-[#ffe9b8]">&ldquo;{lead}&rdquo;</span>}
 			</a>
 		</>
 	) : (
@@ -35,6 +39,7 @@ const { h, motif = 'record' } = Astro.props;
 			<p class="mt-1 text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</p>
 		</div>
 	</a>
+	{lead && <p class="card-lead mt-2 font-serif text-base italic leading-snug text-ink-soft sm:text-lg">&ldquo;{lead}&rdquo;</p>}
 	{h.photo && (
 		<p class="mt-2 text-xs leading-snug text-stone-700">
 			<Credit photo={h.photo} cropped />

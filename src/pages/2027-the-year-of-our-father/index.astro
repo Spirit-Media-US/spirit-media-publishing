@@ -13,6 +13,7 @@ import { crop, PICS, sized, srcset } from '../../components/yoof/images.mjs';
 import NationsBand from '../../components/yoof/NationsBand.astro';
 import SongArt from '../../components/yoof/SongArt.astro';
 import { motifs } from '../../components/yoof/songart.mjs';
+import lyricWords from '../../data/yoof-lyrics-lead.json';
 import shareCards from '../../data/yoof-share-images.json';
 import Layout from '../../layouts/Layout.astro';
 import {
@@ -38,6 +39,10 @@ const asOf = asOfDate(import.meta.env);
 const all = (await getCollection('honorees')).map((e) => e.data);
 const shown = published(all, asOf);
 const today = shown.find((h) => h.date === asOf) ?? shown.at(-1);
+// LYRICS LEAD (Kevin 2026-12-30): today's honoree shows the checked phrase (pm2027's words, copied).
+const todayLead = today
+	? ((lyricWords as Record<string, { lead?: string[] }>)[today.slug]?.lead ?? []).join(' ')
+	: '';
 const past = [...shown].reverse();
 const art = motifs(shown);
 const byMonth = new Map<string, typeof past>();
@@ -219,6 +224,7 @@ const schema = {
 							<p class="eyebrow yh-gold">{DAY_NAME}</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time></p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
+							{todayLead && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead}&rdquo;</p>}
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
 							<p class="mt-1 text-stone-100">{today.role}</p>
 							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
@@ -239,6 +245,7 @@ const schema = {
 							<p class="eyebrow yh-gold">{DAY_NAME}</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
+							{todayLead && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead}&rdquo;</p>}
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
 							<p class="mt-1 text-stone-100">{today.role}</p>
 							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
@@ -289,7 +296,7 @@ const schema = {
 			</section>
 		)}
 
-		<!-- NOMINATE + RECEIVE -->
+		<!-- NOMINATE + REQUEST -->
 		<section class="bg-stone-100 px-6 py-14 lg:px-8 lg:py-20">
 			<div class="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-2">
 				<div class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -304,8 +311,8 @@ const schema = {
 					<img src="/mkt-photo-1511671782779-c97d3d27a1d4.jpg" alt="A studio microphone, ready for a singer" width="1100" height="640" loading="lazy" decoding="async" class="h-[230px] w-full object-cover sm:h-[320px]" />
 					<div class="flex flex-1 flex-col items-start p-6 lg:p-8">
 						<h2 class="mb-3 font-serif text-3xl font-bold leading-tight text-ink-soft">For honorees and their teams</h2>
-						<p class="type-body mb-6 text-stone-700">If you have been honored, or you serve an honoree as manager, producer, assistant, label or publicist, we would be glad to send a personalized Worship Leader's Bible. It is our gift; nothing is asked in return.</p>
-						<a href={RECEIVE_PATH} class="mt-auto inline-block rounded-md border border-red px-6 py-3 font-semibold text-red transition-colors hover:bg-red hover:text-white">Receive your Worship Leader's Bible</a>
+						<p class="type-body mb-6 text-stone-700">This gift is for the honoree. If you have been honored, or you serve an honoree as manager, producer, assistant, label or publicist, you may request the honoree's personalized Worship Leader's Bible on the honoree's behalf. It is our gift; nothing is asked in return.</p>
+						<a href={RECEIVE_PATH} class="mt-auto inline-block rounded-md border border-red px-6 py-3 font-semibold text-red transition-colors hover:bg-red hover:text-white">Request an honoree's Worship Leader's Bible</a>
 					</div>
 				</div>
 			</div>

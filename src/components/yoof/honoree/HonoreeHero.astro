@@ -1,4 +1,5 @@
 ---
+import lyricWords from '../../../data/yoof-lyrics-lead.json';
 // Honoree hero. With a photo: the real person, never above the photo's real size. Without one: the name on its colour
 // with the page's drawn art faded BEHIND the text as decoration, never in the person's place (Kevin 2026-12-26 L5714:
 // "Drawn art may stay as decoration behind text"). Part B replaces it with the real photo.
@@ -21,6 +22,11 @@ const hubPal = hubMotif ? HUB_PALETTES[hubMotif as keyof typeof HUB_PALETTES] : 
 const bg = h.photo ? (h.photo.tone ?? '#14110f') : (hubPal?.[0] ?? pal.bg);
 const words = h.name.split(' ');
 const song = h.songs[0];
+// LYRICS LEAD (Kevin 2026-12-30 L5817): the page leads with the song's CHECKED Father's Heart phrase (pm2027's words file,
+// copied, never typed). No checked lyric (eddie-james, joth-hunt) = the song title in quotation marks.
+const lead: string[] = (lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead ?? [];
+// Desktop: each lyric line on ONE line where it clears the face (pm2027 17:51Z): the size follows the longest line.
+const leadChars = Math.max(12, ...(lead.length ? lead : [song.title]).map((l) => l.length + 2));
 ---
 
 <section class="hero" style={`--bg:${bg};--ratio:${px.w / px.h};--pw:${px.w}px;--ph:${px.h}px;--focus:${h.photo?.focus ?? '50% 20%'}`}>
@@ -28,6 +34,19 @@ const song = h.songs[0];
 	{!h.photo && h.cardEmbed && (
 		<div class="media art" aria-hidden="true">{hubMotif ? <HubArt motif={hubMotif} uid={`hero-bg-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />}</div>
 	)}
+	<div class="top">
+		<nav aria-label="Breadcrumb">
+			<ol class="crumbs">
+				<li><a href="/">Home</a> /</li>
+				<li><a href={BASE}>{CAMPAIGN}</a> /</li>
+				<li>{h.name}</li>
+			</ol>
+		</nav>
+		<figure class="lead">
+			<blockquote class="phrase" style={`--chars:${leadChars}`}>{lead.length ? lead.map((l, i) => <span class="pl">{i === 0 && <>&ldquo;</>}{l}{i === lead.length - 1 && <>&rdquo;</>}</span>) : <span class="pl">&ldquo;{song.title}&rdquo;</span>}</blockquote>
+			{lead.length > 0 && <figcaption class="lead-song">&ldquo;{song.title}&rdquo;</figcaption>}
+		</figure>
+	</div>
 	<div class:list={['media', { wide: h.photo && wide, tall: h.photo && !wide, art: !h.photo && !h.cardEmbed, embed: !h.photo && h.cardEmbed }]} style={h.photo && px.w > 2 * px.h ? '--ratio:1.75' : undefined}>
 		{!h.photo && h.cardEmbed ? (
 			<figure class="owner-embed"><div set:html={h.cardEmbed.html} aria-label={h.cardEmbed.title} />{h.cardEmbed.caption && <figcaption>{h.cardEmbed.caption}</figcaption>}</figure>
@@ -38,18 +57,10 @@ const song = h.songs[0];
 		)}
 	</div>
 	<div class="inner">
-		<nav aria-label="Breadcrumb">
-			<ol class="crumbs">
-				<li><a href="/">Home</a> /</li>
-				<li><a href={BASE}>{CAMPAIGN}</a> /</li>
-				<li>{h.name}</li>
-			</ol>
-		</nav>
 		<div class="copy">
 			<p class="kicker">Worship Leaders of the Day · <time datetime={h.date}>{day}</time></p>
 			<h1>{words.slice(0, -1).join(' ')} <span>{words.at(-1)}</span></h1>
 			<p class="role">{h.role}</p>
-			{!h.photo && <p class="song">"{song.title}"</p>}
 			<p class="summary">{h.summary}</p>
 			<p class="pub">Published by <a href="/about/">Spirit Media Publishing</a>{h.photo && <> · <Credit photo={h.photo} cropped /></>}</p>
 		</div>
@@ -58,6 +69,13 @@ const song = h.songs[0];
 
 <style>
 	.hero { position: relative; background: var(--bg); color: #fff; overflow: hidden; }
+	/* LYRICS LEAD: the phrase is the first and largest thing; the name (the one h1) comes second, smaller */
+	.top { position: relative; z-index: 2; padding: 1rem 1.5rem 0.5rem; max-width: 80rem; margin-inline: auto; }
+	.lead { margin-top: 1rem; }
+	.phrase { font-family: var(--font-display); font-style: italic; font-weight: 600; color: #fff; font-size: clamp(2.1rem, 8.6vw, 2.6rem); line-height: 1.18; text-wrap: balance; }
+	.pl { display: block; }
+	.lead-song { margin-top: 0.9rem; font-size: 1.05rem; font-weight: 600; color: #f9e7c6; }
+	.media.art + .inner, .top + .media.art { padding-top: 0; }
 	.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.95rem; color: rgb(255 255 255 / 0.82); }
 	.hero a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / 0.45); }
 	.hero a:hover { text-decoration-color: #fff; }
@@ -74,7 +92,7 @@ const song = h.songs[0];
 	.inner { position: relative; padding: 0 1.5rem 3rem; max-width: 80rem; margin-inline: auto; }
 	.copy { padding-top: 1.25rem; }
 	.kicker { font-weight: 700; color: #f7c3bf; }
-	h1 { color: #fff; font-size: clamp(3.4rem, 15vw, 4.6rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; margin-top: 0.75rem; }
+	h1 { color: #fff; font-size: clamp(1.9rem, 7vw, 2.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin-top: 0.6rem; }
 	h1 span { display: block; }
 	.role { margin-top: 1rem; font-size: 1.15rem; color: rgb(255 255 255 / 0.9); }
 	.song { font-family: var(--font-display); font-style: italic; font-size: 1.6rem; line-height: 1.2; margin-top: 1rem; color: #f9e7c6; }
@@ -100,7 +118,14 @@ const song = h.songs[0];
 		.media.tall ~ .inner, .media.wide ~ .inner { min-height: min(640px, var(--ph)); }
 		.media.tall { top: auto; bottom: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%), linear-gradient(transparent 0, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 18%), linear-gradient(transparent 0, #000 16%); mask-composite: intersect; }
 		.copy { margin-block: auto; padding-top: 1.5rem; max-width: 29rem; }
-		h1 { font-size: clamp(4.5rem, 7.4vw, 6.4rem); }
+		h1 { font-size: clamp(2.6rem, 3.4vw, 3.1rem); }
+		.top { padding: 1.5rem 2rem 0; }
+		.top .lead, .top .crumbs { max-width: min(48vw, 44rem); }
+		.phrase { font-size: max(2.4rem, min(4.2rem, calc(min(52vw, 46rem) / (var(--chars) * 0.47)))); }
+		.pl { display: block; white-space: nowrap; }
+		.top .lead { max-width: none; }
+		.inner { min-height: 0; }
+		.media.tall ~ .inner, .media.wide ~ .inner { min-height: 0; }
 	}
 	@media (min-width: 1024px) and (max-width: 1279px) { .copy { max-width: 27rem; } }
 </style>

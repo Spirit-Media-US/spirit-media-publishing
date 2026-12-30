@@ -35,7 +35,7 @@ export const TZ = 'America/New_York';
 export const RESERVED_SLUGS = ['nominate', 'receive', 'preview'];
 /** Kevin's review index: built on preview builds only (PUBLIC_PREVIEW_DRAFTS=1), never on production. */
 export const PREVIEW_INDEX_PATH = `${BASE}preview/`;
-/** Link target for "Receive your Worship Leader's Bible" (claim page: built LAST, separate task T-20261223-YOOF-CLAIM). */
+/** Link target for "Request {First}'s Bible" / "Request an honoree's Worship Leader's Bible" (Kevin 2026-12-30: request it FOR the honoree) (claim page: built LAST, separate task T-20261223-YOOF-CLAIM). */
 export const RECEIVE_PATH = `${BASE}receive/`;
 export const NOMINATE_PATH = `${BASE}nominate/`;
 
@@ -102,4 +102,12 @@ export const HUB_TITLE = `${DAY_NAME} | ${CAMPAIGN}`.length <= 60 ? `${DAY_NAME}
 export function goLiveDate(iso, now = new Date()) {
 	const today = easternToday(now);
 	return ISO.test(iso) && iso <= today ? iso : today;
+}
+
+// {First} in Kevin's gift + invitation wording (pm2027 brief 2026-12-30 item 7): the first word of the name, except these.
+const FIRST_EXCEPT = { 'Jonathan David Helser': 'Jonathan David', Covie: 'Covie' };
+/** "Gloria Gaither" -> "Gloria"; "Jonathan David Helser" -> "Jonathan David". */
+export function firstName(full) {
+	const name = String(full ?? '').trim();
+	return FIRST_EXCEPT[name] ?? name.split(/\s+/)[0];
 }

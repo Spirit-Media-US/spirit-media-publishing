@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import MailtoLink from '../../components/MailtoLink.astro';
 // 2027 The Year of Our Father — PRIVATE request page for an honoree's Worship Leader's Bible ($0, nothing asked).
 // pmbuilder 2026-12-23, T-20261223-YOOF-CLAIM. Verification = gifting study s6 + pmsmp 22:46Z (see
@@ -10,6 +11,10 @@ import MailtoLink from '../../components/MailtoLink.astro';
 import Layout from '../../layouts/Layout.astro';
 import { BASE, CAMPAIGN, YOOF_PREVIEW } from '../../lib/yoof.mjs';
 
+// Coming from a honoree page (?for=<slug>, Kevin 2026-12-30 'request it for Gloria'), the honoree's name is filled in.
+const honoreeNames = Object.fromEntries(
+	(await getCollection('honorees')).map((e) => [e.data.slug, e.data.name]),
+);
 const TURNSTILE_SITEKEY = '0x4AAAAAAG-yawKY6JST9CvZ'; // CF Turnstile widget "SMP Forms" (public site key), as nominate.astro
 const input =
 	'mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-ink focus:border-red focus:outline-none';
@@ -24,7 +29,7 @@ const ROLES = [
 ---
 
 <Layout
-	title={`Receive your Worship Leader's Bible · ${CAMPAIGN}`}
+	title={`Request an honoree's Worship Leader's Bible · ${CAMPAIGN}`}
 	description="A private request page for honorees of 2027 The Year of Our Father and their teams."
 	robots="noindex, nofollow"
 >
@@ -40,8 +45,8 @@ const ROLES = [
 		<section class="bg-stone-50 px-6 py-12 lg:py-16 lg:px-8">
 			<div class="mx-auto max-w-2xl">
 				<p class="eyebrow eyebrow-red mb-3"><a href={BASE} class="hover:underline">{CAMPAIGN}</a></p>
-				<h1 class="type-hero text-ink-soft">Receive your Worship Leader's Bible</h1>
-				<p class="mt-6 type-body-lg text-stone-700">Each honoree of {CAMPAIGN} is invited to receive a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor from Spirit Media Publishing. The honoree, or a member of the team (manager, producer, executive assistant, label or publicist), may request it here.</p>
+				<h1 class="type-hero text-ink-soft">Request an honoree's Worship Leader's Bible</h1>
+				<p class="mt-6 type-body-lg text-stone-700">This gift is for the honoree. The honoree, or a member of the honoree's team, may request it here on the honoree's behalf.</p>
 				<p class="mt-4 inline-block rounded-md bg-white border border-stone-200 px-4 py-2 font-semibold text-ink-soft">$0 · Nothing is asked in return.</p>
 				<p class="mt-6 type-body text-stone-700">If your team received our letter, the link in it fills in a one-time code below. Without a code, we confirm the request with the team through the official contact we already hold before anything is sent. You may also decline, or ask us to give the Bible to someone else.</p>
 
@@ -58,7 +63,7 @@ const ROLES = [
 					<div id="yc-code-ok" class="rounded-md border border-green-300 bg-green-50 px-4 py-2 text-sm text-stone-800" hidden>Your one-time code from our letter is filled in.</div>
 					<label class="block"><span class="font-semibold text-ink-soft">Honoree</span>
 						<span class="block text-sm text-stone-500">Not needed when the code from our letter is filled in.</span>
-						<input name="honoree" maxlength="120" class={input} /></label>
+						<input name="honoree" maxlength="120" class={input} data-names={JSON.stringify(honoreeNames)} /></label>
 					<label class="block"><span class="font-semibold text-ink-soft">One-time code (optional)</span>
 						<input name="code" maxlength="40" autocomplete="off" spellcheck="false" class={`${input} font-mono uppercase`} /></label>
 
@@ -135,6 +140,11 @@ const ROLES = [
 		const done = document.getElementById('yc-done') as HTMLElement;
 		const ship = document.getElementById('yc-ship') as HTMLElement;
 		const codeInput = form.elements.namedItem('code') as HTMLInputElement;
+		// ?for=<slug> from a honoree page: fill in that honoree's name (a known slug only; anything else is ignored).
+		const hon = form.elements.namedItem('honoree') as HTMLInputElement;
+		const forSlug = new URLSearchParams(location.search).get('for');
+		const names = JSON.parse(hon.dataset.names ?? '{}') as Record<string, string>;
+		if (forSlug && names[forSlug] && !hon.value) hon.value = names[forSlug];
 		// The private link carries the code in the #fragment (never sent to a server).
 		const m = /(?:^|[#&])code=([A-Za-z0-9-]{8,40})/.exec(location.hash);
 		if (m) {

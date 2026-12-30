@@ -13,8 +13,10 @@ import { motifFor, pixels, sized } from '../../components/yoof/honoree/art.mjs';
 import Credit from '../../components/yoof/honoree/Credit.astro';
 import DayNav from '../../components/yoof/honoree/DayNav.astro';
 import Gallery from '../../components/yoof/honoree/Gallery.astro';
+import HelpGetBible from '../../components/yoof/honoree/HelpGetBible.astro';
 import HonoreeHero from '../../components/yoof/honoree/HonoreeHero.astro';
 import LifeWork from '../../components/yoof/honoree/LifeWork.astro';
+import LyricsSheet from '../../components/yoof/honoree/LyricsSheet.astro';
 import MoreSongs from '../../components/yoof/honoree/MoreSongs.astro';
 import SongFeature from '../../components/yoof/honoree/SongFeature.astro';
 import Testimony from '../../components/yoof/honoree/Testimony.astro';
@@ -30,6 +32,7 @@ import {
 	BASE,
 	CAMPAIGN,
 	dayNameFor,
+	firstName,
 	goLiveDate,
 	honoreeTitle,
 	monthDay,
@@ -221,7 +224,9 @@ const faqPx = faqPic ? pixels(faqPic.src) : null;
 		)}
 
 		<HonoreeHero h={h} hubMotif={hubMotif} />
-		<SongFeature h={h} credits={credits} />
+		<LyricsSheet h={h} credits={credits} />
+		<HelpGetBible h={h} url={url} />
+		<SongFeature h={h} credits={credits} leadMoved />
 		{h.moreSongs && <MoreSongs h={h} />}
 		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
 		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}
@@ -230,10 +235,11 @@ const faqPx = faqPic ? pixels(faqPic.src) : null;
 		{(pool.length > 0 || h.embeds.some((e) => !('youtubeId' in e))) && <Gallery heading={h.galleryHeading ?? h.name} photos={pool} embeds={h.embeds} />}
 		<LifeWork h={h} />
 
-		<BibleAward heading={`It is our honor to award ${h.name} the Father's Heart Bible Worship Leader's Bible`}>
-			<p>{h.name}, or a member of the team (manager, producer, assistant, label or publicist), is invited to receive a personalized Father's Heart Bible, Worship Leader's Bible. It is our gift; nothing is asked in return.</p>
+		<BibleAward heading={`Our gift to ${h.name}`}>
+			<p>We are honored to award {h.name} a personalized Father's Heart Bible, Worship Leader's Bible. It is our gift to {firstName(h.name)}; nothing is asked in return.</p>
+			<p>{firstName(h.name)}, or a member of {firstName(h.name)}'s team, may request it for {firstName(h.name)}.</p>
 			<Fragment slot="actions">
-				<a href={RECEIVE_PATH} class="rounded-md bg-red px-6 py-3 font-semibold text-white text-center transition-colors hover:bg-red-deep">Receive your Worship Leader's Bible</a>
+				<a href={`${RECEIVE_PATH}?for=${h.slug}`} class="rounded-md bg-red px-6 py-3 font-semibold text-white text-center transition-colors hover:bg-red-deep">Request {firstName(h.name)}'s Bible</a>
 				<a href={NOMINATE_PATH} class="rounded-md border border-ink-soft px-6 py-3 font-semibold text-ink-soft text-center transition-colors hover:bg-white">Nominate a worship leader or songwriter</a>
 			</Fragment>
 		</BibleAward>
