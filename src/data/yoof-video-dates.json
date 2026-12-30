@@ -1,0 +1,30 @@
+{
+	"_doc": "YouTube upload (publish/premiere) date per honoree video, read from each public watch page's publishDate on 2026-12-24 by pmbuilder (pm2027 Jan 1 brief item 4). VideoObject.uploadDate uses ONLY these; a video not listed gets no VideoObject (no guess).",
+	"dates": {
+		"0usTM8koihA": "2022-10-21",
+		"1r1b5ICYpic": "2025-05-30",
+		"9OmYhgvwQa8": "2019-03-07",
+		"HcpeLDp0Foo": "2019-07-25",
+		"KOcZnQdbDQE": "2020-03-13",
+		"PasmMxLI2yk": "2021-05-03",
+		"QzTxvOWpr7M": "2017-06-28",
+		"T5dm1bWnN_U": "2025-04-09",
+		"T63UBKA7AAo": "2020-04-25",
+		"UvMJcREscjo": "2025-08-28",
+		"V4RGpOWr1qs": "2025-10-30",
+		"VuTjEbXBaw4": "2022-05-20",
+		"XVTjcYC3MeU": "2021-07-22",
+		"XelEogsgQQk": "2026-05-08",
+		"Yh_gFckLNOM": "2025-05-09",
+		"ayUjaEPYnoE": "2024-07-19",
+		"bilgnXcAPUU": "2016-07-09",
+		"djrY_eFDOwE": "2014-08-27",
+		"f8TkUMJtK5k": "2015-01-26",
+		"i1H2Yy-iWFM": "2025-01-10",
+		"ln9Ls_fIqe0": "2012-09-25",
+		"oOx_gUY4bQY": "2023-07-07",
+		"qlsQrycKKsY": "2016-02-18",
+		"rcoCln2ubDE": "2026-03-31",
+		"z65YxhqY0_E": "2015-10-16"
+	}
+}

@@ -1,0 +1,419 @@
+---
+// 2027 The Year of Our Father — hub (pmbuilder 2026-12-23, T-20261223-YOOF-PAGES; Kevin L5589-L5593; plan s3).
+// Picture-led redesign 2026-12-24 (Kevin: "no photos, graphics"; no red section): sections live in src/components/yoof/.
+// Today's honoree + calendar list ONLY honorees on or before the build's as-of day (src/lib/yoof.mjs): a future day is
+// never built or shown. Global nav + footer come from Layout, untouched.
+import { getCollection } from 'astro:content';
+import FaqSection from '../../components/FaqSection.astro';
+import BibleAward from '../../components/yoof/BibleAward.astro';
+import ClosingBand from '../../components/yoof/ClosingBand.astro';
+import HonoreeCard from '../../components/yoof/HonoreeCard.astro';
+import Credit from '../../components/yoof/honoree/Credit.astro';
+import { crop, PICS, sized, srcset } from '../../components/yoof/images.mjs';
+import NationsBand from '../../components/yoof/NationsBand.astro';
+import SongArt from '../../components/yoof/SongArt.astro';
+import { motifs } from '../../components/yoof/songart.mjs';
+import lyricWords from '../../data/yoof-lyrics-lead.json';
+import shareCards from '../../data/yoof-share-images.json';
+import Layout from '../../layouts/Layout.astro';
+import {
+	asOfDate,
+	BASE,
+	CAMPAIGN,
+	DAY_NAME,
+	goLiveDate,
+	HUB_TITLE,
+	LAUNCH,
+	monthDay,
+	NOMINATE_PATH,
+	ORG,
+	published,
+	RECEIVE_PATH,
+	REV_7_9_10,
+	REV_REF,
+	YOOF_PREVIEW,
+} from '../../lib/yoof.mjs';
+import { modifiedDate } from '../../lib/yoof-dates.mjs';
+
+const asOf = asOfDate(import.meta.env);
+const all = (await getCollection('honorees')).map((e) => e.data);
+const shown = published(all, asOf);
+const today = shown.find((h) => h.date === asOf) ?? shown.at(-1);
+// LYRICS LEAD (Kevin 2026-12-30): today's honoree shows the checked phrase (pm2027's words, copied).
+const todayLead: string[] = today
+	? ((lyricWords as Record<string, { lead?: string[] }>)[today.slug]?.lead ?? [])
+	: [];
+const past = [...shown].reverse();
+const art = motifs(shown);
+const byMonth = new Map<string, typeof past>();
+for (const h of past) {
+	const m = new Date(`${h.date}T12:00:00Z`).toLocaleDateString('en-US', {
+		month: 'long',
+		timeZone: 'UTC',
+	});
+	byMonth.set(m, [...(byMonth.get(m) ?? []), h]);
+}
+const site = 'https://spiritmediapublishing.com';
+const url = `${site}${BASE}`;
+const description =
+	"Spirit Media Publishing declares 2027 The Year of Our Father: every day of 2027 it honors one of the Worship Leaders of the Day, a worship leader or songwriter whose songs point worshippers to our Father, with a personalized Worship Leader's Bible.";
+
+const faqs = [
+	{
+		q: `What is ${CAMPAIGN}?`,
+		a: `Spirit Media Publishing declares 2027 The Year of Our Father. Every day of 2027 it honors one worship leader or songwriter known for pointing worshippers to our Father, and gives each one a personalized Father's Heart Bible, Worship Leader's Bible. Nothing is asked in return.`,
+	},
+	{
+		q: 'Who is honored?',
+		a: 'Worship leaders and songwriters whose lyrics point worshippers to "our Father", not only to "God". One person is honored each day, starting January 1, 2027: the Worship Leaders of the Day.',
+	},
+	{
+		q: 'Can I nominate a worship leader or songwriter?',
+		a: 'Yes. Use the nomination form linked from this page. Nominations fill the days from June to December 2027, and each one is researched before it is added.',
+	},
+	{
+		q: 'Why Revelation 7:9-10?',
+		a: "Revelation 7:9-10 shows a crowd from every nation, tribe, people and language before the throne, crying out that salvation belongs to our Father and to the Lamb. Spirit Media Publishing, the Father's Heart Bible and The Believer's Library form a parade of believers worldwide that leads to that gathering.",
+	},
+];
+
+const schema = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'CollectionPage',
+			'@id': `${url}#webpage`,
+			url,
+			name: CAMPAIGN,
+			description,
+			inLanguage: 'en',
+			// True dates (pm2027 Jan 1 brief item 3): go-live (launch day, never in the future) and the last commit to the
+			// hub or any honoree it lists, so the sitemap's lastmod is true.
+			datePublished: goLiveDate(LAUNCH),
+			dateModified: modifiedDate(
+				[
+					'src/pages/2027-the-year-of-our-father/index.astro',
+					'src/components/yoof',
+					...shown.map((h) => `src/content/honorees/${h.date}-${h.slug}.md`),
+				],
+				goLiveDate(LAUNCH),
+			),
+			isPartOf: { '@id': `${site}/#website` },
+			publisher: ORG,
+			breadcrumb: { '@id': `${url}#breadcrumb` },
+			mainEntity: {
+				'@type': 'ItemList',
+				name: `${CAMPAIGN}: ${DAY_NAME}`, // the daily honor's name (Kevin 12-26 L5716)
+				itemListOrder: 'https://schema.org/ItemListOrderAscending',
+				numberOfItems: shown.length,
+				itemListElement: shown.map((h, i) => ({
+					'@type': 'ListItem',
+					position: i + 1,
+					name: `${h.name}, ${monthDay(h.date)}`,
+					url: `${url}${h.slug}/`,
+				})),
+			},
+		},
+		{
+			'@type': 'BreadcrumbList',
+			'@id': `${url}#breadcrumb`,
+			itemListElement: [
+				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+				{ '@type': 'ListItem', position: 2, name: CAMPAIGN, item: url },
+			],
+		},
+	],
+};
+---
+
+<Layout
+	title={HUB_TITLE}
+	description={description}
+	robots={YOOF_PREVIEW ? 'noindex, nofollow' : undefined}
+	ogImage={shareCards.cards.hub}
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+	</Fragment>
+	<main id="main-content">
+		{YOOF_PREVIEW && (
+			<div class="bg-amber-50 border-b border-amber-300 px-6 py-3 text-sm text-stone-800" id="yoof-preview-bar">
+				<div class="max-w-5xl mx-auto">
+					<strong>Preview for Kevin:</strong> not public (noindex, out of the sitemap). This preview shows the site as of {monthDay(asOf)}, {asOf.slice(0, 4)}; a day after that is never built.
+				</div>
+			</div>
+		)}
+
+		<!-- HERO -->
+		<section class="yh relative isolate overflow-hidden text-white">
+			<img
+				src={sized(PICS.heroWorship, 1200)}
+				srcset={srcset(PICS.heroWorship, [640, 960, 1536])}
+				sizes="(max-width: 1023px) 100vw, (max-width: 1439px) 960px, 60vw"
+				alt="A worship leader with a guitar, seen from behind, lifts both hands before a singing church and tall golden windows"
+				width="1536"
+				height="1024"
+				fetchpriority="high"
+				class="yh-photo"
+			/>
+			<div class="yh-inner mx-auto max-w-7xl px-6 lg:px-8">
+				<div class="hero-stagger yh-copy">
+					<p class="eyebrow yh-gold">Spirit Media Publishing declares</p>
+					<h1 class="font-serif font-extrabold"><span class="yh-year">2027</span> <span class="yh-title">The Year of Our Father</span></h1>
+					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one of the Worship Leaders of the Day: a worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. Nothing is asked in return.</p>
+					<div class="mt-8 flex flex-col gap-4 sm:flex-row">
+						<a href={NOMINATE_PATH} class="rounded-md bg-red px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
+						<a href="#today" class="rounded-md border border-[#ffd98a] px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white transition-colors hover:bg-white/10">Today's honoree</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<NationsBand />
+
+		<!-- THE PARADE -->
+		<section class="bg-stone-50">
+			<div class="mx-auto grid max-w-7xl items-stretch lg:grid-cols-2">
+				<img
+					src={crop(PICS.flags, 1100, 800, 0.4, 0.55)}
+					alt="A row of flags of many nations waving against a blue sky"
+					width="1100"
+					height="800"
+					loading="lazy"
+					decoding="async"
+					class="h-[260px] w-full object-cover sm:h-[360px] lg:h-full"
+				/>
+				<div class="px-6 py-12 lg:px-14 lg:py-20">
+					<h2 class="font-serif text-4xl font-bold leading-tight text-ink-soft lg:text-5xl">A parade of believers</h2>
+					<p class="mt-5 text-lg leading-relaxed text-stone-700">Spirit Media Publishing, with its <a href="/fathers-heart-bible/" class="text-red underline underline-offset-4">Father's Heart Bible</a> and its app, The Believer's Library, is joining a parade of believers from every nation, tribe, people and language, all heading to the gathering before the throne. Each worship leader honored this year walks at the front of that parade, leading worshippers to sing to our Father.</p>
+					<p class="mt-6 font-serif text-2xl leading-snug text-ink-soft">We remember years by what happened in them. We want all of history to remember 2027 as the year worshippers everywhere sang to our Father.</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- KEVIN, NASHVILLE -->
+		{/* Kevin 2026-12-30 (6-3): "a piece NOT a feature": one slim band, his photo a small circle, the same words at reading size */}
+		<section class="bg-white px-6 py-6 lg:py-8" aria-label="A word from Kevin White">
+			<div class="mx-auto flex max-w-3xl items-center gap-5">
+				<img
+					src="https://cdn.sanity.io/images/pmowd8uo/production/2db9454967cc1607a82777d05d148039a4157a82-1184x1600.jpg?w=200&h=200&fit=crop&crop=top&auto=format"
+					alt="Kevin White, Spirit Media Publishing"
+					width="88"
+					height="88"
+					loading="lazy"
+					decoding="async"
+					class="h-[88px] w-[88px] shrink-0 rounded-full object-cover object-[50%_20%]"
+				/>
+				<div>
+					<p class="font-serif text-[1.25rem] leading-snug text-ink-soft">Today, believers around the world are being led to the Father.</p>
+					<p class="mt-1 text-sm font-semibold text-stone-600">Kevin White, Spirit Media Publishing</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- TODAY'S HONOREE -->
+		<section id="today" class="yt relative scroll-mt-20 overflow-hidden px-6 py-14 text-white lg:px-8 lg:py-24">
+			<div class="mx-auto max-w-6xl">
+				{today && !today.photo && today.cardEmbed ? (
+					<div class="grid items-center gap-8 md:grid-cols-[5fr_7fr] lg:gap-16">
+						<figure class="mx-auto w-full max-w-[594px]">
+							<div set:html={today.cardEmbed.html} aria-label={today.cardEmbed.title} />
+							{today.cardEmbed.caption && <figcaption class="mt-2 text-sm text-stone-200">{today.cardEmbed.caption}</figcaption>}
+						</figure>
+						<a href={`${BASE}${today.slug}/`} class="group block">
+							<p class="eyebrow yh-gold">{DAY_NAME}</p>
+							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time></p>
+							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
+							{todayLead.length > 0 && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>}
+							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
+							<p class="mt-1 text-stone-100">{today.role}</p>
+							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
+							<span class="mt-6 inline-block rounded-md bg-white px-6 py-3 font-semibold text-ink-soft transition-colors group-hover:bg-[#ffd98a]">Read why we honor {today.name} →</span>
+						</a>
+					</div>
+				) : today ? (
+					<>
+					<a href={`${BASE}${today.slug}/`} class="group grid items-center gap-8 md:grid-cols-[5fr_7fr] lg:gap-16">
+						<div class="yt-frame relative mx-auto w-full max-w-md overflow-hidden rounded-2xl">
+							{today.photo ? (
+								<img src={crop(today.photo.src, 800, 1000, 0.5, 0.35)} alt={today.photo.alt} width="800" height="1000" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+							) : (
+								<span class="block aspect-[4/5] w-full bg-[#2a1f3d]" aria-hidden="true" />
+							)}
+						</div>
+						<div>
+							<p class="eyebrow yh-gold">{DAY_NAME}</p>
+							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
+							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
+							{todayLead.length > 0 && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>}
+							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
+							<p class="mt-1 text-stone-100">{today.role}</p>
+							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
+							<span class="mt-6 inline-block rounded-md bg-white px-6 py-3 font-semibold text-ink-soft transition-colors group-hover:bg-[#ffd98a]">Read why we honor {today.name} →</span>
+						</div>
+					</a>
+					{today.photo && <p class="mt-4 text-sm text-stone-200"><Credit photo={today.photo} cropped /></p>}
+					</>
+				) : (
+					<p class="text-center font-serif text-3xl">The first worship leader or songwriter is honored on {monthDay(LAUNCH)}, 2027.</p>
+				)}
+			</div>
+		</section>
+
+		<BibleAward heading="A gift of honor">
+			<p>Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible. Nothing is asked in return.</p>
+		</BibleAward>
+
+		<!-- CALENDAR (past days only) -->
+		{past.length > 0 && (
+			<section class="bg-stone-50 px-4 py-14 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="calendar-heading">
+				<div class="mx-auto max-w-7xl">
+					<p class="eyebrow eyebrow-red text-center">{DAY_NAME} so far</p>
+					<h2 id="calendar-heading" class="text-center font-serif text-4xl font-bold text-ink-soft lg:text-5xl">The 2027 calendar</h2>
+					{[...byMonth].map(([month, list], m) => (
+						<div class="mt-8">
+							<h3 class="mb-4 font-serif text-2xl font-bold text-ink-soft">{month}</h3>
+							<ul class="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
+								{list.map((h) => (
+									<li><HonoreeCard h={h} motif={art.get(h.slug)} /></li>
+								))}
+								{m === byMonth.size - 1 && (
+									<li class="col-span-2">
+										<a href={NOMINATE_PATH} class="yn flex h-full flex-col justify-between overflow-hidden rounded-xl text-ink-soft">
+											<svg viewBox="0 0 400 125" aria-hidden="true" class="block h-auto w-full">
+												{Array.from({ length: 5 }, (_, i) => <path d={`M-20 ${40 + i * 17}q110-50 220 0t220 0`} fill="none" stroke="#9b2d20" stroke-opacity="0.35" stroke-width="1.5" />)}
+												{[[60, 52], [128, 40], [196, 78], [262, 104], [330, 82]].map(([x, y]) => <g fill="#9b2d20"><ellipse cx={x} cy={y} rx="9" ry="6.5" transform={`rotate(-20 ${x} ${y})`} /><path d={`M${Number(x) + 6.6} ${Number(y) - 2}v-40h2.4v40Z`} /></g>)}
+											</svg>
+											<span class="px-6 font-serif text-2xl font-bold leading-tight lg:text-3xl">Do you know a worship leader or songwriter whose lyrics point worshippers to our Father?</span>
+											<span class="px-6 pb-6 pt-3 font-semibold text-red-deep underline underline-offset-4">Tell us about them →</span>
+										</a>
+									</li>
+								)}
+							</ul>
+						</div>
+					))}
+				</div>
+			</section>
+		)}
+
+		<!-- NOMINATE + REQUEST -->
+		<section class="bg-stone-100 px-6 py-14 lg:px-8 lg:py-20">
+			<div class="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-2">
+				<div class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
+					<img src={crop(PICS.worshipper, 1100, 640, 0.6, 0.35)} alt="A woman with eyes closed and hands open in worship at sunset" width="1100" height="640" loading="lazy" decoding="async" class="h-[230px] w-full object-cover sm:h-[320px]" />
+					<div class="flex flex-1 flex-col items-start p-6 lg:p-8">
+						<h2 class="mb-3 font-serif text-3xl font-bold leading-tight text-ink-soft">Nominate a worship leader or songwriter</h2>
+						<p class="type-body mb-6 text-stone-700">Do you know a worship leader or songwriter whose lyrics point worshippers to our Father? Tell us about them. Nominations fill the days from June to December 2027.</p>
+						<a href={NOMINATE_PATH} class="mt-auto inline-block rounded-md bg-red px-6 py-3 font-semibold text-white transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
+					</div>
+				</div>
+				<div class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
+					<img src="/mkt-photo-1511671782779-c97d3d27a1d4.jpg" alt="A studio microphone, ready for a singer" width="1100" height="640" loading="lazy" decoding="async" class="h-[230px] w-full object-cover sm:h-[320px]" />
+					<div class="flex flex-1 flex-col items-start p-6 lg:p-8">
+						<h2 class="mb-3 font-serif text-3xl font-bold leading-tight text-ink-soft">For honorees and their teams</h2>
+						<p class="type-body mb-6 text-stone-700">This gift is for the honoree. If you have been honored, or you serve an honoree as manager, producer, assistant, label or publicist, you may request the honoree's personalized Worship Leader's Bible on the honoree's behalf. It is our gift; nothing is asked in return.</p>
+						<a href={RECEIVE_PATH} class="mt-auto inline-block rounded-md border border-red px-6 py-3 font-semibold text-red transition-colors hover:bg-red hover:text-white">Request an honoree's Worship Leader's Bible</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- FAQ beside a hymnal -->
+		<div class="bg-stone-50">
+			<div class="mx-auto grid max-w-7xl lg:grid-cols-[5fr_7fr]">
+				<img src={crop(PICS.hymnal, 1000, 1000, 0.45, 0.55)} alt="Hands holding an open hymn book among a standing congregation" width="1000" height="1000" loading="lazy" decoding="async" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-[560px] lg:self-center lg:rounded-r-3xl" />
+				<FaqSection heading={`${CAMPAIGN}, answered`} faqs={faqs} />
+			</div>
+		</div>
+
+		<ClosingBand />
+	</main>
+</Layout>
+
+<style>
+	.yh {
+		background: #140a05;
+	}
+	.yh-gold {
+		color: #ffd98a;
+	}
+	.yh-photo {
+		display: block;
+		width: 100%;
+		height: 290px;
+		object-fit: cover;
+		object-position: 50% 30%;
+		-webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
+		mask-image: linear-gradient(180deg, #000 68%, transparent);
+	}
+	.yh-copy {
+		position: relative;
+		margin-top: -28px;
+		padding-bottom: 3.5rem;
+	}
+	.yh-year {
+		display: block;
+		font-size: 5.75rem;
+		line-height: 0.95;
+		letter-spacing: -0.03em;
+		color: #ffd98a;
+	}
+	.yh-title {
+		display: block;
+		margin-top: 0.35rem;
+		font-size: 2.2rem;
+		line-height: 1.08;
+		color: #fff;
+	}
+	@media (min-width: 1024px) {
+		.yh-inner {
+			display: flex;
+			min-height: 640px;
+			align-items: center;
+		}
+		.yh-photo {
+			position: absolute;
+			top: 0;
+			right: -170px;
+			z-index: -1;
+			width: 900px;
+			height: 100%;
+			object-position: 50% 40%;
+			-webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
+			mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
+		}
+		.yh-copy {
+			max-width: 570px;
+			margin-top: 0;
+			padding-block: 2.5rem;
+		}
+		.yh-year {
+			font-size: 8.5rem;
+		}
+		.yh-title {
+			font-size: 2.85rem;
+			white-space: nowrap;
+		}
+	}
+	@media (min-width: 1280px) {
+		.yh-photo {
+			right: -40px;
+		}
+	}
+	@media (min-width: 1440px) {
+		.yh-photo {
+			right: 0;
+			width: 60vw;
+		}
+	}
+	.yt {
+		background: radial-gradient(circle at 25% 40%, #3b2a5c 0%, #1b1430 60%, #120d20 100%);
+	}
+	.yt-frame {
+		aspect-ratio: 4 / 5;
+		box-shadow: 0 0 0 6px #ffd98a, 0 30px 60px -20px rgb(0 0 0 / 0.7);
+	}
+	.yn {
+		background: linear-gradient(180deg, #fff3ee, #fbe3e4);
+	}
+</style>

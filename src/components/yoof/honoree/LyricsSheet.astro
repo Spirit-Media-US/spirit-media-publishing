@@ -1,0 +1,109 @@
+---
+// BUILD-CHECK: searched SMP + FHB + TBL for a lyric/poetry block: the honoree page's own SongFeature.astro `.lyric` figure
+//   (one credited line above the video) and FHB ScriptureBlock.astro are the nearest.
+// NEAREST: src/components/yoof/honoree/SongFeature.astro (.lyric figure: display serif italic, one line per .ln, the
+//   Scripture fallback). Its look and its Scripture fallback are MOVED here; SongFeature no longer prints that lyric.
+// NOT-REUSED-BECAUSE: SongFeature prints ONE credited line inside the video section; Kevin wants a section of the song as
+//   poetry (stanzas, a gap between them, the Father line marked) straight under the top, with the full credit under it.
+// APPROVED-BY: Kevin 2026-12-30 L5817 (brief jobs/briefs/yoof-lyrics-lead-20261230.md; pm2027 merged brief
+//   jobs/year-of-our-father/brief-pmbuilder-lyrics-lead-20261230.md): "then there should be a section on the page of
+//   showing the lyrics with credit in lyrics/poetry format."
+// WORDS: src/data/yoof-lyrics-lead.json, copied from pm2027's lyrics-lead-words-20261230.json (by slug: lead, stanzas,
+// father, credit). Never typed here. Max 4 lines a song (Kevin: no full lyrics). No words for a slug = its Scripture block.
+import words from '../../../data/yoof-lyrics-lead.json';
+import { paletteFor } from './art.mjs';
+
+const { h, credits } = Astro.props;
+const w = (
+	words as Record<
+		string,
+		{ lead?: string[]; stanzas?: string[][]; father?: string; credit?: string }
+	>
+)[h.slug];
+const song = h.songs[0];
+const stanzas = (w?.stanzas ?? []).filter((st) => st.length);
+const pal = paletteFor(h.date);
+const credit = w?.credit ?? song.lineCredit ?? '';
+// ONE credit line (pm2027 17:51Z): the fuller of the page's writer credit and the song's own credit line.
+const oneCredit =
+	[credits(song), credit].filter(Boolean).sort((a, b) => b.length - a.length)[0] ?? '';
+// Phone: a lyric line never breaks in the middle (pm2027 17:51Z): the font is sized to the longest line at the screen width;
+// only a line still too long wraps, with a hanging indent. 0.56 em a letter (display serif, measured 2026-12-30) + 1.2 em indent.
+const longest = Math.max(10, ...stanzas.flat().map((l) => l.length));
+---
+
+{stanzas.length > 0 ? (
+	<section class="sheet" aria-labelledby="sheet-heading">
+		<div class="wrap">
+			<p class="label">Lyrics</p>
+			<div class="verses" style={`--chars:${longest}`}>
+				{stanzas.map((st) => (
+					<p class="stanza">
+						{st.map((l) => (
+							<span class:list={['ln', { father: w?.father && l.trim() === w.father.trim() }]} style={w?.father && l.trim() === w.father.trim() ? `--mark:${pal.line}` : undefined}>{l}</span>
+						))}
+					</p>
+				))}
+			</div>
+			<h2 id="sheet-heading" class="title">"{song.title}"</h2>
+			{oneCredit && <p class="credit">{oneCredit}</p>}
+			{song.lyricsUrl && <p class="link"><a href={song.lyricsUrl} rel="noopener">{song.lyricsLabel ?? 'Read the licensed lyrics'} →</a></p>}
+		</div>
+	</section>
+) : song.scripture && (
+	/* No checked lyric (eddie-james, joth-hunt): the Scripture the title comes from, labelled Scripture, never a lyric. */
+	<section class="sheet" aria-labelledby="sheet-heading">
+		<div class="wrap">
+			<p class="label" id="sheet-heading">Scripture</p>
+			<blockquote cite={song.scripture.url} class="verses scripture"><p class="stanza"><span class="ln">{song.scripture.text}</span></p></blockquote>
+			<p class="credit">{song.scripture.url ? <a href={song.scripture.url} rel="noopener">{song.scripture.ref}<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a> : song.scripture.ref}</p>
+		</div>
+	</section>
+)}
+
+<script>
+	// Fit the lyric lines (pm2027 17:51Z: a lyric line never breaks in the middle at 390): measure the widest line on one line
+	// and shrink the verses to fit, never below 15px; a line still too long then wraps with its hanging indent.
+	const fit = () => {
+		for (const v of document.querySelectorAll<HTMLElement>('.sheet .verses:not(.scripture)')) {
+			v.style.fontSize = '';
+			const avail = v.clientWidth;
+			const size = parseFloat(getComputedStyle(v).fontSize);
+			let widest = 0;
+			for (const ln of v.querySelectorAll<HTMLElement>('.ln')) {
+				const probe = ln.cloneNode(true) as HTMLElement;
+				probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;display:inline-block;width:auto;padding-left:0;text-indent:0';
+				ln.parentElement?.appendChild(probe);
+				widest = Math.max(widest, probe.getBoundingClientRect().width);
+				probe.remove();
+			}
+			if (widest > avail) v.style.fontSize = `${Math.max(15, Math.floor(size * (avail / widest) * 0.98))}px`;
+		}
+	};
+	document.fonts.ready.then(fit);
+	addEventListener('resize', fit);
+</script>
+
+<style>
+	.sheet { background: #fbf7ef; color: #2b2520; padding: 3rem 1.5rem 3.25rem; border-bottom: 1px solid #e7ddcc; }
+	.wrap { max-width: 40rem; margin-inline: auto; text-align: center; }
+	.label { font-size: 0.85rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: #8a6d4b; margin-bottom: 1.5rem; }
+	.verses { font-family: var(--font-display); font-size: max(1.15rem, min(2.1rem, calc((100vw - 3.5rem) / (var(--chars) * 0.56 + 1.2)))); line-height: 1.75; }
+	.stanza + .stanza { margin-top: 1.6rem; }
+	.ln { display: block; padding-left: 1.2em; text-indent: -1.2em; }
+	/* Scripture (eddie-james, joth-hunt): prose, so no hanging indent and no fit; larger on desktop (pm2027 18:13Z) */
+	.verses.scripture { font-size: clamp(1.4rem, 4.4vw, 1.75rem); line-height: 1.6; }
+	.verses.scripture .ln { padding-left: 0; text-indent: 0; text-wrap: pretty; }
+	.father { font-weight: 700; color: #1d1814; text-decoration: underline; text-decoration-color: var(--mark, #c8102e); text-decoration-thickness: 3px; text-underline-offset: 0.28em; }
+	.title { margin-top: 2rem; font-family: var(--font-display); font-style: italic; font-size: 1.35rem; font-weight: 700; color: #2b2520; }
+	.credit { margin-top: 0.5rem; font-size: 0.95rem; line-height: 1.55; color: #5c5148; }
+	.link { margin-top: 0.75rem; }
+	.sheet a { color: #a4161a; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+	@media (min-width: 1024px) {
+		.sheet { padding: 4rem 2rem; }
+		.wrap { max-width: 60rem; }
+		/* desktop: about 1.4x the phone size (pm2027 17:51Z) */
+		.verses.scripture { font-size: 2.4rem; }
+		.verses:not(.scripture) { font-size: max(1.6rem, min(2.95rem, calc(56rem / (var(--chars) * 0.56 + 1.2)))); }
+	}
+</style>

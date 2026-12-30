@@ -1,0 +1,71 @@
+---
+// BUILD-CHECK: searched SMP + FHB + TBL for a share / invite block: SMP has share links only inside blog posts
+//   (no native share menu); FHB ShareButtons in the reader shares a verse card image.
+// NEAREST: src/components/yoof/BibleAward.astro (the honoree page's gift section, same voice and buttons).
+// NOT-REUSED-BECAUSE: BibleAward is the gift itself (Bible picture, request button); Kevin wants a SEPARATE section open
+//   to everyone, right after the lyrics, with two share actions and their own ready texts, and no form.
+// APPROVED-BY: Kevin 2026-12-30 (deploy 17:41Z + 17:42Z): "need to invite everyone to help us honor and congratulate
+//   Gloria" / "ie - help us get gloria's bible to her." Exact words: jobs/briefs/yoof-lyrics-lead-20261230.md (CHANGED).
+// No form, no comment box, no data collected; never asks the public for an honoree's address, phone or email.
+// Share = the phone's share menu (navigator.share); without it, Facebook, X and copy link.
+import { firstName } from '../../../lib/yoof.mjs';
+
+const { h, url } = Astro.props;
+const first = firstName(h.name);
+const song = h.songs[0].title;
+const heading =
+	h.slug === 'gloria-gaither'
+		? `Help us get ${first}'s Bible to her`
+		: `Help us get ${first}'s Bible to ${first}`;
+const teamText = `Spirit Media Publishing is honoring ${h.name} in 2027 The Year of Our Father, and has a personalized Bible as a gift. You can request it for ${first} here:`;
+const congratsText = `Congratulations, ${h.name}! Thank you for pointing us to our Father with "${song}."`;
+const enc = encodeURIComponent;
+const shares = [
+	{ key: 'team', label: `Send this page to ${first}'s team`, text: teamText, primary: true },
+	{ key: 'congrats', label: `Congratulate ${first}`, text: congratsText, primary: false },
+];
+---
+
+<section class="help px-6 py-14 lg:px-8 lg:py-16" aria-labelledby="help-heading">
+	<div class="mx-auto max-w-3xl text-center">
+		<h2 id="help-heading" class="font-serif text-3xl font-bold leading-tight text-ink-soft lg:text-4xl" style="text-wrap:balance">{heading}</h2>
+		<p class="mt-5 text-lg leading-relaxed text-stone-800">We have a personalized Father's Heart Bible, Worship Leader's Bible, for {h.name}. Do you know {first}, or someone on {first}'s team? Please send them this page, so they can request it for {first}.</p>
+		<p class="mt-4 text-lg leading-relaxed text-stone-800">And join us in honoring and congratulating {first}. Share this page, and say thank you for "{song}."</p>
+		<div class="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+			{shares.map((s) => (
+				<div class="share" data-share-text={s.text} data-share-url={url}>
+					<button type="button" class:list={['w-full rounded-md px-6 py-3 font-semibold transition-colors', s.primary ? 'bg-red text-white hover:bg-red-deep' : 'border border-ink-soft text-ink-soft hover:bg-white']}>{s.label}</button>
+					<p class="fallback mt-3 text-sm text-stone-700" hidden>
+						<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} rel="noopener" target="_blank">Facebook</a> ·
+						<a href={`https://x.com/intent/post?text=${enc(s.text)}&url=${enc(url)}`} rel="noopener" target="_blank">X</a> ·
+						<button type="button" class="copy underline">Copy link</button>
+					</p>
+				</div>
+			))}
+		</div>
+	</div>
+</section>
+
+<script>
+	for (const box of document.querySelectorAll<HTMLElement>('.help .share')) {
+		const text = box.dataset.shareText ?? '';
+		const url = box.dataset.shareUrl ?? location.href;
+		const fallback = box.querySelector<HTMLElement>('.fallback');
+		box.querySelector('button')?.addEventListener('click', async () => {
+			if (navigator.share) {
+				try { await navigator.share({ text, url }); return; } catch { /* closed by the reader */ return; }
+			}
+			if (fallback) fallback.hidden = false;
+		});
+		box.querySelector('.copy')?.addEventListener('click', async (e) => {
+			const b = e.currentTarget as HTMLButtonElement;
+			try { await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied'; } catch { b.textContent = url; }
+		});
+	}
+</script>
+
+<style>
+	.help { background: #fff; border-bottom: 1px solid #e7ddcc; }
+	.share { display: flex; flex-direction: column; align-items: stretch; }
+	.fallback a, .fallback .copy { color: #a4161a; font-weight: 600; }
+</style>
