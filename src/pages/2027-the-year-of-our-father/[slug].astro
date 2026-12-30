@@ -84,7 +84,9 @@ const credits = (s: (typeof h.songs)[number]) =>
 	[
 		s.lyricists.length ? `Words: ${s.lyricists.join(', ')}` : '',
 		s.composers.length ? `Music: ${s.composers.join(', ')}` : '',
-		(s.copyright ?? s.year) ? `© ${s.copyright ?? s.year}` : '',
+		// © only when the honoree file confirms it (its lineCredit carries © or a publisher is named); else the year alone
+		// (pm2027 release brief fix 1, 2026-12-30)
+		(s.copyright ?? s.year) ? `${s.publisher || /©/.test(s.lineCredit ?? '') ? '© ' : ''}${s.copyright ?? s.year}` : '',
 		s.publisher ?? '',
 	]
 		.filter(Boolean)
