@@ -1,0 +1,13 @@
+{
+	"_source": "Published Titles count on /bookstore/ (BookstoreBody.astro STAT_TITLES). Kevin L2109: count every paperback, hardback, ebook and audiobook. Exceptions ruled by deploy 2026-12-30 18:31Z. A ship-set book with a future pub_date is not counted before that date and needs no line here.",
+	"not_out_yet": {
+		"the-fairies-and-the-elf-king": "No pub_date yet and the page cannot take an order: not counted, no Buy button. Delete this line when the book is out.",
+		"outrageously-loved": "No pub_date yet and the page cannot take an order: not counted, no Buy button. Delete this line when the book is out."
+	},
+	"not_counted": {
+		"fhb-lp-set": "The Large Print three-volume set has no ISBN of its own; its three volumes are counted."
+	},
+	"extra_formats": {
+		"the-pyramid-principle": ["9798893071160"]
+	}
+}
