@@ -1841,12 +1841,12 @@ test('pre-order: a ship_after SKU is charged now, its session says preorder + sh
 
 // Beloved Daily PB (Kevin 2026-12-22 16:26Z "There is NO rule anywhere to wait until it is orderable on Ingram. Under the
 // buy now please put To be Shipped after 12/25/26."): sold now at $17.99 on the SAME ship_after mechanism + its own line.
-test('Beloved Daily PB: sold now $17.99, ship_after 2026-12-25 on the session, own "To be shipped after" line until then', async () => {
+test('Beloved Daily PB: sold now $17.99, ship_after 2026-12-25 on the session, ship-after line removed 2026-12-30', async () => {
 	const { preorderShipAfter, shipAfterLine } = await import('../src/store-engine/lib/order-pricing.ts');
 	const before = new Date('2026-12-22T12:00:00Z');
 	const on = new Date('2026-12-25T00:00:00Z');
 	assert.equal(preorderShipAfter('beloved-daily-pb', before), '2026-12-25');
-	assert.equal(shipAfterLine('beloved-daily-pb', before), 'To be shipped after 12/25/26');
+	assert.equal(shipAfterLine('beloved-daily-pb', before), null, 'line removed 2026-12-30 (Kevin: out-of-date, no new date)');
 	assert.equal(shipAfterLine('beloved-daily-pb', on), null, 'on the date: an ordinary sale, no line');
 	assert.equal(shipAfterLine('make-me-feel-important-pb', before), null, 'opt-in: MMFI keeps its own pre-order wording');
 	assert.equal(preorderShipAfter('beloved-daily-ebook', before), null, 'the eBook is an ordinary sale');
