@@ -1,0 +1,56 @@
+---
+// "More songs of the Father by <name>" (pm2027 real-photos brief A2, Kevin L5714-L5718): after the song feature, same
+// design language. The first song may carry a two-line lyric (same lyric style as SongFeature); the rest are titles
+// with credits only, no quoted words. Each credit links to its source. No video here.
+import { paletteFor } from './art.mjs';
+
+const { h } = Astro.props;
+const m = h.moreSongs;
+const pal = paletteFor(h.date);
+const [first, ...rest] = m.songs;
+---
+
+<section class="more" style={`background:${pal.bg}`} aria-labelledby="more-songs-heading">
+	<div class="wrap">
+		<h2 id="more-songs-heading" class="lead">{m.heading}</h2>
+		<article class="first">
+			<h3>"{first.title}"</h3>
+			{first.line && (
+				<figure class="lyric">
+					<span class="orn" aria-hidden="true" style={`color:${pal.line}`}>&ldquo;</span>
+					<blockquote>{first.line.split('\n').map((l) => <span class="ln">{l}</span>)}</blockquote>
+				</figure>
+			)}
+			<p class="who">{first.sourceUrl ? <a href={first.sourceUrl} rel="noopener">{first.credit}</a> : first.credit}</p>
+		</article>
+		{rest.length > 0 && (
+			<ul>
+				{rest.map((s) => (
+					<li>
+						<strong>"{s.title}"</strong>
+						<span>{s.sourceUrl ? <a href={s.sourceUrl} rel="noopener">{s.credit}</a> : s.credit}</span>
+					</li>
+				))}
+			</ul>
+		)}
+	</div>
+</section>
+
+<style>
+	.more { position: relative; color: #fff; padding: 0 1.25rem 3.5rem; }
+	.wrap { position: relative; max-width: 68rem; margin-inline: auto; border-top: 1px solid rgb(255 255 255 / 0.22); padding-top: 3rem; }
+	.lead { font-family: var(--font-body); color: rgb(255 255 255 / 0.88); font-size: 1.1rem; font-weight: 600; text-align: center; }
+	h3 { color: #fff; text-align: center; font-size: clamp(2.1rem, 5.4vw, 4rem); font-weight: 700; font-style: italic; line-height: 1.08; margin: 0.4rem 0 1.75rem; }
+	.lyric { text-align: center; margin: 0 auto 1.25rem; max-width: 52rem; }
+	.orn { display: block; font-family: var(--font-display); font-size: clamp(4rem, 9vw, 6rem); line-height: 0.6; height: 0.45em; opacity: 0.9; }
+	blockquote { font-family: var(--font-display); font-style: italic; font-size: clamp(2rem, 5.6vw, 3.4rem); line-height: 1.45; color: #fff; }
+	.ln { display: block; text-wrap: balance; }
+	.who { text-align: center; font-size: 0.98rem; line-height: 1.6; color: rgb(255 255 255 / 0.85); max-width: 52rem; margin-inline: auto; }
+	ul { list-style: none; margin: 3rem auto 0; padding: 0; max-width: 52rem; display: grid; gap: 1.25rem; }
+	li { display: grid; gap: 0.2rem; text-align: center; }
+	li strong { font-family: var(--font-display); font-style: italic; font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 700; line-height: 1.2; }
+	li span { font-size: 0.95rem; color: rgb(255 255 255 / 0.85); }
+	a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+	@media (min-width: 768px) { ul { grid-template-columns: 1fr 1fr; gap: 1.75rem 2rem; } }
+	@media (min-width: 1024px) { .more { padding: 0 2rem 5rem; } }
+</style>
