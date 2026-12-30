@@ -9,11 +9,16 @@ import MailtoLink from '../../components/MailtoLink.astro';
 // a server log. Posts JSON to /api/yoof-claim the way nominate.astro posts to /api/yoof-nomination.
 // No sale links on this page (gifting study s4); no email address printed (MailtoLink "Contact us").
 import Layout from '../../layouts/Layout.astro';
-import { BASE, CAMPAIGN, YOOF_PREVIEW } from '../../lib/yoof.mjs';
+import { asOfDate, BASE, CAMPAIGN, published, YOOF_PREVIEW } from '../../lib/yoof.mjs';
 
 // Coming from a honoree page (?for=<slug>, Kevin 2026-12-30 'request it for Gloria'), the honoree's name is filled in.
+// ONLY the honorees already published (the SAME date gate as the hub, src/lib/yoof.mjs published + asOfDate): a later day's
+// name never reaches the page source (pm2027 Jan 1 proof 19:27Z). Previews keep all names (their as-of day is later).
 const honoreeNames = Object.fromEntries(
-	(await getCollection('honorees')).map((e) => [e.data.slug, e.data.name]),
+	published(
+		(await getCollection('honorees')).map((e) => e.data),
+		asOfDate(import.meta.env),
+	).map((h) => [h.slug, h.name]),
 );
 const TURNSTILE_SITEKEY = '0x4AAAAAAG-yawKY6JST9CvZ'; // CF Turnstile widget "SMP Forms" (public site key), as nominate.astro
 const input =
