@@ -24,7 +24,9 @@ songs:
       - "Pat Barrett"
       - "Anthony Brown"
     line: "You're a Good, Good Father"
-    lineCredit: "Pat Barrett, Tony Brown"
+    # same song as Tony Brown (Jan 14), whose checked credit confirms the 2014 copyright (pm2027 release brief fix 2)
+    copyright: 2014
+    lineCredit: "Pat Barrett & Tony Brown, © 2014"
     youtubeId: "djrY_eFDOwE"
     youtubeTitle: "Housefires - Good Good Father // feat. Pat Barrett (Official Music Video)"
     lyricsUrl: "https://songselect.ccli.com/songs/7036612/good-good-father"

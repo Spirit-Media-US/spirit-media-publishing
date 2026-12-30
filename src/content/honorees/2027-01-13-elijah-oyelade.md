@@ -19,7 +19,7 @@ songs:
   - title: "The Way You Father Me"
     year: 2016
     line: "This is the way You Father me\nI love the way You Father me"
-    lineCredit: "Elijah Oyelade, \"The Way You Father Me\" (licensed lyrics via LyricFind)"
+    lineCredit: "Elijah Oyelade"
     youtubeId: "VuTjEbXBaw4"
     youtubeTitle: "THE WAY YOU FATHER ME [LIVE] by Elijah Oyelade"
     lyricsUrl: "https://lyrics.lyricfind.com/lyrics/elijah-oyelade-the-way-you-father-me"
