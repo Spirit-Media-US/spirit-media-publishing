@@ -24,7 +24,7 @@
 
 import { ebookLinkUrl, windowOrigin } from '../src/lib/ebookLink.ts';
 import { storeMailHtml } from '../src/lib/emailShell.ts';
-import { fmtAddr, fmtOrder, ingramLines } from '../src/lib/orderText.ts';
+import { fmtAddr, fmtOrder, ingramLines, skuTitle } from '../src/lib/orderText.ts';
 import { readBreakdown, releaseDateText } from '../src/store-engine/lib/order-pricing.ts';
 import { countryFor } from '../src/store-engine/lib/shipCountries.ts';
 import { EBOOK_SKUS } from '../src/store-engine/lib/storeEngine.ts';
@@ -44,6 +44,61 @@ interface Env {
 
 // Kevin 2026-11-16 (Option C item 10): "The order emails show FHB Orders. Should be SMP Orders." Every order email.
 export const NOTIFY_FROM = 'SMP Orders <orders@send.spiritmediapublishing.com>';
+
+// AUTHOR ORDER NOTICES (Kevin 2026-12-30, Doc 'From Kevin' 3 + 'Please confirm' 19:04Z: George La Du gets a notice "when
+// someone orders any of his books", at BOTH his addresses). Every PAID order holding one of the author's books (any format:
+// a SKU starting "<book>-") sends the author ONE notice: book + format, copies, date. Never the buyer's name, address,
+// email or payment. Kevin's own notice is unchanged. scripts/store-webhook.test.mjs cross-checks this list against the ship
+// set (every title by the author is listed) and proves the notice carries no buyer data.
+export const AUTHOR_NOTICES: readonly { author: string; to: string; books: readonly string[] }[] = [
+	{
+		author: 'George La Du',
+		to: 'georgeladu@comcast.net, georgeladu777@gmail.com',
+		books: ['beloved-daily', 'outrageously-loved'],
+	},
+];
+
+/** The author notices for an order: tally "sku:qty,sku:qty" (eBook = its sku with qty 1). Pure; [] = none. */
+export function authorNotices(
+	tally: string,
+	date: string,
+	title: (sku: string) => string = skuTitle,
+): { to: string; subject: string; text: string }[] {
+	const lines = tally
+		.split(/[,\s]+/)
+		.filter(Boolean)
+		.map((p) => {
+			const i = p.lastIndexOf(':');
+			return i < 0 ? { sku: p, qty: 1 } : { sku: p.slice(0, i), qty: Number(p.slice(i + 1)) || 0 };
+		})
+		.filter((l) => l.qty > 0);
+	const out: { to: string; subject: string; text: string }[] = [];
+	for (const a of AUTHOR_NOTICES) {
+		const mine = lines.filter((l) => a.books.some((b) => l.sku.startsWith(`${b}-`)));
+		if (!mine.length) continue;
+		const copies = mine.reduce((n, l) => n + l.qty, 0);
+		const rows = mine.map((l) => `  ${l.qty} × ${title(l.sku)}`).join('\n');
+		out.push({
+			to: a.to,
+			subject: `📚 An order of your book — ${copies} ${copies === 1 ? 'copy' : 'copies'}`,
+			text:
+				`Good news: someone ordered your book from Spirit Media Publishing.\n\n` +
+				`${rows}\n\nDate: ${date}\n\n` +
+				`This notice lists the book and copies only; we never share the buyer's details.\n`,
+		});
+	}
+	return out;
+}
+
+/** "December 30, 2026" in New York time for a Stripe session's created stamp. */
+export function orderDate(created: number | undefined): string {
+	return new Date((created || Math.floor(Date.now() / 1000)) * 1000).toLocaleDateString('en-US', {
+		year: 'numeric',
+		month: 'long',
+		day: 'numeric',
+		timeZone: 'America/New_York',
+	});
+}
 // TBL's own sale kinds (I22 2026-11-23): TBL delivers them, this endpoint only notifies Kevin.
 export const TBL_DELIVERED_KINDS: readonly string[] = [
 	'audiobook_direct',
@@ -621,6 +676,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			));
 		if (okKevin && okCust) {
 			await markNotified();
+			// author notice (fail-soft, sent once: only after the order is marked notified, so a retry never repeats it)
+			if (ebookSku)
+				for (const n of authorNotices(`${ebookSku}:1`, orderDate(s.created as number)))
+					if (!(await send(n.to, n.subject, n.text))) console.log('author notice failed', ebookSku);
 			return ack();
 		}
 		return retry();
@@ -801,6 +860,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
 	if (okKevin && okCust && okGift) {
 		await markNotified();
+		// author notice (fail-soft, once: after the order is marked notified). Print copies + a mixed order's eBook.
+		for (const n of authorNotices(
+			[readBreakdown(m), m.ebook_sku ? `${m.ebook_sku}:1` : ''].filter(Boolean).join(','),
+			orderDate(s.created as number),
+		))
+			if (!(await send(n.to, n.subject, n.text))) console.log('author notice failed', s.id);
 		return ack();
 	}
 	return retry();
