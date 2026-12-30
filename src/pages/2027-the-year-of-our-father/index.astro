@@ -25,6 +25,13 @@ const asOf = asOfDate(import.meta.env);
 const all = (await getCollection('honorees')).map((e) => e.data);
 const shown = published(all, asOf);
 const today = shown.find((h) => h.date === asOf) ?? shown.at(-1);
+// LYRICS LEAD (Kevin 2026-12-30): every card shows the honoree's CHECKED Father line (first song with one), one line.
+const phraseOf = (h: (typeof all)[number]) =>
+	(h.songs.find((x) => x.line)?.line ?? '')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter(Boolean)
+		.join(' ');
 const past = [...shown].reverse();
 const byMonth = new Map<string, typeof past>();
 for (const h of past) {
@@ -148,6 +155,7 @@ const schema = {
 					<a href={`${BASE}${today.slug}/`} class="block rounded-2xl border-2 border-stone-200 bg-white p-6 lg:p-8 shadow-sm hover:bg-stone-50 transition-colors">
 						<p class="type-body-sm text-stone-500"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
 						<h2 class="font-serif text-3xl font-bold text-ink-soft mt-2">{today.name}</h2>
+						{phraseOf(today) && <p class="mt-4 font-serif text-2xl lg:text-3xl text-ink-soft leading-snug">&ldquo;{phraseOf(today)}&rdquo;</p>}
 						<p class="mt-2 text-stone-600">{today.role} · "{today.songs[0].title}"</p>
 						<p class="mt-4 type-body text-stone-700">{today.summary}</p>
 						<span class="mt-4 inline-block text-red font-semibold">Read why we honor {today.name} →</span>
@@ -174,6 +182,7 @@ const schema = {
 											<time datetime={h.date} class="font-semibold text-stone-600 w-28">{monthDay(h.date)}</time>
 											<span class="text-ink-soft font-semibold">{h.name}</span>
 											<span class="text-stone-500">"{h.songs[0].title}"</span>
+											{phraseOf(h) && <span class="basis-full font-serif text-stone-700 italic">&ldquo;{phraseOf(h)}&rdquo;</span>}
 										</a>
 									</li>
 								))}

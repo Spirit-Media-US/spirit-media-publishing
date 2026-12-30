@@ -1,0 +1,95 @@
+---
+// BUILD-CHECK: searched SMP + FHB + TBL components for a large quote / lyric / poetry block (grep lyric|poem|verse|stanza|
+//   blockquote): FHB ScriptureBlock.astro + VerseCollection.astro are the nearest; SMP has none (the honoree page's own
+//   small song-line figure in 2027-the-year-of-our-father/[slug].astro).
+// NEAREST: /srv/sites/FHB/src/components/ScriptureBlock.astro (big serif quote + cite). Its markup is PORTED here
+//   (blockquote > p in quotes, cite under it).
+// NOT-REUSED-BECAUSE: it lives in the FHB repo on FHB's CSS variables (--font-headline, --color-on-surface; SMP has neither)
+//   and takes one text string: no stanzas/line breaks, no marked line, no photo beside, no credit + licence link.
+// APPROVED-BY: Kevin 2026-12-30 17:28Z (deploy 17:31Z, brief jobs/briefs/yoof-lyrics-lead-20261230.md): "Each page should
+//   lead with the specific phrase ... then there should be a section on the page of showing the lyrics with credit in
+//   lyrics/poetry format."; deploy: "Build the component now".
+//
+// part="lead"   the first and largest thing on the page: the phrase in quotes, song title + honoree under it, photo beside.
+// part="lyrics" directly under the lead: a section of the song set as poetry (song.lyrics stanzas, one line per line), the
+//               Father line marked, then the credit (writers, © year + owner) and the licensed-lyrics link.
+// WORDS: only the CHECKED words in the honoree file (song.line = the checked Father line; song.lyrics = checked stanzas
+// pm2027 supplies). With no stanzas yet the section shows the checked line alone. Never a paraphrase, never a guess.
+interface Song {
+	title: string;
+	year?: number;
+	publisher?: string;
+	line?: string;
+	lineCredit?: string;
+	lyrics?: string[][];
+	lyricsUrl?: string;
+	lyricsLabel?: string;
+}
+interface Props {
+	part: 'lead' | 'lyrics';
+	song: Song;
+	name: string;
+	role?: string;
+	credits?: string;
+	photo?: { src: string; alt: string; credit: string; license: string; sourceUrl?: string };
+}
+const { part, song, name, role, credits, photo } = Astro.props;
+const father = (song.line ?? '')
+	.split('\n')
+	.map((l) => l.trim())
+	.filter(Boolean);
+const phrase = father.join(' ');
+const stanzas: string[][] = song.lyrics?.length ? song.lyrics : father.length ? [father] : [];
+const isFather = (l: string) => father.some((f) => l.trim() === f || l.includes(f));
+const copyright = [song.year && `© ${song.year}`, song.publisher].filter(Boolean).join(' ');
+---
+
+{part === 'lead' && phrase && (
+	<div class:list={['yoof-lead grid gap-6 lg:gap-10 items-center', photo && 'lg:grid-cols-[3fr_2fr]']}>
+		<figure>
+			<blockquote class="font-serif text-ink-soft leading-tight text-[1.9rem] sm:text-4xl lg:text-5xl">
+				<p>&ldquo;{father.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>
+			</blockquote>
+			<figcaption class="mt-5 text-lg text-stone-700">
+				<cite class="not-italic font-semibold">&ldquo;{song.title}&rdquo;</cite>
+				<span class="block text-stone-600">{name}{role && ` · ${role}`}</span>
+			</figcaption>
+		</figure>
+		{photo && (
+			<figure class="yoof-lead__photo">
+				<img src={`${photo.src}?w=720&fm=webp&q=80`} alt={photo.alt} width="720" class="rounded-2xl w-full h-auto" loading="eager" />
+				<figcaption class="mt-2 text-sm text-stone-500">
+					Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} class="underline" rel="noopener">{photo.credit}</a> : photo.credit} · {photo.license}
+				</figcaption>
+			</figure>
+		)}
+	</div>
+)}
+
+{part === 'lyrics' && stanzas.length > 0 && (
+	<section class="yoof-lyrics bg-white py-12 lg:py-16 px-6 lg:px-8 border-y border-stone-200" aria-labelledby="yoof-lyrics-h">
+		<div class="max-w-2xl mx-auto">
+			<h2 id="yoof-lyrics-h" class="font-serif text-3xl font-bold text-ink-soft mb-8">&ldquo;{song.title}&rdquo;</h2>
+			<div class="font-serif text-xl lg:text-2xl text-stone-700 leading-[1.9] space-y-8">
+				{stanzas.map((st) => (
+					<p>
+						{st.map((l, i) => (
+							<>
+								{i > 0 && <br />}
+								{isFather(l) ? <mark class="yoof-father bg-transparent text-ink-soft font-semibold border-l-4 border-red pl-3">{l}</mark> : <span>{l}</span>}
+							</>
+						))}
+					</p>
+				))}
+			</div>
+			<p class="mt-8 text-sm text-stone-600">
+				{credits && <span class="block">{credits}</span>}
+				{!credits && copyright && <span class="block">{copyright}</span>}
+				{!credits && song.lineCredit && <span class="block">{song.lineCredit}</span>}
+			</p>
+			{song.lyricsUrl && (
+				<p class="mt-3"><a href={song.lyricsUrl} class="text-red font-semibold hover:underline" rel="noopener">{song.lyricsLabel ?? 'Read the licensed lyrics'} →</a></p>
+			)}
+		</div>
+	</section>
+)}

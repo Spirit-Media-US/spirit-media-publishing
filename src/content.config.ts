@@ -29,6 +29,12 @@ const song = z.object({
 		.refine((s) => s.split('\n').length <= 2, 'a quoted lyric is at most two lines')
 		.optional(),
 	lineCredit: z.string().optional(),
+	/** CHECKED stanzas around the Father line (pm2027, Kevin 2026-12-30 lyrics lead): a SECTION of the song, one string per
+	 *  lyric line, shown as poetry under the lead (src/components/yoof/LyricsLead.astro). Absent = the checked `line` alone. */
+	lyrics: z
+		.array(z.array(z.string().min(1)).min(1))
+		.max(4)
+		.optional(),
 	youtubeId: z
 		.string()
 		.regex(/^[A-Za-z0-9_-]{11}$/)
