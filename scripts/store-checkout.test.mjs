@@ -890,9 +890,9 @@ test('bookstore collections: SMP worldwide retires itself to a 301 when it equal
 test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee under the search controls, no "Showing" line (Kevin 2026-11-16)', async () => {
 	const html = storePage('');
 	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts').catch(() => ({}));
-	const tag = html.indexOf('Over 550 titles by Kingdom Messengers. New books added every week.');
+	const tag = html.indexOf('Over 650 titles by Kingdom Messengers. New books added every week.');
 	assert.ok(tag > 0, 'tagline');
-	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
+	assert.doesNotMatch(html, /Over (300|550) titles by Kingdom Messengers/);
 	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
 	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to (?:over )?\d+ countries · free standard shipping in the US<\/p>/); // 'over 220' (Kevin L5355)
 	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
@@ -906,7 +906,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(chips > heroEnd && sort > chips && offer > sort && band > offer && grid > band, 'hero -> chips -> search/author/sort -> offer line -> marquee -> grid');
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
-	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
+	assert.match(html, /<title>Christian Bookstore — 650\+ Spirit Media Published Titles<\/title>/);
 	if (LIVE_COUNTRIES) {
 		const { shipsCountText } = await import('../src/lib/shipsCount.ts');
 		assert.match(html, new RegExp(`Ships to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries · free standard shipping in the US</p>`));
