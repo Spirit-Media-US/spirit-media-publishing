@@ -799,3 +799,44 @@ test('M10 ONE CHECKOUT (mocked): one Stripe session, the desk gets only the prin
 		delete EBOOK_SKUS[EB];
 	}
 });
+
+// ---- AUTHOR ORDER NOTICES (Kevin 2026-12-30: George La Du gets a notice "when someone orders any of his books", at BOTH
+// addresses; book + copies + date only, never buyer data). Stubbed Stripe + Mailgun recorder: no real mail, no test order.
+const { AUTHOR_NOTICES, authorNotices } = await import('../functions/store-webhook.ts');
+const GEORGE_TO = 'georgeladu@comcast.net, georgeladu777@gmail.com';
+const BUYER_BITS = ['Ann Reader', 'buyer@test', '1 Main St', 'Austin', '+15555550123', 'cs_test_', '$', 'Total'];
+
+test('author notice: a print order of Beloved Daily sends George ONE notice at BOTH addresses, book + copies + date, no buyer data', async () => {
+	const r = await confirm({ breakdown: 'beloved-daily-pb:2', total: '2' }, { created: 1798660800 });
+	assert.equal(r.status, 200);
+	const g = r.sent.filter((m) => m.to === GEORGE_TO);
+	assert.equal(g.length, 1, 'exactly one author notice');
+	assert.match(g[0].text, /2 × Beloved Daily/);
+	assert.match(g[0].text, /Date: December 3\d, 2026/);
+	for (const b of BUYER_BITS) assert.ok(!g[0].text.includes(b) && !g[0].html.includes(b), `author notice leaks "${b}"`);
+	assert.ok(r.kevin, "Kevin's own notice still goes");
+	assert.ok(r.buyer, 'the buyer confirmation still goes');
+});
+
+test('author notice: an order with none of his books sends him nothing (failure path)', async () => {
+	const r = await confirm({ breakdown: 'moms-pb:2' });
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.filter((m) => m.to === GEORGE_TO).length, 0);
+});
+
+test('author notice: pure rule: any format of his books counts, other books do not, zero copies never', () => {
+	const t = (s) => (s === 'beloved-daily-ebook' ? 'Beloved Daily (eBook)' : s);
+	const n = authorNotices('beloved-daily-ebook:1,moms-pb:3,outrageously-loved-pb:0', 'December 31, 2026', t);
+	assert.equal(n.length, 1);
+	assert.match(n[0].text, /1 × Beloved Daily \(eBook\)/);
+	assert.ok(!n[0].text.includes('moms') && !n[0].text.includes('outrageously'));
+	assert.deepEqual(authorNotices('moms-pb:1', 'x', t), []);
+});
+
+test('author notice list = the ship set: every title by George La Du is in AUTHOR_NOTICES (cannot drift)', async () => {
+	const set = (await import('../src/data/books/shipset-v2.json')).default;
+	const his = set.titles.filter((x) => x.book?.author?.name === 'George La Du').map((x) => x.slug);
+	assert.ok(his.length > 0);
+	const listed = AUTHOR_NOTICES.find((a) => a.author === 'George La Du').books;
+	for (const s of his) assert.ok(listed.includes(s), `George La Du title ${s} missing from AUTHOR_NOTICES`);
+});
