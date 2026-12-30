@@ -9,7 +9,7 @@ import { PALETTES } from './songart.mjs';
 
 const { h, motif = 'record' } = Astro.props;
 // LYRICS LEAD (Kevin 2026-12-30): the card shows the honoree's checked phrase under the photo (pm2027's words, copied).
-const lead = ((lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead ?? []).join(' ');
+const lead: string[] = (lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead ?? [];
 ---
 
 <article class="flex h-full flex-col">
@@ -22,7 +22,7 @@ const lead = ((lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead 
 				<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
 				<span class="mt-1 block font-serif text-lg font-bold leading-tight text-white sm:text-2xl">{h.name}</span>
 				<span class="mt-1 block text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</span>
-				{lead && <span class="card-lead mt-2 block font-serif italic leading-snug text-[#ffe9b8]">&ldquo;{lead}&rdquo;</span>}
+				{lead.length > 0 && <span class="card-lead mt-2 block font-serif italic leading-snug text-[#ffe9b8]">&ldquo;{lead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</span>}
 			</a>
 		</>
 	) : (
@@ -39,7 +39,7 @@ const lead = ((lyricWords as Record<string, { lead?: string[] }>)[h.slug]?.lead 
 			<p class="mt-1 text-sm leading-snug text-white sm:text-base">"{h.songs[0].title}"</p>
 		</div>
 	</a>
-	{lead && <p class="card-lead mt-2 font-serif text-base italic leading-snug text-ink-soft sm:text-lg">&ldquo;{lead}&rdquo;</p>}
+	{lead.length > 0 && <p class="card-lead mt-2 font-serif text-base italic leading-snug text-ink-soft sm:text-lg">&ldquo;{lead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>}
 	{h.photo && (
 		<p class="mt-2 text-xs leading-snug text-stone-700">
 			<Credit photo={h.photo} cropped />

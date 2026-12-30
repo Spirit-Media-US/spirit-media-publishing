@@ -29,7 +29,7 @@ const lead: string[] = (lyricWords as Record<string, { lead?: string[] }>)[h.slu
 const leadChars = Math.max(12, ...(lead.length ? lead : [song.title]).map((l) => l.length + 2));
 ---
 
-<section class="hero" style={`--bg:${bg};--ratio:${px.w / px.h};--pw:${px.w}px;--ph:${px.h}px;--focus:${h.photo?.focus ?? '50% 20%'}`}>
+<section class="hero" style={`--bg:${bg};--ratio:${px.w / px.h};--pw:${px.w}px;--ph:${px.h}px;--focus:${h.photo?.focus ?? '50% 20%'};--photo-w:${h.photo ? (wide ? `min(64vw, 880px, ${px.w}px)` : `min(44vw, ${px.w}px)`) : '0px'}`}>
 	{/* faint drawn background behind the words when the picture is an embed (decoration only, brief A4) */}
 	{!h.photo && h.cardEmbed && (
 		<div class="media art" aria-hidden="true">{hubMotif ? <HubArt motif={hubMotif} uid={`hero-bg-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />}</div>
@@ -43,7 +43,7 @@ const leadChars = Math.max(12, ...(lead.length ? lead : [song.title]).map((l) =>
 			</ol>
 		</nav>
 		<figure class="lead">
-			<blockquote class="phrase" style={`--chars:${leadChars}`}>{lead.length ? lead.map((l, i) => <span class="pl">{i === 0 && <>&ldquo;</>}{l}{i === lead.length - 1 && <>&rdquo;</>}</span>) : <span class="pl">&ldquo;{song.title}&rdquo;</span>}</blockquote>
+			<blockquote class:list={['phrase', { long: leadChars > 34 }]} style={`--chars:${leadChars}`}>{lead.length ? lead.map((l, i) => <span class="pl">{i === 0 && <>&ldquo;</>}{l}{i === lead.length - 1 && <>&rdquo;</>}</span>) : <span class="pl">&ldquo;{song.title}&rdquo;</span>}</blockquote>
 			{lead.length > 0 && <figcaption class="lead-song">&ldquo;{song.title}&rdquo;</figcaption>}
 		</figure>
 	</div>
@@ -122,7 +122,12 @@ const leadChars = Math.max(12, ...(lead.length ? lead : [song.title]).map((l) =>
 		.top { padding: 1.5rem 2rem 0; }
 		.top .lead, .top .crumbs { max-width: min(48vw, 44rem); }
 		.phrase { font-size: max(2.4rem, min(4.2rem, calc(min(52vw, 46rem) / (var(--chars) * 0.47)))); }
-		.pl { display: block; white-space: nowrap; }
+		/* the phrase never runs onto the photo (pm2027 18:13Z, Chandler Moore): its width stops where the photo's solid
+		   part begins (photo width from --photo-w; its left fade is about a fifth of it). A lyric line stays on one row
+		   where it fits there, else it wraps into balanced rows. */
+		.phrase { max-width: calc(100vw - var(--photo-w, 0px) * 0.8 - 4rem); }
+		.pl { display: block; text-wrap: balance; }
+		.phrase.long { font-size: clamp(2.6rem, 3.3vw, 3.4rem); }
 		.top .lead { max-width: none; }
 		.inner { min-height: 0; }
 		.media.tall ~ .inner, .media.wide ~ .inner { min-height: 0; }

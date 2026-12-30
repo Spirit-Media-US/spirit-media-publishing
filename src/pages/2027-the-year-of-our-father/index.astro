@@ -40,9 +40,9 @@ const all = (await getCollection('honorees')).map((e) => e.data);
 const shown = published(all, asOf);
 const today = shown.find((h) => h.date === asOf) ?? shown.at(-1);
 // LYRICS LEAD (Kevin 2026-12-30): today's honoree shows the checked phrase (pm2027's words, copied).
-const todayLead = today
-	? ((lyricWords as Record<string, { lead?: string[] }>)[today.slug]?.lead ?? []).join(' ')
-	: '';
+const todayLead: string[] = today
+	? ((lyricWords as Record<string, { lead?: string[] }>)[today.slug]?.lead ?? [])
+	: [];
 const past = [...shown].reverse();
 const art = motifs(shown);
 const byMonth = new Map<string, typeof past>();
@@ -224,7 +224,7 @@ const schema = {
 							<p class="eyebrow yh-gold">{DAY_NAME}</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time></p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
-							{todayLead && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead}&rdquo;</p>}
+							{todayLead.length > 0 && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>}
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
 							<p class="mt-1 text-stone-100">{today.role}</p>
 							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>
@@ -245,7 +245,7 @@ const schema = {
 							<p class="eyebrow yh-gold">{DAY_NAME}</p>
 							<p class="text-lg text-stone-100"><time datetime={today.date}>{monthDay(today.date)}, 2027</time>{today.sample && ' · SAMPLE'}</p>
 							<h2 class="mt-2 font-serif text-5xl font-bold leading-none text-white lg:text-7xl">{today.name}</h2>
-							{todayLead && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead}&rdquo;</p>}
+							{todayLead.length > 0 && <p class="mt-5 font-serif text-3xl italic leading-snug text-white lg:text-4xl">&ldquo;{todayLead.map((l, i) => <>{i > 0 && <br />}{l}</>)}&rdquo;</p>}
 							<p class="mt-4 font-serif text-2xl leading-snug yh-gold">"{today.songs[0].title}"</p>
 							<p class="mt-1 text-stone-100">{today.role}</p>
 							<p class="mt-5 text-lg leading-relaxed text-stone-100">{today.summary}</p>

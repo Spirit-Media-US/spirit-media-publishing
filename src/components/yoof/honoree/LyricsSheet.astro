@@ -55,7 +55,7 @@ const longest = Math.max(10, ...stanzas.flat().map((l) => l.length));
 	<section class="sheet" aria-labelledby="sheet-heading">
 		<div class="wrap">
 			<p class="label" id="sheet-heading">Scripture</p>
-			<blockquote cite={song.scripture.url} class="verses"><p class="stanza"><span class="ln">{song.scripture.text}</span></p></blockquote>
+			<blockquote cite={song.scripture.url} class="verses scripture"><p class="stanza"><span class="ln">{song.scripture.text}</span></p></blockquote>
 			<p class="credit">{song.scripture.url ? <a href={song.scripture.url} rel="noopener">{song.scripture.ref}<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a> : song.scripture.ref}</p>
 		</div>
 	</section>
@@ -65,7 +65,7 @@ const longest = Math.max(10, ...stanzas.flat().map((l) => l.length));
 	// Fit the lyric lines (pm2027 17:51Z: a lyric line never breaks in the middle at 390): measure the widest line on one line
 	// and shrink the verses to fit, never below 15px; a line still too long then wraps with its hanging indent.
 	const fit = () => {
-		for (const v of document.querySelectorAll<HTMLElement>('.sheet .verses')) {
+		for (const v of document.querySelectorAll<HTMLElement>('.sheet .verses:not(.scripture)')) {
 			v.style.fontSize = '';
 			const avail = v.clientWidth;
 			const size = parseFloat(getComputedStyle(v).fontSize);
@@ -91,6 +91,9 @@ const longest = Math.max(10, ...stanzas.flat().map((l) => l.length));
 	.verses { font-family: var(--font-display); font-size: max(1.15rem, min(2.1rem, calc((100vw - 3.5rem) / (var(--chars) * 0.56 + 1.2)))); line-height: 1.75; }
 	.stanza + .stanza { margin-top: 1.6rem; }
 	.ln { display: block; padding-left: 1.2em; text-indent: -1.2em; }
+	/* Scripture (eddie-james, joth-hunt): prose, so no hanging indent and no fit; larger on desktop (pm2027 18:13Z) */
+	.verses.scripture { font-size: clamp(1.4rem, 4.4vw, 1.75rem); line-height: 1.6; }
+	.verses.scripture .ln { padding-left: 0; text-indent: 0; text-wrap: pretty; }
 	.father { font-weight: 700; color: #1d1814; text-decoration: underline; text-decoration-color: var(--mark, #c8102e); text-decoration-thickness: 3px; text-underline-offset: 0.28em; }
 	.title { margin-top: 2rem; font-family: var(--font-display); font-style: italic; font-size: 1.35rem; font-weight: 700; color: #2b2520; }
 	.credit { margin-top: 0.5rem; font-size: 0.95rem; line-height: 1.55; color: #5c5148; }
@@ -100,6 +103,7 @@ const longest = Math.max(10, ...stanzas.flat().map((l) => l.length));
 		.sheet { padding: 4rem 2rem; }
 		.wrap { max-width: 60rem; }
 		/* desktop: about 1.4x the phone size (pm2027 17:51Z) */
-		.verses { font-size: max(1.6rem, min(2.95rem, calc(56rem / (var(--chars) * 0.56 + 1.2)))); }
+		.verses.scripture { font-size: 2.4rem; }
+		.verses:not(.scripture) { font-size: max(1.6rem, min(2.95rem, calc(56rem / (var(--chars) * 0.56 + 1.2)))); }
 	}
 </style>
