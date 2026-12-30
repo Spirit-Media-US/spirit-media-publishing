@@ -28,7 +28,6 @@ import {
 // embed: links open in the TOP window, Stripe Checkout opens in the TOP window, and the frame height is posted to the
 // parent as {riabHeight: n} so raisedinabarn.org sizes the iframe with no inner scrollbar.
 import MailtoLink from './MailtoLink.astro';
-import RiabChristmasLine from './RiabChristmasLine.astro';
 
 interface Props {
 	embed?: boolean;
@@ -64,7 +63,6 @@ const rows = [
 const ebookList = reseller ? 0 : riabEbookList();
 ---
 
-<RiabChristmasLine />
 <form id="riab-order" class="mt-6 rounded-lg border border-[#d8cbb8] bg-white p-4 sm:p-5" data-cfg={cfg} data-return={RIAB_RETURN_PATH} data-embed={embed ? '1' : '0'} data-ebook-return={RIAB_EBOOK_RETURN_PATH} data-site={RIAB_SITE} data-ebook-cents={ebookList}>
 	<div class="space-y-3">
 		{rows.map((r) => (
