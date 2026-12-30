@@ -81,6 +81,9 @@ test('Kevin review index exists IFF this is a preview build, and is noindex', { 
 test('built site: an honoree page exists IFF its date is on or before this build\'s as-of day', { skip: !fs.existsSync(path.join(DIST, 'index.html')) && 'no dist/' }, () => {
 	const asOf = asOfDate(process.env);
 	const hub = fs.readFileSync(path.join(DIST, BASE, 'index.html'), 'utf8');
+	// the request page's name list (data-names, pm2027 Jan 1 proof 19:27Z) holds no later day's honoree either
+	const recvFile = path.join(DIST, BASE, 'receive', 'index.html');
+	const recv = fs.existsSync(recvFile) ? fs.readFileSync(recvFile, 'utf8') : '';
 	assert.ok(honorees.length > 0, 'no honoree files');
 	for (const h of honorees) {
 		assert.ok(h.date && h.slug, `${h.file}: date/slug unreadable`);
@@ -90,6 +93,7 @@ test('built site: an honoree page exists IFF its date is on or before this build
 		else {
 			assert.ok(!built, `FUTURE honoree ${h.slug} (${h.date}) was built as of ${asOf}`);
 			assert.ok(!linked, `hub links FUTURE honoree ${h.slug} (${h.date}) as of ${asOf}`);
+			assert.ok(!recv.includes(h.slug), `request page names FUTURE honoree ${h.slug} (${h.date}) as of ${asOf}`);
 		}
 	}
 });
