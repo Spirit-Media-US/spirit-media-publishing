@@ -1,34 +1,43 @@
 ---
-// Kevin's approved comment, word for word, on soft pink. Rendered only when the honoree file has one.
-import Rain from './Rain.astro';
-
-const { t, rain = false } = Astro.props;
+// Kevin's approved comment, word for word. Kevin 2026-12-30 (6-3): "These sections with me - by me are too big. It makes it
+// look like I'm the focus. When this should be a piece NOT a feature." = a small card: an ~88px photo circle, a small
+// heading, every paragraph at body size, the first shown and the rest behind "Read the full note" (all words stay in the
+// HTML), no drawing behind it. Rendered only when the honoree file has one.
+const { t } = Astro.props;
 const [first, ...rest] = t.paragraphs;
 ---
 
-<section id="on-behalf" class="t">
-	{rain && <Rain color="#e2a9b1" count={40} />}
-	<div class="grid-t">
-		<figure>
-			<img src="https://cdn.sanity.io/images/pmowd8uo/production/2db9454967cc1607a82777d05d148039a4157a82-1184x1600.jpg?w=680&auto=format" alt="Kevin White, Spirit Media Publishing" width="680" height="919" loading="lazy" />
-		</figure>
-		<div>
-			<h2>On Behalf of Spirit Media Publishing</h2>
-			<p class="first">{first}</p>
-			{rest.map((p) => <p class="rest">{p}</p>)}
-			<p class="sig">{t.signature}</p>
+<section id="on-behalf" class="t" aria-labelledby="on-behalf-heading">
+	<div class="card">
+		<img src="https://cdn.sanity.io/images/pmowd8uo/production/2db9454967cc1607a82777d05d148039a4157a82-1184x1600.jpg?w=200&h=200&fit=crop&crop=top&auto=format" alt="Kevin White, Spirit Media Publishing" width="88" height="88" loading="lazy" decoding="async" />
+		<div class="body">
+			<h2 id="on-behalf-heading">On Behalf of Spirit Media Publishing</h2>
+			<p>{first}</p>
+			{rest.length > 0 ? (
+				<details>
+					<summary>Read the full note</summary>
+					{rest.map((p) => <p>{p}</p>)}
+					<p class="sig">{t.signature}</p>
+				</details>
+			) : (
+				<p class="sig">{t.signature}</p>
+			)}
 		</div>
 	</div>
 </section>
 
 <style>
-	.t { position: relative; overflow: hidden; background: #fbe3e4; padding: 3.5rem 1.5rem; }
-	.grid-t { position: relative; max-width: 72rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
-	figure { width: 220px; }
-	img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 25%; border-radius: 999px; }
-	h2 { font-size: 1.35rem; font-weight: 700; }
-	.first { font-family: var(--font-display); color: var(--color-ink-soft); font-size: clamp(1.4rem, 2.5vw, 1.95rem); line-height: 1.4; margin: 1rem 0 1.5rem; }
-	.rest { font-size: 1.1rem; line-height: 1.75; color: var(--color-ink-soft); margin-bottom: 1rem; }
-	.sig { font-weight: 700; color: var(--color-ink-soft); margin-top: 1.5rem; }
-	@media (min-width: 1024px) { .t { padding: 5.5rem 2rem; } .grid-t { grid-template-columns: 340px 1fr; gap: 4.5rem; } figure { width: 340px; } }
+	.t { background: #fff; padding: 1.5rem 1.25rem; }
+	.card { max-width: 46rem; margin-inline: auto; display: grid; grid-template-columns: 88px 1fr; gap: 1.1rem; align-items: start; background: #fbe3e4; border-radius: 1rem; padding: 1.1rem 1.25rem; }
+	img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; object-position: 50% 20%; }
+	h2 { font-size: 1.05rem; font-weight: 700; color: var(--color-ink-soft); }
+	p { font-size: 1rem; line-height: 1.65; color: var(--color-ink-soft); margin-top: 0.5rem; }
+	summary { margin-top: 0.6rem; cursor: pointer; font-weight: 600; color: #a4161a; }
+	.sig { font-weight: 700; }
+	/* phone: the photo floats so the text wraps around it (closed card stays under ~420px) */
+	@media (max-width: 480px) {
+		.card { display: block; padding: 1rem; }
+		img { float: left; width: 64px; height: 64px; margin: 0.15rem 0.85rem 0.3rem 0; }
+		p { font-size: 0.98rem; line-height: 1.6; }
+	}
 </style>

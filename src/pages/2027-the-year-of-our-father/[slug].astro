@@ -229,7 +229,6 @@ const faqPx = faqPic ? pixels(faqPic.src) : null;
 		<SongFeature h={h} credits={credits} leadMoved />
 		{h.moreSongs && <MoreSongs h={h} />}
 		{/* On Behalf of Spirit Media Publishing (Kevin L5597): only when an approved comment exists. */}
-		{h.onBehalf && <Testimony t={h.onBehalf} rain={motifFor(h.date) === 'rain'} />}
 		<WhyHonor h={h} photo={whyPic} />
 		{h.timeline.length > 0 && <Timeline h={h} />}
 		{(pool.length > 0 || h.embeds.some((e) => !('youtubeId' in e))) && <Gallery heading={h.galleryHeading ?? h.name} photos={pool} embeds={h.embeds} />}
@@ -248,6 +247,9 @@ const faqPx = faqPic ? pixels(faqPic.src) : null;
 		<section class="bg-[#1d120a] px-6 pb-12 pt-4 text-center lg:pb-16">
 			<p class="mx-auto max-w-3xl text-lg leading-relaxed text-white">Every worship leader honored in {CAMPAIGN} helps lead a parade of believers from every nation toward that gathering. <a href={BASE} class="text-white underline underline-offset-4">See the whole year</a>.</p>
 		</section>
+
+		{/* Kevin 2026-12-30 (6-3): his note is a piece, not a feature: a small card, low on the page, before the questions */}
+		{h.onBehalf && <Testimony t={h.onBehalf} />}
 
 		<div class:list={['grid bg-stone-50', { 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': faqPic }]}>
 			{faqPic && faqPx && (
