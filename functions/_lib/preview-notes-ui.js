@@ -63,10 +63,11 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
       p.setAttribute('data-smp-pn', 'pin'); p.setAttribute('data-state', n.state); p.title = 'Note ' + (i + 1);
       p.onclick = function (e) { e.preventDefault(); e.stopPropagation(); show(n, i); }; place(n, p); layer.appendChild(p); }); label(); }
   // The page's own fixed controls (the reader's Listen and Next, a chat bubble) stay usable: sit above them.
-  function covers() { var r = btn.getBoundingClientRect(), k, e, q;
-    for (var i = 0; i < 15; i++) { var at = document.elementsFromPoint(r.left + r.width * (i % 5) / 4.01, r.top + r.height * Math.floor(i / 5) / 2.01);
-      for (k = 0; k < at.length; k++) { e = at[k]; if (ours(e) || !e.closest('a,button,input,select,audio,iframe')) continue;
-        for (q = e; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).position === 'fixed') return true; } }
+  function covers() { var r = btn.getBoundingClientRect(), all = document.querySelectorAll('a,button,input,select,audio,iframe'), i, c, q;
+    for (i = 0; i < all.length; i++) { c = all[i].getBoundingClientRect();
+      if (!c.width || c.right < r.left - 4 || c.left > r.right + 4 || c.bottom < r.top - 4 || c.top > r.bottom + 4) continue;
+      if (ours(all[i]) || getComputedStyle(all[i]).visibility === 'hidden') continue;
+      for (q = all[i]; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).position === 'fixed') return true; }
     return false; }
   function lift() { var y = 16; btn.style.bottom = y + 'px'; while (y < innerHeight / 2 && covers()) { y += 12; btn.style.bottom = y + 'px'; }
     if (covers()) btn.style.bottom = '16px'; }
