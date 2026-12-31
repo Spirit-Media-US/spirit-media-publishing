@@ -8,7 +8,7 @@
 // The tag is inlined at BUILD time (vite define from astro.mjs); empty = this middleware returns the response
 // untouched. Streams through Cloudflare's HTMLRewriter (no buffering, no module-scope state); outside a Worker
 // (astro dev) it falls back to the string rewrite.
-import { DISCLOSURE_HTML, DISCLOSURE_MARK, rewriteHtml, tagUrlsInText, validTag } from "./amazon-link.mjs";
+import { DISCLOSURE_HTML, DISCLOSURE_MARK, relSponsored, rewriteHtml, tagUrlsInText, validTag } from "./amazon-link.mjs";
 
 // biome-ignore lint/correctness/noUndeclaredVariables: replaced at build time by vite define
 const TAG = typeof __SMP_AMAZON_ASSOCIATES_TAG__ === "string" ? __SMP_AMAZON_ASSOCIATES_TAG__ : "";
@@ -26,6 +26,11 @@ export function tagResponse(res, tag = TAG) {
 				const nv = r.text;
 				st.tagged += r.tagged;
 				if (nv !== v) el.setAttribute(attr, nv);
+				if (attr === "href" && r.tagged) {
+					const rel = el.getAttribute("rel");
+					const next = relSponsored(rel);
+					if (next !== rel) el.setAttribute("rel", next);
+				}
 			},
 		});
 		const close = {

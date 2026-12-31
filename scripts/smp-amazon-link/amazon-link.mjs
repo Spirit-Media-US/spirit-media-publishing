@@ -129,8 +129,36 @@ export function tagUrlsInText(text, tag) {
 	return { text: out, rewritten, tagged };
 }
 
+/** rel value of a tagged (paid) link: "sponsored" added once, every other word kept (Google's rule for paid links). */
+export function relSponsored(rel) {
+	const words = String(rel ?? "").split(/\s+/).filter(Boolean);
+	return words.some((w) => w.toLowerCase() === "sponsored") ? String(rel) : [...words, "sponsored"].join(" ");
+}
+
+const A_RE = /<a\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const attrOf = (el, name) => {
+	const m = el.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i"));
+	return m ? { whole: m[0], value: m[1] ?? m[2] ?? m[3] } : null;
+};
+const isTaggedLink = (el, tag) => {
+	const href = attrOf(el, "href")?.value;
+	return Boolean(href && isAmazonProductUrl(href) && hasTag(href, tag));
+};
+
+/** Mark every <a> that carries our tag rel="... sponsored". The link itself is not touched. */
+export function markSponsored(html, tag) {
+	return String(html).replace(A_RE, (el) => {
+		if (!isTaggedLink(el, tag)) return el;
+		const rel = attrOf(el, "rel");
+		const next = relSponsored(rel?.value);
+		if (!rel) return el.replace(/^<a\b/i, (a) => `${a} rel="${next}"`);
+		return rel.value === next ? el : el.replace(rel.whole, () => ` rel="${next}"`);
+	});
+}
+
 /**
- * Rewrite a whole HTML page: tag every Amazon product URL (hrefs, island props, inline data — not JSON-LD) and,
+ * Rewrite a whole HTML page: tag every Amazon product URL (hrefs, island props, inline data — not JSON-LD), mark each
+ * tagged <a> rel=sponsored and,
  * when at least one link carries the tag, add the disclosure once (end of <main>, else end of <body>).
  * With no valid tag nothing changes. Returns { html, rewritten, tagged, disclosure }.
  */
@@ -143,7 +171,7 @@ export function rewriteHtml(html, tag) {
 		const r = tagUrlsInText(chunk, tag);
 		rewritten += r.rewritten;
 		tagged += r.tagged;
-		return r.text;
+		return markSponsored(r.text, tag);
 	});
 	let disclosure = out.includes(DISCLOSURE_MARK);
 	if (tagged > 0 && !disclosure) {
@@ -170,6 +198,14 @@ export function auditHtml(html, tag) {
 	const problems = [];
 	if (has && untagged.length) problems.push(`${untagged.length} untagged Amazon link(s)`);
 	if (has && urls.length && !disclosure) problems.push("tagged links but no disclosure");
+	let unmarked = 0;
+	if (has)
+		outsideLdJson(String(html), (chunk) => {
+			for (const [el] of chunk.matchAll(A_RE))
+				if (isTaggedLink(el, tag) && !/(?:^|\s)sponsored(?:\s|$)/i.test(attrOf(el, "rel")?.value ?? "")) unmarked++;
+			return "";
+		});
+	if (unmarked) problems.push(`${unmarked} tagged link(s) without rel=sponsored`);
 	if (!has && disclosure) problems.push("disclosure shown but no Associates tag");
 	return { links: urls.length, untagged, disclosure, problems };
 }

@@ -1,0 +1,76 @@
+{
+	"_source": "Published Titles count on /bookstore/ (BookstoreBody.astro STAT_TITLES). Kevin L2109: count every paperback, hardback, ebook and audiobook. Exceptions ruled by deploy 2026-12-30 18:31Z. A ship-set book with a future pub_date is not counted before that date and needs no line here.",
+	"not_out_yet": {
+		"the-fairies-and-the-elf-king": "No pub_date yet and the page cannot take an order: not counted, no Buy button. Delete this line when the book is out.",
+		"outrageously-loved": "No pub_date yet and the page cannot take an order: not counted, no Buy button. Delete this line when the book is out."
+	},
+	"not_counted": {
+		"fhb-lp-set": "The Large Print three-volume set has no ISBN of its own; its three volumes are counted."
+	},
+	"extra_formats": {
+		"the-pyramid-principle": ["9798893071160"]
+	},
+	"google_play_fhb": {
+		"_note": "Father's Heart Bible audiobooks and Listening Edition eBooks live on Google Play, each one title (Kevin L5873, deploy 2026-12-30 18:49Z). Source: fhb-lang-audio store-status.json, read 2026-12-30T18:09Z. They have no card of their own, so they are counted here. If one gets a card or a format on a card, delete its line here.",
+		"audiobooks": {
+			"en": "https://play.google.com/store/audiobooks/details?id=AQAAAECGfyo_vM",
+			"af": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4maiUM",
+			"am": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGeg06WM",
+			"ar": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGdj02aM",
+			"bn": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG9kS2EM",
+			"de": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGZBkkTM",
+			"el": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4h-iKM",
+			"es": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG6BeoQM",
+			"fa": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGJmNmNM",
+			"fil": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGhnnGLM",
+			"fr": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGFA9UWM",
+			"gu": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4haiIM",
+			"hi": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG5HSkIM",
+			"hu": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4laiYM",
+			"id": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGhnjGLM",
+			"it": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGlHDUJM",
+			"ja": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGDhNORM",
+			"jv": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYnciQM",
+			"kn": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4j-iCM",
+			"ko": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG8hmyTM",
+			"ml": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYgIiNM",
+			"mr": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGeiM6dM",
+			"ms": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYkIidM",
+			"my": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYiIiFM",
+			"ne": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYlIiZM",
+			"nl": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmEgBSNM",
+			"or": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmEiBSFM",
+			"pa": "https://play.google.com/store/audiobooks/details?id=AQAAAEDGOAR40M",
+			"pcm": "https://play.google.com/store/audiobooks/details?id=AQAAAECmKDtojM",
+			"pl": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGjgbOUM",
+			"ps": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYjIiBM",
+			"pt": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG5EakEM",
+			"ro": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYnIiRM",
+			"ru": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG9ny2KM",
+			"so": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmoh3iKM",
+			"su": "https://play.google.com/store/audiobooks/details?id=AQAAAEAm4g6iOM",
+			"sw": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmElBSZM",
+			"ta": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGJlhmDM",
+			"te": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGjkTOEM",
+			"th": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmol3iaM",
+			"tr": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGdm02OM",
+			"uk": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmEjBSBM",
+			"ur": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG-kC6FM",
+			"uz": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmYk8ieM",
+			"vi": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGdlM2BM",
+			"yue": "https://play.google.com/store/audiobooks/details?id=AQAAAEAmlGLUVM",
+			"zh-hans": "https://play.google.com/store/audiobooks/details?id=AQAAAEBG9li2DM",
+			"zh-hant": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGhlHGBM",
+			"zu": "https://play.google.com/store/audiobooks/details?id=AQAAAEBGsjzyaM"
+		},
+		"listening_ebooks": {
+			"en": "https://play.google.com/store/books/details?id=6MAVEgAAQBAJ",
+			"de": "https://play.google.com/store/books/details?id=TJQXEgAAQBAJ",
+			"es": "https://play.google.com/store/books/details?id=9jQXEgAAQBAJ",
+			"fr": "https://play.google.com/store/books/details?id=hJQXEgAAQBAJ",
+			"hi": "https://play.google.com/store/books/details?id=dpQXEgAAQBAJ",
+			"it": "https://play.google.com/store/books/details?id=WJQXEgAAQBAJ",
+			"pt": "https://play.google.com/store/books/details?id=OJQXEgAAQBAJ"
+		}
+	}
+}

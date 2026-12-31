@@ -9,6 +9,7 @@ import expressExtra from '../data/books/express-books.json';
 import lightCovers from '../data/books/light-covers.json';
 import pagesLive from '../data/books/pages-live.json';
 import shipset from '../data/books/shipset-v2.json';
+import titleCount from '../data/books/title-count.json';
 import fhbSnapshot from '../data/fhb-editions.json';
 import { dnpMatcher } from '../lib/do-not-publish.mjs';
 import { sanityClient } from '../lib/sanity.ts';
@@ -42,7 +43,7 @@ const {
 	initialCollection = '',
 	heroEyebrow = 'Bookstore',
 	heroTitleHtml = `Spirit Media's <span class="text-red">Bookstore</span>`,
-	heroSubtitle = 'Over 550 titles by Kingdom Messengers. New books added every week.',
+	heroSubtitle = 'Over 650 titles by Kingdom Messengers. New books added every week.',
 	introHtml = '',
 	cardsOnlyHrefs,
 	claims,
@@ -628,7 +629,6 @@ const IMG_CLASS =
 	'w-full h-full object-contain group-hover:scale-105 transition-transform duration-300';
 const IMG_CLASS_FRAMED =
 	'block h-full w-auto max-w-full mx-auto border border-[#adacab] object-contain group-hover:scale-105 transition-transform duration-300';
-const BOOKS_JSON = JSON.stringify(rawBooks);
 const XS = {
 	host: SISTER_HOST,
 	dest: destHtml(SISTER_HOST),
@@ -642,10 +642,33 @@ const XS = {
 // Spirit Media itself and name suffixes like "Jr." dropped); years counted from June 2022.
 const STAT_PUBLISHER = /^spirit media(\s+publishing)?$/i;
 const STAT_SUFFIX = /^(jr|sr|ii|iii|iv|v|md|phd|dds|esq)\.?$/i;
+// Only what is OUT counts (deploy 2026-12-30 18:31Z): a ship-set book before its pub_date, and the exceptions in
+// src/data/books/title-count.json (not out yet / no ISBN of its own / a second edition in a format the card has once).
+const TODAY = new Date().toISOString().slice(0, 10);
+const NOT_OUT = (titleCount as any).not_out_yet as Record<string, string>;
+const NOT_COUNTED = (titleCount as any).not_counted as Record<string, string>;
+const EXTRA_FORMATS = (titleCount as any).extra_formats as Record<string, string[]>;
+for (const b of rawBooks as any[]) {
+	const slug = /^\/books\/([^/]+)\/$/.exec(b.amazon || '')?.[1] ?? '';
+	const pub = SHIP_TITLE.get(slug)?.book?.pub_date;
+	if (NOT_OUT[slug]) b.noBuy = true;
+	if (NOT_OUT[slug] || (pub && pub > TODAY) || NOT_COUNTED[b._id]) b.formatsAll = {};
+	else if (EXTRA_FORMATS[slug])
+		b.formatsAll = {
+			...(b.formatsAll || b.formats),
+			...Object.fromEntries(EXTRA_FORMATS[slug].map((isbn) => [isbn, true])),
+		};
+}
+const BOOKS_JSON = JSON.stringify(rawBooks);
+const GP = (titleCount as any).google_play_fhb as Record<
+	'audiobooks' | 'listening_ebooks',
+	Record<string, string>
+>;
 const STAT_TITLES = rawBooks.reduce(
 	(sum: number, b: any) =>
 		sum + Object.values(b.formatsAll || b.formats || {}).filter((v) => v).length,
-	0,
+	// FHB audiobooks and Listening Edition eBooks on Google Play: titles without a card (title-count.json)
+	Object.keys(GP.audiobooks).length + Object.keys(GP.listening_ebooks).length,
 );
 const STAT_AUTHORS = new Set(
 	rawBooks.flatMap((b: any) =>
@@ -744,7 +767,7 @@ const linkTail = (href: string) =>
 // The client redraw (renderFormats) mirrors this. Old per-format builder kept as formatsHtmlPerFormat for reference.
 const BUY_STYLE = 'background:#1c1917;color:#fff;border:1px solid #1c1917;';
 const formatsHtml = (b: any): string =>
-	b.amazon
+	b.amazon && !b.noBuy
 		? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="${badgeStyle}${BUY_STYLE}" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`
 		: '';
 const formatsHtmlPerFormat = (b: any): string => {
@@ -1034,12 +1057,14 @@ const cardsOnly = cardsOnlyHrefs
 
   // Same cross-site rule as the server render (src/lib/xsite.ts, passed in as XS): keep the two in sync.
   const isSister = href => new RegExp('^(?:https?:)?//(?:www\\.)?' + XS.host.replace(/\./g, '\\.') + '(?:[/:?#]|$)', 'i').test(href || '');
-  const linkAttrs = href => (href.startsWith('/') || isSister(href) ? '' : ' target="_blank" rel="noopener noreferrer"');
+  // A tagged Amazon link is a paid link: rel=sponsored (the static HTML gets it from scripts/smp-amazon-link at build).
+  const paid = href => /^https?:\/\/(?:[^/]+\.)?(?:amazon\.[a-z.]+|amzn\.to|a\.co)\/[^#]*[?&]tag=/i.test(href);
+  const linkAttrs = href => (href.startsWith('/') || isSister(href) ? '' : ` target="_blank" rel="noopener noreferrer${paid(href) ? ' sponsored' : ''}"`);
   const linkTail = href => (href.startsWith('/') ? '' : isSister(href) ? XS.destSr : XS.newTab);
 
   // ONE BUY BUTTON PER BOOK (Kevin 12-12 L4793) — mirrors the server formatsHtml above.
   function renderFormats(b) {
-    if (!b.amazon) return '';
+    if (!b.amazon || b.noBuy) return '';
     return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:3px 7px;border-radius:4px;text-decoration:none;background:#1c1917;color:#fff;border:1px solid #1c1917;" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`;
   }
   function renderFormatsPerFormat(b) {

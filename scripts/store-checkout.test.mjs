@@ -473,7 +473,7 @@ test('book pages: one full page per book; order form ON the sellable ones; no in
 	const sold = JSON.parse(fs.readFileSync(new URL('../src/store-engine/data/books.json', import.meta.url), 'utf8')).books;
 	const dist = new URL('../dist/books/', import.meta.url);
 	const REG = (await import('../src/store-engine/lib/order-pricing.ts')).SOLD_ROWS; // the print rows on sale
-	assert.equal(set.titles.length, 150); // + 1 (Beloved Daily, Kevin L5458 2026-12-22: page, eBook sold now, PB pending Ingram) + 1 (Co-Co, alias la perrita Lázaro, Kevin L4752 2026-12-11: Spanish edition page, Buy on Amazon until Ingram) + 1 (Make Me Feel Important, Kevin 2026-11-24: pre-order page, PB + HB sold now, ships at release) + 30 (3fu) + 8 (3gc) + 6 (3ge) + 5 (3gf) + 1 (3gi) + 3 (3gk) + 2 (3gl) + 5 (3gs) + 84 (pmprint lane 5, 2026-11-16: lane-0 intake PRINT + DIGITAL-ONLY) + 1 (Outrageously Loved, Kevin 2026-11-20: page + bulk tiers, not sold yet) + 2 (Seed of David Book Two + Your Time, Kevin 2026-11-16 'we want book page for every book for SEO/AEO even if we can't sell it', worker L 2026-11-21)
+	assert.equal(set.titles.length, 151); // + 1 (Plus jamais la même, French edition of Forever Changed: PRIVATE preview entry, not in pages-live.json, no skus) // + 1 (Beloved Daily, Kevin L5458 2026-12-22: page, eBook sold now, PB pending Ingram) + 1 (Co-Co, alias la perrita Lázaro, Kevin L4752 2026-12-11: Spanish edition page, Buy on Amazon until Ingram) + 1 (Make Me Feel Important, Kevin 2026-11-24: pre-order page, PB + HB sold now, ships at release) + 30 (3fu) + 8 (3gc) + 6 (3ge) + 5 (3gf) + 1 (3gi) + 3 (3gk) + 2 (3gl) + 5 (3gs) + 84 (pmprint lane 5, 2026-11-16: lane-0 intake PRINT + DIGITAL-ONLY) + 1 (Outrageously Loved, Kevin 2026-11-20: page + bulk tiers, not sold yet) + 2 (Seed of David Book Two + Your Time, Kevin 2026-11-16 'we want book page for every book for SEO/AEO even if we can't sell it', worker L 2026-11-21)
 	// BOOK PAGES SWITCH: production builds only Kevin-approved pages (src/data/books/pages-live.json);
 	// a BOOKS_PREVIEW_ALL=1 preview builds every one. An unapproved page that builds on production fails here.
 	const ALL = process.env.BOOKS_PREVIEW_ALL === '1';
@@ -890,9 +890,9 @@ test('bookstore collections: SMP worldwide retires itself to a 301 when it equal
 test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee under the search controls, no "Showing" line (Kevin 2026-11-16)', async () => {
 	const html = storePage('');
 	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts').catch(() => ({}));
-	const tag = html.indexOf('Over 550 titles by Kingdom Messengers. New books added every week.');
+	const tag = html.indexOf('Over 650 titles by Kingdom Messengers. New books added every week.');
 	assert.ok(tag > 0, 'tagline');
-	assert.doesNotMatch(html, /Over 300 titles by Kingdom Messengers/);
+	assert.doesNotMatch(html, /Over (300|550) titles by Kingdom Messengers/);
 	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
 	const offer = html.search(/<p class="eo-offer[^"]*"[^>]*>Ships to (?:over )?\d+ countries · free standard shipping in the US<\/p>/); // 'over 220' (Kevin L5355)
 	assert.doesNotMatch(html, /15% off first order/, 'no first-order 15% on the SMP bookstore');
@@ -906,7 +906,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(chips > heroEnd && sort > chips && offer > sort && band > offer && grid > band, 'hero -> chips -> search/author/sort -> offer line -> marquee -> grid');
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
-	assert.match(html, /<title>Christian Bookstore — 550\+ Spirit Media Published Titles<\/title>/);
+	assert.match(html, /<title>Christian Bookstore — 650\+ Spirit Media Published Titles<\/title>/);
 	if (LIVE_COUNTRIES) {
 		const { shipsCountText } = await import('../src/lib/shipsCount.ts');
 		assert.match(html, new RegExp(`Ships to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries · free standard shipping in the US</p>`));
@@ -2531,4 +2531,36 @@ test('RIAB order form: reseller mode shows "Shipping: $X (Ground)" from the shar
 	assert.match(src, /rs && copies > 0 \? riabResellerShipping\(copies\)/);
 	assert.doesNotMatch(src, /shipFor|RIAB_RESELLER_SHIP_BANDS/, 'no second copy of the shipping arithmetic');
 	assert.doesNotMatch(src, /\(form\.querySelector\('\[data-fee\]'\) as HTMLElement\)/, 'b63d03a bug: reseller has no [data-fee]');
+});
+
+// ── M10 LINE 8 (2026-12-24): SMP book-page stock from Ingram, PORTED from TBL (community/src/lib/ingram-availability.ts +
+// scripts/gen-ingram-availability.mjs, same rule and cases as community's ingram-availability.test.ts). ──
+test('M10 stock: gen-ingram-availability = the desk.py rule (expired/cancelled/Processing out; Revision Incomplete sells)', async () => {
+	const { availabilityFrom } = await import('./gen-ingram-availability.mjs');
+	const titles = { titles: [
+		{ id: 'A1', isbn: '979-8-89307-121-4' }, { id: 'B1', isbn: '9798893070132' }, { id: 'B2', isbn: '9798893070132' },
+		{ id: 'C1', isbn: '9781958304358' }, { id: 'D1', isbn: '9798893075946' }, { id: 'E1', isbn: '9798893073645' },
+		{ id: 'F1', isbn: '9798893072914' }, { id: 'G1', isbn: '9781111111111' } ] };
+	const state = { A1: { status: 'Title has expired' }, B1: { status: 'Title has expired' }, B2: { status: 'Title Available' },
+		C1: { status: 'Revision Incomplete' }, D1: { status: 'Processing' }, E1: { status: 'Title has been cancelled' },
+		F1: { status: 'Title has been cancelled' } };
+	const r = availabilityFrom(titles, state, { '9798893073645': { status: 'Title Available' } });
+	assert.deepEqual(r.outOfStock, { '9798893071214': 'Title has expired', '9798893072914': 'Title has been cancelled', '9798893075946': 'Processing' });
+	assert.deepEqual(availabilityFrom(null, null, null).outOfStock, {});
+});
+test('M10 stock: page availability PreOrder > OutOfStock > InStock; an unreadable file (ok:false) marks nothing out', async () => {
+	const A = await import('../src/lib/ingram-availability.ts');
+	const t = A.outOfStockTable({ ok: true, outOfStock: { '9798893072914': 'Title has been cancelled' } });
+	assert.equal(A.printAvailability(null, '979-8-89307-291-4', t), 'https://schema.org/OutOfStock');
+	assert.equal(A.printAvailability('2027-02-01', '979-8-89307-291-4', t), 'https://schema.org/PreOrder');
+	assert.equal(A.printAvailability(null, '9781958304358', t), 'https://schema.org/InStock');
+	assert.deepEqual(A.outOfStockTable({ ok: false, outOfStock: { '9798893072914': 'x' } }), {});
+	assert.deepEqual(A.outOfStockTable(undefined), {});
+});
+test('M10 stock: the book page no longer hard-codes InStock for print offers (it asks printAvailability)', async () => {
+	const fs = await import('node:fs');
+	const src = fs.readFileSync(new URL('../src/pages/books/[slug]/index.astro', import.meta.url), 'utf8');
+	const offer = src.slice(src.indexOf('const offerFor'), src.indexOf('const offerFor') + 600);
+	assert.match(offer, /printAvailability\(preorderShipAfter\(f\.sku\), f\.isbn, INGRAM_OUT\)/);
+	assert.doesNotMatch(offer, /:\s*'https:\/\/schema\.org\/InStock'/);
 });

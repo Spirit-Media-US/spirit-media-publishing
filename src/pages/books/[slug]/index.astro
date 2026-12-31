@@ -47,6 +47,11 @@ import Layout from '../../../layouts/Layout.astro';
 import { authorLd } from '../../../lib/author-sites.mjs';
 import { heroSizes, heroSrcset, heroStyle } from '../../../lib/cover-hero.mjs';
 import { dnpMatcher } from '../../../lib/do-not-publish.mjs';
+import {
+	type AvailDoc,
+	outOfStockTable,
+	printAvailability,
+} from '../../../lib/ingram-availability.ts';
 import { seoTitles } from '../../../lib/seo-title.mjs';
 import bookSkus from '../../../store-engine/data/book-skus.json';
 import engineBooks from '../../../store-engine/data/books.json';
@@ -785,8 +790,8 @@ const ogW = card ? card.w : 0;
 const ogH = card ? card.h : 0;
 // <title> (docTitle, from getStaticPaths): the sheet's own page title, the brand appended only when the whole fits
 // 60; longer ones shorten by src/lib/seo-title.mjs (brand, then " by <author>", then the subtitle at a phrase boundary).
-// Meta description 140-165 (the FHB edition-page rule): the sheet's meta, else its short line when that one fits.
-const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 165;
+// Meta description 140-160 (the FHB edition-page rule): the sheet's meta, else its short line when that one fits.
+const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 160;
 const metaDesc = fit(p.meta) ? p.meta : fit(p.short) ? p.short : p.meta;
 // The first-order 15% follows the engine: books are DISCOUNT_EXEMPT today (Kevin 2026-11-10, Bibles only).
 // FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book (owner_site 'smp') and
@@ -817,14 +822,21 @@ const returnChunks: ReturnType<typeof returnPolicyFor>[] = [];
 for (let i = 0; i < p.served.length; i += MAX_RETURN_COUNTRIES)
 	returnChunks.push(returnPolicyFor(p.served.slice(i, i + MAX_RETURN_COUNTRIES)));
 const returnPolicy = returnChunks.length === 1 ? returnChunks[0] : returnChunks;
+// M10 LINE 8: Ingram availability, generated at prebuild (gitignored); missing file = empty table = InStock
+const INGRAM_OUT = outOfStockTable(
+	Object.values(
+		import.meta.glob<{ default: AvailDoc }>('../../../data/ingram-availability.json', {
+			eager: true,
+		}),
+	)[0]?.default,
+);
 // PRE-ORDER (book-skus.json ship_after, Kevin 2026-11-24 MMFI): sold now, ships at release -> PreOrder + availabilityStarts
 const offerFor = (f: Fmt) => ({
 	'@type': 'Offer',
 	price: ((f.list_cents as number) / 100).toFixed(2),
 	priceCurrency: 'USD',
-	availability: preorderShipAfter(f.sku)
-		? 'https://schema.org/PreOrder'
-		: 'https://schema.org/InStock',
+	// M10 LINE 8: PreOrder > OutOfStock (Ingram not selling this ISBN, shipper-desk rule) > InStock
+	availability: printAvailability(preorderShipAfter(f.sku), f.isbn, INGRAM_OUT),
 	...(preorderShipAfter(f.sku) ? { availabilityStarts: preorderShipAfter(f.sku) } : {}),
 	itemCondition: 'https://schema.org/NewCondition',
 	url: `${url}#order`,
@@ -1122,8 +1134,9 @@ const crumbs = {
 			</div>
 		</section>
 		)}
-		{/* tbl-book-reviews M6/M7 (Kevin 2026-12-08 L4279): reader reviews + Praise from TBL; nothing for a book not in tbl-reviews.json */}
-		<TblReviews slug={p.slug} title={p.title} />
+		{/* tbl-book-reviews M6/M7 (Kevin 2026-12-08 L4279): reader reviews + Praise from TBL; nothing for a book not in tbl-reviews.json.
+		    ogw-spanish is a Spanish BOOK whose page text is English, so its review block stays English too. */}
+		<TblReviews slug={p.slug} title={p.title} lang={p.slug === 'ogw-spanish' ? 'en' : p.lang} />
 	</main>
 </Layout>
 
