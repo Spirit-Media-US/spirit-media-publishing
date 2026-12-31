@@ -62,7 +62,15 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
       var p = el('button', 'smp-pn-pin ' + (n.state === 'done' ? 'done' : 'open'), String(i + 1)); p.type = 'button';
       p.setAttribute('data-smp-pn', 'pin'); p.setAttribute('data-state', n.state); p.title = 'Note ' + (i + 1);
       p.onclick = function (e) { e.preventDefault(); e.stopPropagation(); show(n, i); }; place(n, p); layer.appendChild(p); }); label(); }
-  function reflow() { var ps = layer.children; for (var i = 0; i < ps.length && i < notes.length; i++) place(notes[i], ps[i]); }
+  // The page's own fixed controls (the reader's Listen and Next, a chat bubble) stay usable: sit above them.
+  function covers() { var r = btn.getBoundingClientRect(), k, e, q;
+    for (var i = 0; i < 15; i++) { var at = document.elementsFromPoint(r.left + r.width * (i % 5) / 4.01, r.top + r.height * Math.floor(i / 5) / 2.01);
+      for (k = 0; k < at.length; k++) { e = at[k]; if (ours(e) || !e.closest('a,button,input,select,audio,iframe')) continue;
+        for (q = e; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).position === 'fixed') return true; } }
+    return false; }
+  function lift() { var y = 16; btn.style.bottom = y + 'px'; while (y < innerHeight / 2 && covers()) { y += 12; btn.style.bottom = y + 'px'; }
+    if (covers()) btn.style.bottom = '16px'; }
+  function reflow() { lift(); var ps = layer.children; for (var i = 0; i < ps.length && i < notes.length; i++) place(notes[i], ps[i]); }
   function close() { if (pop) { pop.remove(); pop = null; } }
   function show(n, i) { close(); pop = el('div', 'smp-pn smp-pn-pop'); pop.setAttribute('data-smp-pn', 'view');
     if (n.heading) pop.appendChild(el('div', 'ctx', 'Near: ' + n.heading));
@@ -93,12 +101,12 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
       api('POST', d).then(function (j) { notes.push(j.note); draw(); close(); })
         .catch(function (e) { alert(e.message); s.disabled = false; s.textContent = 'Save'; }); };
     row.appendChild(c); row.appendChild(s); pop.appendChild(row); document.body.appendChild(pop); ta.focus(); }
-  label();
+  label(); lift();
   function load() { var p = PATH; api('GET', null, '?path=' + encodeURIComponent(p)).then(function (j) { if (p !== PATH) return; notes = j.notes || []; draw(); })
     .catch(function (e) { btn.textContent = 'Comment (link not accepted)'; btn.disabled = true; }); }
   load();
   // Astro page changes (FHB, the reader, The Believer's Library) swap <head> and <body> without a reload: put ours back.
   document.addEventListener('astro:after-swap', function () { setMode(false); PATH = location.pathname; notes = [];
-    document.head.appendChild(st); document.body.appendChild(layer); document.body.appendChild(btn); draw(); load(); });
+    document.head.appendChild(st); document.body.appendChild(layer); document.body.appendChild(btn); draw(); lift(); load(); });
   addEventListener('resize', reflow); addEventListener('load', reflow); setInterval(reflow, 2000);
 })();`;
