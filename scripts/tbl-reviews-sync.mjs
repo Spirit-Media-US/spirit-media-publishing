@@ -32,7 +32,7 @@ const BOOKS = [...new Set([...KEEP, ...pagesLive.slugs])].filter((slug) => !isDo
 const MAX_DROP = 10;
 // M7 second book (deploy 2026-12-23 14:38Z; RIAB is hidden on TBL): listed now, but SWITCHED OFF until its Praise rows
 // exist on TBL. A book in this set gets NO entry (so nothing at all shows on its SMP page) while its praise list is empty.
-// Loading MMFI's rows waits on Kevin item 217 (endorsements public before the 2027-01-01 release + SMP ship).
+// Loading MMFI's rows waits on Kevin item 217 (endorsements public before the 2027-01-07 release + SMP ship).
 const PRAISE_GATED = new Set(['make-me-feel-important']);
 const STRICT = process.argv.includes('--strict');
 
