@@ -45,7 +45,7 @@ const day = wordingDay(import.meta.env);
 const { h: today, ahead } = pickHonoree(shown, day);
 const live = new Set(shown.map((h) => h.slug));
 const days = calendarDays(all, shown);
-const past = [...days].reverse();
+const past = days; // first to last, January 1 at the top (Kevin 2026-12-31)
 const art = motifs(days);
 const byMonth = new Map<string, typeof past>();
 for (const h of past) {
