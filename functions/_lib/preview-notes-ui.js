@@ -6,17 +6,13 @@
 //   functions/api/preview-notes.js.
 // APPROVED-BY: Kevin 2026-12-30 18:31Z + ~23:50Z via deploy brief
 //   claude-config/jobs/year-of-our-father/brief-pmbuilder-comment-button-20261230.md
-// It holds no secret: without the private link (#pn=<key>, kept in this browser after the first visit) it shows
-// nothing and the API refuses every read/write. Plain JS in a string so it never enters the Astro build
+// It holds no secret, and only a browser that opened the private link is ever sent it (cookie, ./preview-notes.js); the
+// API answers 404 to everyone else. Plain JS in a string so it never enters the Astro build
 // (production dist stays free of it).
 export const PREVIEW_NOTES_UI = String.raw`(function () {
   if (window.__smpPN) return; window.__smpPN = 1;
-  var LS = 'smp_preview_notes_key', API = '/api/preview-notes';
-  var m = /[#&]pn=([A-Za-z0-9_-]{10,})/.exec(location.hash || '');
-  if (m) { try { localStorage.setItem(LS, m[1]); } catch (e) {}
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-  var KEY = null; try { KEY = localStorage.getItem(LS); } catch (e) {}
-  if (!KEY) return;
+  if (window.top !== window) return; // a page shown inside another page: one button is enough
+  var API = '/api/preview-notes';
   var PATH = location.pathname, notes = [], mode = false, Z = 2147483000;
   var css = '.smp-pn,.smp-pn *{box-sizing:border-box;font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:0;text-transform:none}' +
     '.smp-pn-btn{position:fixed;right:16px;bottom:16px;z-index:' + Z + ';background:#1f3a5f;color:#fff;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;font-weight:600}' +
@@ -42,8 +38,8 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
   function label() { var o = notes.filter(function (n) { return n.state === 'open'; }).length;
     btn.textContent = mode ? 'Cancel' : ('Comment' + (notes.length ? ' (' + o + ' open)' : '')); btn.className = 'smp-pn smp-pn-btn' + (mode ? ' on' : ''); }
   function api(method, body, q) {
-    return fetch(API + (q || ''), { method: method, headers: { 'Content-Type': 'application/json', 'x-preview-notes-key': KEY }, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { if (r.status === 403) { try { localStorage.removeItem(LS); } catch (e) {} throw new Error('This link key was not accepted. Open the private link again.'); }
+    return fetch(API + (q || ''), { method: method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { if (r.status === 404) throw new Error('Not signed in for comments. Open the private link again.');
         return r.json().then(function (j) { if (!j.ok) throw new Error(j.error || 'Failed'); return j; }); });
   }
   function sel(n) { var p = []; while (n && n.nodeType === 1 && n !== document.body) {
@@ -61,7 +57,8 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
     if (t && t.getClientRects().length) { var r = t.getBoundingClientRect(); x = r.left + scrollX + (n.ox || 0) * r.width; y = r.top + scrollY + (n.oy || 0) * r.height; }
     else { x = (n.xpct || 0) * docW(); y = n.ypx || 0; }
     pin.style.left = x + 'px'; pin.style.top = y + 'px'; }
-  function draw() { layer.innerHTML = ''; notes.forEach(function (n, i) {
+  // A finished note leaves no pin behind (Kevin 2026-12-31).
+  function draw() { notes = notes.filter(function (n) { return n.state === 'open'; }); layer.innerHTML = ''; notes.forEach(function (n, i) {
       var p = el('button', 'smp-pn-pin ' + (n.state === 'done' ? 'done' : 'open'), String(i + 1)); p.type = 'button';
       p.setAttribute('data-smp-pn', 'pin'); p.setAttribute('data-state', n.state); p.title = 'Note ' + (i + 1);
       p.onclick = function (e) { e.preventDefault(); e.stopPropagation(); show(n, i); }; place(n, p); layer.appendChild(p); }); label(); }
@@ -97,7 +94,11 @@ export const PREVIEW_NOTES_UI = String.raw`(function () {
         .catch(function (e) { alert(e.message); s.disabled = false; s.textContent = 'Save'; }); };
     row.appendChild(c); row.appendChild(s); pop.appendChild(row); document.body.appendChild(pop); ta.focus(); }
   label();
-  api('GET', null, '?path=' + encodeURIComponent(PATH)).then(function (j) { notes = j.notes || []; draw(); })
-    .catch(function (e) { btn.textContent = 'Comment (link not accepted)'; btn.disabled = true; });
+  function load() { var p = PATH; api('GET', null, '?path=' + encodeURIComponent(p)).then(function (j) { if (p !== PATH) return; notes = j.notes || []; draw(); })
+    .catch(function (e) { btn.textContent = 'Comment (link not accepted)'; btn.disabled = true; }); }
+  load();
+  // Astro page changes (FHB, the reader, The Believer's Library) swap <head> and <body> without a reload: put ours back.
+  document.addEventListener('astro:after-swap', function () { setMode(false); PATH = location.pathname; notes = [];
+    document.head.appendChild(st); document.body.appendChild(layer); document.body.appendChild(btn); draw(); load(); });
   addEventListener('resize', reflow); addEventListener('load', reflow); setInterval(reflow, 2000);
 })();`;
