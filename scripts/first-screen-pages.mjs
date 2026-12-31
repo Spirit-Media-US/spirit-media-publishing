@@ -18,6 +18,12 @@ export const FIRST_SCREEN_PAGES = [
 	'privacy/index.html',
 	'terms/index.html',
 	'404.html',
+	// 2026-12-31, layout shift on Google PageSpeed (phone / computer): translate 0.52 / 0.84, formats 0.20 / 1.08, new book 0.70 / 0.89
+	'translate-your-book/index.html',
+	'translate-your-book/spanish/index.html',
+	'translate-your-book/childrens-books/index.html',
+	'additional-formats/index.html',
+	'publish-your-new-book/index.html',
 	// the Raised in a Barn order pages: styles only, the form and its scripts are not touched
 	'checkout/raised-in-a-barn/index.html',
 	'checkout/raised-in-a-barn/embed/index.html',

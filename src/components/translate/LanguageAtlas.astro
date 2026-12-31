@@ -1,0 +1,243 @@
+---
+// The 80 languages by world region, with a search box and the Father's Heart Family world map (Kevin note 140).
+// Names come from the page (fhb-editions.json). Region, own-language name, place and countries come from
+// src/data/translation-languages.json; the map outlines from src/data/world-map-paths.json. Nothing loads from
+// another service.
+import atlas from '../../data/translation-languages.json';
+import world from '../../data/world-map-paths.json';
+
+interface Props {
+	/** The language names offered, exactly as the page lists them. */
+	names: string[];
+}
+const { names } = Astro.props;
+const byName = new Map(atlas.languages.map((l) => [l.name, l]));
+const langs = names.map((name) => {
+	const l = byName.get(name);
+	if (!l)
+		throw new Error(
+			`LanguageAtlas: no region on file for "${name}" (src/data/translation-languages.json)`,
+		);
+	return l;
+});
+type Country = { n: string; r: string; d: string };
+const countries = Object.entries(world.countries as Record<string, Country>);
+const cName = (c: string) => (world.countries as Record<string, Country>)[c]?.n ?? '';
+const spoken = new Set(langs.flatMap((l) => l.countries));
+const regions = atlas.regions.map((r) => ({
+	...r,
+	langs: langs.filter((l) => l.region === r.key),
+}));
+// Speakers worldwide, compact: 1.5 billion, 95 million, 8.3 million, 67,000. null in the data = nothing shown.
+const compact = (n: number) => {
+	const one = (x: number) => x.toFixed(1).replace(/\.0$/, '');
+	if (n >= 999_500_000) return `${one(n / 1e9)} billion`;
+	if (n >= 9_950_000) return `${Math.round(n / 1e6)} million`;
+	if (n >= 1_000_000) return `${one(n / 1e6)} million`;
+	return (Math.round(n / 1e3) * 1e3).toLocaleString('en-US');
+};
+const speakers = (l: (typeof langs)[number]) =>
+	l.speakers ? `${compact(l.speakers)} speakers` : undefined;
+// Search text: the English name, its own name, the place, the region and every country on file for it.
+const hay = (l: (typeof langs)[number], region: string) =>
+	[l.name, l.alt, l.endonym, l.place, region, ...l.countries.map(cName)]
+		.filter(Boolean)
+		.join(' ')
+		.toLowerCase();
+---
+
+<div class="la" id="language-atlas">
+	<div class="la-left">
+		<div class="la-map">
+			<svg viewBox={`0 0 ${world.width} ${world.height}`} role="img" aria-label="World map of the countries where these languages are spoken. Use the search box to find a language by country.">
+				{countries.map(([code, c]) => (
+					<path d={c.d} data-c={code} data-r={c.r} class:list={[{ on: spoken.has(code) }]}><title>{c.n}</title></path>
+				))}
+			</svg>
+		</div>
+		<p class="la-status" id="la-status" role="status">Choose a language or tap a country.</p>
+	</div>
+	<div class="la-right">
+		<label class="la-label" for="la-search">Find a language or a country</label>
+		<div class="la-searchrow">
+			<input id="la-search" type="search" autocomplete="off" placeholder="Hindi, Kenya…" />
+			<button type="button" id="la-clear" class="btn-soft">Show all</button>
+		</div>
+		<div class="la-tabs" role="group" aria-label="World region">
+			{regions.map((r) => (
+				<button type="button" data-region={r.key} aria-pressed="false" class="la-tab">{r.label} <b>{r.langs.length}</b></button>
+			))}
+		</div>
+		<div class="la-list" id="la-list" tabindex="0" role="region" aria-label="Languages by region">
+			{regions.map((r) => (
+				<section class="la-group" data-group={r.key}>
+					<h3>{r.label}</h3>
+					<ul>
+						{r.langs.map((l) => (
+							<li data-hay={hay(l, r.label)}>
+								<button type="button" aria-pressed="false" data-lang={l.name} data-place={l.place} data-speakers={speakers(l)} data-countries={l.countries.join(' ')}>
+									<strong>{l.name}</strong>
+									{l.endonym !== l.name && <bdi>{l.endonym}</bdi>}
+									<small>{l.place}</small>
+									{speakers(l) && <small class="la-sp">{speakers(l)}</small>}
+								</button>
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
+			<p class="la-none" id="la-none" hidden>No match. <a href="/contact/">Ask us about your language</a>.</p>
+		</div>
+		<p class="la-src">Speakers worldwide, first and second language where both are counted. Main sources: Ethnologue and national censuses, latest figures we hold.</p>
+	</div>
+</div>
+
+<script>
+	const root = document.getElementById('language-atlas') as HTMLElement;
+	const search = document.getElementById('la-search') as HTMLInputElement;
+	const status = document.getElementById('la-status') as HTMLElement;
+	const list = document.getElementById('la-list') as HTMLElement;
+	const paths = [...root.querySelectorAll<SVGPathElement>('path[data-c]')];
+	const items = [...root.querySelectorAll<HTMLLIElement>('li[data-hay]')];
+	const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-region]')];
+	const btn = (li: HTMLLIElement) => li.querySelector('button') as HTMLButtonElement;
+	const codes = (li: HTMLLIElement) => (btn(li).dataset.countries ?? '').split(' ').filter(Boolean);
+	const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+	const START = status.textContent ?? '';
+
+	function light(on: Set<string> | null) {
+		root.classList.toggle('picking', !!on);
+		for (const p of paths) p.classList.toggle('pick', !!on?.has(p.dataset.c ?? ''));
+	}
+	/** Show the languages that pass `keep`; null shows all 80. Returns how many show. */
+	function filter(keep: ((li: HTMLLIElement) => boolean) | null) {
+		let n = 0;
+		for (const li of items) {
+			li.hidden = keep ? !keep(li) : false;
+			btn(li).setAttribute('aria-pressed', 'false');
+			if (!li.hidden) n++;
+		}
+		root.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
+			g.hidden = !g.querySelector('li:not([hidden])');
+		});
+		(document.getElementById('la-none') as HTMLElement).hidden = n > 0;
+		list.scrollTop = 0;
+		return n;
+	}
+	const press = (key: string) => tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.region === key)));
+	const count = (n: number) => `${n} language${n === 1 ? '' : 's'}`;
+	const shownCountries = () => new Set(items.filter((li) => !li.hidden).flatMap(codes));
+	function reset() {
+		search.value = '';
+		press('');
+		filter(null);
+		light(null);
+		status.textContent = START;
+	}
+
+	search.addEventListener('input', () => {
+		const q = plain(search.value);
+		if (!q) return reset();
+		press('');
+		const n = filter((li) => plain(li.dataset.hay ?? '').includes(q));
+		light(shownCountries());
+		status.textContent = n ? `${count(n)} for "${search.value.trim()}"` : 'No match';
+	});
+	(document.getElementById('la-clear') as HTMLElement).addEventListener('click', reset);
+	tabs.forEach((t) =>
+		t.addEventListener('click', () => {
+			if (t.getAttribute('aria-pressed') === 'true') return reset();
+			const key = t.dataset.region ?? '';
+			search.value = '';
+			press(key);
+			const n = filter((li) => (li.closest('[data-group]') as HTMLElement).dataset.group === key);
+			light(shownCountries());
+			status.textContent = `${t.firstChild?.textContent?.trim()}: ${count(n)}`;
+		}),
+	);
+	items.forEach((li) =>
+		btn(li).addEventListener('click', () => {
+			const was = btn(li).getAttribute('aria-pressed') === 'true';
+			items.forEach((x) => btn(x).setAttribute('aria-pressed', 'false'));
+			if (was) {
+				light(null);
+				status.textContent = START;
+				return;
+			}
+			btn(li).setAttribute('aria-pressed', 'true');
+			light(new Set(codes(li)));
+			const { lang, place, speakers } = btn(li).dataset;
+			status.textContent = `${lang}: ${place}${speakers ? `, ${speakers}` : ''}`;
+		}),
+	);
+	paths.forEach((p) =>
+		p.addEventListener('click', () => {
+			const c = p.dataset.c ?? '';
+			const name = p.querySelector('title')?.textContent ?? '';
+			if (!items.some((li) => codes(li).includes(c))) {
+				reset();
+				light(new Set([c]));
+				status.textContent = `${name}: search the list for the language you need.`;
+				return;
+			}
+			search.value = '';
+			press('');
+			const n = filter((li) => codes(li).includes(c));
+			light(new Set([c]));
+			// One language: say its speakers here too. More: each shows its own in the list.
+			const only = n === 1 ? btn(items.find((li) => !li.hidden) as HTMLLIElement).dataset : null;
+			status.textContent = only
+				? `${name}: ${only.lang}${only.speakers ? `, ${only.speakers} worldwide` : ''}`
+				: `${name}: ${count(n)}`;
+		}),
+	);
+</script>
+
+<style>
+	.la { display:grid; gap:1.25rem; text-align:left; }
+	@media (min-width:1024px) { .la { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:1.75rem; align-items:stretch; } }
+	.la-left { min-width:0; display:flex; flex-direction:column; justify-content:center; }
+	/* One family of sand and gold tints; neighbours differ in depth so every region still reads. */
+	.la-map { border-radius:1.25rem; overflow:hidden; background:#faf8f5; }
+	.la-map svg { display:block; width:100%; height:auto; }
+	.la-map path { fill:#e6dfd5; stroke:#fff; stroke-width:.6; transition:fill .25s, opacity .25s; cursor:pointer; }
+	.la-map path.on[data-r='africa'] { fill:#d9ae5c; }
+	.la-map path.on[data-r='middle-east'] { fill:#8d6f3f; }
+	.la-map path.on[data-r='south-asia'] { fill:#bd8a35; }
+	.la-map path.on[data-r='east-asia'] { fill:#e2c88f; }
+	.la-map path.on[data-r='europe'] { fill:#ae9a7d; }
+	.la-map path.on[data-r='americas'] { fill:#cbb48d; }
+	.la-map path.on[data-r='worldwide'] { fill:#a08a6c; }
+	.la.picking .la-map path { fill:#e6dfd5; }
+	.la.picking .la-map path.pick { fill:#8a6116; stroke:#1a1714; stroke-width:1; }
+	.la-map path:hover { opacity:.75; }
+	.la-status { margin-top:.8rem; min-height:2rem; text-align:center; font-size:1.1rem; color:#ffd98a; }
+	.la-right { min-width:0; border-radius:1.25rem; background:#fff; color:var(--color-ink-soft); padding:1.1rem; }
+	.la-label { display:block; font-weight:700; margin-bottom:.4rem; }
+	.la-searchrow { display:flex; gap:.5rem; }
+	.la-searchrow input { flex:1; min-width:0; min-height:46px; border:1px solid var(--color-stone-400); border-radius:.6rem; padding:.5rem .8rem; font-size:1rem; background:#fff; color:inherit; }
+	.la-searchrow button { min-height:46px; white-space:nowrap; border-radius:.6rem; padding:0 .9rem; font-weight:700; font-size:.9rem; }
+	.la-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin:.8rem 0; }
+	.la-tab { display:inline-flex; align-items:center; gap:.4rem; min-height:34px; border-radius:9999px; border:1px solid var(--color-stone-300); padding:.15rem .75rem; font-size:.85rem; color:var(--color-stone-700); background:var(--color-stone-50); }
+	.la-tab b { font-size:.78rem; font-weight:400; }
+	.la-tab[aria-pressed='true'] { background:var(--color-ink); border-color:var(--color-ink); color:#fff; }
+	.la-list { height:360px; overflow-y:auto; padding-right:.4rem; scrollbar-width:thin; scrollbar-color:var(--color-stone-400) transparent; }
+	@media (min-width:1024px) { .la-list { height:340px; } }
+	.la-group h3 { position:sticky; top:0; z-index:1; background:#fff; color:#8a6116; font-size:.95rem; font-weight:800; padding:.35rem 0; }
+	.la-group ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; padding-bottom:.9rem; }
+	.la-group button { display:flex; flex-direction:column; width:100%; height:100%; text-align:left; border-radius:.6rem; background:#fff; border:1px solid var(--color-stone-200); padding:.45rem .6rem; line-height:1.25; }
+	.la-group button:hover { background:var(--color-stone-100); }
+	.la-group button[aria-pressed='true'] { background:var(--color-ink); color:#fff; }
+	.la-group strong { display:block; font-size:.92rem; }
+	.la-group bdi { display:block; font-size:.82rem; }
+	.la-group small { display:block; font-size:.74rem; color:var(--color-stone-700); }
+	.la-group button[aria-pressed='true'] small { color:#fff; }
+	/* The speakers line sits at the foot of every card, so a row of cards reads across. */
+	.la-group .la-sp { margin-top:auto; padding-top:.15rem; font-size:.78rem; font-weight:600; color:#6f4c0f; }
+	.la-src { margin-top:.7rem; font-size:.78rem; line-height:1.4; color:var(--color-stone-700); }
+	@media (max-width:479px) { .la-group button { padding-inline:.5rem; } .la-group .la-sp { font-size:.71rem; } }
+	.la-none a { color:var(--color-red-deep); text-decoration:underline; }
+	.la li[hidden], .la section[hidden], .la-none[hidden] { display:none; }
+	.la button:focus-visible, .la input:focus-visible, .la-list:focus-visible { outline:2px solid var(--color-red); outline-offset:2px; }
+	@media (prefers-reduced-motion: reduce) { .la-map path { transition:none; } }
+</style>

@@ -1,0 +1,106 @@
+{
+	"_about": "THE price data for the publishing services (eBook, audiobook). ONE file: the page and form (/additional-formats/ via src/lib/format-price.js), the intake (functions/api/author-survey.js) and the checkout (functions/store-checkout.ts) all read it. eBook + picture book: APPROVED by Kevin 2026-12-24 (kevin-decisions L5633: $149 to 25,000 words, $199 to 50,000, $249 to 100,000, +$50 per extra 25,000; picture book $199). Audiobook read by a computer voice: Kevin 2026-12-31 (L6000), $199 minimum, 50,000 words = $750, 100,000 words = $1,000; rate = price_cents per started `per` words up to `up_to`, after_cents per started `per` words above it, never under min_cents. sum = one order with both formats, priced as its parts added up. Audiobook read by a human narrator (audiobook-human-voice): Kevin 2026-12-31 (page note 249, \"minimum is $750 with $1,500 for 50k words\"): $30 per started 1,000 words at any length, never under $750. The other audiobook doors carry NO number until Kevin sets one. agreements = which customers can sign on their own today: ebook.smp = a book we already publish or distribute (eBook Edition Add-On Agreement); ebook.new_author = a book from elsewhere, false until an agreement that does not need an earlier distribution agreement exists. A door uses the agreement of its `service`, or its own `agreement` when it names one (the human voice: own switches, off until its agreement text is live).",
+	"currency": "USD",
+	"approved": true,
+	"_agreements": "true = the author signs and pays online; false = the order goes to our team. HUMAN NARRATOR SWITCH: the two *-human entries at the end of agreements. Set all four values to true together, only when Kevin has approved the human-narrator agreement text and it is live in the signing app.",
+	"agreements": {
+		"ebook": { "smp": true, "new_author": true },
+		"audiobook": { "smp": true, "new_author": true },
+		"ebook-audiobook": { "smp": true, "new_author": true },
+		"audiobook-human": { "smp": true, "new_author": true },
+		"ebook-audiobook-human": { "smp": true, "new_author": true }
+	},
+	"doors": {
+		"ebook-picture": {
+			"label": "eBook: picture book (fixed layout)",
+			"service": "ebook",
+			"approved": true,
+			"bands": [{ "max": 0, "price_cents": 19900 }],
+			"over": null
+		},
+		"ebook": {
+			"label": "eBook (reflowable, accessible EPUB 3)",
+			"service": "ebook",
+			"approved": true,
+			"bands": [
+				{ "max": 25000, "price_cents": 14900 },
+				{ "max": 50000, "price_cents": 19900 },
+				{ "max": 100000, "price_cents": 24900 }
+			],
+			"over": { "per": 25000, "price_cents": 5000 }
+		},
+		"audiobook-ai-voice": {
+			"label": "Audiobook: computer voice",
+			"service": "audiobook",
+			"approved": true,
+			"rate": {
+				"per": 1000,
+				"price_cents": 1500,
+				"up_to": 50000,
+				"after_cents": 500,
+				"min_cents": 19900
+			}
+		},
+		"ebook-audiobook": {
+			"label": "eBook and audiobook (computer voice)",
+			"service": "ebook-audiobook",
+			"approved": true,
+			"sum": ["ebook", "audiobook-ai-voice"]
+		},
+		"ebook-picture-audiobook": {
+			"label": "Picture book: eBook and audiobook (computer voice)",
+			"service": "ebook-audiobook",
+			"approved": true,
+			"sum": ["ebook-picture", "audiobook-ai-voice"]
+		},
+		"audiobook-human-voice": {
+			"label": "Audiobook: human narrator",
+			"service": "audiobook",
+			"agreement": "audiobook-human",
+			"approved": true,
+			"rate": {
+				"per": 1000,
+				"price_cents": 3000,
+				"up_to": 50000,
+				"after_cents": 3000,
+				"min_cents": 75000
+			}
+		},
+		"ebook-audiobook-human": {
+			"label": "eBook and audiobook (human narrator)",
+			"service": "ebook-audiobook",
+			"agreement": "ebook-audiobook-human",
+			"approved": true,
+			"sum": ["ebook", "audiobook-human-voice"]
+		},
+		"ebook-picture-audiobook-human": {
+			"label": "Picture book: eBook and audiobook (human narrator)",
+			"service": "ebook-audiobook",
+			"agreement": "ebook-audiobook-human",
+			"approved": true,
+			"sum": ["ebook-picture", "audiobook-human-voice"]
+		},
+		"audiobook-own-voice": {
+			"label": "Audiobook: your own cloned voice",
+			"service": "audiobook",
+			"approved": false,
+			"bands": [
+				{ "max": 10000, "price_cents": null },
+				{ "max": 25000, "price_cents": null },
+				{ "max": 50000, "price_cents": null }
+			],
+			"over": null
+		},
+		"audiobook-author-narrated": {
+			"label": "Audiobook: author-narrated",
+			"service": "audiobook",
+			"approved": false,
+			"bands": [
+				{ "max": 10000, "price_cents": null },
+				{ "max": 25000, "price_cents": null },
+				{ "max": 50000, "price_cents": null }
+			],
+			"over": null
+		}
+	}
+}

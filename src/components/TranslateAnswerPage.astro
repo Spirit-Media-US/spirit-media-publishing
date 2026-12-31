@@ -1,0 +1,135 @@
+---
+import { TRANSLATE_PREVIEW } from '../data/translate-release';
+import PRICING from '../data/translation-pricing.json';
+import Layout from '../layouts/Layout.astro';
+/**
+ * Answer page for one translate-offer search (pmseoaeo 2026-12-20, queue 9252ab89, Kevin L5356
+ * "train AI on our offerings"). Direct answer first, the real price table from
+ * src/data/translation-pricing.json, short sections, FAQ (visible + FAQPage JSON-LD from the same
+ * array), then a link to /translate-your-book/ for the quote. Never names the translation method.
+ */
+import AnswerBlock from './AnswerBlock.astro';
+import FaqSection from './FaqSection.astro';
+
+interface Props {
+	path: string; // e.g. "/translate-your-book/spanish/"
+	crumb: string;
+	title: string;
+	description: string;
+	eyebrow: string;
+	h1: string;
+	intro: string;
+	question: string;
+	answer: string;
+	updated: string;
+	sections: { h: string; paras: string[] }[];
+	faqHeading: string;
+	faqs: { q: string; a: string }[];
+	door?: 'childrens' | 'all';
+}
+const p = Astro.props;
+const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+const fmt = (n: number) => n.toLocaleString('en-US');
+const d = PRICING.doors[p.door ?? 'all'];
+const rows = d.bands.map((b, i) => ({
+	range:
+		i === 0 ? `Up to ${fmt(b.max)} words` : `${fmt(d.bands[i - 1].max + 1)} to ${fmt(b.max)} words`,
+	price: money(b.price),
+}));
+const over = `Over ${fmt(d.bands[d.bands.length - 1].max)} words: add ${money(d.over.price)} for each further ${fmt(d.over.per)} words.`;
+const tiers = [...PRICING.bundles].sort((a, b) => a.min - b.min);
+const bundles = tiers.map((t) => `${t.pct}% off at ${t.min}+ languages`).join(', ');
+const cta = 'btn-soft rounded-md px-6 py-3 text-sm font-semibold shadow-sm transition-colors';
+const crumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: [
+		{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://spiritmediapublishing.com/' },
+		{
+			'@type': 'ListItem',
+			position: 2,
+			name: 'Translate Your Book',
+			item: 'https://spiritmediapublishing.com/translate-your-book/',
+		},
+		{
+			'@type': 'ListItem',
+			position: 3,
+			name: p.crumb,
+			item: `https://spiritmediapublishing.com${p.path}`,
+		},
+	],
+};
+---
+
+<Layout title={p.title} description={p.description} robots={TRANSLATE_PREVIEW ? 'noindex, nofollow' : undefined}>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(crumbs)}></script>
+	</Fragment>
+	<main id="main-content" class="ta-page">
+		<section class="bg-ink text-white px-6 py-14 lg:py-24 lg:px-8">
+			<div class="mx-auto max-w-3xl text-center">
+				<p class="eyebrow ta-gold mb-4">{p.eyebrow}</p>
+				<h1 class="type-hero text-white">{p.h1}</h1>
+				<p class="mt-6 type-body-lg text-stone-200 max-w-2xl mx-auto">{p.intro}</p>
+				<div class="mt-8 flex flex-wrap gap-4 justify-center">
+					<a href="/translate-your-book/#quote" class={cta}>Get your instant quote →</a>
+				</div>
+			</div>
+		</section>
+
+		<AnswerBlock url={p.path} name={p.title} question={p.question} answer={p.answer} updated={p.updated} />
+
+		<section class="bg-stone-100 py-12 lg:py-16 px-6 lg:px-8">
+			<div class="max-w-3xl mx-auto">
+				<h2 class="type-section-heading text-ink-soft text-center mb-6">Price per book, per language</h2>
+				<table class="w-full text-left border-collapse bg-white rounded-xl overflow-hidden">
+					<thead><tr class="border-b border-stone-300"><th class="p-3 font-semibold text-ink-soft">Your book</th><th class="p-3 font-semibold text-ink-soft">Translated and published</th></tr></thead>
+					<tbody>
+						{rows.map((r) => (
+							<tr class="border-b border-stone-200"><td class="p-3 text-stone-700">{r.range}</td><td class="p-3 text-xl text-[#8a6116]">{r.price}</td></tr>
+						))}
+					</tbody>
+				</table>
+				<p class="mt-4 type-body-sm text-stone-700">{over} Bundle savings: {bundles}. Every price covers translation and full publishing in paperback and eBook, and is never taken out of your royalties.</p>
+			</div>
+		</section>
+
+		{p.sections.map((s, i) => (
+			<section class={`${i % 2 ? 'bg-stone-100' : 'bg-stone-50'} py-12 lg:py-16 px-6 lg:px-8`}>
+				<div class="max-w-3xl mx-auto">
+					<h2 class="type-section-heading text-ink-soft mb-6">{s.h}</h2>
+					{s.paras.map((t) => <p class="text-stone-700 leading-relaxed mb-4" set:html={t} />)}
+				</div>
+			</section>
+		))}
+
+		<FaqSection heading={p.faqHeading} faqs={p.faqs} />
+
+		<section class="bg-stone-100 px-6 py-12 lg:py-16 lg:px-8">
+			<div class="mx-auto max-w-3xl text-center">
+				<h2 class="font-serif text-3xl font-bold text-ink-soft sm:text-4xl mb-4">See your price in a minute</h2>
+				<p class="text-stone-700 type-body-lg mb-8">Enter your word count and get your instant quote, free.</p>
+				<a href="/translate-your-book/#quote" class="btn-soft inline-block font-semibold px-8 py-3.5 rounded-md shadow-sm transition-colors">Translate your book</a>
+				<p class="mt-6 text-stone-700">Questions first? <a href="/contact/" class="underline text-red-deep">Contact us</a>.</p>
+			</div>
+		</section>
+	</main>
+</Layout>
+
+<style>
+	/* Same calm palette as /translate-your-book/: gold labels, white cards. The answer block and FAQ are shared, so only their look on this page changes. */
+	.ta-page :global(.eyebrow-red) { color:#8a6116; }
+	.ta-page :global(.text-stone-500) { color:var(--color-stone-700); }
+	.ta-gold { color:#ffd98a; }
+	.ta-page .bg-ink a:focus-visible { outline-color:#ffd98a; }
+	.ta-page { counter-reset:q; }
+	/* FAQ: gold numbers and a plus / minus, drawn in CSS because FaqSection is shared. */
+	.ta-page :global(details) { counter-increment:q; background:#fff; box-shadow:0 10px 26px -22px rgb(26 23 20 / .4); }
+	.ta-page :global(summary) { display:flex; align-items:center; gap:1rem; list-style:none; }
+	.ta-page :global(summary::-webkit-details-marker) { display:none; }
+	.ta-page :global(summary)::before { content:counter(q); min-width:1.7rem; font-family:var(--font-display); font-variant-numeric:lining-nums; font-size:1.7rem; line-height:1; color:#8a6116; }
+	.ta-page :global(summary)::after { content:'+'; flex:none; margin-left:auto; width:1.6rem; height:1.6rem; border-radius:9999px; background:var(--color-ink); color:#fff; text-align:center; font-weight:400; line-height:1.5rem; }
+	.ta-page :global(details[open] summary)::after { content:'\2212' }
+	.ta-page :global(details[open]) { border-color:#8a6116; }
+	.ta-page :global(details p) { padding-left:2.7rem; }
+</style>

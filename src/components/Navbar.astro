@@ -1,16 +1,24 @@
 ---
-// Site-wide navigation bar with active-link highlighting and Resources dropdown
+// Site-wide navigation bar with active-link highlighting and the Publishing and Resources dropdowns
 
 const pathname = new URL(Astro.request.url).pathname;
 
 const mainLinks = [
 	{ href: '/', label: 'Home' },
 	{ href: '/about/', label: 'About' },
-	{ href: '/publishing/', label: 'Publishing' },
+	{ label: 'Publishing' }, // a dropdown: publishingLinks below
 	{ href: '/marketing/', label: 'Marketing' },
-	// Books -> the bookstore (pmprint 2026-11-16, brief pmprint-smp-growth #2); desktop links are px-2 below xl so the
-	// bar still fits at 1024px with the extra item (measured: px-3 overflowed to 1077px).
+	// Books -> the bookstore (pmprint 2026-11-16, brief pmprint-smp-growth #2); desktop links are px-1.5, no gap, below xl so the
+	// bar still fits at 1024px with the arrow on Publishing (measured: px-2 with gaps reached 1028px).
 	{ href: '/bookstore/', label: 'Books' },
+] as const;
+
+// Kevin 2026-12-31: these three, in this order, his exact words. The Publishing page stays in the list, under them.
+const publishingLinks = [
+	{ href: '/publish-your-new-book/', label: 'Publish New Book' },
+	{ href: '/translate-your-book/', label: 'Translate My Book' },
+	{ href: '/additional-formats/', label: 'Increase My Reach' },
+	{ href: '/publishing/', label: 'Publishing' },
 ] as const;
 
 const resourcesLinks = [
@@ -27,7 +35,13 @@ function isActive(href: string): boolean {
 	return href === '/' ? pathname === '/' : pathname.startsWith(href);
 }
 
-const isResourcesActive = resourcesLinks.some(({ href }) => pathname.startsWith(href));
+// One pattern for both dropdowns (desktop) and both lists in the phone menu.
+const menus = {
+	Publishing: { id: 'publishing', links: publishingLinks },
+	Resources: { id: 'resources', links: resourcesLinks },
+};
+const desktop = [...mainLinks, { label: 'Resources' }] as { href?: string; label: string }[];
+const menuOf = (label: string) => menus[label as keyof typeof menus];
 
 // Logo is always served from R2 — same origin as fonts keeps the mobile
 // critical path on a single TLS handshake. To change the logo, upload a new
@@ -71,84 +85,73 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
 
       <!-- Desktop nav -->
       <nav aria-label="Main navigation" class="hidden lg:block">
-        <ul class="flex items-center gap-1">
+        <ul class="flex items-center xl:gap-1">
           {
-            mainLinks.map(({ href, label }) => (
+            desktop.map(({ href, label }) => {
+              if (href) return (
               <li>
                 <a
                   href={href}
                   aria-current={isActive(href) ? 'page' : undefined}
                   class:list={[
-                    'rounded px-2 xl:px-3 py-2 text-base font-medium transition-colors',
+                    'rounded px-1.5 xl:px-3 py-2 text-base font-medium transition-colors',
                     isActive(href)
-                      ? 'bg-red text-white'
+                      ? 'btn-soft'
                       : 'text-stone-600 hover:bg-stone-50 hover:text-ink',
                   ]}
                 >
                   {label}
                 </a>
               </li>
-            ))
+              );
+              const { id, links } = menuOf(label);
+              return (
+              <li class="relative" data-nav-menu>
+                <button
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls={`${id}-menu`}
+                  id={`${id}-menu-btn`}
+                  class:list={[
+                    'flex items-center gap-1 rounded px-1.5 xl:px-3 py-2 text-base font-medium transition-colors',
+                    links.some((l) => pathname.startsWith(l.href))
+                      ? 'btn-soft'
+                      : 'text-stone-600 hover:bg-stone-50 hover:text-ink',
+                  ]}
+                >
+                  {label}
+                  <svg class="h-4 w-4 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                  </svg>
+                </button>
+                <ul
+                  id={`${id}-menu`}
+                  role="menu"
+                  aria-labelledby={`${id}-menu-btn`}
+                  class="absolute left-0 top-full z-50 mt-1 hidden w-44 rounded-md border border-stone-200 bg-surface py-1 shadow-lg"
+                >
+                  {links.map((l) => (
+                    <li role="none">
+                      <a
+                        href={l.href}
+                        role="menuitem"
+                        class:list={[
+                          'block px-4 py-2 text-sm transition-colors',
+                          pathname.startsWith(l.href)
+                            ? 'btn-soft font-medium'
+                            : 'text-stone-700 hover:bg-stone-50 hover:text-ink',
+                        ]}
+                      >
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+              );
+            })
           }
-
-          <!-- Resources dropdown -->
-          <li class="relative">
-            <button
-              type="button"
-              aria-haspopup="true"
-              aria-expanded="false"
-              id="resources-menu-btn"
-              class:list={[
-                'flex items-center gap-1 rounded px-2 xl:px-3 py-2 text-base font-medium transition-colors',
-                isResourcesActive
-                  ? 'bg-red text-white'
-                  : 'text-stone-600 hover:bg-stone-50 hover:text-ink',
-              ]}
-            >
-              Resources
-              <svg
-                class="h-4 w-4 transition-transform duration-200"
-                id="resources-chevron"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  fill-rule="evenodd"
-                  d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
-                  clip-rule="evenodd"
-                />
-              </svg>
-            </button>
-
-            <!-- Dropdown panel -->
-            <ul
-              id="resources-menu"
-              role="menu"
-              aria-labelledby="resources-menu-btn"
-              class="absolute left-0 top-full z-50 mt-1 hidden w-44 rounded-md border border-stone-200 bg-surface py-1 shadow-lg"
-            >
-              {
-                resourcesLinks.map(({ href, label }) => (
-                  <li role="none">
-                    <a
-                      href={href}
-                      role="menuitem"
-                      class:list={[
-                        'block px-4 py-2 text-sm transition-colors',
-                        pathname.startsWith(href)
-                          ? 'bg-red text-white font-medium'
-                          : 'text-stone-700 hover:bg-stone-50 hover:text-ink',
-                      ]}
-                    >
-                      {label}
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
-          </li>
         </ul>
       </nav>
 
@@ -156,7 +159,7 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
       <div class="flex items-center gap-3">
         <a
           href="/contact/"
-          class="hidden sm:inline-flex items-center rounded-md bg-red px-4 py-2 text-sm font-bold uppercase tracking-[0.08em] text-white transition-all hover:bg-red-deep"
+          class="hidden sm:inline-flex items-center btn-soft rounded-md px-4 py-2 text-sm font-bold uppercase tracking-[0.08em] transition-all"
         >
           Let's Connect
         </a>
@@ -184,51 +187,48 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
   <!-- Mobile menu -->
   <div
     id="mobile-menu"
-    class="hidden border-t border-stone-100 bg-surface lg:hidden"
+    class="hidden max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-stone-100 bg-surface lg:hidden"
     aria-label="Mobile navigation"
   >
     <nav class="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6">
       {
-        mainLinks.map(({ href, label }) => (
+        desktop.map(({ href, label }) => href ? (
           <a
             href={href}
             aria-current={isActive(href) ? 'page' : undefined}
             class:list={[
               'block rounded-md px-3 py-2 text-sm font-medium transition-colors',
               isActive(href)
-                ? 'bg-red text-white'
+                ? 'btn-soft'
                 : 'text-stone-700 hover:bg-stone-50 hover:text-ink',
             ]}
           >
             {label}
           </a>
+        ) : (
+          <div class="pt-1">
+            <p class="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-stone-600">{label}</p>
+            {menuOf(label).links.map((l) => (
+              <a
+                href={l.href}
+                class:list={[
+                  'block rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  pathname.startsWith(l.href)
+                    ? 'btn-soft'
+                    : 'text-stone-700 hover:bg-stone-50 hover:text-ink',
+                ]}
+              >
+                {l.label}
+              </a>
+            ))}
+          </div>
         ))
       }
-
-      <!-- Resources section in mobile -->
-      <div class="pt-1">
-        <p class="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-stone-400">Resources</p>
-        {
-          resourcesLinks.map(({ href, label }) => (
-            <a
-              href={href}
-              class:list={[
-                'block rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                pathname.startsWith(href)
-                  ? 'bg-red text-white'
-                  : 'text-stone-700 hover:bg-stone-50 hover:text-ink',
-              ]}
-            >
-              {label}
-            </a>
-          ))
-        }
-      </div>
 
       <!-- CTA in mobile menu -->
       <a
         href="/contact/"
-        class="mt-4 block rounded-md bg-red px-4 py-2 text-center text-sm font-bold uppercase tracking-[0.08em] text-white transition-all hover:bg-red-deep"
+        class="mt-4 block btn-soft rounded-md px-4 py-2 text-center text-sm font-bold uppercase tracking-[0.08em] transition-all"
       >
         Let's Connect
       </a>
@@ -269,31 +269,42 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
       });
     });
 
-    // Resources dropdown menu
-    const resourcesBtn = document.getElementById('resources-menu-btn');
-    const resourcesMenu = document.getElementById('resources-menu');
-    const resourcesChevron = document.getElementById('resources-chevron');
-
-    resourcesBtn?.addEventListener('click', () => {
-      const isHidden = resourcesMenu?.classList.contains('hidden');
-      if (isHidden) {
-        resourcesMenu?.classList.remove('hidden');
-        resourcesChevron?.classList.add('rotate-180');
-        resourcesBtn.setAttribute('aria-expanded', 'true');
-      } else {
-        resourcesMenu?.classList.add('hidden');
-        resourcesChevron?.classList.remove('rotate-180');
-        resourcesBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    // Close dropdown when a link is clicked
-    document.querySelectorAll('#resources-menu a').forEach((link) => {
-      link.addEventListener('click', () => {
-        resourcesMenu?.classList.add('hidden');
-        resourcesChevron?.classList.remove('rotate-180');
-        resourcesBtn?.setAttribute('aria-expanded', 'false');
+    // Publishing and Resources dropdowns: click or tap, Enter / Space, arrow keys, Escape; one open at a time.
+    const navMenus = [...document.querySelectorAll<HTMLElement>('[data-nav-menu]')].map((box) => {
+      const btn = box.querySelector('button')!;
+      const list = box.querySelector('ul')!;
+      const links = [...list.querySelectorAll('a')];
+      const isOpen = () => !list.classList.contains('hidden');
+      const set = (on: boolean) => {
+        list.classList.toggle('hidden', !on);
+        btn.querySelector('svg')?.classList.toggle('rotate-180', on);
+        btn.setAttribute('aria-expanded', String(on));
+      };
+      btn.addEventListener('click', () => {
+        const on = !isOpen();
+        for (const m of navMenus) m.set(false);
+        set(on);
       });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen()) {
+          set(false);
+          btn.focus();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen()) btn.click();
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          const now = links.indexOf(document.activeElement as HTMLAnchorElement);
+          links[now < 0 ? (step > 0 ? 0 : links.length - 1) : (now + step + links.length) % links.length].focus();
+        }
+      });
+      box.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !box.contains(e.relatedTarget as Node)) set(false);
+      });
+      for (const a of links) a.addEventListener('click', () => set(false));
+      return { box, set };
+    });
+    document.addEventListener('click', (e) => {
+      for (const m of navMenus) if (!m.box.contains(e.target as Node)) m.set(false);
     });
   }
 

@@ -8,8 +8,10 @@ interface Props {
 	faqs: { q: string; a: string }[];
 	/** Small line above the heading; '' = none. */
 	eyebrow?: string;
+	/** 'cards' = numbered, clearly clickable questions (/publish-your-new-book/, Kevin note 153; the 2027 pages, 2026-12-31). */
+	variant?: 'plain' | 'cards';
 }
-const { heading, faqs, eyebrow = 'Questions' } = Astro.props;
+const { heading, faqs, eyebrow = 'Questions', variant = 'plain' } = Astro.props;
 const schema = {
 	'@context': 'https://schema.org',
 	'@type': 'FAQPage',
@@ -21,7 +23,7 @@ const schema = {
 };
 ---
 
-<section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8" aria-labelledby="faq-heading">
+{variant === 'plain' && <section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8" aria-labelledby="faq-heading">
 	<div class="max-w-3xl mx-auto">
 		<div class="text-center mb-10">
 			{eyebrow && <p class="eyebrow eyebrow-red mb-3">{eyebrow}</p>}
@@ -37,4 +39,46 @@ const schema = {
 		</div>
 	</div>
 	<script type="application/ld+json" set:html={JSON.stringify(schema)} />
-</section>
+</section>}
+
+{variant === 'cards' && <section class="faqc px-6 py-12 lg:px-8 lg:py-20" aria-labelledby="faq-heading">
+	<div class="mx-auto max-w-4xl">
+		{eyebrow && <p class="eyebrow mb-3 text-center" style="color:#8a6116">{eyebrow}</p>}
+		<h2 id="faq-heading" class="faqc-h">{heading}</h2>
+		<div class="mt-9 grid gap-4">
+			{faqs.map(({ q, a }, i) => (
+				<details class="faqc-item" open={i === 0}>
+					<summary><span class="faqc-n" aria-hidden="true">{i + 1}</span>{' '}<span class="faqc-q">{q}</span><span class="faqc-x" aria-hidden="true"></span></summary>
+					<p class="faqc-a">{a}</p>
+				</details>
+			))}
+		</div>
+	</div>
+	<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+</section>}
+
+<style>
+	.faqc { background: #fff; }
+	.faqc-h { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.9rem, 3.8vw, 3.1rem); line-height: 1.15; color: #1a1714; text-wrap: balance; }
+	.faqc-item { border: 1px solid #d6cfc6; border-radius: 16px; background: #faf8f5; box-shadow: 0 6px 18px rgb(26 23 20 / .08); transition: transform .2s, box-shadow .2s, border-color .2s; }
+	.faqc-item:hover, .faqc-item[open] { border-color: #8a6116; }
+	.faqc-item:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgb(26 23 20 / .18); }
+	.faqc-item summary { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border-radius: 13px; cursor: pointer; list-style: none; }
+	.faqc-item summary::-webkit-details-marker { display: none; }
+	.faqc-item summary:focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+	.faqc-n { flex: none; width: 46px; text-align: center; color: #8a6116; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; line-height: 1; font-variant-numeric: lining-nums; }
+	.faqc-q { flex: 1; font-size: 1.2rem; font-weight: 700; line-height: 1.35; color: #1a1714; }
+	.faqc-x { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #1a1714; }
+	.faqc-x::before, .faqc-x::after { content: ''; position: absolute; top: 50%; left: 50%; width: 16px; height: 3px; border-radius: 2px; background: #fff; transform: translate(-50%, -50%); }
+	.faqc-x::after { transform: translate(-50%, -50%) rotate(90deg); }
+	.faqc-item[open] .faqc-x::after { display: none; }
+	.faqc-a { padding: 0 1.25rem 1.3rem 5rem; font-size: 1.1rem; line-height: 1.6; color: #44403c; }
+	@media (max-width: 639px) {
+		.faqc-item summary { gap: .75rem; padding: .85rem; }
+		.faqc-n { width: 30px; font-size: 2rem; }
+		.faqc-q { font-size: 1.08rem; }
+		.faqc-x { width: 32px; height: 32px; }
+		.faqc-a { padding: 0 1rem 1.1rem; }
+	}
+	@media (prefers-reduced-motion: reduce) { .faqc-item { transition: none; } .faqc-item:hover { transform: none; } }
+</style>
