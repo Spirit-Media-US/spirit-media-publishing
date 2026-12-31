@@ -37884,7 +37884,7 @@
 					},
 					{
 						"q": "When does Make Me Feel Important ship?",
-						"a": "The release date is January 7, 2027. Pre-order the paperback or hardback here now: your payment is taken when you order, and your copy ships when the book is released."
+						"a": "The release date is January 1, 2027. Pre-order the paperback or hardback here now: your payment is taken when you order, and your copy ships when the book is released."
 					},
 					{
 						"q": "Is the book only for Christians?",
@@ -37913,7 +37913,7 @@
 				"language": "en",
 				"publisher": "Spirit Media Publishing",
 				"lccn": "2026970371",
-				"pub_date": "2027-01-07",
+				"pub_date": "2027-01-01",
 				"url": "https://spiritmediapublishing.com/books/make-me-feel-important/",
 				"_source": "Metadata sheet projects/make-me-feel-important/specsheet/sheet.json (Google Doc 1c-lxOcx-es_vWT9YBanYGWxfRycd9JvS75Fxb1A3Rkw): title, subtitle, copy, bio, chapters, ISBNs, LCCN, trim, target pub 2027-01-07. Page + pre-order: Kevin 2026-11-24 ~18:5xZ \"I need a preorder page for MMFI\". Prices in book-skus.json only: PB 19.99 / HB 29.99, approved Kevin 2026-11-24 (kevin-decisions L2897 \"Leave prices at $19.99 and $29.99 Leave pre-order on.\").",
 				"page": {
@@ -37921,7 +37921,7 @@
 						"eyebrow": "By Jim Matuga",
 						"audience_line": "For business owners, sales teams, ministry and nonprofit leaders, and anyone who serves people.",
 						"tagline": "People don't remember what you sold them. They remember whether you made them feel important.",
-						"offer_line": "Pre-order now in paperback and hardback. Releasing: January 7, 2027.",
+						"offer_line": "Pre-order now in paperback and hardback. Releasing: January 1, 2027.",
 						"offer_cta": "Reserve your copy today"
 					},
 					"audience": {
@@ -37950,7 +37950,7 @@
 						"Author": "Jim Matuga",
 						"Publisher": "Spirit Media Publishing",
 						"Language": "English",
-						"Releasing": "January 7, 2027",
+						"Releasing": "January 1, 2027",
 						"Trim size": "6 x 9 inches",
 						"Paperback ISBN": "979-8-89307-562-5",
 						"Hardback ISBN": "979-8-89307-563-2",
@@ -37973,7 +37973,7 @@
 						{
 							"h2": "Pre-order the paperback or hardback",
 							"paras": [
-								"Make Me Feel Important is available to pre-order now in paperback and hardback, with free shipping in the US. Your payment is taken when you order, and your book ships at release. Releasing January 7, 2027. You will receive an order confirmation by email straight away."
+								"Make Me Feel Important is available to pre-order now in paperback and hardback, with free shipping in the US. Your payment is taken when you order, and your book ships at release. Releasing January 1, 2027. You will receive an order confirmation by email straight away."
 							]
 						}
 					],
@@ -38006,7 +38006,7 @@
 						},
 						{
 							"q": "When does Make Me Feel Important ship?",
-							"a": "The release date is January 7, 2027. Pre-order the paperback or hardback here now: your payment is taken when you order, and your copy ships when the book is released."
+							"a": "The release date is January 1, 2027. Pre-order the paperback or hardback here now: your payment is taken when you order, and your copy ships when the book is released."
 						},
 						{
 							"q": "Is the book only for Christians?",
