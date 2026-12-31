@@ -1,0 +1,34 @@
+---
+// Everything the page owes its sources, in one quiet closed line at the very end of <main> (Kevin 2026-12-31: "Way too much
+// credits"). Song credit, owner, licensed-lyrics link, photo credit of the top, sources (once each, by address), links, disclaimer.
+import Credit from './Credit.astro';
+
+const { h, credits } = Astro.props;
+const uniq = (list) => [...new Map(list.map((l) => [l.url, l])).values()];
+const sources = uniq([
+	...h.songs.flatMap((s) => s.sources),
+	...h.timeline.flatMap((e) => (e.source ? [e.source] : [])),
+	...h.sources,
+]);
+---
+
+<section class="yf cs" aria-label="Credits and sources">
+	<details>
+		<summary>Credits and sources</summary>
+		{h.songs.map((s) => (
+			<p>&ldquo;{s.title}&rdquo;{credits(s) && <>: {credits(s)}</>}{s.lyricsUrl && <> · <a href={s.lyricsUrl} rel="noopener">{s.lyricsLabel ?? 'Licensed lyrics'}</a></>}</p>
+		))}
+		{h.photo && <p><Credit photo={h.photo} /> (top of the page). Some photos on this page are cropped to fit.</p>}
+		{sources.length > 0 && <p>Sources: {sources.map((l, i) => <>{i > 0 && ' · '}<a href={l.url} rel="noopener">{l.label}</a></>)}</p>}
+		{h.officialLinks.length > 0 && <p>Official links: {h.officialLinks.map((l, i) => <>{i > 0 && ' · '}<a href={l.url} rel="noopener">{l.label}</a></>)}</p>}
+		<p>An honor given by Spirit Media Publishing. No affiliation with, or endorsement by, any honoree is implied.</p>
+	</details>
+</section>
+
+<style>
+	.cs { padding: 1.25rem 1.5rem; font-size: 0.875rem; line-height: 1.65; color: var(--color-stone-700); }
+	details { max-width: 72rem; margin-inline: auto; }
+	summary { cursor: pointer; width: fit-content; padding-block: 0.4rem; }
+	p { margin-top: 0.6rem; }
+	a { text-decoration: underline; text-underline-offset: 3px; }
+</style>

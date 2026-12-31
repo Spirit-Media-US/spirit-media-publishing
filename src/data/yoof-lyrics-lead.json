@@ -1,0 +1,191 @@
+{
+	"gloria-gaither": {
+		"lead": ["It's beginning to rain;", "hear the voice of the Father saying"],
+		"stanzas": [["It's beginning to rain;", "hear the voice of the Father saying"]],
+		"father": "hear the voice of the Father saying"
+	},
+	"cory-asbury": {
+		"lead": ["Lay your burdens down", "Here in the Father's house"],
+		"stanzas": [
+			["And failure won't define me", "'Cause that's what my Father does"],
+			["Lay your burdens down", "Here in the Father's house"]
+		],
+		"father": "Here in the Father's house"
+	},
+	"pat-barrett": {
+		"lead": ["You're a good, good Father", "It's who You are"],
+		"stanzas": [["You're a good, good Father", "It's who You are"]],
+		"father": "You're a good, good Father"
+	},
+	"jonathan-david-helser": {
+		"lead": ["I am surrounded by the arms of a Father"],
+		"stanzas": [
+			["I am surrounded by the arms of a Father", "I am surrounded by songs of deliverance"],
+			["I'm no longer a slave to fear", "I am a child of God"]
+		],
+		"father": "I am surrounded by the arms of a Father"
+	},
+	"jenn-johnson": {
+		"lead": ["Our Father in Heaven", "Hallowed be Your name"],
+		"stanzas": [["Our Father in Heaven", "Hallowed be Your name"]],
+		"father": "Our Father in Heaven"
+	},
+	"cody-carnes": {
+		"lead": ["I run to the Father", "I fall into grace"],
+		"stanzas": [["I run to the Father", "I fall into grace"]],
+		"father": "I run to the Father"
+	},
+	"don-moen": {
+		"lead": ["Our Father", "Hear us from Heaven"],
+		"stanzas": [["Our Father", "Hear us from Heaven"]],
+		"father": "Our Father"
+	},
+	"ryan-ellis": {
+		"lead": ["And Your spirit guides me", "To the heart of the Father"],
+		"stanzas": [["And Your spirit guides me", "To the heart of the Father"]],
+		"father": "To the heart of the Father"
+	},
+	"chandler-moore": {
+		"lead": ["I have a father who loves me just the way I am"],
+		"stanzas": [["I have a father who loves me just the way I am"]],
+		"father": "I have a father who loves me just the way I am"
+	},
+	"stuart-townend": {
+		"lead": ["How deep the Father's love for us,", "How vast beyond all measure,"],
+		"stanzas": [
+			[
+				"How deep the Father's love for us,",
+				"How vast beyond all measure,",
+				"That He should give His only Son",
+				"To make a wretch His treasure."
+			]
+		],
+		"father": "How deep the Father's love for us,"
+	},
+	"dante-bowe": {
+		"lead": ["Abba, I belong to You"],
+		"stanzas": [["You're my reality", "Abba, I belong to You"]],
+		"father": "Abba, I belong to You"
+	},
+	"melissa-helser": {
+		"lead": ["I am surrounded by the arms of a Father"],
+		"stanzas": [
+			["I am surrounded by the arms of a Father", "I am surrounded by songs of deliverance"],
+			["I'm no longer a slave to fear", "I am a child of God"]
+		],
+		"father": "I am surrounded by the arms of a Father"
+	},
+	"elijah-oyelade": {
+		"lead": ["This is the way You Father me", "I love the way You Father me"],
+		"stanzas": [["This is the way You Father me", "I love the way You Father me"]],
+		"father": "This is the way You Father me"
+	},
+	"tony-brown": {
+		"lead": ["You're a good, good Father", "It's who You are"],
+		"stanzas": [["You're a good, good Father", "It's who You are"]],
+		"father": "You're a good, good Father"
+	},
+	"mack-brock": {
+		"lead": ["I am loved", "Father I'm loved by You"],
+		"stanzas": [["I am loved", "Father I'm loved by You"]],
+		"father": "Father I'm loved by You"
+	},
+	"brian-johnson": {
+		"lead": ["I've known You as a father", "I've known You as a friend"],
+		"stanzas": [["I've known You as a father", "I've known You as a friend"]],
+		"father": "I've known You as a father"
+	},
+	"forrest-frank": {
+		"lead": ["In my Father's house", "He's got room for you and me"],
+		"stanzas": [["In my Father's house", "He's got room for you and me"]],
+		"father": "In my Father's house"
+	},
+	"matt-maher": {
+		"lead": ["I run to the Father", "I fall into grace"],
+		"stanzas": [["I run to the Father", "I fall into grace"]],
+		"father": "I run to the Father"
+	},
+	"eddie-james": {
+		"lead": ["Abba, Abba,", "I have a Father who really loves me"],
+		"stanzas": [["Abba, Abba,", "I have a Father who really loves me"]],
+		"father": "I have a Father who really loves me",
+		"credit": "Eddie James, © 2015 Maize Music (BMI)"
+	},
+	"chris-tomlin": {
+		"lead": ["Praise the Father, Praise the Son", "Praise the Spirit, Three in One"],
+		"stanzas": [["Praise the Father, Praise the Son", "Praise the Spirit, Three in One"]],
+		"father": "Praise the Father, Praise the Son"
+	},
+	"aodhan-king": {
+		"lead": ["Oh Father God", "I need You now"],
+		"stanzas": [["Oh Father God", "I need You now", "More than anything"]],
+		"father": "Oh Father God"
+	},
+	"ethan-hulse": {
+		"lead": ["Lay your burdens down", "Here in the Father's house"],
+		"stanzas": [
+			["And failure won't define me", "'Cause that's what my Father does"],
+			["Lay your burdens down", "Here in the Father's house"]
+		],
+		"father": "Here in the Father's house"
+	},
+	"bill-gaither": {
+		"lead": ["It's beginning to rain;", "hear the voice of the Father saying"],
+		"stanzas": [["It's beginning to rain;", "hear the voice of the Father saying"]],
+		"father": "hear the voice of the Father saying"
+	},
+	"joth-hunt": {
+		"lead": ["Abba Father,", "Your love is never-ending"],
+		"stanzas": [["Abba Father,", "Your love is never-ending"]],
+		"father": "Abba Father,",
+		"credit": "Joth Hunt, Andy Harrison, Sam Evans, BJ Pridham"
+	},
+	"covie": {
+		"lead": ["for coming here to draw me near", "to the Father's Heart"],
+		"stanzas": [["for coming here to draw me near", "to the Father's Heart"]],
+		"father": "to the Father's Heart"
+	},
+	"abbie-gamboa": {
+		"lead": ["Oh Father God", "I need You now"],
+		"stanzas": [["Oh Father God", "I need You now", "More than anything"]],
+		"father": "Oh Father God"
+	},
+	"brooke-ligertwood": {
+		"lead": ["Our Father", "Hallowed be Your Name"],
+		"stanzas": [["Our Father", "Hallowed be Your Name", "Forever our God be exalted"]],
+		"father": "Our Father"
+	},
+	"josh-baldwin": {
+		"lead": ["Our Father in heaven", "Give us Your daily presence"],
+		"stanzas": [
+			[
+				"Our Father in heaven",
+				"Give us Your daily presence",
+				"Our Father in heaven",
+				"All we want is You"
+			]
+		],
+		"father": "Our Father in heaven"
+	},
+	"dave-kull": {
+		"lead": ["Come to the Father's house", "Come, look at what He's done for you"],
+		"stanzas": [["Come to the Father's house", "Come, look at what He's done for you"]],
+		"father": "Come to the Father's house"
+	},
+	"don-hamilton": {
+		"lead": ["Abba Father You are good", "Abba Father You are kind to me"],
+		"stanzas": [["Abba Father You are good", "Abba Father You are kind to me"]],
+		"father": "Abba Father You are good"
+	},
+	"phil-wickham": {
+		"lead": ["All praise to God the Father", "All praise to Christ the Son"],
+		"stanzas": [
+			[
+				"All praise to God the Father",
+				"All praise to Christ the Son",
+				"All praise to the Holy Spirit"
+			]
+		],
+		"father": "All praise to God the Father"
+	}
+}

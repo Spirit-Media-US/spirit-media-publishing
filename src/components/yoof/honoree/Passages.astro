@@ -1,0 +1,106 @@
+---
+// Three Father's Heart Bible passages that support this page's lyrics, right after the Thank You section, in Divine Voice
+// Color (Kevin 2026-12-31). Data: src/data/yoof-passages.json; words and colour runs = the live reader, written by
+// claude-config/jobs/year-of-our-father/dvc-runs.py. Colours = the reader's own (community ChapterReader.astro).
+import passages from '../../../data/yoof-passages.json';
+import { firstName } from '../../../lib/yoof.mjs';
+import VoiceChips from '../../VoiceChips.astro';
+import { extraFor, wroteLyrics } from './extra.mjs';
+
+const { h } = Astro.props;
+const song = h.songs[0].title;
+const { names } = extraFor(h.slug);
+// "Gloria's Lyrics" (Kevin note #57, 2026-12-31); someone who sings another writer's song gets "Song Lyrics".
+const lyricLabel = wroteLyrics(h.slug) ? `${firstName(h.name)}'s Lyrics` : 'Song Lyrics';
+// The reader restarts quotation marks at each verse; the outer marks go, the words stay exactly as they are.
+// A closing mark stays when it closes a quotation that opens inside the passage (Galatians 4:6).
+const count = (t) => (t.match(/["“”]/g) ?? []).length;
+const tidy = (runs) => {
+	const all = runs
+		.map((r) => r[1])
+		.join('')
+		.trim();
+	const opens = /^["“]/.test(all);
+	const closes = opens || count(all) % 2 === 1;
+	return runs
+		.map(([who, t], i) => {
+			let x = t;
+			if (i === 0) x = x.replace(/^["“\s]+/, '');
+			if (i === runs.length - 1 && closes) x = x.replace(/["”\s]+$/, '');
+			return { who, x };
+		})
+		.filter((r) => r.x);
+};
+// Quotation marks only, set in the data: "marks" = [from, to] pairs where joined verses restart or leave a mark open (then tidy is
+// skipped); "before" / "after" = an ellipsis, or the closing mark of a quotation that runs on past the passage. FHB words never change.
+const partsOf = (p) => {
+	const parts = p.marks
+		? p.runs.map(([who, x]) => ({ who, x: p.marks.reduce((s, [a, b]) => s.replace(a, b), x) }))
+		: tidy(p.runs);
+	if (p.before) parts.unshift({ who: null, x: p.before });
+	if (p.after) parts.push({ who: parts.at(-1).who, x: p.after });
+	return parts;
+};
+const list = (passages[h.slug] ?? []).map((p) => ({
+	...p,
+	parts: partsOf(p),
+	line:
+		p.lyric.toLowerCase() === song.toLowerCase()
+			? `“${p.lyric}”`
+			: p.lyric.replace(/^[“"]|[,.”"]+$/g, ''),
+}));
+---
+
+{list.length > 0 && (
+	<section class="yf-cream yf-sec" id="our-fathers-heart">
+		<div class="ps">
+			<h2 class="yf-h">{names ? 'How this song names our Father' : "Read our Father's heart behind the song"}</h2>
+			{names && <p class="names">{names}</p>}
+			{/* Our FATHER / SON / SPIRIT blocks; in the sentence ONLY the colour words carry colour (Kevin notes #55, #56). */}
+			<div class="chips"><VoiceChips size="1.15rem" class="mb-0" /></div>
+			<p class="key">In the Father's Heart Bible™, <a href="https://fathersheartbible.com/divine-voice-color/" aria-label="Divine Voice™ Color, on FathersHeartBible.com">Divine Voice™ Color</a> shows who is speaking: our Father in <span class="father">blue</span>, the Son in <span class="son">red</span> and the Spirit in <span class="spirit">purple</span>.</p>
+			<ul>
+				{list.map((p) => (
+					<li>
+						<h3>{p.label ?? lyricLabel}</h3>
+						<p class:list={['ly', { mid: p.line.length > 24 && p.line.length < 45 }]}>{p.line}</p>
+						<p class="rf">{p.ref} (FHB)</p>
+						<blockquote cite={p.url}>{p.parts.map((r) => (r.who ? <span class={r.who}>{r.x}</span> : r.x))}</blockquote>
+						<p class="go"><a href={p.url}>Read {p.ref} in the Father's Heart Bible<span class="xsite-sr"> on fathersheartbible.com</span></a></p>
+						<p class="nt">{p.note}</p>
+					</li>
+				))}
+			</ul>
+		</div>
+	</section>
+)}
+
+<style>
+	.ps { max-width: 72rem; margin-inline: auto; }
+	.yf-h, .key { text-align: center; }
+	.chips { margin-top: 1.5rem; }
+	@media (max-width: 480px) { .chips :global(span) { font-size: 0.95rem !important; padding: 0.45rem 0.8rem !important; } }
+	.key { margin: 1rem auto 0; max-width: 46rem; font-size: 1.05rem; line-height: 1.6; color: #44403c; }
+	.names { margin: 1.25rem auto 0; max-width: 50rem; font-size: 1.15rem; line-height: 1.7; color: var(--color-ink-soft); }
+	.key a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+	.key span { font-weight: 700; font-size: 1.19rem; }
+	.father { color: #2563eb; }
+	.son { color: #c8102e; }
+	.spirit { color: #6a3fa0; }
+	ul { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.5rem; }
+	li { display: flex; flex-direction: column; background: #fff; border-radius: 0.75rem; padding: 1.75rem 1.6rem; }
+	h3 { font-weight: 700; font-size: 1rem; line-height: 1.4; color: var(--color-ink-soft); }
+	.ly { margin-top: 0.2rem; font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 1.2rem; line-height: 1.35; color: #8a5a0b; }
+	blockquote { margin: 0.35rem 0 0; padding: 0; border: 0; font-size: 1.08rem; line-height: 1.65; color: var(--color-ink-soft); }
+	.rf { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-weight: 700; color: var(--color-ink-soft); }
+	.go { margin-top: 0.8rem; font-weight: 700; }
+	.go a { color: #9b2d20; text-decoration: underline; text-underline-offset: 4px; display: inline-block; padding-block: 0.25rem; }
+	.nt { margin-top: 0.5rem; line-height: 1.6; color: #44403c; }
+	/* Kevin note #68: label, lyric (two lines), divider + reference, Scripture, link and footnote each start on one line across */
+	@media (min-width: 900px) {
+		ul { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(6, auto); row-gap: 0; }
+		li { display: grid; grid-row: span 6; grid-template-rows: subgrid; }
+		.ly { min-height: 2.7em; text-wrap: balance; }
+		.ly.mid { max-width: 12em; }
+	}
+</style>

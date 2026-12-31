@@ -1,0 +1,169 @@
+---
+import tony from '../../data/yoof-extra/tony-brown.json';
+import lyricWords from '../../data/yoof-lyrics-lead.json';
+import { BASE, monthDay } from '../../lib/yoof.mjs';
+// Calendar card, ONE form for every honoree (Kevin 2026-12-31 notes 64-66): the lyric across the top between music notes,
+// then a square photo with nothing over it, then date, name and song. Photo credits are in the page's Photo credits line.
+// No photo yet = a plain colour panel: never an icon, microphone or drawn art where the person should be (Kevin L5714).
+import { CARD_EMBED_ID, cardSquare } from './images.mjs';
+import { PALETTES } from './songart.mjs';
+
+// live = false: the page is not public yet, so only the name and date show, without a link.
+const { h, motif = 'record', live = true } = Astro.props;
+// The honoree's checked phrase; `card` = the two whose phrase is used on the hub only.
+const words = (lyricWords as Record<string, { lead?: string[]; card?: string[] }>)[h.slug];
+const lyric: string[] = words?.lead ?? words?.card ?? [];
+if (live && !lyric.length)
+	throw new Error(
+		`[yoof] ${h.slug} has no lyric for its calendar card (src/data/yoof-lyrics-lead.json)`,
+	);
+const id = (CARD_EMBED_ID as Record<string, string>)[h.slug];
+const embed = h.photo
+	? undefined
+	: (tony.embeds.find((e) => id && e.html.includes(id)) ?? h.cardEmbed);
+const colour = (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0];
+---
+
+{live ? (
+	<article class="hc">
+		<p class="hc-lyric">
+			<svg class="hc-note" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="18" rx="5" ry="3.6" transform="rotate(-20 8 18)" /><path d="M11.6 17V3h1.6c.5 3 5 4 4.6 8.5-1-2.5-3-3-4.6-3.2V17z" /></svg>
+			<b>{lyric.map((l, i) => <span>{i === 0 && '“'}{l}{i === lyric.length - 1 && '”'}</span>)}</b>
+			<svg class="hc-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 21 3v13h-1.8V8L9.8 9.8V19H8z" /><ellipse cx="6" cy="19" rx="4" ry="2.9" transform="rotate(-20 6 19)" /><ellipse cx="17.2" cy="16.5" rx="4" ry="2.9" transform="rotate(-20 17.2 16.5)" /></svg>
+		</p>
+		<div class="hc-photo" style={`background:${colour}`}>
+			{h.photo ? (
+				<img src={cardSquare(h.slug, h.photo)} alt={h.photo.alt} width="600" height="600" loading="lazy" decoding="async" />
+			) : embed && (
+				<>
+					<div class="hc-embed" set:html={embed.html} inert />
+					<span class="sr-only">{embed.caption}</span>
+				</>
+			)}
+		</div>
+		<div class="hc-text">
+			<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
+			<h3 class="font-serif text-lg font-bold leading-tight text-white sm:text-xl"><a class="hc-link" href={`${BASE}${h.slug}/`}>{h.name}</a></h3>
+			<p class="mt-1 text-[0.83rem] leading-snug text-white sm:text-base">"{h.songs[0].title}"</p>
+		</div>
+	</article>
+) : (
+	<article class="hc hc-wait" style={`background:${colour}`}>
+		<div class="hc-text">
+			<time datetime={h.date} class="block text-sm font-bold text-[#ffd98a]">{monthDay(h.date)}</time>
+			<h3 class="font-serif text-lg font-bold leading-tight text-white sm:text-xl">{h.name}</h3>
+		</div>
+	</article>
+)}
+
+<style>
+	.hc {
+		position: relative;
+		display: flex;
+		height: 100%;
+		flex-direction: column;
+		overflow: hidden;
+		border-radius: 0.9rem;
+		background: var(--color-ink-soft);
+		box-shadow: 0 10px 26px -14px rgb(26 23 20 / 0.55);
+	}
+	.hc-wait {
+		min-height: 16rem;
+		justify-content: flex-end;
+	}
+	.hc-wait .hc-text {
+		flex: none;
+	}
+	.hc-lyric {
+		position: relative;
+		display: flex;
+		height: 9rem;
+		align-items: center;
+		justify-content: center;
+		padding: 1.3rem 0.35rem;
+		background: #fff3dc;
+		color: var(--color-ink);
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		font-style: italic;
+		font-weight: 700;
+		line-height: 1.24;
+		text-align: center;
+		word-spacing: 0.06em;
+	}
+	.hc-lyric span {
+		display: block;
+		text-wrap: balance;
+	}
+	.hc-note {
+		position: absolute;
+		top: 0.45rem;
+		left: 0.5rem;
+		width: 1.05rem;
+		height: 1.05rem;
+		fill: var(--color-red);
+		opacity: 0.7;
+	}
+	.hc-note:last-child {
+		inset: auto 0.5rem 0.45rem auto;
+	}
+	.hc-photo {
+		position: relative;
+		aspect-ratio: 1;
+		overflow: hidden;
+	}
+	.hc-photo img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.6s ease;
+	}
+	.hc:hover .hc-photo img {
+		transform: scale(1.04);
+	}
+	.hc-embed {
+		position: absolute;
+		inset: -1.25rem 0 0; /* Getty prints a one-line label above its picture: cropped too, the credit is in Photo credits */
+	}
+	.hc-text {
+		flex: 1;
+		min-height: 7.7rem;
+		padding: 0.6rem 0.55rem 0.7rem;
+	}
+	.hc-text a.hc-link {
+		color: #fff;
+	}
+	/* the whole card is the link */
+	.hc-text a::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+	}
+	.hc:has(a:focus-visible) {
+		outline: 3px solid var(--color-red);
+		outline-offset: 3px;
+	}
+	@media (min-width: 640px) {
+		.hc-lyric {
+			height: 10rem;
+			padding: 1.4rem 0.6rem;
+			font-size: 1.3rem;
+		}
+		.hc-note {
+			width: 1.35rem;
+			height: 1.35rem;
+		}
+		.hc-text {
+			min-height: 6.6rem;
+			padding: 0.8rem 1rem 1rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hc-photo img {
+			transition: none;
+		}
+		.hc:hover .hc-photo img {
+			transform: none;
+		}
+	}
+</style>

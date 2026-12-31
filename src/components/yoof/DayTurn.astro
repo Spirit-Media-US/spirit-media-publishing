@@ -1,0 +1,27 @@
+---
+// Changes a page's words when its day comes, at 00:00 US Eastern in the reader's browser, without a rebuild.
+// day = the honoree's date; pairs = [words before the day, words from the day on]. Rendered only while the day is ahead.
+// The page's own HTML, description and schema change with the next build.
+const { day, pairs } = Astro.props;
+---
+
+<script type="application/json" id="day-turn" data-day={day} set:html={JSON.stringify(pairs).replace(/</g, '\\u003c')} />
+<script>
+	import { easternToday, turnWords } from '../../lib/yoof.mjs';
+	const data = document.querySelector<HTMLElement>('#day-turn');
+	const main = document.querySelector('main');
+	function turn() {
+		if (!data?.dataset.day || !main || easternToday() < data.dataset.day) return;
+		const pairs = JSON.parse(data.textContent ?? '[]');
+		data.remove();
+		document.removeEventListener('visibilitychange', turn);
+		const walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+		while (walk.nextNode()) {
+			const n = walk.currentNode;
+			const now = turnWords(n.nodeValue ?? '', pairs);
+			if (now !== n.nodeValue) n.nodeValue = now;
+		}
+	}
+	turn();
+	document.addEventListener('visibilitychange', turn);
+</script>

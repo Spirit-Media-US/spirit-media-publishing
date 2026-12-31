@@ -1,0 +1,54 @@
+{
+	"pronoun": "he",
+	"answer": "Pat Barrett is a worship leader and songwriter from Atlanta who led worship with Housefires and now sings with Sons of Sunday. \"Good Good Father\" tells our Father who He is, good and perfect in His ways, and then tells us who we are: people He loves.",
+	"quote": {
+		"text": "What's he like? When we read the words of Jesus he always oriented us towards that 'father' language.",
+		"context": "in a Cross Rhythms interview with Jonathan Bellamy, talking about \"Good Good Father\"",
+		"sourceLabel": "Cross Rhythms interview with Pat Barrett",
+		"sourceUrl": "https://www.crossrhythms.co.uk/articles/music/Pat_Barrett_The_Good_Good_Father_man_now_recording_for_Chris_Tomlins_label/63346/p1"
+	},
+	"names": "The song says \"Father\" and puts the same small word in front of it twice: good. Jesus reasons the same way in Matthew 7, starting with ordinary parents and ending with our Father in heaven. Deuteronomy 32 calls Him a Rock who does no wrong, so His goodness does not change with the day. Isaiah 49 goes further than any parent can, even a nursing mother. Together they show a Father whose goodness is steady, close and personal, and that is the Father the chorus sings to.",
+	"moreLines": [
+		{
+			"song": "My Father's Business",
+			"lines": ["Purify our hearts to do our Father’s business", "Let our worship only be for You"],
+			"credit": "Pat Barrett, Chris Davenport and Jonathan Smith, 2025 · CCLI #7255764",
+			"sourceUrl": "https://www.worshiptogether.com/songs/my-fathers-business-pat-barrett/"
+		},
+		{
+			"song": "In Your House",
+			"lines": ["At the table of my Father", "Nowhere else I'd rather be"],
+			"credit": "Pat Barrett, Cody Carnes and Tiffany Hudson, 2026 · CCLI #7299452",
+			"sourceUrl": "https://www.worshiptogether.com/songs/in-your-house-pat-barrett-tiffany-hudson/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/b3f2f36cd9e4d248edd3f644369f037b22c82f08-2048x1366.jpg",
+			"alt": "Pat Barrett singing and playing an acoustic guitar on a dark stage",
+			"credit": "Pat Barrett",
+			"creditUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"sourceUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"caption": "Pat Barrett on the I’ve Got A Fire Tour in Milwaukee",
+			"origin": "https://www.patbarrettmusic.com/hubfs/noah_pat_261105_slx-11.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/6c7bff2214ff64cd498efc3987395d59029e4c47-2048x1366.jpg",
+			"alt": "Pat Barrett in a cap, playing guitar at a microphone in a hall of empty seats",
+			"credit": "Pat Barrett",
+			"creditUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"sourceUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"caption": "Pat Barrett at the microphone on the I’ve Got A Fire Tour, Milwaukee",
+			"origin": "https://www.patbarrettmusic.com/hubfs/noah_pat_261105_therest-57.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/718d64d0d9676fa35604601008e95974e2f76de0-1366x2048.jpg",
+			"alt": "Black and white photo of Pat Barrett singing with a guitar above the heads of the crowd",
+			"credit": "Pat Barrett",
+			"creditUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"sourceUrl": "https://www.patbarrettmusic.com/tour/media/igaf/milwaukee",
+			"caption": "Pat Barrett leading the crowd in Milwaukee",
+			"origin": "https://www.patbarrettmusic.com/hubfs/noah_pat_261105_therest-81.jpg"
+		}
+	]
+}

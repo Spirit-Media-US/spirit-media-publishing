@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { couldMatch, firstScreen, firstSections, namesIn, subset } from './book-critical-css.mjs';
-import { FIRST_SCREEN_PAGES } from './first-screen-pages.mjs';
+import { FIRST_SCREEN_2027, FIRST_SCREEN_PAGES } from './first-screen-pages.mjs';
 
 const HTML =
 	'<body class="b"><header class="h lg:block"></header><main><section><h1 class="md:grid-cols-2 w-1.5" data-x>t</h1><form id="order"></form></section><section class="below"></section></main></body>';
@@ -69,4 +69,14 @@ test('every page listed in first-screen-pages.mjs is built and carries the copy;
 		assert.ok(has(f), f);
 	}
 	for (const f of ['index.html', 'about/index.html', 'bookstore/index.html', 'publishing/index.html']) assert.equal(has(f), false, f);
+});
+test('every built 2027 page carries the copy (without it Gloria Gaither jumped 0.64 on a phone)', () => {
+	const dist = path.resolve('dist');
+	const root = path.join(dist, '2027-the-year-of-our-father');
+	if (!fs.existsSync(root)) return;
+	for (const f of fs.readdirSync(root, { recursive: true }).filter((x) => x.endsWith('index.html') && !x.startsWith('preview'))) {
+		const rel = path.join('2027-the-year-of-our-father', f);
+		assert.match(rel, FIRST_SCREEN_2027);
+		assert.match(fs.readFileSync(path.join(dist, rel), 'utf8'), /<style data-first-screen>/, rel);
+	}
 });

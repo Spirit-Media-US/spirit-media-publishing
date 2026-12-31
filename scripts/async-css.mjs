@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { firstScreen, firstSections, namesIn, subset } from './book-critical-css.mjs';
-import { FIRST_SCREEN_PAGES } from './first-screen-pages.mjs';
+import { FIRST_SCREEN_2027, FIRST_SCREEN_PAGES } from './first-screen-pages.mjs';
 
 const DIST = path.resolve('dist');
 
@@ -40,7 +40,8 @@ let bytes = 0;
 for (const file of walk(DIST)) {
 	const before = fs.readFileSync(file, 'utf8');
 	const book = BOOK.test(file);
-	const other = FIRST_SCREEN_PAGES.includes(path.relative(DIST, file).split(path.sep).join('/'));
+	const rel = path.relative(DIST, file).split(path.sep).join('/');
+	const other = FIRST_SCREEN_PAGES.includes(rel) || FIRST_SCREEN_2027.test(rel);
 	const top = book ? firstScreen(before) : other ? firstSections(before) : null;
 	if ((book || other) && !top) throw new Error(`async-css: no first screen found in ${file}`);
 	const names = top && namesIn(top);

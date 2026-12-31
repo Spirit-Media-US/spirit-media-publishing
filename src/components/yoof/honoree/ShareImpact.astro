@@ -1,0 +1,293 @@
+---
+// "Share your own impact and say Thank you to {First}": the note form, then the approved notes (one heart each), then sharing
+// the page (Kevin notes #69, #74, 2026-12-31: no loose Like / Love for the page). A note appears only after approval.
+// BUILD-CHECK: HelpGetBible.astro (share menu + links) and nominate.astro (Turnstile form) read first.
+// NEAREST: HelpGetBible.astro; its share pattern and nominate.astro's form pattern are ported here.
+// NOT-REUSED-BECAUSE: HelpGetBible is about getting the Bible to the honoree and collects nothing.
+// APPROVED-BY: Kevin 2026-12-31 via brief claude-config/jobs/year-of-our-father/brief-share-20261231.md
+// API: functions/api/yoof-impact.js. No API or no bindings: the section still shows, the send button says "Not available yet".
+// Turnstile loads only when a reader starts to write. The two examples are plain sentence starters, never in schema.
+import { firstName } from '../../../lib/yoof.mjs';
+import { wroteLyrics } from './extra.mjs';
+
+const { h, url } = Astro.props;
+const first = firstName(h.name);
+const TURNSTILE_SITEKEY = '0x4AAAAAAG-yawKY6JST9CvZ'; // "SMP Forms" (public site key, same as nominate.astro)
+const heading = `Share your own impact and say Thank you to ${first}`;
+const text = `Join me in saying thank you to ${h.name} for pointing us to our Father with "${h.songs[0].title}."`;
+const enc = encodeURIComponent;
+// Never "this song" (Kevin note #70): the honoree's lyrics, or the song's title when someone else wrote it.
+const wrote = wroteLyrics(h.slug);
+const lyrics = wrote ? `${first}'s lyrics` : `“${h.songs[0].title}”`;
+const examples = [
+	`When I sing ${wrote ? `${lyrics},` : `“${h.songs[0].title},”`} I remember that our Father…`,
+	`${lyrics} helped me talk to our Father about…`,
+];
+---
+
+<section id="share-impact" class="yf-cream yf-sec" aria-labelledby="share-impact-heading" data-slug={h.slug} data-text={text} data-url={url} data-sitekey={TURNSTILE_SITEKEY}>
+	<div class="in">
+		<h2 id="share-impact-heading" class="yf-h">{heading}</h2>
+
+		<form novalidate>
+			<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
+			<label for="si-text" class="q">How did {lyrics} lead you to our Father?</label>
+			<div class="eg" id="si-eg">
+				<p>For example, you could write:</p>
+				<ul>{examples.map((e) => <li>{e}</li>)}</ul>
+			</div>
+			<textarea id="si-text" name="text" required maxlength="600" rows="5" aria-describedby="si-eg si-left"></textarea>
+			<p id="si-left" class="left">Up to 600 characters</p>
+			<div class="two">
+				<label>First name<input name="name" required maxlength="40" autocomplete="given-name" /></label>
+				<label>City or country (optional)<input name="place" maxlength="80" /></label>
+			</div>
+			<label class="ok"><input type="checkbox" name="consent" required /><span>You may show my note, first name and place on this page.</span></label>
+			<div class="ts"></div>
+			<p class="msg err" role="alert"></p>
+			<button type="submit" class="solid" disabled>Send my note</button>
+		</form>
+		<p class="done" role="status" tabindex="-1"></p>
+
+		<div class="stories" hidden>
+			<h3 class="yf-h3">What others have shared</h3>
+			<ul></ul>
+			<template class="heart"><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3 15.2 3 8.9C3 6.2 5.1 4.2 7.6 4.2c1.8 0 3.5 1 4.4 2.7.9-1.7 2.6-2.7 4.4-2.7C18.9 4.2 21 6.2 21 8.9c0 6.3-9 11.6-9 11.6Z" /></svg><span class="n"></span></button></template>
+			<button type="button" class="more" hidden>Show more</button>
+		</div>
+
+		<h3 id="si-share" class="yf-h3">Share this page about {h.name}</h3>
+		<div class="row links" role="group" aria-labelledby="si-share">
+			<button type="button" class="solid native" hidden>Share</button>
+			<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} rel="noopener" target="_blank" aria-label="Share on Facebook (opens a new tab)">Facebook</a>
+			<a href={`https://x.com/intent/post?text=${enc(text)}&url=${enc(url)}`} rel="noopener" target="_blank" aria-label="Share on X (opens a new tab)">X</a>
+			<a href={`mailto:?subject=${enc(`Thank you, ${h.name}`)}&body=${enc(`${text}\n\n${url}`)}`} aria-label="Share by email">Email</a>
+			<button type="button" class="copy" aria-live="polite">Copy link</button>
+		</div>
+	</div>
+</section>
+
+<script>
+	type Story = { id: number; loves: number; name: string; place: string; text: string };
+	type Reply = { ok?: boolean; error?: string; loves?: number; stories?: Story[]; form?: boolean };
+	type Turnstile = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void };
+
+	const API = '/api/yoof-impact';
+	const OFF = 'Not available yet';
+	const AGAIN = 'Something went wrong. Please try again.';
+	const PAGE = 6;
+
+	// localStorage can be blocked: then the choice lasts for this visit only.
+	const memory: Record<string, string> = {};
+	const load = (k: string) => { try { return localStorage.getItem(k) ?? memory[k] ?? null; } catch { return memory[k] ?? null; } };
+	const save = (k: string, v: string) => { memory[k] = v; try { localStorage.setItem(k, v); } catch { /* this visit only */ } };
+	function visitorId() {
+		let id = load('yoof-impact-visitor');
+		if (!id) {
+			id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+			save('yoof-impact-visitor', id);
+		}
+		return id;
+	}
+	async function post(body: Record<string, unknown>): Promise<Reply> {
+		try {
+			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+			const j: Reply = await r.json();
+			return r.ok && j.ok ? j : { error: j.error || AGAIN };
+		} catch { return { error: AGAIN }; }
+	}
+
+	const root = document.querySelector<HTMLElement>('#share-impact');
+	if (root) start(root);
+
+	function start(root: HTMLElement) {
+		const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+		const { slug = '', text = '', url = location.href, sitekey = '' } = root.dataset;
+
+		// ---- One heart per approved note; a second press takes it back
+		const mineKey = `yoof-impact:${slug}`;
+		let mine: Record<string, boolean> = {};
+		try { mine = JSON.parse(load(mineKey) ?? '{}') ?? {}; } catch { mine = {}; }
+		const heart = (s: Story) => {
+			const box = document.createElement('div');
+			box.className = 'love';
+			const b = ($<HTMLTemplateElement>('.heart').content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLButtonElement;
+			const n = b.querySelector('.n') as HTMLElement;
+			const msg = document.createElement('p');
+			msg.className = 'msg';
+			msg.setAttribute('role', 'status');
+			const paint = (loves: number) => {
+				b.setAttribute('aria-pressed', String(Boolean(mine[s.id])));
+				b.setAttribute('aria-label', `Love this note from ${s.name}${loves ? ` (${loves})` : ''}`);
+				n.textContent = loves ? loves.toLocaleString('en-US') : '';
+			};
+			let busy = false;
+			b.addEventListener('click', async () => {
+				if (busy) return;
+				busy = true;
+				msg.textContent = '';
+				const on = !mine[s.id];
+				const r = await post({ action: on ? 'love' : 'unlove', slug, story: s.id, visitor: visitorId() });
+				if (typeof r.loves === 'number') { mine[s.id] = on; save(mineKey, JSON.stringify(mine)); paint(r.loves); }
+				else msg.textContent = r.error ?? AGAIN;
+				busy = false;
+			});
+			paint(s.loves);
+			box.append(b, msg);
+			return box;
+		};
+
+		// ---- Share
+		const native = $<HTMLButtonElement>('.native');
+		if (typeof navigator.share === 'function') {
+			native.hidden = false;
+			native.addEventListener('click', () => { navigator.share({ text, url }).catch(() => { /* closed by the reader */ }); });
+		}
+		$('.copy').addEventListener('click', async (e) => {
+			const b = e.currentTarget as HTMLButtonElement;
+			try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = url; }
+		});
+
+		// ---- The note
+		const form = $<HTMLFormElement>('form');
+		const send = $<HTMLButtonElement>('form .solid');
+		const err = $('.err');
+		const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+		let token = '';
+		let widget = '';
+		let asked = false;
+		const ts = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
+		const check = () => {
+			if (asked || send.disabled) return;
+			asked = true;
+			const draw = () => {
+				widget = ts()?.render($('.ts'), {
+					sitekey,
+					callback: (t: string) => { token = t; },
+					'expired-callback': () => { token = ''; },
+					'error-callback': () => { token = ''; },
+				}) ?? '';
+			};
+			if (ts()) return draw();
+			const s = document.createElement('script');
+			s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+			s.onload = draw;
+			s.onerror = () => { asked = false; s.remove(); err.textContent = 'The security check could not load. Please try again.'; };
+			document.head.append(s);
+		};
+		form.addEventListener('focusin', check);
+		field('text').addEventListener('input', () => { $('.left').textContent = `${600 - field('text').value.length} characters left`; });
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			check();
+			err.textContent = '';
+			const stop = (n: string, m: string) => { err.textContent = m; field(n).focus(); };
+			if (!field('text').value.trim()) return stop('text', 'Please write your note.');
+			if (!field('name').value.trim()) return stop('name', 'Please add your first name.');
+			if (!field('consent').checked) return stop('consent', 'Please tick the box so we may show your note here.');
+			if (!token) { err.textContent = 'Please complete the security check, then send.'; return; }
+			send.disabled = true;
+			send.textContent = 'Sending…';
+			const r = await post({
+				action: 'story', slug, turnstile: token, consent: true,
+				text: field('text').value, name: field('name').value, place: field('place').value, website_hp: field('website_hp').value,
+			});
+			if (!r.error) {
+				form.hidden = true;
+				const done = $('.done');
+				done.textContent = 'Thank you. We read every note before it appears here.';
+				done.focus();
+				return;
+			}
+			err.textContent = r.error;
+			send.disabled = false;
+			send.textContent = 'Send my note';
+			token = '';
+			if (widget) ts()?.reset(widget);
+		});
+
+		// ---- Approved notes: always written as plain text, never as HTML
+		const showStories = (list: Story[]) => {
+			if (!list.length) return;
+			const ul = $('.stories ul');
+			const more = $<HTMLButtonElement>('.more');
+			const line = (cls: string, t: string) => { const p = document.createElement('p'); p.className = cls; p.textContent = t; return p; };
+			let at = 0;
+			const next = () => {
+				const items = list.slice(at, at + PAGE).map((s) => {
+					const li = document.createElement('li');
+					li.tabIndex = -1;
+					li.append(line('tx', s.text), line('by', s.place ? `${s.name}, ${s.place}` : s.name), heart(s));
+					return li;
+				});
+				ul.append(...items);
+				at += items.length;
+				more.hidden = at >= list.length;
+				return items[0];
+			};
+			next();
+			more.addEventListener('click', () => next()?.focus());
+			$('.stories').hidden = false;
+		};
+
+		const off = () => {
+			send.textContent = OFF;
+		};
+		fetch(`${API}?slug=${encodeURIComponent(slug)}`)
+			.then(async (r) => {
+				const j: Reply = await r.json();
+				if (!r.ok || !j.ok) throw new Error('off');
+				if (j.form) send.disabled = false; else send.textContent = OFF;
+				showStories(j.stories ?? []);
+			})
+			.catch(off);
+	}
+</script>
+
+<style>
+	.in { max-width: 48rem; margin-inline: auto; }
+	.yf-h { text-align: center; }
+	.row { margin-top: 1.75rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+	#si-share { margin-top: 3rem; padding-top: 2.5rem; border-top: 1px solid var(--line); text-align: center; }
+	.links { margin-top: 1.25rem; }
+	button, .links a { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding: 0.6rem 1.25rem; border-radius: 0.375rem; border: 2px solid var(--color-red); background: #fff; color: var(--color-red-deep); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.15s; overflow-wrap: anywhere; }
+	button:hover, .links a:hover { background: var(--color-red-wash); }
+	button:focus-visible, .links a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--night); outline-offset: 2px; }
+	.solid { background: var(--color-red); color: #fff; }
+	.solid:hover { background: var(--color-red-deep); }
+	button:disabled { background: #f5f5f4; border-color: #d6d3d1; color: #57534e; cursor: not-allowed; }
+	[hidden] { display: none !important; }
+	.msg { min-height: 1.5rem; margin-top: 0.5rem; text-align: center; font-weight: 600; color: var(--color-red-deep); }
+	form { margin-top: 2.25rem; }
+	.hp { position: absolute; left: -9999px; width: 0; height: 0; opacity: 0; }
+	.q { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 2.4vw, 1.75rem); line-height: 1.25; color: var(--color-ink-soft); }
+	.eg { margin-top: 0.75rem; line-height: 1.6; }
+	.eg p { font-weight: 600; }
+	.eg li { font-style: italic; }
+	textarea, .two input { display: block; width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.75rem; border: 1px solid #78716c; border-radius: 0.375rem; background: #fff; color: var(--color-ink); font-size: 1rem; font-weight: 400; }
+	.two input { min-height: 44px; }
+	textarea { margin-top: 1rem; }
+	.left { margin-top: 0.25rem; font-size: 0.9rem; }
+	.two { margin-top: 1rem; display: grid; gap: 1rem; }
+	.two label { font-weight: 600; color: var(--color-ink-soft); }
+	.ok { margin-top: 1rem; min-height: 44px; display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+	.ok input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--color-red); }
+	.ts { margin-top: 0.75rem; }
+	.err { text-align: left; }
+	form .solid { margin-top: 0.5rem; }
+	.done { font-size: 1.2rem; font-weight: 600; text-align: center; color: var(--color-ink-soft); }
+	.done:not(:empty) { margin-top: 2.5rem; }
+	.stories { margin-top: 3rem; text-align: center; }
+	.stories ul { margin: 1.5rem 0; display: grid; gap: 1rem; text-align: left; }
+	/* the notes are added by the script, so these reach them without Astro's scope mark */
+	.stories :global(li) { padding: 1.25rem 1.4rem; border-radius: 0.75rem; background: #fff; overflow-wrap: anywhere; }
+	.stories :global(.tx) { white-space: pre-line; font-size: 1.1rem; line-height: 1.65; }
+	.stories :global(.by) { margin-top: 0.6rem; font-weight: 700; color: var(--color-ink-soft); }
+	.stories :global(.love) { margin-top: 0.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+	.stories :global(.love button) { margin-left: -0.6rem; padding: 0.4rem 0.6rem; border-color: transparent; background: transparent; }
+	.stories :global(.love button:hover) { background: var(--color-red-wash); }
+	.stories :global(.love svg) { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+	.stories :global(.love [aria-pressed='true'] svg) { fill: currentColor; }
+	.stories :global(.love .msg) { min-height: 0; margin: 0; text-align: left; font-weight: 600; color: var(--color-red-deep); }
+	@media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
+</style>

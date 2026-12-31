@@ -1,0 +1,20 @@
+---
+// "Join the Procession to Revelation 7:9-10": the verse, the portraits, then the invitation and the Nominate button.
+// ONE section for the hub and every honoree page (Kevin 2026-12-31 notes 5 + 6: "Make this identical to the section on gloria's page").
+import { NOMINATE_PATH } from '../../lib/yoof.mjs';
+import NationsBand from './NationsBand.astro';
+import './honoree/flow.css';
+---
+
+<div class="yf">
+	<NationsBand night single title="Join the Procession to Revelation 7:9-10" />
+	<section class="yf-night px-6 pb-16 pt-10 text-center lg:pb-24 lg:pt-14">
+		<p class="mx-auto max-w-3xl text-xl leading-relaxed text-white">We honor and invite every worship leader to weave lyrics of “our Father” into their worship, in preparation for the gathering in Revelation 7:9-10.</p>
+		<a href={NOMINATE_PATH} class="nominate mt-10 inline-block rounded-md px-8 py-3.5 text-lg font-semibold">Nominate a worship leader or songwriter</a>
+	</section>
+</div>
+
+<style>
+	.yf .nominate { background: var(--gold-lit); color: var(--night); text-decoration: none; }
+	.yf .nominate:hover { background: #fff; }
+</style>

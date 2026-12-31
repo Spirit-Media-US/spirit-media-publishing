@@ -1,0 +1,54 @@
+{
+	"pronoun": "she",
+	"answer": "Jenn Johnson is a singer, songwriter and co-founder of Bethel Music who serves as a worship pastor in Redding, California. \"Our Father,\" written by Marcus Meier and led by Jenn, speaks straight to our Father in heaven, honoring His name and asking for His kingdom on earth.",
+	"quote": {
+		"text": "It's a reflection of how we see our kids, and also how our Heavenly Father sees us and sings over us.",
+		"context": "in May 2026, about the song \"Happy\"",
+		"sourceLabel": "Jesus Freak Hideout: Jenn Johnson releases HAPPY",
+		"sourceUrl": "https://jesusfreakhideout.com/news/2026/05/22.JennJohnsonReleasesHappyHerDebutSoloAlbum.asp"
+	},
+	"names": "The song uses the name Jesus gave us: \"Our Father in Heaven.\" Two truths sit in that one line. He is ours, so we can come close, and He is in heaven, so we come with honor. Matthew 6 is where the words come from. Habakkuk 2 shows how far His glory will reach, over the whole earth like water over the sea. Matthew 5 brings it down to a single life, where a kind act can turn someone's eyes to Him.",
+	"moreLines": [
+		{
+			"song": "Goodness of God",
+			"lines": ["I've known You as a father", "I've known You as a friend"],
+			"credit": "Jenn Johnson, Ed Cash, Ben Fielding, Jason Ingram and Brian Johnson, 2019 · CCLI #7117726",
+			"sourceUrl": "https://www.worshiptogether.com/songs/goodness-of-god-bethel/"
+		},
+		{
+			"song": "Who You Are",
+			"lines": ["God our Father, Lord of all", "Great Creator, You hear my call"],
+			"credit": "Jenn Johnson and Haley Johnson. © 2012 Bethel Music Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/for-the-sake-of-the-world/who-you-are"
+		},
+		{
+			"song": "Everything To You (Spontaneous)",
+			"lines": [
+				"Every detail of our beings You created",
+				"And like a good Father You will take care"
+			],
+			"credit": "Jenn Johnson. © 2012 Bethel Music Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/for-the-sake-of-the-world/everything-to-you-spontaneous"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/dfd7dae9d489179267d113912ac0351843320866-1023x683.jpg",
+			"alt": "Jenn Johnson singing with head back and both arms open, under stage lights",
+			"credit": "Brittney Borowski, via Flickr",
+			"creditUrl": "https://www.flickr.com/photos/pleaseexcuseme/16012567822/",
+			"sourceUrl": "https://www.flickr.com/photos/pleaseexcuseme/16012567822/",
+			"caption": "Jenn Johnson leading worship",
+			"origin": "https://live.staticflickr.com/8674/16012567822_e828d35177_b.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/c862ed2944ed477300f94e3d2d2e32d11f4cc9c7-1023x683.jpg",
+			"alt": "Jenn Johnson singing with eyes closed and arms stretched wide, light beams behind",
+			"credit": "Brittney Borowski, via Flickr",
+			"creditUrl": "https://www.flickr.com/photos/pleaseexcuseme/15825860958/",
+			"sourceUrl": "https://www.flickr.com/photos/pleaseexcuseme/15825860958/",
+			"caption": "Jenn Johnson singing with Bethel Worship",
+			"origin": "https://live.staticflickr.com/7551/15825860958_207d095595_b.jpg"
+		}
+	]
+}

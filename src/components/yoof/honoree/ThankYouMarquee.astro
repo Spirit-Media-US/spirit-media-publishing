@@ -1,0 +1,97 @@
+---
+// "Thank you" in the 80 languages of the Father's Heart Bible, "More!" in English between them, moving slowly across the
+// page (Kevin note #80, 2026-12-31). Same CSS-only pattern as the portraits parade (NationsBand): the row is drawn twice and
+// travels exactly -50%; it stops on hover, with its Pause control, and with reduced motion (then: all words, wrapped, still).
+// Words and where each was confirmed: src/data/yoof-thank-you.json. The strip is hidden from screen readers, one sentence stands in.
+import words from '../../../data/yoof-thank-you.json';
+
+// zh-hant -> zh-Hant, so the browser picks the right Chinese letters
+const tag = (code: string) => code.replace(/-(\w)(\w+)$/, (_, a, b) => `-${a.toUpperCase()}${b}`);
+// The page's heading font file holds Western letters only: any other word is drawn whole in a system font, never half and half.
+const western = (t: string) => /^[ -\u00ff]+$/.test(t);
+---
+
+<section class="ty" aria-label="Thank you in many languages">
+	<p class="sr-only">Thank you, in {words.length} languages, and more.</p>
+	<div class="ty-window" aria-hidden="true">
+		<div class="ty-track">
+			{[false, true].map((copy) => (
+				<div class:list={['ty-set', { 'ty-copy': copy }]}>
+					{words.map((w) => (
+						<><span class:list={['ty-word', { 'ty-sys': !western(w.text) }]} lang={tag(w.code)} dir={w.dir}>{w.text}</span><span class="ty-more" lang="en">More!</span></>
+					))}
+				</div>
+			))}
+		</div>
+	</div>
+	<label class="ty-toggle">
+		<input type="checkbox" class="ty-check sr-only" />
+		<span class="when-moving">Pause the thank yous</span><span class="when-paused">Play the thank yous</span>
+	</label>
+</section>
+
+<style>
+	.ty {
+		position: relative;
+		background: var(--cream);
+		border-block: 1px solid var(--line);
+		padding-top: 1.5rem;
+		text-align: center;
+	}
+	.ty-window { overflow: hidden; }
+	.ty-track {
+		display: flex;
+		width: max-content;
+		animation: ty-walk 480s linear infinite;
+	}
+	/* fixed height: a tall script never moves the page */
+	.ty-set { display: flex; flex: none; align-items: center; height: 5rem; }
+	.ty-word,
+	.ty-more { flex: none; white-space: nowrap; line-height: 1.6; margin-right: 1.75rem; }
+	.ty-word {
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+		font-weight: 600;
+		color: var(--color-ink-soft);
+	}
+	.ty-sys { font-family: Georgia, 'Noto Serif', 'DejaVu Serif', system-ui, serif; font-weight: 700; }
+	.ty-more { font-family: var(--font-display); font-size: 1.6rem; font-style: italic; font-weight: 700; color: var(--gold); }
+	.ty-toggle {
+		display: inline-block;
+		cursor: pointer;
+		margin-block: 0.25rem 0.75rem;
+		padding: 0.25rem 0.5rem;
+		border-radius: 6px;
+		font-size: 0.875rem;
+		color: var(--color-stone-700);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.ty-toggle:has(:focus-visible) { outline: 2px solid var(--gold); }
+	.ty-window:hover .ty-track,
+	.ty:has(.ty-check:checked) .ty-track { animation-play-state: paused; }
+	.when-paused,
+	.ty:has(.ty-check:checked) .when-moving { display: none; }
+	.ty:has(.ty-check:checked) .when-paused { display: inline; }
+	@keyframes ty-walk {
+		to { transform: translateX(-50%); }
+	}
+	@media (max-width: 640px) {
+		.ty-set { height: 4rem; }
+		.ty-word { font-size: 1.75rem; }
+		.ty-more { font-size: 1.3rem; }
+		.ty-word,
+		.ty-more { margin-right: 1.25rem; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ty { padding-bottom: 1.5rem; }
+		.ty-track { animation: none; width: auto; }
+		.ty-set { flex: 1; flex-wrap: wrap; justify-content: center; height: auto; max-width: 72rem; margin-inline: auto; padding-inline: 1.5rem; }
+		.ty-word { font-size: 1.35rem; }
+		.ty-more { font-size: 1.05rem; }
+		.ty-word,
+		.ty-more { margin-right: 0.8rem; }
+		.ty-copy,
+		.ty-toggle { display: none; }
+	}
+</style>

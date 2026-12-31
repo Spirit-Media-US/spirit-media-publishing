@@ -1,0 +1,43 @@
+{
+	"pronoun": "he",
+	"answer": "Cody Carnes is an American worship leader and songwriter, born in 1989, who records with Sparrow Records and often sings with Kari Jobe. \"Run to the Father\" speaks of our Father as the One whose arms are open and whose grace catches us when we come running.",
+	"quote": {
+		"text": "It celebrates the grace that never runs out and recognizes the freedom and security that’s found in the arms of the Father. I pray this song reveals the love of God for you in a deeper way today.",
+		"context": "on \"Run to the Father,\" in CCM Magazine, July 2019",
+		"sourceLabel": "CCM Magazine, July 29, 2019",
+		"sourceUrl": "https://www.ccmmagazine.com/?p=29548"
+	},
+	"names": "The song calls Him simply \"the Father,\" and the picture is a homecoming: someone running, and arms to run into. In Luke 15 we learn what those arms are like, because the father in the story is moved with compassion before the son has said a word. Ephesians 1 shows that the welcome is older than our wandering; we were wanted as sons from the start. John 5 tells us how far the run takes us, all the way into life. The Father in this song is Someone we can come home to today.",
+	"moreLines": [
+		{
+			"song": "In Your House",
+			"lines": ["How good it is to have a seat", "At the table of my Father"],
+			"credit": "With Pat Barrett and Tiffany Hudson, 2026 · CCLI #7299452",
+			"sourceUrl": "https://www.worshiptogether.com/songs/in-your-house-pat-barrett-tiffany-hudson/"
+		},
+		{
+			"song": "Doxology (All Praise)",
+			"lines": ["Praise Him above ye heavenly hosts", "Praise Father, Son and Holy Ghost"],
+			"credit": "With Kari Jobe Carnes, Chris Davenport and Mitch Wong, 2026 · CCLI #7296789",
+			"sourceUrl": "https://www.worshiptogether.com/songs/doxology-all-praise-cody-carnes-kari-jobe-carnes/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/535aa72f7cc7a5e745f8c3368731428e9802e1f4-1600x1600.jpg",
+			"alt": "Cody Carnes smiling and looking to the side in a light jacket, in warm yellow light",
+			"credit": "via Peer Magazine",
+			"creditUrl": "https://peermag.org/?p=8751",
+			"sourceUrl": "https://peermag.org/?p=8751",
+			"origin": "https://peermag.org/wp-content/uploads/2022/12/CodyCarnes2-1.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/a305a4451012e23d3bc104bb75a8916cbfa1c32e-1600x1600.jpg",
+			"alt": "Black and white portrait of Cody Carnes in a work jacket",
+			"credit": "via Peer Magazine",
+			"creditUrl": "https://peermag.org/?p=8751",
+			"sourceUrl": "https://peermag.org/?p=8751",
+			"origin": "https://peermag.org/wp-content/uploads/2022/12/IMG_8455.jpg"
+		}
+	]
+}

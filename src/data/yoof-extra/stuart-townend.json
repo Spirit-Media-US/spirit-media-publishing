@@ -1,0 +1,57 @@
+{
+	"pronoun": "he",
+	"answer": "Stuart Townend is an English hymn writer and worship leader, born in 1963 and based in Brighton, who wrote \"In Christ Alone\" with Keith Getty. \"How Deep the Father's Love for Us\" measures our Father's love by its cost: He gave His only Son to bring many children home to glory.",
+	"quote": {
+		"text": "So that’s why the first line says, “How deep the Father’s love,” you know, that he should give his only Son. So that really was the starting place.",
+		"context": "on writing the hymn, in a 2009 Mission:Worship video transcribed by Hymnology Archive",
+		"sourceLabel": "Hymnology Archive: How Deep the Father's Love for Us",
+		"sourceUrl": "https://www.hymnologyarchive.com/how-deep-the-fathers-love-for-us"
+	},
+	"names": "The hymn calls Him \"the Father\" in its very first line, and it shows Him as a giver. He is the Father of the Son who dies, and He becomes the Father of everyone that death brings home. John 3 gives the reason, which is love for the world. Hebrews 2 gives the purpose, a family led to glory. Psalm 68 shows the same heart at work among people who have no one, giving them a place to belong. His love is deep because it cost Him what was dearest.",
+	"moreLines": [
+		{
+			"song": "The Father's Embrace (You Are My Anchor)",
+			"lines": ["To gaze upon Your lovely face,", "And rest in the Father’s embrace."],
+			"credit": "Stuart Townend. © 2001",
+			"sourceUrl": "https://www.stuarttownend.co.uk/song/the-fathers-embrace/"
+		},
+		{
+			"song": "We Are Heirs of God Almighty",
+			"lines": ["We are heirs of God Almighty,", "Apple of the Father’s eye;"],
+			"credit": "Stuart Townend. © 2002",
+			"sourceUrl": "https://www.stuarttownend.co.uk/song/we-are-heirs-of-god-almighty/"
+		},
+		{
+			"song": "The Lord's Prayer",
+			"lines": ["Our Father God in heaven above,", "Your holy name be honoured;"],
+			"credit": "With Keith Getty. © 2014",
+			"sourceUrl": "https://www.stuarttownend.co.uk/song/the-lords-prayer/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/5a5f0705e4d1f62fc82203eca500638ac32c95c2-2499x1418.jpg",
+			"alt": "Black and white photo of Stuart Townend smiling beside a window in a flat cap and dark jacket",
+			"credit": "Stuart Townend",
+			"creditUrl": "https://www.stuarttownend.co.uk/",
+			"sourceUrl": "https://www.stuarttownend.co.uk/wp-content/uploads/2018/02/Sturat-home-header.jpg",
+			"origin": "https://www.stuarttownend.co.uk/wp-content/uploads/2018/02/Sturat-home-header.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/34e35f8f431ca34b5d12d1dd7824411b48e79b59-5616x3744.jpg",
+			"alt": "Stuart Townend sitting on a leather chair in a white room, hands folded",
+			"credit": "Stuart Townend",
+			"creditUrl": "https://www.stuarttownend.co.uk/",
+			"sourceUrl": "https://www.stuarttownend.co.uk/wp-content/uploads/2018/02/Copy-of-_JG_6493.jpg",
+			"origin": "https://www.stuarttownend.co.uk/wp-content/uploads/2018/02/Copy-of-_JG_6493.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/bc7e1ccc47d53bf778b3b584582d82dce485cab7-1200x800.jpg",
+			"alt": "Stuart Townend playing a black grand piano in a bright room with tall windows",
+			"credit": "Stuart Townend",
+			"creditUrl": "https://www.stuarttownend.co.uk/",
+			"sourceUrl": "https://www.stuarttownend.co.uk/story-behind-the-song-how-good-it-is-to-sing-psalm-147/",
+			"origin": "https://www.stuarttownend.co.uk/wp-content/uploads/2019/01/NFP_ST10-1-1200x800.jpg"
+		}
+	]
+}
