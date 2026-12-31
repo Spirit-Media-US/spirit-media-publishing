@@ -1,0 +1,30 @@
+{
+	"pronoun": "he",
+	"answer": "Phil Wickham is a singer, songwriter and worship leader from San Diego, California, known for songs such as \"Living Hope\" and \"Hymn of Heaven.\" In \"I Believe,\" written like a short creed, the chorus praises God the Father first, then Christ the Son and the Holy Spirit.",
+	"quote": {
+		"text": "I know I’m supposed to write a modern creed, but I don’t want to make it somber. I want to make it a joy-bomb for people to get behind",
+		"context": "on writing \"I Believe,\" quoted by Air1",
+		"sourceLabel": "Air1: Faith Behind the Song, \"I Believe\"",
+		"sourceUrl": "https://air1.com/music/blog/behind-the-music/faith-behind-the-song-i-believe-phil-wickham-6282"
+	},
+	"names": "\"I Believe\" calls Him \"God the Father,\" the name the old creeds of the church use. It is a name for a whole room to say together, and the song puts it first in its praise. Ephesians 1 does the same, blessing the Father of our Lord Jesus Christ before anything else. Psalm 8 looks up at the night sky and is amazed that the Maker of it all cares for people. John 14 brings the name home, to a Father's house with room for many.",
+	"moreLines": [
+		{
+			"song": "Running to a Runaway",
+			"lines": ["I cry to the Father", "Reaching for a stronger Hand than mine"],
+			"credit": "With Paul Duncan, 2025 · MultiTracks",
+			"sourceUrl": "https://www.multitracks.com/songs/Phil-Wickham/Song-Of-The-Saints-(Deluxe)/Running-To-A-Runaway/overview/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/4793b4b765e2f36fe86f9a26ccf4cb1cc3ef13fc-2000x2994.jpg",
+			"alt": "Phil Wickham standing on stage with a guitar before a full theater, in black and white",
+			"credit": "@noahrtaher, via philwickham.com",
+			"creditUrl": "https://philwickham.com/bookings",
+			"sourceUrl": "https://philwickham.com/bookings",
+			"caption": "On stage before a full theater",
+			"origin": "https://philwickham.com/hs-fs/hubfs/@noahrtaher-sing23-0203-66.jpg?width=2000&name=@noahrtaher-sing23-0203-66.jpg"
+		}
+	]
+}

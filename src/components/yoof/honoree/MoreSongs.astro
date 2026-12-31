@@ -1,0 +1,57 @@
+---
+// "More songs of the Father by <name>" (pm2027 real-photos brief A2, Kevin L5714-L5718), on the same night blue as the
+// pictures before it: the honoree's second song (songs[1..]) and the moreSongs list, together. A song may carry its two
+// credited lines, always smaller than the top lyric. Each credit links to its source. No video here.
+import { firstName } from '../../../lib/yoof.mjs';
+
+const { h, credits, joined = false } = Astro.props;
+const songs = [
+	...h.songs.slice(1).map((s) => ({
+		title: s.title,
+		line: s.line,
+		credit: credits(s),
+		sourceUrl: s.lyricsUrl,
+		label: s.lyricsLabel ?? 'Read the licensed lyrics',
+	})),
+	...(h.moreSongs?.songs ?? []),
+];
+const sung = songs.filter((s) => s.line);
+const rest = songs.filter((s) => !s.line);
+---
+
+<section class:list={['yf-night yf-sec', { 'yf-join': joined }]} aria-labelledby="more-songs-heading">
+	<h2 id="more-songs-heading" class="yf-h">{h.moreSongs?.heading ?? `More songs of the Father by ${firstName(h.name)}`}</h2>
+	{sung.map((s) => (
+		<article>
+			<blockquote>{s.line.split('\n').map((l) => <span class="ln">{l}</span>)}</blockquote>
+			<h3>"{s.title}"</h3>
+			<p>{s.label ? <>{s.credit}<br /><a href={s.sourceUrl} rel="noopener">{s.label} →</a></> : s.sourceUrl ? <a href={s.sourceUrl} rel="noopener">{s.credit}</a> : s.credit}</p>
+		</article>
+	))}
+	{rest.length > 0 && (
+		<ul class:list={{ one: rest.length === 1 }}>
+			{rest.map((s) => (
+				<li>
+					<h3>"{s.title}"</h3>
+					<p>{s.sourceUrl ? <a href={s.sourceUrl} rel="noopener">{s.credit}</a> : s.credit}</p>
+				</li>
+			))}
+		</ul>
+	)}
+</section>
+
+<style>
+	h2 { text-align: center; }
+	article { text-align: center; margin: 2.5rem auto 0; max-width: 48rem; }
+	blockquote { font-family: var(--font-display); font-style: italic; font-size: clamp(1.45rem, 3vw, 2.1rem); line-height: 1.5; color: #fff; }
+	.ln { display: block; text-wrap: balance; }
+	h3 { color: var(--gold-lit); font-size: 1.3rem; font-weight: 700; font-style: italic; line-height: 1.3; }
+	article h3 { margin-top: 1rem; }
+	p { margin-top: 0.25rem; font-size: 0.98rem; line-height: 1.6; }
+	ul { list-style: none; margin: 3rem auto 0; padding: 2.5rem 0 0; max-width: 52rem; display: grid; gap: 1.75rem 2rem; border-top: 1px solid rgb(243 217 164 / 0.3); text-align: center; }
+	h2 + ul { margin-top: 2.5rem; border-top: 0; padding-top: 0; }
+	@media (min-width: 768px) {
+		ul:not(.one) { grid-template-columns: 1fr 1fr; }
+		li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+	}
+</style>

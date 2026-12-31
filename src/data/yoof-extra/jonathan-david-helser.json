@@ -1,0 +1,75 @@
+{
+	"pronoun": "he",
+	"answer": "Jonathan David Helser is a worship leader from Sophia, North Carolina, who records with his wife, Melissa, and helped found the Cageless Birds community. \"No Longer Slaves\" shows our Father holding His children in His arms, so that fear gives way to belonging.",
+	"quote": {
+		"text": "And that’s what the songs feel like to me. They’re just simple songs that I wrote as a little boy before my Father.",
+		"context": "in a WORLD Radio interview with Myrna Brown",
+		"sourceLabel": "WORLD Radio: Stories behind the songs (transcript)",
+		"sourceUrl": "https://wng.org/podcasts/stories-behind-the-songs-1617921203"
+	},
+	"names": "The picture here is an embrace: \"the arms of a Father.\" The song does not describe Him from a distance; it places us inside His arms. Deuteronomy 33 uses the same picture, with everlasting arms under His people. Psalm 32 adds a hiding place and the sound of deliverance on every side. Jeremiah 31 gives the reason for all of it, a love that does not run out. A slave works for a master, but a child is held, and this song sings from the child's place.",
+	"moreLines": [
+		{
+			"song": "Abba (Arms Of A Father)",
+			"lines": [
+				"Grace is the collision on the way back home",
+				"With the arms of a Father who won’t let go"
+			],
+			"credit": "Jonathan David Helser. © 2009 Bethel Music Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/beautiful-surrender/abba-arms-of-a-father"
+		},
+		{
+			"song": "First Love",
+			"lines": [
+				"Through the blood, through the water, through the grace",
+				"I come back to the Father"
+			],
+			"credit": "Jonathan David Helser. © 2016 Bethel Music Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/beautiful-surrender/first-love"
+		},
+		{
+			"song": "Father of Jesus",
+			"lines": ["Father of kindness", "Oh how You love us"],
+			"credit": "Jonathan David Helser, Paul McClure and Hannah McClure. © 2019 Bethel Music Publishing, Quiltmaker Music and McClures Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/the-land-im-livin-in-day-one/father-of-jesus"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/9476fd0144007929c70d3f5123a7be9b157dc418-1364x909.webp",
+			"alt": "Jonathan David Helser singing at a microphone and playing an acoustic guitar, with worshippers behind",
+			"credit": "Cageless Birds",
+			"creditUrl": "https://www.cagelessbirds.com",
+			"sourceUrl": "https://www.cagelessbirds.com",
+			"caption": "Jonathan David Helser leading worship",
+			"origin": "https://images.squarespace-cdn.com/content/v1/52f8f863e4b05d1230c56041/51b9c37c-85ef-4178-9474-0bdc9b2ca580/IMG_0738.jpg?format=original"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/0ba40aa327b515a1802f0d5ba0486234f9cddc9d-2049x1555.webp",
+			"alt": "Jonathan David Helser singing on a dark stage with an acoustic guitar and one arm stretched out",
+			"credit": "Jonathan David & Melissa Helser",
+			"creditUrl": "https://www.jonathanhelser.com/about",
+			"sourceUrl": "https://www.jonathanhelser.com/about",
+			"caption": "Jonathan David Helser on stage",
+			"origin": "https://images.squarespace-cdn.com/content/v1/53f23a15e4b048605dc3847c/1642525292656-5FWGWUIALX6FS84R5KAW/IMG_0061+2.JPG?format=original"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/db2ec0dbfbf347899fc3f577319c306362e45c39-2048x1365.webp",
+			"alt": "Black and white photo of Jonathan David Helser playing guitar at a microphone, with singers gathered behind",
+			"credit": "Jonathan David & Melissa Helser",
+			"creditUrl": "https://www.jonathanhelser.com/about",
+			"sourceUrl": "https://www.jonathanhelser.com/about",
+			"caption": "Jonathan David Helser singing with the community",
+			"origin": "https://images.squarespace-cdn.com/content/v1/53f23a15e4b048605dc3847c/1642524267099-5VYXG51064YID0DQG4GA/IMG_0499+2.JPG?format=original"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/92defbbbf2c86658af75ac1b38bb3c5e098990cf-2500x1667.webp",
+			"alt": "Melissa and Jonathan David Helser seated together at a wooden table",
+			"credit": "The 18 Inch Journey",
+			"creditUrl": "https://www.18inchjourney.com",
+			"sourceUrl": "https://www.18inchjourney.com",
+			"caption": "Melissa and Jonathan David Helser",
+			"origin": "https://images.squarespace-cdn.com/content/v1/53fb8257e4b0af75d68304b3/bc5cfadc-c157-4ee1-b0b4-4967f0c3812f/IMG_6751.jpeg?format=original"
+		}
+	]
+}

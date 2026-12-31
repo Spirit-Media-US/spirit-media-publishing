@@ -1,0 +1,37 @@
+---
+// "Our Prayer for <name> and all Worship Leaders": Kevin's words (note #75, 2026-12-31), word for word except "how she see
+// you" -> "sees". Shows only when the honoree's yoof-extra file has "pronoun" (extra.mjs). Same rain as Gloria's hero.
+import { firstName } from '../../../lib/yoof.mjs';
+import { pronounsFor, wroteLyrics } from './extra.mjs';
+import Rain from './Rain.astro';
+
+const { h } = Astro.props;
+const n = firstName(h.name);
+const w = pronounsFor(h.slug);
+// Kevin 2026-12-31 15:29Z ("4 YES"): "songs" for the four who sing another writer's song (the one list in extra.mjs).
+const gift = wroteLyrics(h.slug) ? 'lyrics' : 'songs';
+const paragraphs = w
+	? [
+			`Heavenly Father, thank you for revealing yourself as Father to ${n} and for giving ${w.them} ${gift} that point us to you as our Father.`,
+			`We pray for ${n} to truly know how much you desire ${w.them}, and that your desire for ${w.them} continues to transform how ${w.they} sees you, ${w.them}self, and ${w.their} future.`,
+			`May ${w.they} know that before you created ${w.them}, you knew ${w.them}, loved ${w.them}, and ordained every day of ${w.their} life simply because you wanted ${w.them} as your beloved ${w.child}. May that truth change everything, every day, in 2027 for ${n} and all of us. In Jesus name, Amen.`,
+		]
+	: [];
+---
+
+{w && (
+	<section id="prayer" class="yf-night yf-sec" aria-labelledby="prayer-heading">
+		<Rain color="#b4c4ff" count={110} bright />
+		<div class="in">
+			<h2 id="prayer-heading" class="yf-h">Our Prayer for {n} and all Worship Leaders</h2>
+			{paragraphs.map((p) => <p>{p}</p>)}
+		</div>
+	</section>
+)}
+
+<style>
+	section { position: relative; overflow: hidden; }
+	/* the night colour, soft at the edges, keeps the rain off the words */
+	.in { position: relative; z-index: 2; max-width: 46rem; margin-inline: auto; text-align: center; background: rgb(15 20 48 / 0.82); box-shadow: 0 0 2.5rem 2.5rem rgb(15 20 48 / 0.82); }
+	p { margin-top: 1.5rem; font-size: clamp(1.15rem, 1.7vw, 1.35rem); line-height: 1.7; color: #fff; text-wrap: pretty; }
+</style>

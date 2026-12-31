@@ -23,3 +23,7 @@ export const FIRST_SCREEN_PAGES = [
 	'checkout/raised-in-a-barn/embed/index.html',
 	'checkout/raised-in-a-barn/reseller/index.html',
 ];
+
+/** The 2027 pages (hub, honorees, nominate, receive): all of them, as each honoree page appears on its own day.
+ *  Measured 2026-12-31 on a built copy with late stylesheets: Gloria Gaither moved 0.64 on a phone, 0.56 on a computer. */
+export const FIRST_SCREEN_2027 = /^2027-the-year-of-our-father\/(?:[^/]+\/)?index\.html$/;

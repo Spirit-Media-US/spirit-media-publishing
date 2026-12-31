@@ -1,0 +1,31 @@
+{
+	"pronoun": "he",
+	"answer": "Ethan Hulse is a Nashville songwriter from California who led worship in a church for eight years before writing full time. “The Father’s House,” written with Cory Asbury and Benjamin Hastings, pictures our Father’s home as the place where people who have failed can come back and rest.",
+	"quote": {
+		"text": "Bluegrass has had an impact just in the way it resembles communal singing and communal participation, which I feel relates to what worship music is. The best things are the most simple and bluegrass kind of draws on tradition. In songwriting, I try to write music where people feel like they’ve always known that song.",
+		"context": "in a 2021 interview with Billboard",
+		"sourceLabel": "Billboard: Songwriter Spotlight, Ethan Hulse",
+		"sourceUrl": "https://www.billboard.com/music/music-news/ethan-hulse-songwriter-spotlight-stories-jericho-rise-up-9646942/"
+	},
+	"names": "This song knows Him as Father, and it pictures Him by His house. A house is where a family lives, so the name tells us we are coming to a person and not only to a building. Luke 15 shows a father who does not wait at the door but runs down the road. Psalm 10 calls Him the helper of children who have no father. Psalm 55 shows Him holding up the one who hands Him a heavy load. In this house, the Father Himself is the welcome.",
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/9a91dc375c74ebef667a25aa21436419eaa4c5ad-1280x720.jpg",
+			"alt": "Ethan Hulse singing with eyes closed at a studio microphone in a blue denim shirt",
+			"credit": "BMI, official video",
+			"creditUrl": "https://www.youtube.com/watch?v=grrpdLzdyGE",
+			"sourceUrl": "https://www.youtube.com/watch?v=grrpdLzdyGE",
+			"caption": "Ethan Hulse performing “Rescue Story” for the 2021 BMI Christian Awards",
+			"origin": "https://i.ytimg.com/vi/grrpdLzdyGE/maxres1.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/98d26a1396d04f2aa93c13de39113f6441e3f5e4-1280x542.jpg",
+			"alt": "Ethan Hulse playing an acoustic guitar and singing, another guitarist beside him",
+			"credit": "Essential Worship, official video",
+			"creditUrl": "https://www.youtube.com/watch?v=SlnmZQe0Hiw",
+			"sourceUrl": "https://www.youtube.com/watch?v=SlnmZQe0Hiw",
+			"caption": "Ethan Hulse (left) in a song session with Bryan Fowler",
+			"origin": "https://i.ytimg.com/vi/SlnmZQe0Hiw/maxres1.jpg"
+		}
+	]
+}

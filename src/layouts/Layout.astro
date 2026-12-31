@@ -339,8 +339,9 @@ const ogImageType =
   </head>
   <body class="flex min-h-screen flex-col bg-stone-50 text-ink antialiased">
     <Navbar />
-    <!-- FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
-         ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy. -->
+    {/* FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
+         ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy.
+         A JSX comment, not an HTML one: internal notes never ship in the page source (pm2027 Jan 1 brief item 2). */}
     <YouVersionBanner />
     <slot />
     <Footer />

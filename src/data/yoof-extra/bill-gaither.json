@@ -1,0 +1,49 @@
+{
+	"pronoun": "he",
+	"answer": "Bill Gaither is a gospel songwriter and singer from Indiana who started the Bill Gaither Trio, the Gaither Vocal Band and the Homecoming concerts. “It’s Beginning to Rain,” with music by Bill and Aaron Wilburn, lets us hear our Father speak, promising His Spirit to sons and daughters like rain on dry ground.",
+	"quote": {
+		"text": "The great hymns and the great gospel songs have lines—biblical truths—that we can live by forever.",
+		"context": "in a 2012 interview with Christianity Today",
+		"sourceLabel": "Christianity Today: interview with Bill and Gloria Gaither",
+		"sourceUrl": "https://www.christianitytoday.com/?p=120662"
+	},
+	"names": "Here the Father is known by His voice. The song says “the voice of the Father,” and then it lets Him talk: He calls, He promises and He gives. Rain is the picture that goes with the name, because rain comes down from above and nobody can earn it. Revelation 22 shows how wide the call is, open to whoever wants to come. Isaiah 44 has Him promise His Spirit to the next generation. Hosea 6 goes one step further and says that He Himself comes to us like rain.",
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/b281b0dcc2c8f100f6821b204d94730ff0112b6c-3344x1882.webp",
+			"alt": "Bill Gaither standing in the middle of the five members of the Gaither Vocal Band in dark suits",
+			"credit": "Gaither Music",
+			"creditUrl": "https://gaither.com/artists/gaither-vocal-band",
+			"sourceUrl": "https://gaither.com/artists/gaither-vocal-band",
+			"caption": "Bill Gaither (center) with the Gaither Vocal Band",
+			"origin": "https://gaither.com/wp-content/uploads/2026/07/GaitherVocalBand.webp"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/2bdabdc7c18205d1c0d0a490293bf26682bdc9b9-1584x1056.jpg",
+			"alt": "Bill Gaither in a brown velvet jacket with the four other members of the Gaither Vocal Band on a staircase",
+			"credit": "via Tifton Gazette (submitted photo)",
+			"creditUrl": "https://tiftongazette.com/?p=246611",
+			"sourceUrl": "https://tiftongazette.com/?p=246611",
+			"caption": "Bill Gaither (second from right) with the Gaither Vocal Band",
+			"origin": "https://tiftongazette.com/wp-content/uploads/sites/8/2025/04/Gaither-Vocal-Band.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/060d115933092ed7ddb0e4d68eb9b262c8c34481-1280x720.jpg",
+			"alt": "Bill Gaither smiling with a microphone in front of a blue sparkling curtain",
+			"credit": "Gaither Music TV, official video",
+			"creditUrl": "https://www.youtube.com/watch?v=Q3YCN5Hv8Q0",
+			"sourceUrl": "https://www.youtube.com/watch?v=Q3YCN5Hv8Q0",
+			"caption": "Bill Gaither, from a video tribute to his father",
+			"origin": "https://i.ytimg.com/vi/Q3YCN5Hv8Q0/maxres2.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/14346f0bdd7821d121a82ca57d70fdae4bd19e84-1280x720.jpg",
+			"alt": "Bill Gaither in a flat cap, smiling with his chin on his hand",
+			"credit": "Gaither EXTRA, official video",
+			"creditUrl": "https://www.youtube.com/watch?v=eluEHLjQCtk",
+			"sourceUrl": "https://www.youtube.com/watch?v=eluEHLjQCtk",
+			"caption": "Bill Gaither talking with The Oak Ridge Boys",
+			"origin": "https://i.ytimg.com/vi/eluEHLjQCtk/maxres3.jpg"
+		}
+	]
+}

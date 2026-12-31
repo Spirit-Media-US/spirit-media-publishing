@@ -1,0 +1,23 @@
+---
+// The short answer near the top: who this person is and how the song speaks of our Father (Kevin 2026-12-31, item 3).
+import { extraFor } from './extra.mjs';
+
+const { h } = Astro.props;
+const { answer } = extraFor(h.slug);
+---
+
+{answer && (
+	<section class="yf-white a" id="short-answer">
+		<div>
+			<h2>Who is {h.name}?</h2>
+			<p>{answer}</p>
+		</div>
+	</section>
+)}
+
+<style>
+	.a { padding: 3rem 1.5rem; }
+	.a > div { max-width: 52rem; margin-inline: auto; text-align: center; }
+	h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.25; color: var(--color-ink-soft); }
+	p { margin-top: 0.9rem; font-size: 1.15rem; line-height: 1.7; color: #44403c; text-wrap: pretty; }
+</style>

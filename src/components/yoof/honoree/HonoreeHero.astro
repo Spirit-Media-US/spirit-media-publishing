@@ -1,0 +1,147 @@
+---
+import lyricWords from '../../../data/yoof-lyrics-lead.json';
+// Honoree hero. With a photo: the real person, never above the photo's real size. Without one: the name on its colour
+// with the page's drawn art faded BEHIND the text as decoration, never in the person's place (Kevin 2026-12-26 L5714:
+// "Drawn art may stay as decoration behind text"). Part B replaces it with the real photo.
+import { CAMPAIGN, HERO_AHEAD, HERO_TODAY, monthDay } from '../../../lib/yoof.mjs';
+import HubArt from '../SongArt.astro';
+import { isRainSong, motifFor, paletteFor, pixels, seedFor, sized, sizedSet } from './art.mjs';
+import Rain from './Rain.astro';
+import SongArt from './SongArt.astro';
+
+const { h, hubMotif = null, ahead = false } = Astro.props;
+const day = `${monthDay(h.date)}, 2027`;
+const pal = paletteFor(h.date);
+const px = h.photo ? pixels(h.photo.src) : { w: 800, h: 800 };
+const wide = px.w > px.h;
+// Phone box: 100vw by 330px (wide photo) or 400px, filled; so the picture is at least that height times its shape.
+const heroSizes = `(min-width: 1024px) ${px.w}px, max(100vw, ${Math.round((wide ? 330 : 400) * (px.w / px.h))}px)`;
+// A photo wider than 2:1 (Brooke Ligertwood, 2000x600) would be a thin strip on a phone: its phone box uses 1.75:1 (about 220px tall
+// at 390), cropped at the sides around its focus; desktop ignores --ratio (pm2027 fixes brief 2026-12-27 item 2). Inline so every
+// other page's HTML stays byte-identical.
+const words = h.name.split(' ');
+const song = h.songs[0];
+// LYRICS LEAD (Kevin 2026-12-30 L5817): the page leads with the song's CHECKED Father's Heart phrase (pm2027's words file,
+// copied, never typed). No checked lyric = the song title in quotation marks (none today).
+// The lyric prints HERE AND NOWHERE ELSE on the page (Kevin 2026-12-30 "You are repeating lyrics"): the checked lead large, the
+// other checked lines (stanzas) smaller, in the song's own order, the Father line marked; then ONE credit with its link.
+const w = (
+	lyricWords as Record<
+		string,
+		{ lead?: string[]; stanzas?: string[][]; father?: string; credit?: string }
+	>
+)[h.slug];
+const lead: string[] = w?.lead ?? [];
+const stanzas = lead.length ? (w?.stanzas ?? []) : [];
+const at = stanzas.findIndex((st) => st.includes(lead[0]));
+const from = at < 0 ? 0 : stanzas[at].indexOf(lead[0]);
+const before =
+	at < 0 ? [] : [...stanzas.slice(0, at), stanzas[at].slice(0, from)].filter((st) => st.length);
+const sameStanza = at < 0 ? [] : stanzas[at].slice(from + lead.length);
+const after = at < 0 ? [] : stanzas.slice(at + 1);
+const isFather = (l: string) => !!w?.father && l.trim() === w.father.trim();
+// One small line under the lyric: title, writers, © year. Everything else (owner, CCLI, photo credit) = CreditsSources at the end.
+// The hero says the name the site uses for a person; the registered name stays in Credits and sources.
+const SITE_NAME: Record<string, string> = {
+	'Anthony Brown': 'Tony Brown',
+	'Abbie Simmons': 'Abbie Gamboa',
+	'Aodhan King': 'Aodhán King',
+};
+const writers = (song.lyricists.length ? song.lyricists : song.composers).map(
+	(n: string) => SITE_NAME[n] ?? n,
+);
+const names =
+	writers.length > 2
+		? `${writers.slice(0, -1).join(', ')} and ${writers.at(-1)}`
+		: writers.join(' and ');
+const yr = song.copyright ?? song.year;
+const owned = song.publisher || /©/.test(song.lineCredit ?? '');
+const byline = [names, yr ? `${owned ? '© ' : ''}${yr}` : ''].filter(Boolean).join(', ');
+const rainy = isRainSong(h);
+---
+
+{/* Kevin 2026-12-31 round 4: the year is the big centred headline above the day line */}
+<p class="year yf-night"><span>{CAMPAIGN.slice(0, 4)}</span>{CAMPAIGN.slice(4)}</p>
+<section class="hero yf-night" style={`--ratio:${px.w / px.h};--pw:${px.w}px;--ph:${px.h}px;--focus:${h.photo?.focus ?? '50% 20%'}`}>
+	{/* faint drawn background behind the words when the picture is an embed (decoration only, brief A4) */}
+	{!h.photo && h.cardEmbed && (
+		<div class="media art" aria-hidden="true">{hubMotif ? <HubArt motif={hubMotif} uid={`hero-bg-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />}</div>
+	)}
+	<div class="copy">
+		<p class="kicker">{ahead ? HERO_AHEAD : HERO_TODAY}<time datetime={h.date}>{day}</time></p>
+		<h1>{h.name}</h1>
+		<p class="point">{h.heroLine ?? 'We honor you for lyrics focused on our Father'}</p>
+		<figure class="lead">
+			{before.map((st) => <p class="more-lines">{st.map((l) => <span class:list={['ln', { father: isFather(l) }]}>{l}</span>)}</p>)}
+			<blockquote class:list={['phrase', { long: stanzas.flat().length > 3 }]}>{lead.length ? lead.map((l, i) => <span class={isFather(l) ? 'ln father' : 'ln'}>{i === 0 && <>&ldquo;</>}{l}{i === lead.length - 1 && <>&rdquo;</>}</span>) : <span class="ln">&ldquo;{song.title}&rdquo;</span>}</blockquote>
+			{sameStanza.length > 0 && <p class="more-lines same">{sameStanza.map((l) => <span class:list={['ln', { father: isFather(l) }]}>{l}</span>)}</p>}
+			{after.map((st) => <p class="more-lines">{st.map((l) => <span class:list={['ln', { father: isFather(l) }]}>{l}</span>)}</p>)}
+			<figcaption>{lead.length > 0 && <>&ldquo;{song.title}&rdquo;{byline && ' · '}</>}{byline}</figcaption>
+		</figure>
+	</div>
+	<div class:list={['media', { wide: h.photo && wide, art: !h.photo && !h.cardEmbed, embed: !h.photo && h.cardEmbed }]}>
+		{!h.photo && h.cardEmbed ? (
+			<figure class="owner-embed"><div set:html={h.cardEmbed.html} aria-label={h.cardEmbed.title} />{h.cardEmbed.caption && <figcaption>{h.cardEmbed.caption}</figcaption>}</figure>
+		) : h.photo ? (
+			<img src={sized(h.photo.src, 1200)} srcset={sizedSet(h.photo.src, 1200)} sizes={heroSizes} alt={h.photo.alt} width={px.w} height={px.h} loading="eager" fetchpriority="high" />
+		) : (
+			hubMotif ? <HubArt motif={hubMotif} uid={`hero-${h.slug}`} class="art-svg" /> : <SongArt motif={motifFor(h.date)} palette={pal} seed={seedFor(h.date)} class="art-svg" />
+		)}
+	</div>
+	{rainy && <Rain color="#b4c4ff" count={110} bright />}
+</section>
+
+<style>
+	/* One left edge, one order: day, name, why, lyric, credit. Layers: photo 0, rain 1, words 2. */
+	/* as on the master page: 2027 cream, the rest white (Kevin 2026-12-31 notes 22 + 23) */
+	:global(.yf) .year { color: #fff; }
+	.year span { color: #ffd98a; }
+	.year { padding: 1.25rem 1.5rem 0.5rem; text-align: center; text-wrap: balance; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.4rem, 5.6vw, 4.75rem); line-height: 1.12; }
+	.hero { position: relative; color: #fff; overflow: hidden; }
+	.hero :global(.rain) { z-index: 1; }
+	.copy { position: relative; z-index: 2; padding: 1.5rem 1.5rem 2.5rem; }
+	.kicker { font-size: 0.95rem; font-weight: 600; color: var(--gold-lit); }
+	h1 { color: #fff; font-size: clamp(2.5rem, 10.5vw, 3rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; margin-top: 0.9rem; }
+	.point { margin-top: 0.9rem; font-size: 1.15rem; line-height: 1.5; color: rgb(255 255 255 / 0.9); text-wrap: balance; }
+	.lead { margin-top: 2.75rem; }
+	.ln { display: block; text-wrap: balance; }
+	.phrase { font-family: var(--font-display); font-style: italic; font-weight: 600; color: var(--gold-lit); font-size: clamp(2.6rem, 11.5vw, 3.2rem); line-height: 1.14; }
+	/* the opening quotation mark hangs, so the words keep the left edge */
+	.phrase .ln:first-child { text-indent: -0.42em; }
+	/* the headline lyric starts with a capital even where the checked words start mid-line (Covie) */
+	.phrase .ln:first-child::first-letter { text-transform: uppercase; }
+	.phrase .ln + .ln { margin-top: 0.18em; }
+	.phrase.long { font-size: clamp(2.1rem, 9vw, 2.6rem); }
+	.more-lines { font-family: var(--font-display); font-style: italic; font-size: 1.3rem; line-height: 1.45; color: rgb(255 255 255 / 0.9); margin-top: 1.1rem; }
+	.more-lines + .phrase { margin-top: 1.1rem; }
+	.more-lines.same { margin-top: 0.5rem; }
+	.lead > :first-child { margin-top: 0; }
+	/* the whole lyric in one cream (Kevin 2026-12-31 round 4) */
+	.phrase .father, .father { color: var(--gold-lit); }
+	.lead figcaption { margin-top: 1.75rem; font-size: 0.98rem; line-height: 1.5; color: rgb(255 255 255 / 0.8); }
+	.media { height: 400px; -webkit-mask-image: linear-gradient(transparent, #000 28%); mask-image: linear-gradient(transparent, #000 28%); }
+	.media img, .media :global(.art-svg) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus); }
+	.media.wide { height: 330px; }
+	/* the owner's embed, whole and unaltered (credit bar showing): no mask, no crop, natural height */
+	.media.embed { position: relative; z-index: 2; height: auto; max-width: 594px; -webkit-mask-image: none; mask-image: none; padding: 0 1rem 2.5rem; }
+	.owner-embed figcaption { margin-top: 0.4rem; font-size: 0.9rem; color: rgb(255 255 255 / 0.85); }
+	/* no photo yet: the art is decoration behind the words, faded, never a picture block where the person goes */
+	.media.art { position: absolute; inset: 0; height: 100%; max-width: none; opacity: 0.22; -webkit-mask-image: none; mask-image: none; }
+	@media (min-width: 1024px) {
+		.hero { display: flex; align-items: center; min-height: 700px; }
+		.copy { width: 100%; max-width: 76rem; margin-inline: auto; padding: 2.5rem 2rem 5rem; }
+		.year { padding-top: 1.25rem; }
+		.copy > * { max-width: 36rem; }
+		h1 { font-size: 3.5rem; margin-top: 1.1rem; }
+		.kicker { font-size: 1.05rem; }
+		.point { font-size: 1.3rem; }
+		.lead { margin-top: 3.5rem; }
+		.phrase { font-size: clamp(3.4rem, 4.8vw, 4.5rem); line-height: 1.08; }
+		.phrase.long { font-size: 3rem; }
+		.more-lines { font-size: 1.5rem; }
+		.media, .media.wide { position: absolute; right: 0; bottom: 0; top: auto; height: 100%; max-height: var(--ph); width: min(44vw, var(--pw)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%), linear-gradient(transparent, #000 14%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 38%), linear-gradient(transparent, #000 14%); mask-composite: intersect; }
+		.media.wide { width: min(56vw, 900px, var(--pw)); }
+		.media.art { width: 100%; max-height: none; -webkit-mask-image: none; mask-image: none; }
+		.media.embed { position: absolute; height: auto; max-height: none; width: min(44vw, 594px); top: 50%; bottom: auto; transform: translateY(-50%); right: 2rem; padding: 0; -webkit-mask-image: none; mask-image: none; }
+	}
+</style>

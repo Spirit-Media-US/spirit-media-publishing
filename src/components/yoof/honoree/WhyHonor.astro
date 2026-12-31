@@ -1,0 +1,58 @@
+---
+// Why we honor: the reason beside a real photo of the person (pm2027 section E1, Kevin L5714). No photo = the text
+// alone: never drawn art where the person belongs. A `why` with blank lines = short paragraphs, the first one large;
+// a one-paragraph `why` is led by the page's summary.
+import { pixels, sized, sizedSet } from './art.mjs';
+import Credit from './Credit.astro';
+
+const { h, photo: p = h.whyPhoto, lead = '' } = Astro.props;
+const paras = h.why
+	.split(/\n\s*\n/)
+	.map((t) => t.trim())
+	.filter(Boolean);
+const [first, rest] = paras.length > 1 ? [paras[0], paras.slice(1)] : [lead, paras];
+const px = p ? pixels(p.src) : null;
+const sizes =
+	px &&
+	`(min-width: 1024px) ${Math.max(500, Math.round((620 * px.w) / px.h))}px, calc(100vw - 3rem)`;
+---
+
+<section class="yf-white yf-sec wh">
+	<div class:list={['g', { solo: !p, tall: px && px.h > px.w, strip: px && px.w > 2 * px.h }]}>
+		{p && (
+			<figure>
+				<img src={sized(p.src, 1024)} srcset={sizedSet(p.src, 1024)} sizes={sizes} alt={p.alt} width={px.w} height={px.h} loading="lazy" style={`max-width:${px.w}px;object-position:${p.focus ?? '50% 30%'}`} />
+				<figcaption class="yf-cap">{p.caption && <strong>{p.caption}</strong>}<Credit photo={p} /></figcaption>
+			</figure>
+		)}
+		<div>
+			<h2 class="yf-h">{h.whyHeading ?? `Thank You ${h.name}`}</h2>
+			{first && <p class="lead">{first}</p>}
+			{rest.map((t, i) => (
+				<>
+					<p class="text">{t}</p>
+					{i === 0 && h.whyLyric && <blockquote class="verse">{h.whyLyric.map((l) => <span>{l}</span>)}</blockquote>}
+				</>
+			))}
+		</div>
+	</div>
+</section>
+
+<style>
+	.g { max-width: 72rem; margin-inline: auto; display: grid; gap: 2rem; align-items: center; }
+	img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: 0.75rem; }
+	.lead { margin-top: 1.25rem; font-family: var(--font-display); font-size: clamp(1.45rem, 2.4vw, 1.85rem); line-height: 1.35; text-wrap: balance; color: var(--color-ink-soft); }
+	.text { margin-top: 1.25rem; font-size: 1.15rem; line-height: 1.7; }
+	.verse { margin: 1.5rem 0; padding: 0; font-family: var(--font-display); font-style: italic; font-size: clamp(1.2rem, 1.9vw, 1.45rem); line-height: 1.55; color: var(--gold); }
+	.verse span { display: block; padding-left: 1.2em; text-indent: -1.2em; }
+	.verse span + span { margin-top: 0.25rem; }
+	/* a photo wider than 2:1 is a thin strip on a phone: 4:3 there, cropped at the sides around its focus */
+	.g.strip img { aspect-ratio: 4 / 3; }
+	@media (min-width: 1024px) {
+		.g.strip img { aspect-ratio: 4 / 5; }
+		.g { grid-template-columns: 1fr 1.1fr; gap: 4.5rem; }
+		img { aspect-ratio: 4 / 5; height: auto; max-height: 620px; }
+		.g.tall { grid-template-columns: minmax(0, 26rem) 1fr; }
+		.g.solo { grid-template-columns: 1fr; max-width: 48rem; }
+	}
+</style>

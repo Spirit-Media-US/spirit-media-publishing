@@ -1,0 +1,60 @@
+{
+	"pronoun": "he",
+	"answer": "Chris Tomlin is a worship leader and songwriter from Grand Saline, Texas, who helped begin the Passion Conferences with Louie Giglio. \"Praise the Father, Praise the Son,\" written with Ed Cash, gives our Father the first word of praise and then praises the Son and the Spirit with Him.",
+	"quote": {
+		"text": "I’m most proud of a song on the new record like ‘Praise the Father, Praise the Son.’ It came about naturally. When you’re just singing out to God and worshipping him, those are the songs that last.",
+		"context": "on \"Praise the Father, Praise the Son,\" in an interview with Christian Music Today",
+		"sourceLabel": "Songfacts: Praise the Father, Praise the Son by Chris Tomlin",
+		"sourceUrl": "https://www.songfacts.com/facts/chris-tomlin/praise-the-father-praise-the-son"
+	},
+	"names": "The chorus praises the Father first, then the Son, then the Spirit, and calls them Three in One. In John 5 Jesus says that honoring the Son and honoring the Father belong together. In Matthew 28 He sends that same name, Father, Son and Holy Spirit, to every nation. Philippians 2 shows where all this praise is going. Jesus is given the highest name, and every voice that confesses it brings glory to our Father.",
+	"moreLines": [
+		{
+			"song": "Good Good Father",
+			"lines": ["You're a good, good Father", "It's who You are"],
+			"credit": "Written by Pat Barrett and Tony Brown; Chris's recording, 2015 · CCLI #7036612",
+			"sourceUrl": "https://www.worshiptogether.com/songs/good-good-father-chris-tomlin/"
+		},
+		{
+			"song": "How Great Is Our God",
+			"lines": ["The Godhead Three in One", "Father, Spirit and Son"],
+			"credit": "With Ed Cash and Jesse Reeves, on Arriving, 2004 · CCLI #4348399",
+			"sourceUrl": "https://www.worshiptogether.com/songs/how-great-is-our-god/"
+		},
+		{
+			"song": "Faithful",
+			"lines": ["Father to the fatherless", "You uphold the one who feels forsaken"],
+			"credit": "With Christy Nockels, Ed Cash and Nathan Nockels, 2010 · CCLI #5869877",
+			"sourceUrl": "https://www.worshiptogether.com/songs/faithful-chris-tomlin/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/e56f1d6935c32a42d0c66ec4d10ed268f6799266-1024x768.jpg",
+			"alt": "Chris Tomlin singing in a grey denim jacket with a black guitar and one hand raised",
+			"credit": "Dakota Lynch",
+			"creditUrl": "https://www.flickr.com/photos/dakotasnaturephotos/",
+			"sourceUrl": "https://www.flickr.com/photos/dakotasnaturephotos/16326237194/",
+			"caption": "Onstage in March 2015",
+			"origin": "https://live.staticflickr.com/7281/16326237194_2413bdb9a5_b.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/19ef481bd320e8aad3a454f18ec6ad7dd38a6dd6-1024x683.jpg",
+			"alt": "Chris Tomlin at a microphone with a fist raised, in a dark leather jacket",
+			"credit": "SPIRIT 105.3 FM",
+			"creditUrl": "https://www.flickr.com/photos/58973038@N07/",
+			"sourceUrl": "https://www.flickr.com/photos/58973038@N07/5631682589/",
+			"caption": "Onstage in April 2011",
+			"origin": "https://live.staticflickr.com/5262/5631682589_88cfa93a81_b.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/f2fe1abbeb95364f7412b0d1d06238b049fd4c19-1024x683.jpg",
+			"alt": "Chris Tomlin singing with eyes closed in blue stage light",
+			"credit": "SPIRIT 105.3 FM",
+			"creditUrl": "https://www.flickr.com/photos/58973038@N07/",
+			"sourceUrl": "https://www.flickr.com/photos/58973038@N07/5631681717/",
+			"caption": "Onstage in April 2011",
+			"origin": "https://live.staticflickr.com/5107/5631681717_6acea36142_b.jpg"
+		}
+	]
+}

@@ -1,0 +1,73 @@
+---
+// "Hear the song": its own section after the top, one calm video, one line under it (Kevin 2026-12-31). YouTube iframe only.
+// Writers, owner, licensed-lyrics link and sources are in CreditsSources at the end of the page.
+const { h } = Astro.props;
+const videos = h.songs.filter((s) => s.youtubeId);
+---
+
+{videos.length > 0 && (
+	<section class="yf-cream yf-sec hear" aria-labelledby="hear-heading">
+		<h2 id="hear-heading" class="yf-h">{videos.length > 1 ? 'Hear the songs' : 'Hear the song'}</h2>
+		{videos.map((s) => (
+			<figure>
+				<div class="video">
+					{/* The real YouTube iframe; its address is set when the reader gets near it (script below), so YouTube's own
+					    1 MB and its cookies do not load with the page. Without JavaScript the plain iframe shows. */}
+					<iframe
+						data-src={`https://www.youtube.com/embed/${s.youtubeId}`}
+						title={s.youtubeTitle ?? `${s.title} (official video)`}
+						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+						allowfullscreen
+					></iframe>
+					<noscript><iframe src={`https://www.youtube.com/embed/${s.youtubeId}`} title={s.youtubeTitle ?? `${s.title} (official video)`} allowfullscreen></iframe></noscript>
+				</div>
+				{(s.videoLine ?? s.youtubeTitle) && <figcaption>{s.videoLine ?? s.youtubeTitle}</figcaption>}
+			</figure>
+		))}
+	</section>
+)}
+
+<script>
+	// In view: load now. After the reader's first scroll, touch or key: load from 1000px away, so it is ready on arrival.
+	const frames = [...document.querySelectorAll<HTMLIFrameElement>('.hear iframe[data-src]')];
+	const load = (f: HTMLIFrameElement) => {
+		if (!f.dataset.src) return;
+		f.src = f.dataset.src;
+		f.removeAttribute('data-src');
+	};
+	// A phone's Chrome first reports a screen four times too tall, for an instant while the page loads: `near` checks the real one.
+	// Half a screen of slack: a hidden address bar makes the visible screen taller than clientHeight, and this callback comes only once.
+	const near = (f: Element, px: number) => f.getBoundingClientRect().top < document.documentElement.clientHeight * 1.5 + px;
+	const watch = (px: number) => {
+		const io = new IntersectionObserver(
+			(seen) => {
+				for (const e of seen) {
+					if (!e.isIntersecting || !near(e.target, px)) continue;
+					load(e.target as HTMLIFrameElement);
+					io.unobserve(e.target);
+				}
+			},
+			{ rootMargin: `${px}px 0px` },
+		);
+		for (const f of frames) io.observe(f);
+	};
+	if (!('IntersectionObserver' in window)) frames.forEach(load);
+	else {
+		watch(0);
+		const go = () => {
+			for (const e of starts) removeEventListener(e, go);
+			watch(1000);
+		};
+		const starts = ['scroll', 'touchstart', 'pointerdown', 'keydown'];
+		for (const e of starts) addEventListener(e, go, { passive: true });
+	}
+</script>
+
+<style>
+	:global(.yf) .hear { padding-block: 2.25rem; }
+	h2 { text-align: center; }
+	figure { max-width: 900px; margin: 1.5rem auto 0; }
+	.video { aspect-ratio: 16 / 9; border-radius: 0.75rem; overflow: hidden; background: #000; }
+	iframe { width: 100%; height: 100%; border: 0; display: block; }
+	figcaption { margin-top: 1rem; text-align: center; font-size: 1.05rem; }
+</style>

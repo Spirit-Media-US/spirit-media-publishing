@@ -6,8 +6,10 @@
 interface Props {
 	heading: string;
 	faqs: { q: string; a: string }[];
+	/** Small line above the heading; '' = none. */
+	eyebrow?: string;
 }
-const { heading, faqs } = Astro.props;
+const { heading, faqs, eyebrow = 'Questions' } = Astro.props;
 const schema = {
 	'@context': 'https://schema.org',
 	'@type': 'FAQPage',
@@ -22,7 +24,7 @@ const schema = {
 <section class="bg-stone-50 py-12 lg:py-20 px-6 lg:px-8" aria-labelledby="faq-heading">
 	<div class="max-w-3xl mx-auto">
 		<div class="text-center mb-10">
-			<p class="eyebrow eyebrow-red mb-3">Questions</p>
+			{eyebrow && <p class="eyebrow eyebrow-red mb-3">{eyebrow}</p>}
 			<h2 id="faq-heading" class="type-section-heading text-ink-soft">{heading}</h2>
 		</div>
 		<div class="space-y-4">
