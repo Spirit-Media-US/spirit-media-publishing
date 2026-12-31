@@ -517,6 +517,12 @@
 [data-animate="slide-right"] {
 	transform: translateX(32px);
 }
+/* Phones: 32px is more than the section's side padding, so the page was 5px too wide until the block slid in. */
+@media (max-width: 767px) {
+	[data-animate="slide-right"] {
+		transform: translateX(16px);
+	}
+}
 [data-animate="zoom-in"] {
 	transform: scale(0.96);
 }
