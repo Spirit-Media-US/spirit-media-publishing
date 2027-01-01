@@ -380,26 +380,14 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 			<p class="tw-reach">Increase the reach of your book in <span>2027</span></p>
 			<div class="relative mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center pt-10 pb-12 lg:pt-8 lg:pb-[22px]">
 				<div>
-					<p class="eyebrow tw-gold mb-6!">Translation Editions</p>
 					<h1 class="tw-h1 font-serif font-bold leading-[1.05] text-white">
 						Your book, <span class="tw-accent">in their language.</span>
 					</h1>
-					{/* Kevin 2026-12-31 note 253, his words. Languages and countries come from the number bar (reach.ts), never typed here. */}
-					<p class="tw-lead text-white">In English, your book is often a little fish in a huge pond. In another language it can instantly become a <strong>BIG fish in a little pond</strong>, multiplying its impact.</p>
-					<p class="tw-say text-stone-200">Our own proof: the Father's Heart Bible™ in Divine Voice™ Color, in {LANGUAGES_REACHED} languages, already reaches {COUNTRIES_REACHED} countries.</p>
-					<p class="tw-say text-stone-200">We translate and publish your book in paperback and eBook, from <strong class="text-white">{money(lowestAll)} per language</strong>.</p>
-					<ul class="tw-checks text-stone-100">
-						{[
-							'Proofread by a fluent reader',
-							'Your design, your copyright',
-							'Royalties shared 50/50',
-						].map((t) => (
-							<li class="flex items-center gap-1.5"><svg class="h-4 w-4 shrink-0 text-stone-400" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>{t}</li>
-						))}
-					</ul>
+					{/* Kevin 2026-12-31 note 253, his words. Notes 289-295 (2027-01-01): ONE block of text, one size, one color, the full width
+					    of the column; no label above the headline, no check marks, one button. Languages and countries come from reach.ts. */}
+					<p class="tw-lead text-white">In English, your book is often a little fish in a huge pond. In another language it can instantly become a BIG fish in a little pond, multiplying its impact. Our own proof: the Father's Heart Bible™ in Divine Voice™ Color, in {LANGUAGES_REACHED} languages, already reaches {COUNTRIES_REACHED} countries. We translate and publish your book in paperback and eBook, from {money(lowestAll)} per language.</p>
 					<div class="mt-7 lg:mt-4 flex flex-wrap gap-3">
 						<a href="#checkout" class="tw-cta inline-block btn-soft rounded-md px-7 py-3.5 text-base font-semibold shadow-lg transition-colors">Start my translation →</a>
-						<a href="#examples" class="btn-soft inline-block rounded-md px-6 py-3.5 text-base font-semibold shadow-lg transition-colors">See inside our translations</a>
 					</div>
 				</div>
 				<div class="tw-stage" aria-hidden="true">
@@ -707,15 +695,10 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 	@media (max-width:443px) { .tw-reach { max-width:360px; margin-inline:auto; } }
 	.tw-h1 { font-size:2rem; }
 	/* Note 253: his words lead. Sizes are set so both buttons stay on a 1470x724 first screen. */
-	.tw-lead { text-wrap:balance; margin-top:1.1rem; font-size:1.2rem; line-height:1.4; }
-	.tw-say { margin-top:.7rem; font-size:1rem; line-height:1.5; }
-	.tw-checks { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; margin-top:1rem; font-size:.9rem; }
+	.tw-lead { margin-top:1.1rem; font-size:1.2rem; line-height:1.5; }
 	@media (min-width:1024px) {
-		.tw-lead { margin-top:.5rem; font-size:1.15rem; line-height:1.36; }
-		.tw-say { margin-top:.45rem; font-size:.92rem; line-height:1.4; }
-		.tw-checks { margin-top:.6rem; font-size:.85rem; }
+		.tw-lead { margin-top:1rem; font-size:1.25rem; line-height:1.5; }
 	}
-	.tw-lead strong { color:var(--gold); }
 	@media (min-width:640px) { .tw-h1 { font-size:2.5rem; } .tw-reach { font-size:3rem; } }
 	@media (min-width:1024px) {
 		.tw-reach { padding-top:1.1rem; font-size:min(4.35vw,4.25rem); white-space:nowrap; }
