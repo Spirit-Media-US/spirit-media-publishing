@@ -20,17 +20,21 @@
 // The Divine Voice Color sentence is his fixed wording (2026-11-17). Psalm 2:8 = the live reader, our Father's blue.
 // FACTS under the reasons, each read on a live page 2026-12-31: /publishing/ (5 months, stores),
 //   /christian-ghostwriting/ (Angel Writing), /bookstore/ (counts), /books/<slug>/ (formats, languages), llms.txt (book list),
-//   thebelieverslibrary.com/about-the-library, /books/the-pyramid-principle/ (all four formats). NO PRICES on this page. The 10% line has no live page: Kevin 2026-12-30 ~19:02Z.
+//   thebelieverslibrary.com/about-the-library, /books/the-pyramid-principle/ (all four formats). The 10% line has no live page: Kevin 2026-12-30 ~19:02Z.
+// PRICES (Kevin 2027-01-01, point 6): src/data/new-book-packages.json only. The section is the "Two ways to publish" section of
+//   /publish-your-childrens-book/, ported.
 import FaqSection from '../components/FaqSection.astro';
 import { FHB_ICON } from '../components/fhbIcon.mjs';
 import HomeIcon from '../components/HomeIcon.astro';
 import MailtoLink from '../components/MailtoLink.astro';
 import NewBookScreens from '../components/NewBookScreens.astro';
+import PublishProcess from '../components/PublishProcess.astro';
 import ShipCountryMarquee from '../components/ShipCountryMarquee.astro';
 import VoiceChips from '../components/VoiceChips.astro';
 import { crop, NATIONS } from '../components/yoof/images.mjs';
 import { BOOKS_CLAIM } from '../data/catalog-claims.ts';
 import FHB from '../data/fhb-editions.json';
+import NEWBOOK from '../data/new-book-packages.json';
 import { COUNTRIES_REACHED } from '../data/reach.ts';
 import { REASONS_2027, REASONS_HEADING, reasonsList, SHIPS_TO } from '../data/reasons-2027.ts';
 import { NEW_BOOK_PREVIEW } from '../data/translate-release';
@@ -43,6 +47,16 @@ const REVIEW = 'Free Manuscript Review';
 // Kevin 2026-12-31, his sentence word for word: in the hero and, the same string, in the Service data below.
 const WHO =
 	"Spirit Media Publishing is a Christian book publisher and the translator and publisher of the Father's Heart Bible™.";
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+type SizeId = 'express' | 'full-size';
+const sizes = NEWBOOK.sizes.map((s) => ({
+	...s,
+	id: s.id as SizeId,
+	upTo: `up to ${s.words_max.toLocaleString('en-US')} words`,
+}));
+const [express, fullSize] = sizes;
+const [half, full] = NEWBOOK.packages;
+const longer = `If your book is longer than ${fullSize.words_max.toLocaleString('en-US')} words, we give you a quote after your free manuscript review.`;
 const [headingStart] = REASONS_HEADING.split('2027');
 const faces = [0, 6, 2, 5, 4].map((i) => NATIONS[i]);
 const COVER = (slug: string) =>
@@ -87,7 +101,7 @@ const details: Detail[] = [
 		link: "Visit The Believer's Library",
 	},
 	{
-		fact: 'The Pyramid Principle is out in all four. Some people read on paper, some on a phone, and some would rather listen.',
+		fact: 'The Pyramid Principle is out in all four. Some people read on paper, some on a phone, and some would rather listen. With a new book, hardback and audiobook are extra.',
 		href: '/books/the-pyramid-principle/',
 		link: 'See The Pyramid Principle',
 	},
@@ -102,9 +116,9 @@ const details: Detail[] = [
 		link: 'How we partner with you',
 	},
 	{
-		fact: "Sometimes our Father's message needs to be sent out now.",
-		href: '/publishing/',
-		link: 'See what publishing includes',
+		fact: "Sometimes our Father's message needs to be sent out now. Expedited publishing in 14 days is available by custom quote.",
+		href: '/contact/',
+		link: 'Ask for a custom quote',
 	},
 	{
 		fact: 'With Angel Writing you meet with your writer one hour a week, and your book is written in your own words.',
@@ -151,11 +165,15 @@ const formats = [
 const faqs = [
 	{
 		q: 'How do I publish a new Christian book with Spirit Media Publishing?',
-		a: 'Email us your manuscript for a free 20-point review by our editors. We pray over every manuscript we receive.',
+		a: 'Email us your manuscript. We send you a free 20-point review by our editors, your full production plan and your publishing agreement. You sign your agreement, pay your deposit, and we get started bringing your dream to life. We pray over every manuscript we receive.',
 	},
 	{
 		q: 'Does my manuscript have to be finished?',
 		a: 'No. If you still need to write it, or part of it, our Angel Writing service can help. You meet with your writer one hour a week by Zoom or phone, and the book is written in your own words.',
+	},
+	{
+		q: 'How much does it cost to publish a book?',
+		a: `With our 50/50 partnership, an Express Book of ${express.upTo} is ${usd(half.prices.express)}, and a full-size book of ${fullSize.upTo} is ${usd(half.prices['full-size'])}. ${half.invest} ${half.royalties} ${half.accounts} To keep 100% of your royalties, you pay the full price: ${usd(full.prices.express)} or ${usd(full.prices['full-size'])}. ${full.accounts} The deposit due to start is ${usd(half.deposits.express)} on a ${usd(half.prices.express)} book, ${usd(half.deposits['full-size'])} on a ${usd(half.prices['full-size'])} book and ${usd(full.deposits['full-size'])} on a ${usd(full.prices['full-size'])} book. ${longer}`,
 	},
 	{
 		q: 'How does the 50/50 partnership work?',
@@ -171,11 +189,19 @@ const faqs = [
 	},
 	{
 		q: 'How long does it take to publish a book?',
-		a: 'About 5 months or less.',
+		a: 'About 5 months or less. Expedited publishing in 14 days is available by custom quote.',
 	},
 	{
 		q: 'In which formats and languages can my book appear?',
-		a: 'We publish in paperback, hardback, eBook and audiobook, and we translate and publish books in up to 80 languages.',
+		a: 'We publish in paperback, hardback, eBook and audiobook, and we translate and publish books in up to 80 languages. Hardback and audiobook are extra.',
+	},
+	{
+		q: 'Can family and friends help fund my book?',
+		a: 'Yes. Authors use the crowdfunding platform of Spirit Media Charities at smgives.org to invite family and friends to help bring their book to life.',
+	},
+	{
+		q: 'Can you republish my book, or publish it under my own label?',
+		a: 'Yes. We re-release, update or redesign an existing title, and we can publish your book under your own label.',
 	},
 ];
 const url = 'https://spiritmediapublishing.com/publish-your-new-book/';
@@ -204,9 +230,19 @@ const schema = [
 			name: 'Spirit Media Publishing',
 			url: 'https://spiritmediapublishing.com',
 		},
-		description: `${WHO} We publish new Christian books in paperback, hardback, eBook and audiobook, in up to 80 languages, with print books shipped to ${SHIPS_TO} countries and 50/50 royalties.`,
+		description: `${WHO} We publish new Christian books in paperback, hardback, eBook and audiobook, in up to 80 languages (hardback and audiobook are extra), with print books shipped to ${SHIPS_TO} countries and 50/50 royalties.`,
 		url,
 		areaServed: 'Worldwide',
+		offers: NEWBOOK.packages.flatMap((p) =>
+			sizes.map((s) => ({
+				'@type': 'Offer',
+				name: `${p.name}: ${s.name}, ${s.upTo}`,
+				price: p.prices[s.id],
+				priceCurrency: NEWBOOK.currency,
+				description: `${p.invest} ${p.royalties} ${p.accounts}`,
+				url: `${url}#packages`,
+			})),
+		),
 	},
 	reasonsList(url),
 ];
@@ -315,6 +351,38 @@ const schema = [
 			</div>
 		</section>
 
+		<section id="packages" class="scroll-mt-24 bg-white px-4 py-12 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="packages-heading">
+			<div class="mx-auto max-w-5xl">
+				<h2 id="packages-heading" class="nb-h2 text-center text-ink-soft">Two ways to publish</h2>
+				<div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+					{NEWBOOK.packages.map((p) => (
+						<article class="nb-panel">
+							<h3 class="nb-title">{p.name}</h3>
+							{sizes.map((s) => (
+								<div class="nb-size">
+									<p class="text-xl text-stone-700">{s.name}, {s.upTo}</p>
+									<p class="nb-price">{usd(p.prices[s.id])}</p>
+									<p class="mt-2 text-xl text-stone-700">{usd(p.deposits[s.id])} deposit due to start.</p>
+								</div>
+							))}
+							<p class="mt-6 text-xl text-stone-700">{p.invest}</p>
+							<p class="mt-2 text-xl text-stone-700">{p.royalties}</p>
+							<p class="mt-2 text-xl text-stone-700">{p.accounts}</p>
+						</article>
+					))}
+				</div>
+				<div class="nb-panel mt-6 space-y-3 text-lg text-stone-700">
+					<p>{longer}</p>
+					<p>Hardback and audiobook are available at an extra cost. Expedited publishing in {NEWBOOK.expedited_days} days is available by custom quote.</p>
+				</div>
+			</div>
+		</section>
+
+		<PublishProcess
+			deposit={`${usd(half.deposits.express)}, ${usd(half.deposits['full-size'])} or ${usd(full.deposits['full-size'])}, by the package you choose.`}
+			start="We get started. We edit and design your book, and you approve the proofs before anything is published."
+		/>
+
 		<section id="partners" class="nb-fruit scroll-mt-24" aria-labelledby="fruit-heading">
 			<div class="nb-faces" aria-hidden="true">{faces.map((f: any) => <img src={crop(f.src, 600, 640, f.fx, f.fy)} alt="" width="600" height="640" loading="lazy" decoding="async" />)}</div>
 			<div class="mx-auto max-w-6xl px-6 pb-14 pt-10 lg:px-8 lg:pb-20 lg:pt-12">
@@ -335,9 +403,9 @@ const schema = [
 			<div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2">
 				<div>
 					<h2 class="nb-big mb-5">Tell us about your book</h2>
-					<p class="mb-8 text-xl leading-relaxed text-stone-700">Email us your manuscript, and our editors will give you a free 20-point review.</p>
+					<p class="mb-8 text-xl leading-relaxed text-stone-700">Email us your manuscript. We send you a free 20-point review, your full production plan and your publishing agreement.</p>
 					<MailtoLink email={REVIEW_EMAIL} class="nb-btn btn-soft">{REVIEW}</MailtoLink>
-					<p class="mt-8 type-body text-stone-700">Also see <a href="/translate-your-book/" class="text-red underline">Translate Your Book</a> and <a href="/additional-formats/" class="text-red underline">Additional Formats</a>.</p>
+					<p class="mt-8 type-body text-stone-700">Also see <a href="/publish-your-childrens-book/" class="text-red underline">Publish Your Children's Book</a>, <a href="/translate-your-book/" class="text-red underline">Translate Your Book</a> and <a href="/additional-formats/" class="text-red underline">Additional Formats</a>.</p>
 				</div>
 				<div class="nb-pair" aria-hidden="true">
 					<img src={COVER('invisible-wounds')} alt="" width="600" height="900" loading="lazy" decoding="async" />
@@ -405,6 +473,11 @@ const schema = [
 		.nb-verse img { width:4rem; height:4rem; }
 		.nb-formats { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:1.25rem; }
 	}
+	/* Two ways to publish: the same sand cards on white as /publish-your-childrens-book/. */
+	.nb-panel { padding:2.25rem; border-radius:1.25rem; background:#f1e7d5; border:1px solid #d9c6a2; box-shadow:0 8px 24px rgb(26 23 20 / .08); }
+	.nb-size { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid #d9c6a2; }
+	.nb-price { margin-top:.5rem; color:#8a6116; font-family:var(--font-display); font-weight:800; font-size:clamp(3.25rem,6vw,4.75rem); line-height:1; letter-spacing:-.02em; font-variant-numeric:lining-nums; }
+	@media (max-width:639px) { .nb-panel { padding:1.5rem 1.25rem; } }
 	/* Your Message Was Made to Bear Fruit */
 	.nb-fruit { background:#1a1714; color:#fff; }
 	.nb-faces { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:320px; overflow:hidden; }

@@ -38,6 +38,9 @@
 /2027-the-year-of-our-father /publishing/ 302
 /2027-the-year-of-our-father/ /publishing/ 302
 /2027-the-year-of-our-father/* /publishing/ 302
-/publish-your-book /publishing/ 302
-/publish-your-book/ /publishing/ 302
-/publish-your-book/* /publishing/ 302
+# Kevin 2027-01-01 ("3 yes -- why keep it?"): the old Publishing page is retired; the early address of the new page follows it.
+/publishing /publish-your-new-book/ 301
+/publishing/ /publish-your-new-book/ 301
+/publish-your-book /publish-your-new-book/ 301
+/publish-your-book/ /publish-your-new-book/ 301
+/publish-your-book/* /publish-your-new-book/ 301
