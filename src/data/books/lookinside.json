@@ -11992,6 +11992,79 @@
 			}
 		]
 	},
+	"co-co-alias-la-perrita-lazaro": {
+		"count": 11,
+		"dir": "co-co-alias-la-perrita-lazaro",
+		"pages": [
+			{
+				"file": "co-co-alias-la-perrita-lazaro-00-front.webp",
+				"label": "Front cover",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "co-co-alias-la-perrita-lazaro-spacer.webp",
+				"label": "Inside cover",
+				"w": 800,
+				"h": 1000,
+				"spacer": true
+			},
+			{
+				"file": "p001.webp",
+				"label": "Page 1",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p003.webp",
+				"label": "Copyright",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p005.webp",
+				"label": "Page 3",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p006.webp",
+				"label": "Page 4",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p007.webp",
+				"label": "Page 5",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p008.webp",
+				"label": "Page 6",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p009.webp",
+				"label": "Page 7",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p010.webp",
+				"label": "Page 8",
+				"w": 800,
+				"h": 1000
+			},
+			{
+				"file": "p011.webp",
+				"label": "Page 9",
+				"w": 800,
+				"h": 1000
+			}
+		]
+	},
 	"rightly-dividing-the-truth-foundations-of-faith-and-prayer": {
 		"count": 12,
 		"dir": "rightly-dividing-the-truth-foundations-of-faith-and-prayer",

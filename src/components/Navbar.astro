@@ -13,12 +13,12 @@ const mainLinks = [
 	{ href: '/bookstore/', label: 'Books' },
 ] as const;
 
-// Kevin 2026-12-31: these three, in this order, his exact words. The Publishing page stays in the list, under them.
+// Kevin 2026-12-31: these, in this order, his exact words; Publish Children's Book added by him 2027-01-01. The old /publishing/ page is retired (Kevin 2027-01-01).
 const publishingLinks = [
 	{ href: '/publish-your-new-book/', label: 'Publish New Book' },
+	{ href: '/publish-your-childrens-book/', label: "Publish Children's Book" },
 	{ href: '/translate-your-book/', label: 'Translate My Book' },
 	{ href: '/additional-formats/', label: 'Increase My Reach' },
-	{ href: '/publishing/', label: 'Publishing' },
 ] as const;
 
 const resourcesLinks = [
@@ -129,7 +129,7 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
                   id={`${id}-menu`}
                   role="menu"
                   aria-labelledby={`${id}-menu-btn`}
-                  class="absolute left-0 top-full z-50 mt-1 hidden w-44 rounded-md border border-stone-200 bg-surface py-1 shadow-lg"
+                  class="absolute left-0 top-full z-50 mt-1 hidden w-max min-w-44 rounded-md border border-stone-200 bg-surface py-1 shadow-lg"
                 >
                   {links.map((l) => (
                     <li role="none">

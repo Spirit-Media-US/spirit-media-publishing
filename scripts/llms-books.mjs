@@ -116,6 +116,9 @@ export async function renderFacts(root = process.cwd()) {
 		if (!doors[d]?.approved) throw new Error(`llms-books: price door "${d}" is not approved`);
 	const from = Math.min(...Object.values(tr).flatMap((d) => d.bands.map((b) => b.price)));
 	const e = doors.ebook;
+	const kids = readJson(root, 'src/data/childrens-book-packages.json');
+	const nb = readJson(root, 'src/data/new-book-packages.json');
+	const longest = Math.max(...nb.sizes.map((s) => s.words_max));
 	const ebook = e.bands.map((b) => `${usd(b.price_cents)} up to ${words(b.max)} words`).join(', ');
 	const site = 'https://spiritmediapublishing.com';
 	return [
@@ -131,6 +134,28 @@ export async function renderFacts(root = process.cwd()) {
 		'- The author keeps the rights. Your book is always yours.',
 		'- We invest half the cost to publish your book, and you invest the other half. Online royalties are shared 50/50. When you sell books yourself, you keep 100%.',
 		'- An author who would rather keep 100% of the royalties pays the full cost of publishing.',
+		"- Every book with 100% royalties is published in the author's own publishing accounts. Only books on a 50/50 royalty split are published in Spirit Media Publishing's accounts.",
+		'- With a new book, hardback and audiobook are extra.',
+		'- A new book is published in about 5 months or less. Expedited publishing in 14 days is available by custom quote.',
+		'',
+		'## How we publish a new book',
+		'',
+		'- Step 1: The author emails us the manuscript.\n- Step 2: We send a free 20-point review, a full production plan and the publishing agreement.\n- Step 3: The author signs the publishing agreement.\n- Step 4: The author pays the deposit.\n- Step 5: We get started.',
+		'',
+		'## Publish a new book: prices',
+		'',
+		...nb.packages.map(
+			(p) =>
+				`- ${p.name}: ${nb.sizes.map((s) => `${s.name}, up to ${words(s.words_max)} words, ${usd(p.prices[s.id] * 100)}, ${usd(p.deposits[s.id] * 100)} deposit due to start`).join('; ')}. ${p.invest} ${p.royalties} ${p.accounts}`,
+		),
+		`- Longer than ${words(longest)} words: a quote after the free manuscript review. Hardback and audiobook cost extra. Expedited publishing in ${nb.expedited_days} days is available by custom quote. ${site}/publish-your-new-book/`,
+		'',
+		"## Publish a children's book: prices",
+		'',
+		...kids.packages.map((p) => `- ${p.name}: ${usd(p.price * 100)}. ${usd(p.deposit * 100)} deposit due to start. ${p.invest} ${p.royalties} ${p.accounts}`),
+		`- Early reader: usually fewer than ${words(kids.early_reader.words_under)} words, with ${kids.early_reader.illustrations} illustrations plus the cover.`,
+		`- Chapter book: up to ${words(kids.chapter_book.words_max)} words, with ${kids.chapter_book.sketches} black-and-white sketches plus the cover design.`,
+		`- Paperback and eBook, in about ${kids.months} months. Hardback and audiobook cost extra. Expedited publishing in ${kids.expedited_days} days is available by custom quote. ${site}/publish-your-childrens-book/`,
 		'',
 		'## Services for a finished book: prices',
 		'',

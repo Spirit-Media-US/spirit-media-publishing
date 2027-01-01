@@ -1,0 +1,28 @@
+{
+	"_doc": "The two children's book packages (Kevin 2027-01-01). One copy for /publish-your-childrens-book/ (cards, FAQ, structured data) and for llms.txt (scripts/llms-books.mjs). US dollars.",
+	"currency": "USD",
+	"packages": [
+		{
+			"id": "partnership",
+			"name": "50/50 Partnership",
+			"price": 3000,
+			"deposit": 1000,
+			"invest": "Spirit Media Publishing invests the other 50%.",
+			"royalties": "Royalties are shared 50/50.",
+			"accounts": "Your book is published in our publishing accounts."
+		},
+		{
+			"id": "full-royalties",
+			"name": "100% Royalties",
+			"price": 6000,
+			"deposit": 2000,
+			"invest": "You invest the full cost of publishing.",
+			"royalties": "You keep 100% of your royalties.",
+			"accounts": "Your book is published in your own publishing accounts."
+		}
+	],
+	"early_reader": { "words_under": 500, "illustrations": 26 },
+	"chapter_book": { "words_max": 10000, "sketches": 10 },
+	"months": 3,
+	"expedited_days": 14
+}

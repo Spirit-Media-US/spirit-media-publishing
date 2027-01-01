@@ -12,7 +12,20 @@ import HomeIcon from './HomeIcon.astro';
 import { crop, PICS } from './yoof/images.mjs';
 
 // The 12 lines: src/data/reasons-2027.ts (one copy for every page). Two parts, because the testimonies stand between them.
-const { part } = Astro.props as { part: 'reasons' | 'ways' };
+// `pick` + `heading` + `id`: the same section on another page with some of the 12 lines (/publish-your-childrens-book/,
+// Kevin note 278 "Conform this page to those!"). Without them the homepage is exactly as it was.
+const {
+	part,
+	pick,
+	heading,
+	id = '12-reasons',
+} = Astro.props as {
+	part: 'reasons' | 'ways';
+	pick?: number[];
+	heading?: string;
+	id?: string;
+};
+const shown = pick ?? reasons.map((_, i) => i);
 // The three reach numbers (650+, 220, 80) are bigger and count up: Kevin 2026-12-31 notes 224-226. The engine is the one in
 // YouVersionBanner.astro (on every page through Layout): it runs any [data-yv-counters] block with b[data-to] in it.
 const counted = [1, 4, 7];
@@ -36,21 +49,23 @@ const icons = [
 const cover = (slug: string) =>
 	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
 ---
-{part === 'reasons' && <section id="12-reasons" class="hr12 scroll-mt-24 px-6 py-12 lg:py-14 lg:px-8" aria-labelledby="reasons-heading">
+{part === 'reasons' && <section id={id} class="hr12 scroll-mt-24 px-6 py-12 lg:py-14 lg:px-8" aria-labelledby="reasons-heading">
 	<div class="mx-auto max-w-7xl">
-		<h2 id="reasons-heading" class="hr12-title"><span class="hr12-big">12</span>{' '}<span>Reasons to Publish your Book with SMP <em>in 2027</em></span></h2>
-		<ol class="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-			{reasons.map((r, i) => {
+		{heading ? <h2 id="reasons-heading" class="hr12-title"><span class="hr12-plain">{heading}</span></h2>
+		: <h2 id="reasons-heading" class="hr12-title"><span class="hr12-big">12</span>{' '}<span>Reasons to Publish your Book with SMP <em>in 2027</em></span></h2>}
+		<ol class:list={['mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2', pick ? 'lg:grid-cols-3' : 'lg:grid-cols-4']}>
+			{shown.map((i, n) => {
+				const r = reasons[i];
 				const c = split(r, i);
 				return (
 				<li class="hr12-card" data-yv-counters={c ? '' : undefined}>
-					<span class="hr12-top"><span class="hr12-n" aria-hidden="true">{i + 1}</span><span class="hr12-ic"><HomeIcon name={icons[i]} size={54} /></span></span>{' '}
+					<span class="hr12-top"><span class="hr12-n" aria-hidden="true">{n + 1}</span><span class="hr12-ic"><HomeIcon name={icons[i]} size={54} /></span></span>{' '}
 					<span class="hr12-text">{c ? <Fragment>{c[1]}<b class="hr12-count" data-to={c[2]} data-suffix={c[3]} data-final={c[2] + c[3]}>{c[2] + c[3]}</b>{c[4]}</Fragment> : r}</span>
 				</li>
 				);
 			})}
 		</ol>
-		<div class="mt-9 text-center"><a href="/publish-your-new-book/" class="btn btn-soft">Publish New Book</a></div>
+		{!pick && <div class="mt-9 text-center"><a href="/publish-your-new-book/" class="btn btn-soft">Publish New Book</a></div>}
 	</div>
 </section>}
 
@@ -110,6 +125,7 @@ const cover = (slug: string) =>
 	.hr12 .btn:focus-visible { outline-color: #ffd98a; }
 	.hr12-title, .hw2-title { display: flex; align-items: center; justify-content: center; gap: 1.1rem; max-width: 50rem; margin-inline: auto; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.7rem, 3.3vw, 2.7rem); line-height: 1.12; font-variant-numeric: lining-nums; text-wrap: balance; }
 	.hr12-title > span:last-child { max-width: 13em; }
+	.hr12-title > .hr12-plain { max-width: none; text-align: center; }
 	.hw2-title > span:last-child { max-width: 14.4em; }
 	.hr12-title { color: #fff; }
 	.hr12-title em, .hw2-title em { font-style: normal; white-space: nowrap; }

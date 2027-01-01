@@ -136,7 +136,7 @@ export default defineConfig({
           return { ...item, changefreq: 'weekly', priority: 0.9 };
         }
         // Core service pages
-        if (['/publishing/', '/marketing/', '/bookstore/', '/express-books/'].some(p => item.url.endsWith(p))) {
+        if (['/publish-your-new-book/', '/marketing/', '/bookstore/', '/express-books/'].some(p => item.url.endsWith(p))) {
           return { ...item, changefreq: 'monthly', priority: 0.85 };
         }
         // Blog index, about, contact

@@ -68,7 +68,7 @@ test('every page listed in first-screen-pages.mjs is built and carries the copy;
 		assert.ok(fs.existsSync(path.join(dist, f)), `${f} is listed in scripts/first-screen-pages.mjs but is not built: page renamed or removed?`);
 		assert.ok(has(f), f);
 	}
-	for (const f of ['index.html', 'about/index.html', 'bookstore/index.html', 'publishing/index.html']) assert.equal(has(f), false, f);
+	for (const f of ['index.html', 'about/index.html', 'bookstore/index.html', 'contact/index.html']) assert.equal(has(f), false, f);
 });
 test('every built 2027 page carries the copy (without it Gloria Gaither jumped 0.64 on a phone)', () => {
 	const dist = path.resolve('dist');

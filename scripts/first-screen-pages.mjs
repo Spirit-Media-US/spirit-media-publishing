@@ -24,6 +24,7 @@ export const FIRST_SCREEN_PAGES = [
 	'translate-your-book/childrens-books/index.html',
 	'additional-formats/index.html',
 	'publish-your-new-book/index.html',
+	'publish-your-childrens-book/index.html',
 	// the Raised in a Barn order pages: styles only, the form and its scripts are not touched
 	'checkout/raised-in-a-barn/index.html',
 	'checkout/raised-in-a-barn/embed/index.html',
