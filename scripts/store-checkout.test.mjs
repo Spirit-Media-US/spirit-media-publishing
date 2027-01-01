@@ -906,7 +906,7 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(chips > heroEnd && sort > chips && offer > sort && band > offer && grid > band, 'hero -> chips -> search/author/sort -> offer line -> marquee -> grid');
 	assert.doesNotMatch(html, /Showing \d+ of \d+ titles|id="book-count"/, 'no "Showing N of N titles"');
 	assert.equal(html.split('>Publish Your Book →</a>').length - 1, 1, 'one Publish Your Book button');
-	assert.match(html, /<title>Christian Bookstore — 650\+ Spirit Media Published Titles<\/title>/);
+	assert.match(html, /<title>Christian Bookstore — 650\+ Titles \| Spirit Media Publishing<\/title>/);
 	if (LIVE_COUNTRIES) {
 		const { shipsCountText } = await import('../src/lib/shipsCount.ts');
 		assert.match(html, new RegExp(`Ships to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries · free standard shipping in the US</p>`));
@@ -922,8 +922,8 @@ test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee u
 	assert.ok(BANNER_READERS > 0, 'YouVersionBanner.astro readers number readable');
 	for (const slug of ['', 'smp', 'express-books', 'fhb-english']) {
 		const h = storePage(slug);
-		assert.equal(h.split('class="fhb-yv-banner">FHB + DVC<').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
-		assert.ok(h.indexOf('class="fhb-yv-banner">FHB + DVC<') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
+		assert.equal(h.split('class="fhb-yv-banner fhb-yv-go"').length - 1, 1, `/bookstore/${slug}: exactly one FHB + DVC bar`);
+		assert.ok(h.indexOf('class="fhb-yv-banner fhb-yv-go"') < h.indexOf('<main'), `/bookstore/${slug}: the bar sits above the page content, under the nav`);
 		// Kevin 2026-12-08 L4440 + 22:53Z: same design, new numbers, no YouVersion icon in the bar.
 		// The number is READ FROM THE COMPONENT, never pinned here: fhb-analytics-daily.sh --banner-update rewrites it twice
 		// a week (Kevin 2026-12-16 "have tool built that updates the sites 2 times a week"); a constant broke that build.
