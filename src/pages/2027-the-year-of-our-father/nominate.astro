@@ -5,9 +5,8 @@
 // (site key below is public by design; the secret is the Pages env TURNSTILE_SECRET_KEY). Nominator name + email go to
 // GHL only (private): never git, never a page.
 import Layout from '../../layouts/Layout.astro';
+import { webPageLd } from '../../lib/web-page-ld';
 import { BASE, CAMPAIGN, isOpen } from '../../lib/yoof.mjs';
-
-const YOOF_PREVIEW = !isOpen(import.meta.env);
 
 const TURNSTILE_SITEKEY = '0x4AAAAAAG-yawKY6JST9CvZ'; // CF Turnstile widget "SMP Forms" (public site key)
 const site = 'https://spiritmediapublishing.com';
@@ -26,17 +25,27 @@ const schema = {
 		},
 	],
 };
+const description =
+	'Nominate a worship leader or songwriter whose lyrics point worshippers to our Father for 2027 The Year of Our Father, from Spirit Media Publishing.';
+const pageSchema = webPageLd(
+	'Nominate a worship leader or songwriter',
+	`${BASE}nominate/`,
+	description,
+);
 const input =
 	'mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-ink focus:border-red focus:outline-none';
+// Keep this line last: the Astro compiler misreads `import.meta` followed by later code as an import, and the build fails.
+const YOOF_PREVIEW = !isOpen(import.meta.env);
 ---
 
 <Layout
-	title={`Nominate a Worship Leader or Songwriter · ${CAMPAIGN}`}
-	description="Nominate a worship leader or songwriter whose lyrics point worshippers to our Father for 2027 The Year of Our Father, from Spirit Media Publishing."
+	title="Nominate a Worship Leader or Songwriter for 2027"
+	description={description}
 	robots={YOOF_PREVIEW ? 'noindex, nofollow' : undefined}
 >
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+		<script type="application/ld+json" set:html={JSON.stringify(pageSchema)} />
 		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 	</Fragment>
 	{/* lining-nums: figures as tall as the letters (Kevin 2026-12-31 note 62) */}

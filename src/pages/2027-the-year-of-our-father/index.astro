@@ -9,12 +9,11 @@ import BibleAward from '../../components/yoof/BibleAward.astro';
 import ClosingBand from '../../components/yoof/ClosingBand.astro';
 import HonoreeCard from '../../components/yoof/HonoreeCard.astro';
 import Credit from '../../components/yoof/honoree/Credit.astro';
-import { CARD_CREDIT, crop, PICS, sized, srcset } from '../../components/yoof/images.mjs';
+import { CARD_CREDIT, cardSquare, crop, PICS } from '../../components/yoof/images.mjs';
+import MeetHonorees from '../../components/yoof/MeetHonorees.astro';
 import Procession from '../../components/yoof/Procession.astro';
 import ShareFloat from '../../components/yoof/ShareFloat.astro';
-import { motifs } from '../../components/yoof/songart.mjs';
 import TodayPanel from '../../components/yoof/TodayPanel.astro';
-import shareCards from '../../data/yoof-share-images.json';
 import Layout from '../../layouts/Layout.astro';
 import {
 	BASE,
@@ -46,7 +45,6 @@ const { h: today, ahead } = pickHonoree(shown, day);
 const live = new Set(shown.map((h) => h.slug));
 const days = calendarDays(all, shown);
 const past = days; // first to last, January 1 at the top (Kevin 2026-12-31)
-const art = motifs(days);
 const byMonth = new Map<string, typeof past>();
 for (const h of past) {
 	const m = new Date(`${h.date}T12:00:00Z`).toLocaleDateString('en-US', {
@@ -132,10 +130,12 @@ const schema = {
 	title={HUB_TITLE}
 	description={description}
 	robots={YOOF_PREVIEW ? 'noindex, nofollow' : undefined}
-	ogImage={shareCards.cards.hub}
+	ogImage="https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/the-year-of-our-father-20270101.jpg"
 >
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+		{/* the largest picture on a computer; on a phone the card stands lower, so the words come first there */}
+		{today.photo && <link rel="preload" as="image" href={cardSquare(today.slug, today.photo, 400)} media="(min-width: 768px)" fetchpriority="high" />}
 	</Fragment>
 	{/* lining-nums: figures as tall as the letters (Kevin 2026-12-31 note 62) */}
 	<main id="main-content" class="lining-nums">
@@ -148,31 +148,7 @@ const schema = {
 			</div>
 		)}
 
-		<!-- HERO -->
-		<section class="yh relative isolate overflow-hidden text-white">
-			<img
-				src={sized(PICS.heroWorship, 1200)}
-				srcset={srcset(PICS.heroWorship, [640, 960, 1536])}
-				sizes="(max-width: 1023px) 100vw, (max-width: 1439px) 960px, 60vw"
-				alt="A worship leader with a guitar, seen from behind, lifts both hands before a singing church and tall golden windows"
-				width="1536"
-				height="1024"
-				fetchpriority="high"
-				class="yh-photo"
-			/>
-			<div class="yh-inner mx-auto max-w-7xl px-6 lg:px-8">
-				<div class="hero-stagger yh-copy">
-					<p class="eyebrow yh-gold">Spirit Media Publishing declares</p>
-					<h1 class="font-serif font-extrabold"><span class="yh-year">2027</span> <span class="yh-title">The Year of Our Father</span></h1>
-					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. No strings attached.</p>
-					<p class="mt-4 text-lg leading-relaxed text-stone-100">Help us congratulate the honorees.</p>
-					<div class="mt-8 flex flex-col gap-4 sm:flex-row">
-						<a href={NOMINATE_PATH} class="rounded-md btn-soft px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold shadow-sm transition-colors">Nominate a worship leader or songwriter</a>
-						<a href="#today" class="rounded-md border border-[#ffd98a] px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white transition-colors hover:bg-white/10" id="today-link">{ahead ? 'Our first honoree' : "Today's honoree"}</a>
-					</div>
-				</div>
-			</div>
-		</section>
+		<MeetHonorees shown={shown} today={today} ahead={ahead} />
 
 		<Procession />
 
@@ -251,17 +227,17 @@ const schema = {
 
 		<!-- CALENDAR -->
 		{past.length > 0 && (
-			<section class="bg-stone-50 px-6 pt-14 pb-5 lg:px-8 lg:pt-20 lg:pb-6" aria-label="The 2027 calendar">
+			<section id="calendar" class="scroll-mt-20 bg-stone-50 px-6 pt-14 pb-5 lg:px-8 lg:pt-20 lg:pb-6" aria-label="The 2027 calendar">
 				<div class="mx-auto max-w-7xl">
 					{/* Kevin note 30: the title in cream and black. Cream on this pale section needs the thin dark edge to be readable. */}
-					<p class="mb-6 text-center font-serif text-4xl font-bold leading-tight text-ink-soft sm:text-5xl lg:text-7xl"><span class="text-[#ffd98a] [-webkit-text-stroke:3px_#1c1917] [paint-order:stroke_fill]">{CAMPAIGN.slice(0, 4)}</span>{CAMPAIGN.slice(4)}</p>
+					<h2 class="mb-6 text-center font-serif text-4xl font-bold leading-tight text-ink-soft sm:text-5xl lg:text-7xl"><span class="text-[#ffd98a] [-webkit-text-stroke:3px_#1c1917] [paint-order:stroke_fill]">{CAMPAIGN.slice(0, 4)}</span>{CAMPAIGN.slice(4)}</h2>
 					<p class="eyebrow eyebrow-red text-center">{DAY_NAME}</p>
 					{[...byMonth].map(([month, list], m) => (
 						<div class="mt-8">
 							<h2 class="mb-4 font-serif text-2xl font-bold text-ink-soft">{month}</h2>
 							<ul class="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
 								{list.map((h) => (
-									<li><HonoreeCard h={h} motif={art.get(h.slug)} live={live.has(h.slug)} /></li>
+									<li><HonoreeCard h={h} live={live.has(h.slug)} /></li>
 								))}
 								{m === byMonth.size - 1 && (
 									<li class="col-span-full">
@@ -322,97 +298,60 @@ const schema = {
 </Layout>
 
 <script>
-	import { easternToday } from '../../lib/yoof.mjs';
-	// From 00:00 US Eastern the hub shows that day's honoree, without a rebuild.
-	function turn() {
-		const box = document.querySelector<HTMLElement>('#today-panel');
-		const next = [...document.querySelectorAll<HTMLTemplateElement>('template.day-panel')].filter((t) => (t.dataset.day ?? '') <= easternToday()).at(-1);
+	import { DAY_NAME, easternToday } from '../../lib/yoof.mjs';
+	// From 00:00 US Eastern the hub shows that day's honoree, without a rebuild: in the card at the top and in the panel below.
+	function turnBox(boxId: string, waiting: string) {
+		const box = document.querySelector<HTMLElement>(boxId);
+		const next = [...document.querySelectorAll<HTMLTemplateElement>(waiting)].filter((t) => (t.dataset.day ?? '') <= easternToday()).at(-1);
 		if (!box || !next || (next.dataset.day ?? '') <= (box.dataset.day ?? '')) return;
 		box.replaceChildren(document.importNode(next.content, true));
 		box.dataset.day = next.dataset.day;
-		const link = document.querySelector('#today-link');
-		if (link) link.textContent = "Today's honoree";
+	}
+	// "Next honoree": by date, after the last one the first again. From then on the top card is the visitor's: the clock
+	// only keeps its label true. A fresh load starts at today's honoree.
+	const top = document.querySelector<HTMLElement>('#top-today');
+	const cards = [...document.querySelectorAll<HTMLTemplateElement>('template.top-panel')];
+	const button = document.querySelector<HTMLElement>('#next-honoree');
+	let byHand = false;
+	const nextCard = () => cards[(cards.findIndex((t) => t.dataset.day === top?.querySelector('time')?.dateTime) + 1) % cards.length];
+	const fetchNext = () => {
+		const img = nextCard()?.content.querySelector('img');
+		if (img) new Image().src = img.src;
+	};
+	function label() {
+		const el = top?.querySelector('.tc-label');
+		if (el) el.textContent = top?.dataset.day === easternToday() ? "Today's honoree" : DAY_NAME.replace('Leaders', 'Leader');
+	}
+	function showNext(e: Event) {
+		const next = nextCard();
+		if (!top || !next) return;
+		e.preventDefault();
+		byHand = true;
+		top.replaceChildren(document.importNode(next.content, true));
+		top.dataset.day = next.dataset.day;
+		label();
+		// On a phone the card stands under the button, often below the screen's edge.
+		top.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+		const status = document.querySelector('#next-status');
+		if (status) status.textContent = ['.tc-label', '.tc-name', '.tc-date', '.tc-song'].map((c) => top.querySelector(c)?.textContent).join(', ');
+		fetchNext();
+	}
+	if (button && cards.length) {
+		button.setAttribute('role', 'button');
+		button.addEventListener('click', showNext);
+		button.addEventListener('keydown', (e) => e.key === ' ' && showNext(e));
+		for (const type of ['pointerenter', 'focus']) button.addEventListener(type, fetchNext, { once: true });
+	}
+	function turn() {
+		if (byHand) label();
+		else turnBox('#top-today', 'template.top-panel');
+		turnBox('#today-panel', 'template.day-panel');
 	}
 	turn();
 	document.addEventListener('visibilitychange', turn);
 </script>
 
 <style>
-	.yh {
-		background: #140a05;
-	}
-	.yh-gold {
-		color: #ffd98a;
-	}
-	.yh-photo {
-		display: block;
-		width: 100%;
-		height: 290px;
-		object-fit: cover;
-		object-position: 50% 30%;
-		-webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
-		mask-image: linear-gradient(180deg, #000 68%, transparent);
-	}
-	.yh-copy {
-		position: relative;
-		margin-top: -28px;
-		padding-bottom: 3.5rem;
-	}
-	.yh-year {
-		display: block;
-		font-size: 5.75rem;
-		line-height: 0.95;
-		letter-spacing: -0.03em;
-		color: #ffd98a;
-	}
-	.yh-title {
-		display: block;
-		margin-top: 0.35rem;
-		font-size: 2.2rem;
-		line-height: 1.08;
-		color: #fff;
-	}
-	@media (min-width: 1024px) {
-		.yh-inner {
-			display: flex;
-			min-height: 640px;
-			align-items: center;
-		}
-		.yh-photo {
-			position: absolute;
-			top: 0;
-			right: -170px;
-			z-index: -1;
-			width: 900px;
-			height: 100%;
-			object-position: 50% 40%;
-			-webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
-			mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.4) 16%, #000 34%);
-		}
-		.yh-copy {
-			max-width: 570px;
-			margin-top: 0;
-			padding-block: 2.5rem;
-		}
-		.yh-year {
-			font-size: 8.5rem;
-		}
-		.yh-title {
-			font-size: 2.85rem;
-			white-space: nowrap;
-		}
-	}
-	@media (min-width: 1280px) {
-		.yh-photo {
-			right: -40px;
-		}
-	}
-	@media (min-width: 1440px) {
-		.yh-photo {
-			right: 0;
-			width: 60vw;
-		}
-	}
 	.yt {
 		background: radial-gradient(circle at 25% 40%, #3b2a5c 0%, #1b1430 60%, #120d20 100%);
 	}

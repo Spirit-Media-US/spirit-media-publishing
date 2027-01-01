@@ -7,6 +7,7 @@ import MailtoLink from '../components/MailtoLink.astro';
 // name and the scope ("print books" for "print Bibles") are SMP's. The day count and the delivery wording come from the
 // store engine (src/store-engine, a checked copy of FHB's), never retyped. Visible copy: Kevin reviews it at preview.
 import Layout from '../layouts/Layout.astro';
+import { webPageLd } from '../lib/web-page-ld';
 import { EXPEDITED_DISCLAIMER } from '../store-engine/lib/order-pricing.ts';
 
 const RETURN_DAYS = 30; // = FHB src/lib/merchantReturnPolicy.ts RETURN_DAYS (the same promise)
@@ -23,13 +24,15 @@ const crumbs = {
 		},
 	],
 };
+const description = `Our promise: your Spirit Media Publishing book purchase is guaranteed. If anything isn't right, tell us within ${RETURN_DAYS} days of delivery and we will make it right.`;
 ---
 
 <Layout
 	title="Our Promise | Return Policy | Spirit Media Publishing"
-	description={`Our promise: your Spirit Media Publishing book purchase is guaranteed. If anything isn't right, tell us within ${RETURN_DAYS} days of delivery and we will make it right.`}
+	description={description}
 >
 	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(webPageLd('Our Promise and Return Policy', '/returns/', description))}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(crumbs)}></script>
 	</Fragment>
 	<main id="main-content">

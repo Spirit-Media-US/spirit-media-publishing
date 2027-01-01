@@ -6,7 +6,7 @@ import { SMP_PHONE, SMP_PHONE_SCHEMA, SMP_PHONE_TEL } from '../lib/contact';
 import { sanityClient, urlFor } from '../lib/sanity.ts';
 
 let contactHeroImage: string | undefined;
-let contactHeroImageAlt = 'Books published by Spirit Media';
+let contactHeroImageAlt = 'Books published by Spirit Media Publishing';
 
 try {
 	const s = await sanityClient.fetch(
@@ -27,11 +27,10 @@ contactHeroImage =
 <Layout
 	title="Free Publishing Consultation | Spirit Media Publishing"
 	description="Ready to publish your book or grow your platform? Schedule a free consultation with Spirit Media Publishing and discover how we can help you reach the nations."
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/f67376ca3cbad336ac9ed54977f72d3f9917397b-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://spiritmediapublishing.com/"},{"@type":"ListItem","position":2,"name":"Contact","item":"https://spiritmediapublishing.com/contact/"}]})}></script>
-		<meta name="keywords" content="contact Spirit Media Publishing, free publishing consultation, schedule a call Spirit Media, Christian book publishing consultation, publish my book, Spirit Media contact" />
+		<meta name="keywords" content="contact Spirit Media Publishing, free publishing consultation, schedule a call Spirit Media Publishing, Christian book publishing consultation, publish my book, Spirit Media Publishing contact" />
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "ContactPage",

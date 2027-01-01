@@ -2,14 +2,14 @@
 // SHARE CARD SOURCE, PREVIEW BUILDS ONLY (pm2027 2026-12-24 16:42Z + 16:53Z, main-pm2027-1, Kevin's visuals rule): one
 // 1200x630 card per honoree + the hub, screenshotted into Sanity as each page's og:image (src/data/yoof-share-images.json).
 // Words on the LEFT panel only. Right side: a cleared photo with its credit + licence (fading into the panel), or that
-// page's own drawn song art in full colour on the right half with nothing over it. The hub uses its own hero picture.
+// page's own drawn song art in full colour on the right half with nothing over it. The hub shows its wall of honorees.
 // Red dove + black "Spirit Media Publishing" on a light strip. Square corners. No Bible beside a person's photo.
 // Never built in production (getStaticPaths returns nothing unless PUBLIC_PREVIEW_DRAFTS=1); noindex either way.
 import { getCollection } from 'astro:content';
-import { PICS } from '../../../../components/yoof/images.mjs';
+import { cardSquare, WALL_PLACES, wallHonorees } from '../../../../components/yoof/images.mjs';
 import SongArt from '../../../../components/yoof/SongArt.astro';
 import { motifs, PALETTES } from '../../../../components/yoof/songart.mjs';
-import { CAMPAIGN, DAY_NAME, monthDay } from '../../../../lib/yoof.mjs';
+import { CAMPAIGN, monthDay } from '../../../../lib/yoof.mjs';
 import '../../../../styles/global.css';
 
 export async function getStaticPaths() {
@@ -19,23 +19,24 @@ export async function getStaticPaths() {
 		.sort((a, b) => a.date.localeCompare(b.date));
 	const art = motifs(all);
 	return [
-		{ params: { slug: 'hub' }, props: { h: null, motif: null } },
+		{ params: { slug: 'hub' }, props: { h: null, motif: null, wall: wallHonorees(all) } },
 		...all.map((h) => ({ params: { slug: h.slug }, props: { h, motif: art.get(h.slug) ?? null } })),
 	];
 }
-const { h, motif } = Astro.props;
+const { h, motif, wall = [] } = Astro.props;
 const song = h ? h.songs[0].title.replace(/^"|"$/g, '') : '';
 const date = h ? `${monthDay(h.date)}, 2027` : '';
-// The hub uses its own hero picture (main-pm2027-1 16:53Z); it is our asset, so no credit line.
-const photo = h
-	? (h.photo ?? null)
-	: { src: PICS.heroWorship, focus: '50% 35%', credit: '', license: '' };
+const photo = h?.photo ?? null;
 const credit = photo?.credit
 	? `${photo.credit}${!photo.license || photo.credit.includes(photo.license) ? '' : `, ${photo.license}`}`
 	: '';
 const panel =
-	!photo && motif ? (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0] : '#120e1c';
-const title = h ? h.name : CAMPAIGN;
+	!photo && motif
+		? (PALETTES[motif as keyof typeof PALETTES] ?? PALETTES.record)[0]
+		: h
+			? '#120e1c'
+			: '#1a1714';
+const title = h ? h.name : 'Meet the Honorees';
 // never above the photo's real width (Stuart Townend's is 836px)
 const realW = Number(photo?.src.match(/-(\d+)x\d+\.[a-z]+$/i)?.[1] ?? 1400);
 const imgSrc = photo
@@ -54,10 +55,11 @@ const imgSrc = photo
 			<div class="bg">
 				{photo && <img src={imgSrc} alt="" style={`object-position:${photo.focus ?? '50% 25%'}`} />}
 				{!photo && h && motif && <SongArt motif={motif} uid={h.slug} class="songart" />}
+				{!h && <div class="wall">{wall.map((w) => <img src={cardSquare(w.slug, w.photo, 220)} alt="" />)}{wall.length < WALL_PLACES && <b>2027</b>}</div>}
 			</div>
 			{photo && <div class="shade" />}
 			<div class="copy">
-				<p class="kicker">{h ? 'Worship Leader of the Day' : DAY_NAME}</p>
+				<p class="kicker">{h ? 'Worship Leader of the Day' : CAMPAIGN}</p>
 				<h1 class:list={['name', { long: title.length > 18 }]}>{title}</h1>
 				{h && <p class="song">Honored for “{song}”</p>}
 				{h && <p class="date">{date} · {CAMPAIGN}</p>}
@@ -79,6 +81,10 @@ const imgSrc = photo
 	.yoof-share .bg { position: absolute; top: 0; right: 0; bottom: 92px; }
 	.yoof-share .bg img, .yoof-share .bg .songart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 	.yoof-share .bg img { object-fit: cover; }
+	/* HUB: the wall of honorees, as at the top of its page */
+	.yoof-share .wall { display: grid; height: 100%; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px; }
+	.yoof-share .wall img { position: static; min-height: 0; }
+	.yoof-share .wall b { display: grid; place-items: center; background: #2e2721; color: #ffd98a; font-family: var(--font-display); font-size: 30px; }
 	/* ART: the right half, full colour, nothing over it, nothing under the words */
 	.yoof-share.art .bg { left: 600px; }
 	/* PHOTO: right 58%, fading into the left panel (approved as is) */

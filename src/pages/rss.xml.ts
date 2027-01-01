@@ -52,7 +52,7 @@ export async function GET() {
     <title>Spirit Media Publishing Blog</title>
     <link>${SITE}/blog/</link>
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Insights, tips, and encouragement for Christian authors and Kingdom Messengers: how to write, publish, market your book, and grow your platform.</description>
+    <description>Insights, tips, and encouragement for Christian authors and ministry leaders: how to write, publish, market your book, and grow your platform.</description>
     <language>en</language>
     <lastBuildDate>${last}</lastBuildDate>
 ${items}

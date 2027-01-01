@@ -6,29 +6,13 @@
 // COLORS (Kevin 2026-12-31 notes 159, 166-168 "circus!"): warm black, white, stone, ONE gold; one number color, one icon
 // color, regular text (jobs/kevin-doc-20261231/SMP-PALETTE.md). Each "way" card is a small copy of the hero of the page
 // it opens: same background, picture and headline (translate-your-book.astro, additional-formats.astro).
-import { TITLES_CLAIM } from '../data/catalog-claims';
-import { shipsCountText } from '../lib/shipsCount.ts';
-import { LIVE_COUNTRIES } from '../store-engine/lib/shipCountries.ts';
+import { REASONS_2027 as reasons } from '../data/reasons-2027.ts';
 import { FHB_ICON } from './fhbIcon.mjs';
 import HomeIcon from './HomeIcon.astro';
 import { crop, PICS } from './yoof/images.mjs';
 
-// Reason 6 ending: Kevin 2026-12-31 ~18:46Z (20). Two parts, because the testimonies stand between them.
+// The 12 lines: src/data/reasons-2027.ts (one copy for every page). Two parts, because the testimonies stand between them.
 const { part } = Astro.props as { part: 'reasons' | 'ways' };
-const reasons = [
-	"An unstoppable passion to take our Father's message to the nations",
-	`${TITLES_CLAIM} titles in less than 5 years`,
-	"Translator and publisher of the Father's Heart Bible™ in Divine Voice™ Color: 25 English editions, 80 languages",
-	'Exhaustive SEO and AEO positioning, so readers and search agents can find your book',
-	`Print books shipped to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries`,
-	"The Believer's Library: your book sold beside free Bibles, with your own store link that earns your highest online retail percentage",
-	'Your book in paperback, hardback, eBook and audiobook',
-	'Your book translated and published in up to 80 languages',
-	'50/50 royalties, and you keep 100% of your own direct sales',
-	'Published in about 5 months or less',
-	"Help with writing, if the book isn't finished yet",
-	'10% discount for incorporating FHB translation and Father’s heart languages',
-];
 // The three reach numbers (650+, 220, 80) are bigger and count up: Kevin 2026-12-31 notes 224-226. The engine is the one in
 // YouVersionBanner.astro (on every page through Layout): it runs any [data-yv-counters] block with b[data-to] in it.
 const counted = [1, 4, 7];

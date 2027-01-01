@@ -5,9 +5,13 @@
 interface Props {
 	/** What is shared, e.g. the page's own title. */
 	title: string;
+	/** The page's canonical address; without it, this page's own address. Never carries a # key or a query. */
+	url?: string;
 }
-const { title } = Astro.props;
-const url = `https://spiritmediapublishing.com${Astro.url.pathname.replace(/\/?$/, '/')}`;
+const {
+	title,
+	url = `https://spiritmediapublishing.com${Astro.url.pathname.replace(/\/?$/, '/')}`,
+} = Astro.props;
 const enc = encodeURIComponent;
 ---
 
@@ -16,9 +20,10 @@ const enc = encodeURIComponent;
 		<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
 	</button>
 	<div class="sf-menu" id="sf-menu" role="group" aria-label="Share this page" hidden>
-		<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> (opens a new tab)</span></a>
-		<a href={`https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(title)}`} target="_blank" rel="noopener noreferrer">X<span class="sr-only"> (opens a new tab)</span></a>
-		<a href={`mailto:?subject=${enc(title)}&body=${enc(url)}`}>Email</a>
+		<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> (opens in a new tab)</span></a>
+		<a href={`https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(title)}`} target="_blank" rel="noopener noreferrer">X<span class="sr-only"> (opens in a new tab)</span></a>
+		{/* The script sets the mailto: address. In the HTML, Cloudflare turns it into /cdn-cgi/l/email-protection, a 404 for robots. */}
+		<a class="sf-mail">Email</a>
 		<button type="button" class="sf-copy">Copy link</button>
 		<span class="sr-only" role="status"></span>
 	</div>
@@ -29,8 +34,10 @@ const enc = encodeURIComponent;
 	const btn = root?.querySelector<HTMLButtonElement>('.sf-btn');
 	const menu = root?.querySelector<HTMLElement>('.sf-menu');
 	const copy = root?.querySelector<HTMLButtonElement>('.sf-copy');
-	if (root && btn && menu && copy) {
+	const mail = root?.querySelector<HTMLAnchorElement>('.sf-mail');
+	if (root && btn && menu && copy && mail) {
 		const { title = '', url = '' } = root.dataset;
+		mail.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
 		const open = (on: boolean) => {
 			menu.hidden = !on;
 			btn.setAttribute('aria-expanded', String(on));
@@ -95,7 +102,7 @@ const enc = encodeURIComponent;
 		box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
 	}
 	.sf-btn:hover {
-		background: var(--color-red-deep);
+		background-color: var(--color-red-deep);
 	}
 	.sf-btn:focus-visible {
 		outline: 3px solid #1c1917;
@@ -130,6 +137,21 @@ const enc = encodeURIComponent;
 	.sf-menu button:focus-visible {
 		background: var(--color-stone-100);
 	}
+	/* Phone: 18px are seen, so the tab stays in the 18px side margin of the narrowest pages; 24px can be tapped. */
+	@media (max-width: 639px) {
+		.sf-btn {
+			width: 24px;
+			border-left: 6px solid transparent;
+			border-radius: 16px 0 0 16px;
+			background-clip: padding-box;
+			box-shadow: none;
+		}
+		.sf-btn svg {
+			width: 14px;
+			height: 14px;
+			flex: none;
+		}
+	}
 	@media (min-width: 1024px) {
 		.sf {
 			top: 116px;
@@ -138,6 +160,10 @@ const enc = encodeURIComponent;
 			width: 34px;
 			height: 52px;
 		}
+	}
+	/* Off while an order form is past its first step (Additional Formats, Translate Your Book), and after it is sent. */
+	:global(body:has([data-panel='1'].hidden, form.hidden [data-panel='1'])) .sf {
+		display: none;
 	}
 	@media print {
 		.sf {

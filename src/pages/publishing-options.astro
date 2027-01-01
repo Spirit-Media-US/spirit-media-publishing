@@ -6,6 +6,7 @@ import MailtoLink from '../components/MailtoLink.astro';
 // keep the wording. The agreement masters link here, so this URL is STABLE: never rename it.
 // Positioning, not promotion (Kevin): state the facts of each path side by side.
 import Layout from '../layouts/Layout.astro';
+import { webPageLd } from '../lib/web-page-ld';
 
 const rows: [string, string, string][] = [
 	['Your cost', 'Half', 'Double'],
@@ -42,13 +43,16 @@ const crumbs = {
 		},
 	],
 };
+const description =
+	"Compare Spirit Media Publishing's two paths: the 50/50 Partnership at half the cost, or Author-Owned at double the cost with 100% of store royalties.";
 ---
 
 <Layout
-	title="Publishing Options | 50/50 Partnership or Author-Owned | Spirit Media Publishing"
-	description="Compare Spirit Media Publishing's two paths: the 50/50 Partnership (half the cost, we handle the work and keep selling your book) or Author-Owned (double the cost, 100% of store royalties)."
+	title="Two Publishing Options | Spirit Media Publishing"
+	description={description}
 >
 	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(webPageLd('Publishing Options', '/publishing-options/', description))}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(crumbs)}></script>
 	</Fragment>
 	<main id="main-content">
