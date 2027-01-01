@@ -431,7 +431,7 @@ test('store-checkout routes an eBook cart to the engine eBook form (no shipping)
 	const { EBOOK_SKUS } = await import('../src/store-engine/lib/storeEngine.ts');
 	EBOOK_SKUS['fixture-book-ebook'] = { title: 'Fixture Book', isbn: '', listCents: 599, bookSlug: 'fixture-book', img: null, selectUntil: null };
 	try {
-		const r = await post({ counts: { 'fixture-book-ebook': 1 }, email: 'a@example.com', returnPath: '/books/fixture-book/', site: 'smp' });
+		const r = await post({ counts: { 'fixture-book-ebook': 1 }, email: 'a@y.co', returnPath: '/books/fixture-book/', site: 'smp' });
 		assert.equal(r.status, 200, JSON.stringify(r.json));
 		assert.equal(r.form.get('metadata[kind]'), 'ebook_direct');
 		assert.equal(r.form.get('metadata[ebook_sku]'), 'fixture-book-ebook');
@@ -439,7 +439,7 @@ test('store-checkout routes an eBook cart to the engine eBook form (no shipping)
 		assert.equal(r.form.get('metadata[window]'), 'smp');
 		assert.ok(![...r.form.keys()].some((k) => /shipping/.test(k)), 'no shipping on an eBook');
 		// ONE CHECKOUT (plan s8d #3, was refused as ebook_separate): one print session, the eBook as one more line
-		const mixed = await post({ counts: { 'fixture-book-ebook': 1, 'gods-dream-pb': 1 }, country: 'US', email: 'a@example.com', site: 'smp' });
+		const mixed = await post({ counts: { 'fixture-book-ebook': 1, 'gods-dream-pb': 1 }, country: 'US', email: 'a@y.co', site: 'smp' });
 		assert.equal(mixed.status, 200, JSON.stringify(mixed.json));
 		assert.equal(mixed.form.get('metadata[kind]'), 'dvc_print', 'the shipper desk ingests it');
 		assert.equal(mixed.form.get('metadata[ebook_sku]'), 'fixture-book-ebook');
@@ -2378,13 +2378,13 @@ test('TAX CODES: Bibles, books, eBooks, handling and shipping each carry their o
 	assert.equal(eng.EBOOK_TAX_CODE, 'txcd_10302000', 'Digital Books - downloaded - permanent rights');
 	assert.equal(eng.HANDLING_TAX_CODE, 'txcd_92010004', 'Handling Charge');
 	// a mixed US cart through the real endpoint (Stripe mocked; Bibles sell from the FHB window): the Bible line is Bibles, the book line is Books
-	const us = await post({ counts: { 'moms-hb': 1, 'who-am-i-pb': 1 }, email: 'tax@example.com', country: 'US' }, { origin: 'https://fathersheartbible.com' });
+	const us = await post({ counts: { 'moms-hb': 1, 'who-am-i-pb': 1 }, email: 'tax@y.co', country: 'US' }, { origin: 'https://fathersheartbible.com' });
 	assert.equal(us.status, 200, JSON.stringify(us.json));
 	const lines = [0, 1].map((i) => [us.form.get(`line_items[${i}][price_data][product_data][name]`), us.form.get(`line_items[${i}][price_data][product_data][tax_code]`)]);
 	assert.deepEqual(lines.map(([, c]) => c).sort(), ['txcd_35010000', 'txcd_35010410']);
 	for (const [name, code] of lines) assert.equal(code, /Bible/.test(name) ? 'txcd_35010410' : 'txcd_35010000', name);
 	// abroad (DE book, the golden book-abroad cart): the per-copy handling line is Handling; shipping options stay Shipping
-	const gb = await post({ counts: { 'beloved-identity-pb': 1 }, email: 'tax@example.com', country: 'DE' });
+	const gb = await post({ counts: { 'beloved-identity-pb': 1 }, email: 'tax@y.co', country: 'DE' });
 	const codes = [...gb.form.entries()].filter(([k]) => k.endsWith('[tax_code]'));
 	assert.ok(codes.some(([k, v]) => k.startsWith('line_items') && v === 'txcd_92010004'), 'handling line = Handling Charge');
 	assert.ok(!codes.some(([k, v]) => k.startsWith('line_items') && v === 'txcd_92010001'), 'no line item coded as Shipping');
@@ -2394,7 +2394,7 @@ test('TAX CODES: Bibles, books, eBooks, handling and shipping each carry their o
 	// the FHB Bible eBook and the RIAB print lines
 	const { bibleEbookForm } = await import('../src/lib/bibleEbook.ts');
 	assert.equal(bibleEbookForm('https://fathersheartbible.com')['line_items[0][price_data][product_data][tax_code]'], 'txcd_10302000');
-	const riab = await post({ counts: { 'raised-in-a-barn-hb': 1 }, email: 'tax@example.com', country: 'US' });
+	const riab = await post({ counts: { 'raised-in-a-barn-hb': 1 }, email: 'tax@y.co', country: 'US' });
 	const riabCodes = [...riab.form.entries()].filter(([k]) => /^line_items\[\d+\]\[price_data\]\[product_data\]\[tax_code\]$/.test(k)).map(([, v]) => v);
 	assert.ok(riabCodes.length > 0 && riabCodes.every((v) => v === 'txcd_35010000' || v === 'txcd_00000000'), `RIAB print = Books (${riabCodes})`);
 });
@@ -3936,3 +3936,20 @@ test('publishing service checkout refusals: unsigned, wrong/unknown service, tra
 		assert.match(esignFailedNotice({}, { state: 'final', error: 'zzz' }).body, /see the code/);
 	});
 }
+
+test('TEST EMAIL (pmbuilder 2027-01-01, Hold It Daniel bot): reserved/disposable addresses refused 400 BEFORE Stripe', async () => {
+	for (const email of ['test@example.com', 'checkout-test@example.org', 'testbuyer2024@example.net', 'emma.chen.test@mailinator.com', 'x@shop.test', 'a@b.invalid', ' Test@Example.COM ']) {
+		const r = await post({ counts: { 'moms-hb': 1 }, country: 'US', email });
+		assert.deepEqual([r.status, r.json.error], [400, 'test_email'], email);
+		assert.equal(r.calls.filter((u) => u.includes('stripe.com')).length, 0, `${email}: no Stripe call`);
+	}
+});
+
+test('TEST EMAIL: a real address, a look-alike domain or no email still checks out', async () => {
+	const { isTestEmail } = await import('../functions/store-checkout.ts');
+	for (const email of ['jane@gmail.com', 'bob@examples.com', 'a@testing.org', 'ann@example.co.uk', undefined, ''])
+		assert.equal(isTestEmail(email), false, String(email));
+	const r = await post({ counts: { 'who-am-i-pb': 1 }, country: 'US', email: 'jane@gmail.com' });
+	assert.notEqual(r.json.error, 'test_email');
+	assert.equal(r.status, 200);
+});
