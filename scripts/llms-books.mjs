@@ -134,7 +134,7 @@ export async function renderFacts(root = process.cwd()) {
 		'- The author keeps the rights. Your book is always yours.',
 		'- We invest half the cost to publish your book, and you invest the other half. Online royalties are shared 50/50. When you sell books yourself, you keep 100%.',
 		'- An author who would rather keep 100% of the royalties pays the full cost of publishing.',
-		"- Every book with 100% royalties is published in the author's own publishing accounts. Only books on a 50/50 royalty split are published in Spirit Media Publishing's accounts.",
+		"- Every book with 100% royalties is published in the author's own publishing accounts, using ISBNs assigned by Spirit Media Publishing. Only books on a 50/50 royalty split are published in Spirit Media Publishing's accounts.",
 		'- With a new book, hardback and audiobook are extra.',
 		'- A new book is published in about 5 months or less. Expedited publishing in 14 days is available by custom quote.',
 		'',

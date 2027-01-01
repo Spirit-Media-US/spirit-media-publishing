@@ -13,8 +13,10 @@
 //   /about-the-library and /membership, read 2026-12-31. The library's phone app is not public yet, so it is not mentioned.
 import FaqSection from '../components/FaqSection.astro';
 import FormatsOrder from '../components/FormatsOrder.astro';
+import { TBL_FREE_BIBLES, TBL_FREE_CLASSICS } from '../data/catalog-claims.ts';
 import { READERS_LINE, STORES_COMPUTER, STORES_EBOOK, STORES_HUMAN } from '../data/formats-copy';
 import PRICING from '../data/publishing-service-pricing.json';
+import { LANGUAGES_REACHED } from '../data/reach.ts';
 import { FORMATS_PREVIEW } from '../data/translate-release';
 import Layout from '../layouts/Layout.astro';
 import { AUDIO_DOORS, orderLines, priceRows, psPrice, usd } from '../lib/format-price.js';
@@ -194,7 +196,7 @@ const faqs = [
 	},
 	{
 		q: "What is The Believer's Library?",
-		a: "The Believer's Library is an online Christian library and bookstore owned by Spirit Media Inc., whose imprint is Spirit Media Publishing. It brings free Bibles together with Christian eBooks and audiobooks to buy and keep, free Christian classics and a membership.",
+		a: `The Believer's Library is an online Christian library and bookstore owned by Spirit Media Inc., whose imprint is Spirit Media Publishing. It brings more than ${TBL_FREE_BIBLES} free Bibles and more than ${TBL_FREE_CLASSICS} free Christian classics together with Christian eBooks and audiobooks to buy and keep, and a membership. The Father's Heart Bible™ is free there in ${LANGUAGES_REACHED} languages.`,
 	},
 	{
 		q: 'Do I keep my copyright?',

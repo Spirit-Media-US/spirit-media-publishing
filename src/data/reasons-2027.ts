@@ -8,10 +8,12 @@ import { TITLES_CLAIM } from './catalog-claims.ts';
 
 export const REASONS_HEADING = '12 Reasons to Publish your Book with SMP in 2027';
 export const SHIPS_TO = shipsCountText('en', LIVE_COUNTRIES.length);
+/** English editions of the Father's Heart Bible (Kevin 2026-11-06: "we have 25 editions not 22"). */
+export const FHB_ENGLISH_EDITIONS = 25;
 export const REASONS_2027: string[] = [
 	"An unstoppable passion to take our Father's message to the nations",
 	`${TITLES_CLAIM} titles in less than 5 years`,
-	"Translator and publisher of the Father's Heart Bible™ in Divine Voice™ Color: 25 English editions, 80 languages",
+	`Translator and publisher of the Father's Heart Bible™ in Divine Voice™ Color: ${FHB_ENGLISH_EDITIONS} English editions, 80 languages`,
 	'Exhaustive SEO and AEO positioning, so readers and search agents can find your book',
 	`Print books shipped to over ${SHIPS_TO} countries`,
 	"The Believer's Library: your book sold beside free Bibles, with your own store link that earns your highest online retail percentage",

@@ -249,7 +249,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 		</section>
 
 		<!-- IMPACT STATS -->
-		<section class="bg-red px-6 py-12 lg:px-8">
+		<section class="bg-stone-100 px-6 py-12 lg:px-8">
 			<div class="mx-auto max-w-7xl">
 				<div class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
 					{[
@@ -259,8 +259,8 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 						{ number: '40+', label: 'Years of Leadership' },
 					].map(({ number, label }, i) => (
 						<div data-animate="fade-up" data-delay={String(i + 1)}>
-							<p class="font-serif text-4xl sm:text-5xl font-bold text-white">{number}</p>
-							<p class="mt-1 text-sm font-semibold text-stone-300 uppercase tracking-widest">{label}</p>
+							<p class="font-serif text-4xl sm:text-5xl font-bold text-[#8a6116]">{number}</p>
+							<p class="mt-1 text-sm font-semibold text-stone-700 uppercase tracking-widest">{label}</p>
 						</div>
 					))}
 				</div>
@@ -563,25 +563,25 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 		</section>
 
 		<!-- WHY PARTNER -->
-		<section class="bg-red py-12 lg:py-20 px-6 lg:px-8">
+		<section class="bg-white py-12 lg:py-20 px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto text-center">
 				<h2 class="font-serif text-3xl font-bold text-ink-soft mb-6" data-animate="fade-up">Why Partner with Spirit Media Publishing?</h2>
-				<p class="text-red-100 type-body-lg mb-8" data-animate="fade-up" data-delay="1">
+				<p class="text-stone-700 type-body-lg mb-8" data-animate="fade-up" data-delay="1">
 					Our Father's Heart is for relationships not just results. He offers significance not
 					just success. Let Spirit Media Publishing be your long-term publishing partner to prioritize our
 					Father's heart → message → movement IN you while leaving His Work THROUGH you in
 					His hands.
 				</p>
-				<blockquote class="bg-white/10 rounded-xl p-8 mb-10" data-animate="fade-in" data-delay="2">
-					<p class="font-serif text-xl italic text-white leading-relaxed">
+				<blockquote class="bg-[#fadcdc] rounded-xl p-8 mb-10" data-animate="fade-in" data-delay="2">
+					<p class="font-serif text-xl italic text-ink-soft leading-relaxed">
 						"Seek our Father's Kingdom above all else, and live righteously, and he will give you
 						everything you need."
 					</p>
-					<cite class="block mt-4 text-sm font-semibold text-red-100 not-italic">— Matthew 6:33 (FHB)</cite>
+					<cite class="block mt-4 text-sm font-semibold text-stone-700 not-italic">— Matthew 6:33 (FHB)</cite>
 				</blockquote>
 				<a
 					href="/contact/"
-					class="inline-block bg-white text-red font-bold px-8 py-4 rounded-md hover:bg-red-100 transition-colors shadow-sm"
+					class="inline-block btn-soft font-bold px-8 py-4 rounded-md transition-colors shadow-sm"
 					data-animate="fade-up"
 					data-delay="3"
 				>
@@ -590,7 +590,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 			</div>
 		</section>
 
-		<RelatedPosts currentSlug="" currentTags={[]} heading="From the blog" slugs={["why-we-start-with-heart", "ai-powered-ministry-infrastructure", "end-of-traditional-website-platforms"]} />
+		<RelatedPosts currentSlug="" currentTags={[]} heading="From the blog" slugs={["why-we-start-with-heart", "christian-book-publishing-company", "audiobook-production-services-for-authors"]} />
 	</main>
 
 	<!-- FREE BOOK MODAL -->

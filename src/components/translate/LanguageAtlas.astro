@@ -28,16 +28,16 @@ const regions = atlas.regions.map((r) => ({
 	...r,
 	langs: langs.filter((l) => l.region === r.key),
 }));
-// Speakers worldwide, compact: 1.5 billion, 95 million, 8.3 million, 67,000. null in the data = nothing shown.
+// Kevin 2027-01-01 note 300: "Reach: 18M+ speakers", all in wine red. Always rounded DOWN, so the "+" is true:
+// 1.49B+, 95M+, 17.5M+, 66K+. null in the data = no reliable figure, nothing shown.
 const compact = (n: number) => {
-	const one = (x: number) => x.toFixed(1).replace(/\.0$/, '');
-	if (n >= 999_500_000) return `${one(n / 1e9)} billion`;
-	if (n >= 9_950_000) return `${Math.round(n / 1e6)} million`;
-	if (n >= 1_000_000) return `${one(n / 1e6)} million`;
-	return (Math.round(n / 1e3) * 1e3).toLocaleString('en-US');
+	if (n >= 1e9) return `${Math.floor(n / 1e7) / 100}B+`;
+	if (n >= 2e7) return `${Math.floor(n / 1e6)}M+`;
+	if (n >= 1e6) return `${Math.floor(n / 1e5) / 10}M+`;
+	return `${Math.floor(n / 1e3)}K+`;
 };
 const speakers = (l: (typeof langs)[number]) =>
-	l.speakers ? `${compact(l.speakers)} speakers` : undefined;
+	l.speakers ? `Reach: ${compact(l.speakers)} speakers` : undefined;
 // Search text: the English name, its own name, the place, the region and every country on file for it.
 const hay = (l: (typeof langs)[number], region: string) =>
 	[l.name, l.alt, l.endonym, l.place, region, ...l.countries.map(cName)]
@@ -88,7 +88,7 @@ const hay = (l: (typeof langs)[number], region: string) =>
 			))}
 			<p class="la-none" id="la-none" hidden>No match. <a href="/contact/">Ask us about your language</a>.</p>
 		</div>
-		<p class="la-src">Speakers worldwide, first and second language where both are counted. Main sources: Ethnologue and national censuses, latest figures we hold.</p>
+		<p class="la-src">Speakers worldwide, first and second language where both are counted. Main sources: Ethnologue and national censuses, latest figures we hold, rounded down.</p>
 	</div>
 </div>
 
@@ -231,11 +231,11 @@ const hay = (l: (typeof langs)[number], region: string) =>
 	.la-group strong { display:block; font-size:.92rem; }
 	.la-group bdi { display:block; font-size:.82rem; }
 	.la-group small { display:block; font-size:.74rem; color:var(--color-stone-700); }
-	.la-group button[aria-pressed='true'] small { color:#fff; }
 	/* The speakers line sits at the foot of every card, so a row of cards reads across. */
-	.la-group .la-sp { margin-top:auto; padding-top:.15rem; font-size:.78rem; font-weight:600; color:#6f4c0f; }
+	.la-group .la-sp { margin-top:auto; padding-top:.15rem; font-size:.86rem; font-weight:700; color:#8a1c1c; } /* wine red, 9:1 on white */
+	.la-group button[aria-pressed='true'] small { color:#fff; }
 	.la-src { margin-top:.7rem; font-size:.78rem; line-height:1.4; color:var(--color-stone-700); }
-	@media (max-width:479px) { .la-group button { padding-inline:.5rem; } .la-group .la-sp { font-size:.71rem; } }
+	@media (max-width:479px) { .la-group button { padding-inline:.5rem; } .la-group .la-sp { font-size:.78rem; } }
 	.la-none a { color:var(--color-red-deep); text-decoration:underline; }
 	.la li[hidden], .la section[hidden], .la-none[hidden] { display:none; }
 	.la button:focus-visible, .la input:focus-visible, .la-list:focus-visible { outline:2px solid var(--color-red); outline-offset:2px; }
