@@ -750,7 +750,7 @@ async function mixedSession(ebookSku, printSku) {
 		const res = await onRequestPost({
 			request: new Request('https://spiritmediapublishing.com/store-checkout', {
 				method: 'POST',
-				body: JSON.stringify({ counts: { [ebookSku]: 1, [printSku]: 1 }, country: 'US', email: 'buyer@test', site: 'smp' }),
+				body: JSON.stringify({ counts: { [ebookSku]: 1, [printSku]: 1 }, country: 'US', email: 'buyer@y.co', site: 'smp' }),
 			}),
 			env: { STRIPE_STORE_SECRET_KEY: 'sk_test_stub' },
 		});
