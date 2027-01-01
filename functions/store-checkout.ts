@@ -129,12 +129,26 @@ async function printForm(
 	});
 }
 
+/** RESERVED / DISPOSABLE TEST EMAIL (pmbuilder 2027-01-01, pmshipping finding): an outside bot opened 18 'Hold It,
+ *  Daniel!' sessions, 17 pre-filled with test@example.com-style addresses. RFC 2606/6761 example.com/.net/.org,
+ *  *.example, *.test, *.invalid, *.localhost and mailinator.com are never a buyer: refused with 400 BEFORE any Stripe
+ *  call. An empty email is fine (Stripe asks for it on its own page). Same list as bin/stripe-session-watch.py (c). */
+export const TEST_EMAIL_RE =
+	/@(?:(?:[\w-]+\.)*example\.(?:com|net|org)|(?:[\w-]+\.)*mailinator\.com|(?:[\w-]+\.)+(?:example|test|invalid|localhost)|example|test|invalid|localhost)$/i;
+export const isTestEmail = (email: unknown) =>
+	typeof email === 'string' && TEST_EMAIL_RE.test(email.trim());
+
 /** The Stripe form for one SMP order, or the refusal. Pure apart from the engine's injected lookups. */
 export async function smpCheckoutForm(
 	payload: OrderPayload & { site?: string; utm?: Record<string, string> },
 	requestUrl: string,
 	key: string | undefined,
 ) {
+	if (isTestEmail(payload.email))
+		return {
+			status: 400,
+			body: { error: 'test_email', message: 'Please use your own email address.' },
+		} as const;
 	const counts = payload.counts ?? {};
 	const site = SITES[String(payload.site)] ? String(payload.site) : 'smp';
 	// EBOOKS (Kevin 2026-11-16 "We point to our own ebook sales"): a cart holding a book's eBook goes to the engine's
