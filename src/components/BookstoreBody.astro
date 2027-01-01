@@ -42,8 +42,8 @@ interface Props {
 const {
 	initialCollection = '',
 	heroEyebrow = 'Bookstore',
-	heroTitleHtml = `Spirit Media's <span class="text-red">Bookstore</span>`,
-	heroSubtitle = 'Over 650 titles by Kingdom Messengers. New books added every week.',
+	heroTitleHtml = `Spirit Media Publishing's <span class="text-red">Bookstore</span>`,
+	heroSubtitle = 'Over 650 titles by Christian authors. New books added every week.',
 	introHtml = '',
 	cardsOnlyHrefs,
 	claims,
@@ -862,7 +862,7 @@ const itemListLd =
 		? JSON.stringify({
 				'@context': 'https://schema.org',
 				'@type': 'ItemList',
-				name: 'Spirit Media Christian Bookstore',
+				name: 'Spirit Media Publishing Christian Bookstore',
 				url: 'https://spiritmediapublishing.com/bookstore/',
 				numberOfItems: initialBooks.length,
 				itemListElement: initialBooks.map((b: any, i: number) => ({
@@ -899,7 +899,7 @@ const cardsOnly = cardsOnlyHrefs
   <div class="mx-auto max-w-7xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
       <p class="eyebrow eyebrow-red mb-2">{heroEyebrow}</p>
-      <h1 class="font-serif text-3xl font-bold text-ink-soft"><Fragment set:html={heroTitleHtml} /></h1>
+      <h1 class="font-serif text-3xl font-bold text-ink-soft" style="font-size:clamp(1.4rem,6.4vw,1.875rem)"><Fragment set:html={heroTitleHtml} /></h1>
       <p class="mt-1 text-sm text-stone-500">{heroSubtitle}</p>
     </div>
     {/* Publish Your Book in the hero's right corner on every bookstore page (Kevin 2026-11-16 16:4xZ "move this Publish Your
@@ -933,14 +933,14 @@ const cardsOnly = cardsOnlyHrefs
 
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
       <input id="book-search" type="text" placeholder="Search by title or author…"
-        class="flex-1 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red" />
-      <select id="author-filter" class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
+        class="flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red" />
+      <select id="author-filter" class="min-w-0 sm:max-w-[16rem] rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
         <option value="">All Authors</option>
         {[...new Set(rawBooks.map((b: any) => b.author).filter(Boolean))].sort().map((author) => (
           <option value={author}>{author}</option>
         ))}
       </select>
-      <select id="sort-order" class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
+      <select id="sort-order" class="min-w-0 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
         <option value="newest">Newest First</option>
         <option value="oldest">Oldest First</option>
         <option value="title">Title A–Z</option>
@@ -972,7 +972,7 @@ const cardsOnly = cardsOnlyHrefs
       </div>
       <div class="flex flex-col items-center text-center py-2">
         <span id="stat-authors" class="font-serif text-3xl font-bold text-ink-soft">{STAT_AUTHORS}</span>
-        <span class="text-xs font-semibold uppercase tracking-widest text-stone-600 mt-1">Kingdom Messengers</span>
+        <span class="text-xs font-semibold uppercase tracking-widest text-stone-600 mt-1">Authors</span>
       </div>
       <div class="flex flex-col items-center text-center py-2">
         <span id="stat-years" class="font-serif text-3xl font-bold text-red">{STAT_YEARS}</span>
@@ -986,7 +986,7 @@ const cardsOnly = cardsOnlyHrefs
 <section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
   <div class="mx-auto max-w-3xl text-center">
     <h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to publish your book?</h2>
-    <p class="text-stone-200 type-body-lg mb-8">Join the Kingdom Messengers who have trusted Spirit Media to publish and market their message.</p>
+    <p class="text-stone-200 type-body-lg mb-8">Join the authors who have trusted Spirit Media Publishing to publish and market their message.</p>
     <a href="/contact/" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Request a Free Consultation</a>
   </div>
 </section>

@@ -54,6 +54,7 @@ const wall = WALL.map((k) => {
 	.hd-in { box-sizing: border-box; max-width: 84rem; margin: 0 auto; padding: 0 1.5rem; display: grid; gap: 2.5rem; }
 	.hd-title { color: #1a1714; font-weight: 800; font-size: clamp(2.1rem, 3.3vw, 3.05rem); line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
 	.hd-title span { color: #8a6116; }
+	.hd-title .hd-hi { display: block; color: #1a1714; } /* Kevin 2027-01-01 note 271 */
 	.hd-text { margin: 1.1rem 0 0; font-size: 1.15rem; line-height: 1.6; color: #44403c; }
 	.hd-links { list-style: none; margin: 1.7rem 0 0; padding: 0; display: grid; gap: .9rem; }
 	.hd-links a { display: flex; align-items: center; gap: .9rem; color: #2e2a26; text-decoration: none; }
@@ -85,7 +86,7 @@ const wall = WALL.map((k) => {
 <section class="hd" aria-labelledby="hd-title">
 	<div class="hd-in">
 		<div>
-			<h1 id="hd-title" class="hd-title">{HEADLINE.split(': ')[0]}: <span>{HEADLINE.split(': ')[1]}</span></h1>
+			<h1 id="hd-title" class="hd-title"><span class="hd-hi">Welcome to</span>{' '}{HEADLINE.split(': ')[0]}: <span>{HEADLINE.split(': ')[1]}</span></h1>
 			<p class="hd-text">Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.</p>
 			<ul class="hd-links">
 				{homes.map((h) => (

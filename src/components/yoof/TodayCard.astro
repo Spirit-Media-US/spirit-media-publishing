@@ -1,0 +1,103 @@
+---
+// Small card of today's honoree, in front of the wall of photos at the top of the 2027 page (Kevin 2027-01-01, note 261).
+// The full panel with lyric and story stays further down (TodayPanel). Same day logic: the page's script shows the right one.
+import { BASE, firstName, monthDay } from '../../lib/yoof.mjs';
+import { cardSquare } from './images.mjs';
+
+const { h, ahead = false } = Astro.props;
+---
+
+<a href={`${BASE}${h.slug}/`} class:list={['tc', { 'tc-bare': !h.photo }]}>
+	{h.photo && <img src={cardSquare(h.slug, h.photo, 400)} alt={h.photo.alt} width="400" height="400" decoding="async" class="tc-photo" />}
+	<span class="tc-who">
+		<span class="tc-label">{ahead ? 'Our first honoree' : "Today's honoree"}</span>
+		<span class="tc-name">{h.name}</span>
+		<time datetime={h.date} class="tc-date">{monthDay(h.date)}, 2027</time>
+	</span>
+	<span class="tc-song">Song: "{h.songs[0].title}"</span>
+	<span class="tc-go btn-soft">Meet {firstName(h.name)} →</span>
+</a>
+
+<style>
+	.tc {
+		display: grid;
+		height: 100%;
+		grid-template-columns: 112px 1fr;
+		grid-template-rows: minmax(0, 1fr) auto auto;
+		gap: 10px 14px;
+		padding: 14px;
+		border-radius: 14px;
+		background: #fff8ea;
+		color: #1a1714;
+		box-shadow: 0 0 0 3px #ffd98a, 0 18px 44px -10px rgb(0 0 0 / 0.8);
+	}
+	.tc-bare {
+		grid-template-columns: 1fr;
+	}
+	.tc-photo {
+		width: 112px;
+		height: 100%;
+		min-height: 0;
+		max-height: 140px;
+		border-radius: 8px;
+		object-fit: cover;
+	}
+	.tc-who {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		justify-content: center;
+	}
+	.tc-label {
+		color: #7a5410;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.tc-name {
+		margin-block: 3px 5px;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1.08;
+	}
+	.tc-date {
+		font-size: 0.9rem;
+		line-height: 1.3;
+	}
+	.tc-song {
+		grid-column: 1 / -1;
+		font-size: 1rem;
+		line-height: 1.25;
+	}
+	.tc-go {
+		grid-column: 1 / -1;
+		padding: 7px 14px;
+		border-radius: 6px;
+		font-weight: 600;
+		text-align: center;
+		transition: background-color 0.2s, color 0.2s;
+	}
+	/* the narrow card inside the wall */
+	@media (min-width: 1440px) and (max-width: 1719px) {
+		.tc:not(.tc-bare) {
+			grid-template-columns: 104px 1fr;
+			column-gap: 12px;
+		}
+		.tc-photo {
+			width: 104px;
+		}
+		.tc-name {
+			font-size: 1.2rem;
+		}
+	}
+	.tc:hover .tc-go,
+	.tc:focus-visible .tc-go {
+		background: var(--color-red);
+		color: #fff;
+	}
+	.tc:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 4px;
+	}
+</style>

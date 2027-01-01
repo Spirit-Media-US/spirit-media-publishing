@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { shownTags } from '../lib/blog-tags';
 import { sanityClient } from '../lib/sanity.ts';
 
 const rawSanityPosts = await sanityClient.fetch(`
@@ -31,6 +32,7 @@ const MONTHS = [
 ];
 const sanityPostsFormatted = rawSanityPosts.map((p: any) => ({
 	...p,
+	tags: shownTags(p.tags),
 	date: p.date
 		? (() => {
 				const d = new Date(p.date + 'T12:00:00Z');
@@ -43,18 +45,17 @@ const SANITY_POSTS_JSON = JSON.stringify(sanityPostsFormatted);
 
 <Layout
 	title="Christian Publishing Blog | Spirit Media Publishing"
-	description="Christian book publishing, book marketing, audiobooks and ghostwriting: practical tips and encouragement for Christian authors and Kingdom Messengers."
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/bcf44917dfadbfeff18ed69e76c601a976c55508-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
+	description="Christian book publishing, book marketing, audiobooks and ghostwriting: practical tips and encouragement for Christian authors and ministry leaders."
 >
 	<Fragment slot="head">
-		<meta name="keywords" content="Christian publishing blog, Christian author tips, how to publish a Christian book, Kingdom Messenger blog, book marketing tips, Christian writing advice, Spirit Media blog, Christian author resources" />
+		<meta name="keywords" content="Christian publishing blog, Christian author tips, how to publish a Christian book, book marketing tips, Christian writing advice, Spirit Media Publishing blog, Christian author resources" />
 		<script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://spiritmediapublishing.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://spiritmediapublishing.com/blog/"}]})}></script>
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "Blog",
 			"name": "Spirit Media Publishing Blog",
 			"url": "https://spiritmediapublishing.com/blog/",
-			"description": "Insights, tips, and encouragement for Christian authors and Kingdom Messengers.",
+			"description": "Insights, tips, and encouragement for Christian authors and ministry leaders.",
 			"publisher": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" }
 		})}></script>
 	</Fragment>
@@ -66,8 +67,8 @@ const SANITY_POSTS_JSON = JSON.stringify(sanityPostsFormatted);
 				<div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
 					<div class="hero-stagger">
 						<p class="eyebrow eyebrow-red mb-4">Blog</p>
-						<h1 class="type-hero text-ink-soft">Welcome to<br /><span class="text-red">Spirit Media's Blog</span></h1>
-						<p class="mt-6 type-body-lg text-stone-600 max-w-xl">Insights, encouragement, and resources for Kingdom Messengers building their message and expanding their reach.</p>
+						<h1 class="type-hero text-ink-soft">Welcome to<br /><span class="text-red">Spirit Media Publishing's Blog</span></h1>
+						<p class="mt-6 type-body-lg text-stone-600 max-w-xl">Insights, encouragement, and resources for authors building their message and expanding their reach.</p>
 					</div>
 					<div class="hidden lg:grid grid-cols-3 gap-3" aria-hidden="true" data-animate="zoom-in">
 						{rawSanityPosts.slice(0, 9).map((post: any, i: number) => {
@@ -116,7 +117,6 @@ const SANITY_POSTS_JSON = JSON.stringify(sanityPostsFormatted);
 					<button data-tag="Leadership" class="tag-chip px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 text-stone-600 hover:border-red hover:text-red transition-colors">Leadership</button>
 					<button data-tag="Soul Care" class="tag-chip px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 text-stone-600 hover:border-red hover:text-red transition-colors">Soul Care</button>
 					<button data-tag="Technology & AI" class="tag-chip px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 text-stone-600 hover:border-red hover:text-red transition-colors">Technology & AI</button>
-					<button data-tag="Kingdom Messenger" class="tag-chip px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 text-stone-600 hover:border-red hover:text-red transition-colors">Kingdom Messenger</button>
 					<button data-tag="Global Mission" class="tag-chip px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 text-stone-600 hover:border-red hover:text-red transition-colors">Global Mission</button>
 				</div>
 			</div>

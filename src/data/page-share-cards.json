@@ -1,0 +1,109 @@
+{
+	"_doc": "The 1200x630 share card (og:image) of each main page, keyed by path. Layout.astro reads it for every page that passes no ogImage of its own; /bookstore/<collection>/ uses the /bookstore/ card, and a page with no entry uses the \"/\" card. Made 2027-01-01 with bin/fhb-og-card.mjs --smp --look 2027 (the 2027 card: preview/cards/hub). A new card = a NEW file name on R2 (share apps and the CDN keep the old one), then change src here.",
+	"cards": {
+		"/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/home-20270101.jpg",
+			"alt": "Distributing Bibles and Books to the Nations. A worship leader with a guitar lifts his hands."
+		},
+		"/additional-formats/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/additional-formats-20270101.jpg",
+			"alt": "Your print book in eBook and audiobook. Covers of Audacious Generosity, Clowning from the Heart and A Shepherd's Story."
+		},
+		"/publish-your-new-book/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/publish-your-new-book-20270101.jpg",
+			"alt": "Publish your new book in 2027. Covers of Forever Changed, Make Me Feel Important and Raised in a Barn."
+		},
+		"/translate-your-book/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/translate-your-book-20270101.jpg",
+			"alt": "Your book, in their language. Only God Works in English and in Hindi."
+		},
+		"/translate-your-book/spanish/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/translate-spanish-20270101.jpg",
+			"alt": "How to translate your book into Spanish. Only God Works in English and in Spanish."
+		},
+		"/translate-your-book/childrens-books/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/translate-childrens-20270101.jpg",
+			"alt": "Children's book translation in 80 languages. Yiayia Voula's Big Dream in English and in Spanish."
+		},
+		"/publishing/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/publishing-20270101.jpg",
+			"alt": "Publish with us. A wall of book covers."
+		},
+		"/about/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/about-20270101.jpg",
+			"alt": "About Spirit Media Publishing. Kevin and Shelly White on a city street."
+		},
+		"/marketing/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/marketing-20270101.jpg",
+			"alt": "Book Marketing. A studio microphone."
+		},
+		"/bookstore/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/bookstore-20270101.jpg",
+			"alt": "Our Bookstore. Covers of The Pyramid Principle, Beloved Daily and Honky Tonk Nights to Christian Lights."
+		},
+		"/contact/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/contact-20270101.jpg",
+			"alt": "Getting to Know You. A group of people sitting together on wooden steps."
+		},
+		"/blog/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/blog-20270101.jpg",
+			"alt": "Welcome to Our Blog. Two hands hold a book, back cover up."
+		},
+		"/kevin/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/kevin-20270101.jpg",
+			"alt": "Schedule a Call with Kevin White. Covers of Audacious Generosity and Only God Works."
+		},
+		"/media-center/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/media-center-20270101.jpg",
+			"alt": "In the News. An author in a UCLA visor holds her book, The Pyramid Principle."
+		},
+		"/portfolio/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/portfolio-20270101.jpg",
+			"alt": "Discover How We've Helped Others Grow. A smiling man at a desk with an open book."
+		},
+		"/author-website/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/author-website-20270101.jpg",
+			"alt": "Your author website, built for your book and your message. An open Bible, a handwritten journal and a laptop on a desk."
+		},
+		"/book-cover-design/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/book-cover-design-20270101.jpg",
+			"alt": "Book cover design, part of publishing your book. Covers of Can I Pray for You?, A Shepherd's Story and Clowning from the Heart."
+		},
+		"/christian-ghostwriting/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/christian-ghostwriting-20270101.jpg",
+			"alt": "Christian ghostwriting, in your own words. A woman writing at a table in a library."
+		},
+		"/publishing-options/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/publishing-options-20270101.jpg",
+			"alt": "Your Publishing Options. Covers of Beloved Daily, Honky Tonk Nights to Christian Lights and Raised in a Barn."
+		},
+		"/express-books/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/express-books-20270101.jpg",
+			"alt": "Fast reads. Lasting impact. Three Express Books: Invisible Wounds, Father's Heart Beloved Identity and Laugh!"
+		},
+		"/free-book/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/free-book-20270101.jpg",
+			"alt": "Receive your FREE copy of Beloved Identity. The pink book cover."
+		},
+		"/reels-for-authors/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/reels-for-authors-20270101.jpg",
+			"alt": "Reels for your book on every scroll. Five people look at a phone together."
+		},
+		"/join/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/join-20270101.jpg",
+			"alt": "Join Our Network. A group of people sitting together on wooden steps."
+		},
+		"/fathers-heart-bible/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/fathers-heart-bible-20270101.jpg",
+			"alt": "An Intimate Translation Revealing Our Father's Heart. The Mom's Bible and the Pastor's Bible."
+		},
+		"/2027-the-year-of-our-father/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/the-year-of-our-father-20270101.jpg",
+			"alt": "2027 The Year of Our Father: Meet the Honorees. A wall of photos of songwriters and worship leaders."
+		},
+		"/2027-the-year-of-our-father/nominate/": {
+			"src": "https://assets.spiritmediapublishing.com/spirit-media-publishing/og/2027/the-year-of-our-father-20270101.jpg",
+			"alt": "2027 The Year of Our Father: Meet the Honorees. A wall of photos of songwriters and worship leaders."
+		}
+	}
+}

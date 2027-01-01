@@ -2,7 +2,11 @@
 import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
 import { BOOKS_CLAIM, TITLES_CLAIM } from '../data/catalog-claims.ts';
+import pricing from '../data/publishing-service-pricing.json';
 import Layout from '../layouts/Layout.astro';
+
+// Price of an eBook edition of a finished book, from the one price file (also read by /additional-formats/ and the checkout).
+const EBOOK_FROM = `$${pricing.doors.ebook.bands[0].price_cents / 100}`;
 
 // Answer page for "book cover design". Every fact here comes from pages already
 // published on this site: /publishing/ (services, formats, costs, timeline),
@@ -51,16 +55,16 @@ const formats = [
 
 const faqs = [
 	{
-		q: 'Does Spirit Media design book covers?',
-		a: 'Yes, for the books we publish. Cover design is part of the Spirit Media publishing process, along with editing, interior layout, ISBN, and global distribution through Amazon, IngramSpark, libraries, and eBook stores.',
+		q: 'Does Spirit Media Publishing design book covers?',
+		a: 'Yes, for the books we publish. Cover design is part of the Spirit Media Publishing process, along with editing, interior layout, ISBN, and global distribution through Amazon, IngramSpark, libraries, and eBook stores.',
 	},
 	{
 		q: 'What formats is the cover designed for?',
 		a: 'Our design and format step makes the book print-ready for paperback and formatted for eBook and PDF. We also publish in hardback and audiobook, available as add-ons to any publishing package.',
 	},
 	{
-		q: 'How much does book cover design cost at Spirit Media?',
-		a: 'We do not publish a separate cover-only price. Cover design is part of publishing, and the published costs are for the whole book: an eBook starts at $300 to $600, and a print book is $3,000 or more. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. Contact us for a free consultation about your book.',
+		q: 'How much does book cover design cost at Spirit Media Publishing?',
+		a: `We do not publish a separate cover-only price. Cover design is part of publishing, and the published costs are for the whole book: an eBook starts at $300 to $600, and a print book is $3,000 or more. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. Contact us for a free consultation about your book. Already have a finished book? An eBook edition starts at ${EBOOK_FROM}.`,
 	},
 	{
 		q: 'How long does it take to get a book cover and publish the book?',
@@ -71,15 +75,15 @@ const faqs = [
 		a: 'Yes. Our Republish Your Book service covers re-releasing, updating, or redesigning an existing title, and we handle the full process.',
 	},
 	{
-		q: 'Can I see covers Spirit Media has designed?',
-		a: `Yes. Our portfolio shows our client work, and Spirit Media has ${TITLES_CLAIM} published titles across ${BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats.`,
+		q: 'Can I see covers Spirit Media Publishing has designed?',
+		a: `Yes. Our portfolio shows our client work, and Spirit Media Publishing has ${TITLES_CLAIM} published titles across ${BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats.`,
 	},
 ];
 ---
 
 <Layout
 	title="Christian Book Cover Design | Spirit Media Publishing"
-	description="Spirit Media designs the covers for the books it publishes: professional cover design and interior layout, print-ready for paperback and eBook."
+	description="Spirit Media Publishing designs the covers for the books it publishes: professional cover design and interior layout, print-ready for paperback and eBook."
 >
 	<Fragment slot="head">
 		<meta name="keywords" content="book cover design, Christian book cover design, book cover design for authors, cover design and interior layout, Spirit Media Publishing" />
@@ -98,7 +102,7 @@ const faqs = [
 			"name": "Book Cover Design — Spirit Media Publishing",
 			"provider": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
 			"serviceType": "Cover Design",
-			"description": "Professional cover design and interior layout for books published by Spirit Media, print-ready for paperback and formatted for eBook and PDF.",
+			"description": "Professional cover design and interior layout for books published by Spirit Media Publishing, print-ready for paperback and formatted for eBook and PDF.",
 			"url": "https://spiritmediapublishing.com/book-cover-design/",
 			"areaServed": "Worldwide"
 		})}></script>
@@ -135,8 +139,8 @@ const faqs = [
 					<p class="eyebrow eyebrow-red mb-3">What You Get</p>
 					<h2 class="type-section-heading text-ink-soft">A cover that belongs to the whole book</h2>
 				</div>
-				<p class="text-stone-700 leading-relaxed mb-4">A cover is not a separate errand at Spirit Media. It is one step in publishing your book. Our design and format step produces professional cover design and interior layout together, so the book is print-ready for paperback and formatted for eBook and PDF when it goes out.</p>
-				<p class="text-stone-700 leading-relaxed">From there we publish with global distribution through Amazon, IngramSpark, libraries, and eBook stores worldwide. Spirit Media has {TITLES_CLAIM} published titles across {BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats, and you can see client work in our <a href="/portfolio/" class="text-red hover:underline">portfolio</a>.</p>
+				<p class="text-stone-700 leading-relaxed mb-4">A cover is not a separate errand at Spirit Media Publishing. It is one step in publishing your book. Our design and format step produces professional cover design and interior layout together, so the book is print-ready for paperback and formatted for eBook and PDF when it goes out.</p>
+				<p class="text-stone-700 leading-relaxed">From there we publish with global distribution through Amazon, IngramSpark, libraries, and eBook stores worldwide. Spirit Media Publishing has {TITLES_CLAIM} published titles across {BOOKS_CLAIM} books in paperback, hardback, digital, and audiobook formats, and you can see client work in our <a href="/portfolio/" class="text-red hover:underline">portfolio</a>.</p>
 			</div>
 		</section>
 
@@ -183,7 +187,7 @@ const faqs = [
 					<p class="eyebrow eyebrow-red mb-3">Cost and Timeline</p>
 					<h2 class="type-section-heading text-ink-soft">What the site states today</h2>
 				</div>
-				<p class="text-stone-700 leading-relaxed mb-4">We do not list a cover-only price. Cover design is part of publishing, and our published costs are for the whole book: an eBook starts at $300 to $600, and a print book is $3,000 or more. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. All publishing includes a 50/50 royalty split.</p>
+				<p class="text-stone-700 leading-relaxed mb-4">We do not list a cover-only price. Cover design is part of publishing, and our published costs are for the whole book: an eBook starts at $300 to $600, and a print book is $3,000 or more. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. All publishing includes a 50/50 royalty split. Already have a finished book? An eBook edition starts at {EBOOK_FROM}, and we can produce its audiobook too: see <a href="/additional-formats/" class="text-red hover:underline">eBook and audiobook editions</a>.</p>
 				<p class="text-stone-700 leading-relaxed mb-4">Books are published in 5 months, or 3 months if you start with an eBook. Accelerated paperbacks are available in 14 days.</p>
 				<p class="text-stone-700 leading-relaxed">Already published and want a fresh look? Our Republish Your Book service covers re-releasing, updating, or redesigning an existing title. See <a href="/publishing/" class="text-red hover:underline">Christian book publishing services</a> for the packages, or <a href="/express-books/" class="text-red hover:underline">EXPRESS BOOKS</a> for a short book in as few as 90 days.</p>
 			</div>

@@ -70,12 +70,12 @@ const CARD_FACE = {
 	'don-hamilton': [0.51, 0.21, 0.55],
 	'phil-wickham': [0.5, 0.25, 0.75],
 };
-/** Square card picture. A new honoree without a line above gets a plain square around photo.focus. */
-export function cardSquare(slug, photo) {
+/** Square card picture, px wide. A new honoree without a line above gets a plain square around photo.focus. */
+export function cardSquare(slug, photo, px = 600) {
 	const size = /-(\d+)x(\d+)\.\w+$/.exec(photo.src);
 	if (!CARD_FACE[slug] || !size) {
 		const [x, y] = (photo.focus ?? '50% 42%').split(' ').map((v) => Number.parseFloat(v) / 100);
-		return crop(photo.src, 600, 600, x, y);
+		return crop(photo.src, px, px, x, y);
 	}
 	const [w, h] = [Number(size[1]), Number(size[2])];
 	const [fx, fy, z] = CARD_FACE[slug];
@@ -83,8 +83,14 @@ export function cardSquare(slug, photo) {
 	const at = (v, max) => Math.min(Math.max(0, Math.round(v)), max);
 	const left = at(fx * w - side / 2, w - side);
 	const top = at(fy * h - side * 0.44, h - side);
-	return `${photo.src}?rect=${left},${top},${side},${side}&w=600&h=600&auto=format&q=75`;
+	return `${photo.src}?rect=${left},${top},${side},${side}&w=${px}&h=${px}&auto=format&q=75`;
 }
+
+/** The wall of photos at the top of the 2027 page (and on its share card): the newest 30 honorees with an own photo.
+ *  30 fill every place (6 x 5, 10 x 3, 9 x 4 less the card); with fewer, a "2027" tile takes the last place.
+ *  Left out: who has only an embedded photo (Tony Brown). Every photo is credited, linked to its source (Kevin L5714). */
+export const WALL_PLACES = 30;
+export const wallHonorees = (shown) => shown.filter((h) => h.photo).slice(-WALL_PLACES);
 
 /** Tony Brown has no photo file, only Getty's embed. His card shows this portrait of him alone, cropped to the square
  *  (Kevin note 64: "You can crop Tony Brown photo as needed"); the credit its frame loses is in the Photo credits line. */

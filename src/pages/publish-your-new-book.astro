@@ -32,7 +32,7 @@ import { crop, NATIONS } from '../components/yoof/images.mjs';
 import { BOOKS_CLAIM } from '../data/catalog-claims.ts';
 import FHB from '../data/fhb-editions.json';
 import { COUNTRIES_REACHED } from '../data/reach.ts';
-import { REASONS_2027, REASONS_HEADING, SHIPS_TO } from '../data/reasons-2027.ts';
+import { REASONS_2027, REASONS_HEADING, reasonsList, SHIPS_TO } from '../data/reasons-2027.ts';
 import { NEW_BOOK_PREVIEW } from '../data/translate-release';
 import Layout from '../layouts/Layout.astro';
 import { destHtml, sisterHost } from '../lib/xsite';
@@ -139,7 +139,7 @@ const fhb = ['dvc-moms-600', 'dvc-pastors-600', 'dvc-teen-600', 'dvc-soldiers-60
 });
 
 // The same words and the same live list as the homepage's shipping line (HomeBand2027.astro).
-const shipsTo = `We ship to ${SHIPS_TO.replace('over ', '')} countries!`;
+const shipsTo = `We ship to ${SHIPS_TO} countries!`;
 const countries = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
 const formats = [
 	{ pic: 'paperback', name: 'Paperback', alt: 'The Pyramid Principle as a paperback' },
@@ -208,12 +208,12 @@ const schema = [
 		url,
 		areaServed: 'Worldwide',
 	},
+	reasonsList(url),
 ];
 ---
 <Layout
 	title="Publish Your New Book in 2027 | Spirit Media Publishing"
 	description={`12 reasons to publish your new Christian book with Spirit Media Publishing in 2027: four formats, up to 80 languages, print shipped to ${SHIPS_TO} countries, 50/50 royalties.`}
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/e1274263f40d901cf33297ab4c8110e8ad9d9ca7-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 	robots={NEW_BOOK_PREVIEW ? 'noindex, nofollow' : undefined}
 >
 	<Fragment slot="head">

@@ -1,0 +1,31 @@
+---
+// "We ship to 220 countries!" strip: the divider between the Father's Heart Bible and The Believer's Library
+// (Kevin 2027-01-01 note 267; it was at the foot of the hero, HomeBand2027.astro). Look unchanged.
+import { shipsCountText } from '../lib/shipsCount.ts';
+import { LIVE_COUNTRIES } from '../store-engine/lib/shipCountries.ts';
+import ShipCountryMarquee from './ShipCountryMarquee.astro';
+
+// Kevin 2026-12-31 note 158, his words: "We ship to 220 countries!" The number still comes from the live list.
+const shipsTo = `We ship to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries!`;
+const names = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
+---
+<style is:inline>
+	.y27-ship { display: flex; align-items: stretch; overflow: hidden; border-top: 2px solid #ffd98a; background: #1a1714; color: #fff; }
+	.y27-ship-tag { position: relative; z-index: 1; display: flex; flex: none; align-items: center; margin: 0; padding: .55rem 1rem; background: #1a1714; color: #ffd98a; font-size: .95rem; font-weight: 700; line-height: 1.3; }
+	.y27-ship-run { flex: 1; min-width: 0; min-height: 2.4rem; overflow: hidden; }
+	div.y27-ship div.eo-marquee { width: auto; margin: 0; background: transparent; color: #fff; }
+	div.y27-ship div.eo-marquee ul.eo-marquee__list li::after { color: #ffd98a; }
+	/* Note 187: the countries strip is as tall as the readers bar (46px, YouVersionBanner.astro) wherever that bar is one row.
+	   The bar's gold numbers and gold line (notes 158, 220, 234) live there too, for every page. */
+	@media (min-width: 1101px) {
+		.y27-ship { box-sizing: border-box; height: 46px; }
+		.y27-ship-run { display: grid; align-items: center; }
+	}
+	@media (min-width: 1024px) {
+		.y27-ship-tag { padding-inline: 2rem 1.500rem; font-size: 1.05rem; }
+	}
+</style>
+<div class="y27-ship">
+	<p class="y27-ship-tag">{shipsTo}</p>
+	<div class="y27-ship-run"><ShipCountryMarquee names={names} label={shipsTo} /></div>
+</div>

@@ -1,6 +1,6 @@
-/** The ships-to count as CLAIMED in copy (Kevin 2026-12-20 L5355 "6 over 220"): "over 220" in English, "220+" in
- *  other languages, from the LIVE count rounded down to a ten it really exceeds (222 -> 220), so the claim stays true
- *  as countries are added. 10 or fewer = the exact number. Same rule as FHB src/lib/orderStrings.ts shipsCountText.
+/** The ships-to count as CLAIMED in copy: "220" (Kevin 2026-12-31 note 158 "We ship to 220 countries!"; it replaces the
+ *  "over 220" of 2026-12-20 L5355), from the LIVE count rounded down to a ten it really exceeds (222 -> 220), so the claim stays true
+ *  as countries are added. 10 or fewer = the exact number. FHB src/lib/orderStrings.ts still says "over 220".
  *  Lives here, not in src/store-engine/ (that folder is a manifest-checked copy of FHB's engine). */
 export function shipsCountText(lang: string, n: number): string {
 	const fmt = (x: number) => {
@@ -12,5 +12,5 @@ export function shipsCountText(lang: string, n: number): string {
 	};
 	if (!(n > 10)) return fmt(n);
 	const floor = Math.floor((n - 1) / 10) * 10;
-	return lang === 'en' ? `over ${floor}` : `${fmt(floor)}+`;
+	return fmt(floor);
 }

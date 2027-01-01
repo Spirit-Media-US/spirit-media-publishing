@@ -13,7 +13,7 @@ export const REASONS_2027: string[] = [
 	`${TITLES_CLAIM} titles in less than 5 years`,
 	"Translator and publisher of the Father's Heart Bible™ in Divine Voice™ Color: 25 English editions, 80 languages",
 	'Exhaustive SEO and AEO positioning, so readers and search agents can find your book',
-	`Print books shipped to ${SHIPS_TO} countries`,
+	`Print books shipped to over ${SHIPS_TO} countries`,
 	"The Believer's Library: your book sold beside free Bibles, with your own store link that earns your highest online retail percentage",
 	'Your book in paperback, hardback, eBook and audiobook',
 	'Your book translated and published in up to 80 languages',
@@ -22,3 +22,13 @@ export const REASONS_2027: string[] = [
 	"Help with writing, if the book isn't finished yet",
 	'10% discount for incorporating FHB translation and Father’s heart languages',
 ];
+
+/** schema.org ItemList of the 12 reasons for a page that shows them under id="12-reasons". */
+export const reasonsList = (page: string) => ({
+	'@context': 'https://schema.org',
+	'@type': 'ItemList',
+	'@id': `${page}#12-reasons`,
+	name: REASONS_HEADING,
+	numberOfItems: REASONS_2027.length,
+	itemListElement: REASONS_2027.map((name, i) => ({ '@type': 'ListItem', position: i + 1, name })),
+});

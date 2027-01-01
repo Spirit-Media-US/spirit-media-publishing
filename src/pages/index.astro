@@ -4,10 +4,13 @@ import { FHB_ICON } from '../components/fhbIcon.mjs';
 import HomeBand2027 from '../components/HomeBand2027.astro';
 import HomeBooks from '../components/HomeBooks.astro';
 import HomeDeclaration from '../components/HomeDeclaration.astro';
+import HomeHelp from '../components/HomeHelp.astro';
 import HomeLibrary from '../components/HomeLibrary.astro';
 import HomeReasons2027 from '../components/HomeReasons2027.astro';
+import HomeShips from '../components/HomeShips.astro';
 import HomeTestimonials from '../components/HomeTestimonials.astro';
 import { crop, NATIONS } from '../components/yoof/images.mjs';
+import { reasonsList } from '../data/reasons-2027.ts';
 import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
 import { SMP_PHONE_SCHEMA } from '../lib/contact';
@@ -51,7 +54,6 @@ const pageDescription =
 <Layout
 	title={pageTitle}
 	description={pageDescription}
-	ogImage="https://assets.spiritmediapublishing.com/spirit-media-publishing/og/homepage-og.jpg"
 >
 	<Fragment slot="head-early">
 		<!-- LCP preload: the 2027 band's photo; mirrors the <img> in HomeBand2027.astro exactly. -->
@@ -59,7 +61,7 @@ const pageDescription =
 		<link rel="preload" as="image" imagesrcset={bandSrcset} imagesizes="(max-width: 1023px) 100vw, 62vw" fetchpriority="high" />
 	</Fragment>
 	<Fragment slot="head">
-		<meta name="keywords" content="Christian book publishing, Christian author publishing, publish a Christian book, Christian book marketing, Kingdom Messenger, Spirit Media Publishing, self publish Christian book, Christian ghostwriting, audiobook publishing, faith-based publishing, Christian publishing company" />
+		<meta name="keywords" content="Christian book publishing, Christian author publishing, publish a Christian book, Christian book marketing, Spirit Media Publishing, self publish Christian book, Christian ghostwriting, audiobook publishing, faith-based publishing, Christian publishing company" />
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "Organization",
@@ -181,12 +183,16 @@ const pageDescription =
 			"inLanguage": "en-US",
 			"isPartOf": { "@id": "https://spiritmediapublishing.com/#website" },
 			"publisher": { "@id": "https://spiritmediapublishing.com/#organization" },
-			"about": { "@id": "https://fathersheartbible.com/#book" }
+			"about": { "@id": "https://fathersheartbible.com/#book" },
+			"hasPart": { "@id": "https://spiritmediapublishing.com/#12-reasons" }
 		})}></script>
+		{/* The 12 reasons, the same lines the page shows (HomeReasons2027). */}
+		<script type="application/ld+json" set:html={JSON.stringify(reasonsList('https://spiritmediapublishing.com/'))}></script>
 	</Fragment>
 	<main id="main-content">
 		{/* Order of the page: Kevin 2026-12-31 ~18:46Z. Sections he took off for now are kept in components/HomePrevious.astro. */}
 		<HomeBand2027 />
+		<HomeHelp />
 		<HomeDeclaration />
 
 		<!-- ═══ SCRIPTURE SECTION ═══ dark on light and compact (Kevin 2026-12-31 note 127); the audio prayer is off for now (128) -->
@@ -237,7 +243,7 @@ const pageDescription =
 			section.fhb-home .fhbm { background-color: transparent; }
 			@media (min-width: 768px) { .fhb-tagline { white-space: nowrap; } }
 		</style>
-		<section class="fhb-home overflow-hidden bg-stone-50">
+		<section id="fathers-heart-bible" class="fhb-home scroll-mt-24 overflow-hidden bg-stone-50">
 			<a href="https://fathersheartbible.com" class="block fhb-hero-link" aria-label="Father's Heart Bible, fathersheartbible.com"><img src={`${R2_BASE}/fhb-hero-a02-1600.webp`} width="2400" height="920" srcset={heroA02Srcset} sizes="(max-width: 767px) 430px, 100vw"
 				loading="lazy" decoding="async"
 				alt="Eight young adults sitting by a mountain lake, each smiling and holding a different edition of the Father's Heart Bible" class="w-full h-auto fhb-hero-img" /></a>
@@ -268,6 +274,9 @@ const pageDescription =
 				<p class="fhb-tagline mt-8">Receive the Father. Hear his voice. His heart is for you.</p>
 			</div>
 		</section>
+
+		{/* The dividing line between the two sections (Kevin note 267). */}
+		<HomeShips />
 
 		<!-- ═══ THE BELIEVER'S LIBRARY ═══ -->
 		<HomeLibrary />

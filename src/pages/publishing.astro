@@ -3,14 +3,18 @@ import AnswerBlock from '../components/AnswerBlock.astro';
 import FaqSection from '../components/FaqSection.astro';
 import MailtoLink from '../components/MailtoLink.astro';
 import RelatedPosts from '../components/RelatedPosts.astro';
+import pricing from '../data/publishing-service-pricing.json';
 import Layout from '../layouts/Layout.astro';
 import { sanityClient, urlFor } from '../lib/sanity.ts';
 
+// Price of an eBook edition of a finished book, from the one price file (also read by /additional-formats/ and the checkout).
+const EBOOK_FROM = `$${pricing.doors.ebook.bands[0].price_cents / 100}`;
+
 // Fetch hero image and free guide image from siteSettings
 let publishingHeroImage: string | undefined;
-let publishingHeroImageAlt = 'Books published by Spirit Media';
+let publishingHeroImageAlt = 'Books published by Spirit Media Publishing';
 let freeGuideImage: string | undefined;
-let freeGuideImageAlt = 'The Ultimate Book Marketing Guide by Spirit Media';
+let freeGuideImageAlt = 'The Ultimate Book Marketing Guide by Spirit Media Publishing';
 
 try {
 	const s = await sanityClient.fetch(
@@ -126,28 +130,28 @@ const publishingFaqs = [
 		a: 'Spirit Media Publishing handles the whole process for you: writing help if you need it, professional editing to the Chicago Manual of Style, cover and interior, ISBN, and global distribution through Amazon, IngramSpark, libraries, and eBook stores. Email us your manuscript for a free 20-point review.',
 	},
 	{
-		q: 'Does Spirit Media publish first-time Christian authors?',
+		q: 'Does Spirit Media Publishing publish first-time Christian authors?',
 		a: "Yes. We start where you are: Express Books for up to 20,000 words, full-size books for up to 50,000 words, children's books, and eBook-first options. Authors who want to try publishing at lower risk can begin with an eBook for $300 to $600 instead of $3,000 or more for print.",
 	},
 	{
-		q: 'How long does it take to publish a Christian book with Spirit Media?',
+		q: 'How long does it take to publish a Christian book with Spirit Media Publishing?',
 		a: 'Published in 5 months, or 3 months if you start with an eBook. Accelerated paperbacks are available in 14 days. If you also need the manuscript written, Angel Writing can finish it in as little as 90 days.',
 	},
 	{
-		q: 'What does Christian book publishing with Spirit Media cost?',
-		a: 'An eBook starts at $300 to $600, and a print book is $3,000 or more. The packages are eBook or print, in Express Books size (up to 20,000 words) or full size (up to 50,000 words), and each includes professional editing and global distribution. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons.',
+		q: 'What does Christian book publishing with Spirit Media Publishing cost?',
+		a: `An eBook starts at $300 to $600, and a print book is $3,000 or more. The packages are eBook or print, in Express Books size (up to 20,000 words) or full size (up to 50,000 words), and each includes professional editing and global distribution. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. Already have a finished book? An eBook edition starts at ${EBOOK_FROM}.`,
 	},
 	{
 		q: 'Do you offer Christian ghostwriting?',
 		a: 'Yes, through Angel Writing. You meet with your writer one hour per week by Zoom or phone, and the writer writes 3 to 4 hours a week in your own words. It costs $1,500 per month, you pay only for the months you need, and the average book takes 3 months.',
 	},
 	{
-		q: 'Can Spirit Media produce my audiobook?',
+		q: 'Can Spirit Media Publishing produce my audiobook?',
 		a: 'Yes. Audiobook is one of the formats we publish and is available as an add-on to any publishing package, alongside hardback, foreign translation, and foreign-language publishing.',
 	},
 	{
 		q: 'How do royalties work?',
-		a: 'All Spirit Media publishing includes a 50/50 royalty split.',
+		a: 'All publishing with us includes a 50/50 royalty split.',
 	},
 ];
 ---
@@ -155,7 +159,6 @@ const publishingFaqs = [
 <Layout
 	title="Christian Book Publishing Services | Spirit Media Publishing"
 	description="Full-service Christian book publishing: ghostwriting, editing, cover design, ISBN, global distribution, and audiobook production for your message."
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/e1274263f40d901cf33297ab4c8110e8ad9d9ca7-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head-early">
 		<link rel="preload" as="image" type="image/webp" href={sizedUrl(publishingHeroImage, 720, 0.91)} imagesrcset={heroSrcset(publishingHeroImage)} imagesizes={HERO_SIZES} fetchpriority="high" />
@@ -211,7 +214,7 @@ const publishingFaqs = [
 						<h1 class="type-hero text-ink-soft">
 							Publishing with
 							<br />
-							<span class="text-red">Spirit Media</span>
+							<span class="text-red">Spirit Media Publishing</span>
 						</h1>
 						<p class="mt-6 type-body-lg text-stone-700 max-w-xl">Your message deserves to reach the nations. We write, edit, publish, and market your book — in paperback, hardback, digital, and audiobook — everywhere books are sold worldwide.</p>
 						<p class="mt-3 type-body font-semibold text-ink-soft">Published in 5 months. Accelerated paperbacks in 14 days.</p>
@@ -265,7 +268,7 @@ const publishingFaqs = [
 					<div>
 						<p class="eyebrow eyebrow-red mb-3" data-animate="fade-up">Need Help Writing?</p>
 						<h2 class="type-section-heading text-ink-soft mb-4" data-animate="fade-up" data-delay="1">Whether You Need Help Starting or Finishing, <span class="text-red">You're Not Alone</span></h2>
-						<p class="text-stone-700 leading-relaxed mb-4" data-animate="fade-up" data-delay="2">80% of adults want to write a book — but only 2% ever do. The solution is Spirit Media's <strong>Angel Writing</strong> service.</p>
+						<p class="text-stone-700 leading-relaxed mb-4" data-animate="fade-up" data-delay="2">80% of adults want to write a book — but only 2% ever do. The solution is Spirit Media Publishing's <strong>Angel Writing</strong> service.</p>
 						<p class="text-stone-700 leading-relaxed mb-4" data-animate="fade-up" data-delay="2">Meet with your Angel Writer via Zoom or phone one hour per week. Then your Angel Writer writes 3–4 hours a week — in your own words. Within the first month the book is outlined, and in as little as 90 days the manuscript is written.</p>
 						<p class="text-stone-700 leading-relaxed font-semibold" data-animate="fade-up" data-delay="2">The result is your book, written in your own words.</p>
 						<p class="mt-3 type-body-sm"><a href="/christian-ghostwriting/" class="text-red hover:underline">How Christian ghostwriting with Angel Writing works →</a></p>
@@ -318,7 +321,7 @@ const publishingFaqs = [
 				<h2 id="compare-heading" class="type-section-heading text-ink-soft text-center mb-8">Publishing Help at a Glance</h2>
 				<div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="compare-heading">
 					<table class="w-full min-w-[640px] text-left type-body-sm">
-						<caption class="sr-only">Comparison of Spirit Media publishing help: who each is for, stated cost, and timeline</caption>
+						<caption class="sr-only">Comparison of Spirit Media Publishing help: who each is for, stated cost, and timeline</caption>
 						<thead><tr class="border-b-2 border-red-600"><th scope="col" class="py-4 pr-4 font-semibold text-ink-soft">Option</th><th scope="col" class="py-4 px-4 font-semibold text-ink-soft">Who it is for</th><th scope="col" class="py-4 px-4 font-semibold text-ink-soft">Cost</th><th scope="col" class="py-4 pl-4 font-semibold text-ink-soft">Timeline</th></tr></thead>
 						<tbody class="divide-y divide-stone-200">
 							<tr class="bg-stone-50"><th scope="row" class="py-4 pr-4 font-semibold text-ink-soft align-top">eBook first</th><td class="py-4 px-4 text-stone-600 align-top">Authors who want to start at lower risk</td><td class="py-4 px-4 text-stone-600 align-top">$300–$600</td><td class="py-4 pl-4 text-stone-600 align-top">3 months</td></tr>
@@ -329,7 +332,7 @@ const publishingFaqs = [
 						</tbody>
 					</table>
 				</div>
-				<p class="mt-4 type-body-sm text-stone-500">All publishing includes a 50/50 royalty split. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. See the books we have already published in our <a href="/bookstore/" class="text-red hover:underline">Christian bookstore</a>. Examples of our work are in the <a href="/portfolio/" class="text-red hover:underline">portfolio</a>, and our press releases are in the <a href="/media-center/" class="text-red hover:underline">Media Center</a>.</p>
+				<p class="mt-4 type-body-sm text-stone-500">All publishing includes a 50/50 royalty split. Hardback, audiobook, foreign translation, and foreign-language publishing are add-ons. Already have a finished book? An eBook edition starts at {EBOOK_FROM}, and we can produce its audiobook too: see <a href="/additional-formats/" class="text-red hover:underline">eBook and audiobook editions</a>. See the books we have already published in our <a href="/bookstore/" class="text-red hover:underline">Christian bookstore</a>. Examples of our work are in the <a href="/portfolio/" class="text-red hover:underline">portfolio</a>, and our press releases are in the <a href="/media-center/" class="text-red hover:underline">Media Center</a>.</p>
 			</div>
 		</section>
 
@@ -375,7 +378,7 @@ const publishingFaqs = [
 				<div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
 					<!-- Image left -->
 					<div class="flex justify-center" data-animate="slide-left">
-						<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/homepage/manuscript-review.webp" alt="Sample Spirit Media Manuscript Review document" width="600" height="900" loading="lazy" decoding="async" class="w-full max-w-xs" />
+						<img src="https://assets.spiritmediapublishing.com/spirit-media-publishing/homepage/manuscript-review.webp" alt="Sample Spirit Media Publishing Manuscript Review document" width="600" height="900" loading="lazy" decoding="async" class="w-full max-w-xs" />
 					</div>
 					<!-- Content right -->
 					<div data-animate="slide-right">
@@ -420,7 +423,7 @@ const publishingFaqs = [
 					<div data-animate="slide-right">
 						<p class="eyebrow eyebrow-red mb-3">Free for Every Author</p>
 						<h2 class="type-section-heading text-ink-soft mb-4">The Ultimate Book Marketing Guide</h2>
-						<p class="text-stone-600 leading-relaxed mb-6">Our CEO Kevin White poured everything he knows about book marketing into The Ultimate Book Marketing Guide — a collection of proven tactics to increase book sales. Every Spirit Media author receives a free copy. Our marketing work also includes an <a href="/author-website/" class="underline hover:text-red">author website</a>.</p>
+						<p class="text-stone-600 leading-relaxed mb-6">Our CEO Kevin White poured everything he knows about book marketing into The Ultimate Book Marketing Guide — a collection of proven tactics to increase book sales. Every Spirit Media Publishing author receives a free copy. Our marketing work also includes an <a href="/author-website/" class="underline hover:text-red">author website</a>.</p>
 					</div>
 				</div>
 			</div>
@@ -448,12 +451,12 @@ const publishingFaqs = [
 		</section>
 
 		<!-- CHILDREN'S BOOKS BANNER -->
-		<section class="bg-red-wash py-10 lg:py-16 px-6 lg:px-8">
+		<section id="childrens-books" class="scroll-mt-28 bg-red-wash py-10 lg:py-16 px-6 lg:px-8">
 			<div class="max-w-5xl mx-auto text-center">
 				<p class="eyebrow eyebrow-red mb-6" data-animate="fade-up">Children's Books</p>
 				<div class="flex flex-col lg:flex-row" data-animate="fade-in">
-					<img src="https://cdn.sanity.io/images/pmowd8uo/production/0bd2a99732427c4b9734d39c59991ea398fe610f-972x202.png?w=1000&fit=max&fm=webp&q=80" alt="Spirit Media Children's Books — Part 1" width="1000" height="208" loading="lazy" decoding="async" class="w-full h-auto lg:w-1/2" />
-					<img src="https://cdn.sanity.io/images/pmowd8uo/production/31c86db5079a8712d924362f1e06f98027dae905-981x202.png?w=1000&fit=max&fm=webp&q=80" alt="Spirit Media Children's Books — Part 2" width="1000" height="206" loading="lazy" decoding="async" class="w-full h-auto lg:w-1/2" />
+					<img src="https://cdn.sanity.io/images/pmowd8uo/production/0bd2a99732427c4b9734d39c59991ea398fe610f-972x202.png?w=1000&fit=max&fm=webp&q=80" alt="Spirit Media Publishing Children's Books — Part 1" width="1000" height="208" loading="lazy" decoding="async" class="w-full h-auto lg:w-1/2" />
+					<img src="https://cdn.sanity.io/images/pmowd8uo/production/31c86db5079a8712d924362f1e06f98027dae905-981x202.png?w=1000&fit=max&fm=webp&q=80" alt="Spirit Media Publishing Children's Books — Part 2" width="1000" height="206" loading="lazy" decoding="async" class="w-full h-auto lg:w-1/2" />
 				</div>
 				<p class="type-body-lg text-stone-700 mt-8 max-w-3xl mx-auto" data-animate="fade-up">
 					Our children's book publishing package includes professional editing (10,000 words or less) and ALL illustrations — published in paperback, eBook, and PDF with global distribution (Amazon, IngramSpark, libraries, eBook stores).
@@ -473,7 +476,7 @@ const publishingFaqs = [
 			<div class="max-w-3xl mx-auto text-center">
 				<p class="eyebrow eyebrow-red mb-3" data-animate="fade-up">Funding</p>
 				<h2 class="type-section-heading text-ink-soft mb-6" data-animate="fade-up" data-delay="1">Need Help Funding Your Book?</h2>
-				<p class="text-stone-600 type-body-lg mb-6" data-animate="fade-up" data-delay="2">Spirit Media was born from crowdfunding. Our CEO Kevin White raised $25,000 on Kickstarter for his first book — over 100 supporters are listed in the back of Audacious Generosity.</p>
+				<p class="text-stone-600 type-body-lg mb-6" data-animate="fade-up" data-delay="2">Spirit Media Publishing was born from crowdfunding. Our CEO Kevin White raised $25,000 on Kickstarter for his first book — over 100 supporters are listed in the back of Audacious Generosity.</p>
 				<p class="text-stone-600 leading-relaxed mb-8" data-animate="fade-up" data-delay="3">That story launched Spirit Media Charities, an IRS-recognized 501(c)(3) nonprofit. Authors use our crowdfunding platform at smgives.org to invite family and friends to bring their book to life. 100% of donations go toward the author's project. All gifts are tax-deductible.</p>
 				<!-- Sample fundraiser thumbnails -->
 				<p class="text-stone-500 text-sm font-semibold uppercase tracking-widest mb-3" data-animate="fade-up" data-delay="4">See what others have done →</p>
@@ -506,7 +509,7 @@ const publishingFaqs = [
 						<span class="bg-stone-50/10 text-sm px-3 py-1.5 rounded-full">{lang}</span>
 					))}
 				</div>
-				<img src="https://cdn.sanity.io/images/pmowd8uo/production/c125f27c87852cf012cf332796e0f24fa241eebf-1816x368.png?w=1200&fit=max&fm=webp&q=80" alt="Spirit Media book translations across languages" width="1200" height="243" loading="lazy" decoding="async" class="w-full h-auto mt-10 rounded-xl" data-animate="fade-in" data-delay="4" />
+				<img src="https://cdn.sanity.io/images/pmowd8uo/production/c125f27c87852cf012cf332796e0f24fa241eebf-1816x368.png?w=1200&fit=max&fm=webp&q=80" alt="Spirit Media Publishing book translations across languages" width="1200" height="243" loading="lazy" decoding="async" class="w-full h-auto mt-10 rounded-xl" data-animate="fade-in" data-delay="4" />
 			</div>
 		</section>
 
@@ -517,7 +520,7 @@ const publishingFaqs = [
 			<div class="max-w-4xl mx-auto text-center">
 				<p class="eyebrow eyebrow-red mb-3" data-animate="fade-up">Beyond Books</p>
 				<h2 class="type-section-heading text-ink-soft mb-6" data-animate="fade-up" data-delay="1">Publishing Is Anything with a "Publish" Button</h2>
-				<p class="text-stone-600 type-body-lg mb-10" data-animate="fade-up" data-delay="2">That's why Spirit Media also helps authors build their full platform — not just their book.</p>
+				<p class="text-stone-600 type-body-lg mb-10" data-animate="fade-up" data-delay="2">That's why Spirit Media Publishing also helps authors build their full platform — not just their book.</p>
 				<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-10" data-animate="fade-in" data-delay="3">
 					{[
 						{ label: 'Websites', icon: '🌐' },

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { apply, BEGIN, collect, END, FILES, liveSlugs, missing, render } from './llms-books.mjs';
+import { apply, BEGIN, collect, END, FACTS_BEGIN, FILES, liveSlugs, missing, render, renderFacts } from './llms-books.mjs';
 
 const slugs = liveSlugs();
 
@@ -40,3 +40,14 @@ test('apply() is idempotent (replaces its block, never duplicates)', () => {
 	assert.equal(apply(once, render(collect())), once);
 	assert.ok(once.indexOf(END) < once.indexOf('## Contact'));
 });
+
+const facts = await renderFacts();
+for (const name of FILES) {
+	test(`public/${name} carries the current services block (12 reasons, rights, prices, 220 countries)`, () => {
+		const text = fs.readFileSync(`public/${name}`, 'utf8');
+		assert.ok(text.includes(facts), 'run node scripts/llms-books.mjs');
+		assert.equal(text.split(FACTS_BEGIN).length, 2, 'exactly one services block');
+		assert.equal((facts.match(/^\d+\. /gm) ?? []).length, 12);
+		assert.doesNotMatch(text.replace(facts, ''), /over 220 countries/);
+	});
+}
