@@ -22,8 +22,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import fhbEditions from '../data/fhb-editions.json';
+import { LANGUAGES_REACHED } from '../data/reach.ts';
 import { destHtml, SISTER_HOST } from '../lib/xsite';
 import VoiceChips from './VoiceChips.astro';
+
+// `languagesOnly` (Kevin 2027-01-01 note 299, /translate-your-book/): the language row alone, in a white card with its
+// own heading. Without it the homepage block is exactly as it was.
+const { languagesOnly = false } = Astro.props as { languagesOnly?: boolean };
 
 // This repo has no card-art.ts (that resolver lives in the FHB repo). The same R2
 // keys are named directly here. These are the keys /print serves today; if FHB
@@ -180,12 +185,22 @@ const SECONDS_PER_COVER = 100 / 23;
 const rows = [
 	{ covers, reverse: false, label: '25 English Editions' }, // Kevin 2026-11-06: "we have 25 editions not 22"
 	{ covers: langCovers, reverse: true, label: `${LANGUAGE_TOTAL} Language Editions` },
-].filter((r) => r.covers.length > 0);
+].filter((r) => r.covers.length > 0 && (!languagesOnly || r.reverse));
 ---
 
-<section class="fhbm" aria-labelledby="fhbm-title">
+<section class:list={['fhbm', { 'fhbm--card': languagesOnly }]} aria-labelledby="fhbm-title">
+	{languagesOnly ? (
+		<div class="fhbm-head">
+			<p class="fhbm-kicker">One Bible, {LANGUAGES_REACHED} languages</p>
+			<h3 id="fhbm-title">The Father&rsquo;s Heart Bible™</h3>
+			<p>Our largest translation work, translated and published by Spirit Media Publishing. Choose a cover to see that language.</p>
+		</div>
+	) : (
+	<Fragment>
 	<h2 id="fhbm-title" class="fhbm-title">Father&rsquo;s Heart Bible™ + Divine Voice™ Color is Here</h2>
 	<p class="fhbm-line type-body-lg text-stone-700">Where other Bibles use &ldquo;God&rdquo; to say what He is, the Father&rsquo;s Heart Bible™ uses &ldquo;our Father&rdquo; to show who He has been all along.</p>
+	</Fragment>
+	)}
 
 	<!-- The YouVersion banner moved to directly under the homepage hero image (Kevin 2026-11-16 ~15:3xZ). -->
 
@@ -195,7 +210,7 @@ const rows = [
 	     screen reader hears each cover once. -->
 	{rows.map((row) => (
 		<>
-		<p class="fhbm-label">{row.label}</p>
+		{!languagesOnly && <p class="fhbm-label">{row.label}</p>}
 		<div class="fhbm-viewport">
 			<div
 				class={row.reverse ? 'fhbm-track fhbm-track--reverse' : 'fhbm-track'}
@@ -242,7 +257,9 @@ const rows = [
 		</>
 	))}
 
-	<div class="fhbm-chips"><VoiceChips size="1.25rem" class="mb-0" /></div>
+	{languagesOnly
+		? <p class="fhbm-all"><a href={`${FHB}/bibles/`} class="btn btn-soft">See all {LANGUAGES_REACHED} languages<Fragment set:html={destHtml(SISTER_HOST)} /></a></p>
+		: <div class="fhbm-chips"><VoiceChips size="1.25rem" class="mb-0" /></div>}
 </section>
 
 <style>
@@ -336,4 +353,10 @@ const rows = [
 		.fhbm-viewport { overflow-x: auto; }
 	}
 	.fhbm-chips { margin-top: 2rem; }
+	.fhbm--card { margin-top: 2rem; padding: 2rem 0; border: 1px solid var(--color-stone-200); border-radius: 1.5rem; background: #fff; box-shadow: 0 1px 3px rgb(26 23 20 / .1); }
+	.fhbm-head { max-width: 44rem; margin: 0 auto 1.75rem; padding: 0 1.25rem; text-align: center; color: var(--color-stone-700); }
+	.fhbm-head h3 { margin: .4rem 0 .5rem; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; color: var(--color-ink-soft); }
+	.fhbm-kicker { font-size: var(--text-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #8a6116; }
+	@media (max-width: 479px) { .fhbm-all .btn { flex-direction: column; gap: .2rem; } }
+	.fhbm-all { margin-top: 1.25rem; padding: 0 1.25rem; text-align: center; }
 </style>

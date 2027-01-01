@@ -2,6 +2,7 @@
 // /translate-your-book/spanish/ — answer page for "how to translate my book into spanish" (pmseoaeo 2026-12-20,
 // queue 9252ab89; search map cluster 2: Spanish is the top completion of every translate search).
 import TranslateAnswerPage from '../../components/TranslateAnswerPage.astro';
+import { LANGUAGES_REACHED } from '../../data/reach.ts';
 import PRICING from '../../data/translation-pricing.json';
 
 const m = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -43,7 +44,7 @@ const answer = `Enter your word count at Spirit Media Publishing for an instant 
 		{
 			h: 'Already published in Spanish',
 			paras: [
-				'Spirit Media Publishing has translated and published Spanish editions of three children\'s books, shown with their English originals on <a href="/translate-your-book/" class="text-red underline">Translate Your Book</a>.',
+				'Spirit Media Publishing has translated and published Spanish editions of the Father\'s Heart Bible™, Only God Works by Kevin White and three children\'s books. See them on <a href="/translate-your-book/" class="text-red underline">Translate Your Book</a>.',
 				'Want more languages than Spanish? We publish in 80 languages, and choosing 3 or more saves up to 30%. Read <a href="/translate-your-book/#pricing" class="text-red underline">what translation costs</a> and <a href="/translate-your-book/childrens-books/" class="text-red underline">children\'s book translation</a>.',
 			],
 		},
@@ -54,6 +55,6 @@ const answer = `Enter your word count at Spirit Media Publishing for an instant 
 		{ q: 'How long does it take to translate a book into Spanish?', a: 'Your Spanish edition is published within 30 days of receiving your payment and book file, plus the time you take to review your proofs.' },
 		{ q: 'Who checks the Spanish translation?', a: "Your Spanish edition is proofread by a fluent Spanish reader under Spirit Media Publishing's supervision. Spirit Media Publishing is responsible for the accuracy and quality of the translation, and you approve the proofs before publication." },
 		{ q: 'Do I keep the rights to my book in Spanish?', a: 'Yes. You keep ownership of your original book, and copyright in the Spanish edition is registered in your name. Royalties on store sales are shared 50/50. You receive a statement every month, and payments every month once your balance reaches $100.' },
-		{ q: 'Can you translate a Christian book into Spanish?', a: "Yes. Spirit Media Publishing is a Christian publisher and translates already-published Christian books, including devotionals, Bible studies, memoirs, novels and children's books, into Spanish and 79 other languages." },
+		{ q: 'Can you translate a Christian book into Spanish?', a: `Yes. Spirit Media Publishing is a Christian publisher and has already published the complete Father's Heart Bible™, Only God Works by Kevin White and three children's books in Spanish. We translate already-published Christian books, including devotionals, Bible studies, memoirs, novels and children's books, into Spanish and ${Number(LANGUAGES_REACHED) - 1} other languages.` },
 	]}
 />

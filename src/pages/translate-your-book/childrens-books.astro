@@ -2,6 +2,7 @@
 // /translate-your-book/childrens-books/ — answer page for "children's book translation" (pmseoaeo 2026-12-20,
 // queue 9252ab89; search map clusters 1/8: "children's books translated into spanish", picture-book translation).
 import TranslateAnswerPage from '../../components/TranslateAnswerPage.astro';
+import { LANGUAGES_REACHED } from '../../data/reach.ts';
 import PRICING from '../../data/translation-pricing.json';
 
 const m = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -41,7 +42,7 @@ const answer = `Spirit Media Publishing translates already-published children's 
 	faqHeading="Children's book translation, answered"
 	faqs={[
 		{ q: "How much does it cost to translate a children's book?", a: `${C.bands.map((b) => `Up to ${f(b.max)} words ${m(b.price)}`).join(', ')}, per language, translated and published in paperback and eBook.` },
-		{ q: "Can you translate my children's book into Spanish?", a: "Yes. Spirit Media Publishing has already translated and published three children's books in Spanish, and publishes children's books in 80 languages." },
+		{ q: "Can you translate my children's book into Spanish?", a: `Yes. Spirit Media Publishing has already translated and published three children's books in Spanish. We are also the translator and publisher of the Father's Heart Bible™ in ${LANGUAGES_REACHED} languages, Spanish included, and we publish children's books in up to ${LANGUAGES_REACHED} languages.` },
 		{ q: 'Will my illustrations stay the same?', a: 'Yes. Your illustrations and layout stay. The translated words are set on the page to fit your design.' },
 		{ q: 'What happens to rhymes in a translated picture book?', a: 'Rhymes and wordplay are adapted so they sound right read aloud in the new language, while the meaning of the story stays the same.' },
 		{ q: "Do I keep the rights to my children's book?", a: 'Yes. You keep ownership of your story and characters, copyright in each translated edition is registered in your name, and royalties on store sales are shared 50/50.' },

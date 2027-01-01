@@ -16,6 +16,7 @@ import MailtoLink from '../components/MailtoLink.astro';
 import PublishProcess from '../components/PublishProcess.astro';
 import SAMPLES from '../data/books/lookinside.json';
 import KIDS from '../data/childrens-book-packages.json';
+import { LANGUAGES_REACHED } from '../data/reach.ts';
 import { SHIPS_TO } from '../data/reasons-2027.ts';
 import Layout from '../layouts/Layout.astro';
 
@@ -153,7 +154,7 @@ const faqs = [
 	},
 	{
 		q: 'Whose publishing accounts is my book in?',
-		a: 'With 100% royalties, your book is published in your own publishing accounts. With the 50/50 partnership, it is published in our accounts.',
+		a: 'With 100% royalties, your book is published in your own publishing accounts, using ISBNs assigned by Spirit Media Publishing. With the 50/50 partnership, it is published in our accounts.',
 	},
 	{
 		q: "What kind of children's books do you publish?",
@@ -185,7 +186,7 @@ const faqs = [
 	},
 	{
 		q: "Can my children's book be translated?",
-		a: "Yes. We translate and publish books in up to 80 languages, and we have already published children's books in Spanish.",
+		a: `Yes. We translate and publish books in up to ${LANGUAGES_REACHED} languages. We are the translator and publisher of the Father's Heart Bible™ in ${LANGUAGES_REACHED} languages, and we have already published three children's books in Spanish.`,
 	},
 	{
 		q: 'How do I start?',

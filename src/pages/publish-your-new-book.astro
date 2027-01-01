@@ -23,6 +23,7 @@
 //   thebelieverslibrary.com/about-the-library, /books/the-pyramid-principle/ (all four formats). The 10% line has no live page: Kevin 2026-12-30 ~19:02Z.
 // PRICES (Kevin 2027-01-01, point 6): src/data/new-book-packages.json only. The section is the "Two ways to publish" section of
 //   /publish-your-childrens-book/, ported.
+import DvcText from '../components/DvcText.astro';
 import FaqSection from '../components/FaqSection.astro';
 import { FHB_ICON } from '../components/fhbIcon.mjs';
 import HomeIcon from '../components/HomeIcon.astro';
@@ -177,7 +178,8 @@ const faqs = [
 	},
 	{
 		q: 'How does the 50/50 partnership work?',
-		a: 'We invest half the cost to publish your book, and you invest the other half. Together we take it to readers around the world and share the online royalties equally. When you sell books in person, you keep it all.',
+		// Shares: Kevin 2026-12-31 ~18:56Z (APPROVED author wording, word for word from "You typically"). Paperbacks, 50/50 only.
+		a: "We invest half the cost to publish your book, and you invest the other half. Together we take it to readers around the world and share the online royalties equally. We take no share of the copies you sell yourself. You typically earn the most when readers buy directly from you or from us. On a typical paperback, you receive about 50% of the retail price on copies you sell yourself, 22% through our store, The Believer's Library or your personal link, 17% through Amazon and 15% through Ingram.",
 	},
 	{
 		q: 'Can I keep 100% of my royalties?',
@@ -285,7 +287,7 @@ const schema = [
 							<span class="nb-num" aria-hidden="true">{i + 1}</span>
 							<div class="min-w-0">
 							<h3 class="nb-title">{r}</h3>
-							<p class="mt-3 type-body text-stone-700">{details[i].fact}</p>
+							<p class="mt-3 type-body text-stone-700"><DvcText text={details[i].fact} /></p>
 
 							{i === 0 && (
 								<a href="https://fathersheartbible.com" class="nb-verse group">
