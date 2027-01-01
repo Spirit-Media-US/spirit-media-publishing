@@ -1,4 +1,5 @@
 ---
+import CoverMarquee from '../components/CoverMarquee.astro';
 import FaqSection from '../components/FaqSection.astro';
 import LookInside from '../components/LookInside.astro';
 import TranslationQuote from '../components/TranslationQuote.astro';
@@ -12,7 +13,7 @@ import { COUNTRIES_REACHED, LANGUAGES_REACHED } from '../data/reach.ts';
 import { TRANSLATE_PREVIEW } from '../data/translate-release';
 import PRICING_DATA from '../data/translation-pricing.json';
 import Layout from '../layouts/Layout.astro';
-import { quoteTotals } from '../lib/translation-price.mjs';
+import { pricePerLanguage, quoteTotals } from '../lib/translation-price.mjs';
 
 // REBUILT as a sales page 2026-12-23 (Kevin L5559): offer, examples with See inside, checkout, decision material, checkout link.
 // Translate and publish your book (/translate-your-book/). Self-serve offer, Kevin 2026-12-20 00:09Z.
@@ -167,7 +168,7 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'How much does it cost to translate a 300-page book?',
-		a: `A 300-page book is often about 75,000 to 90,000 words. That is ${money(A.bands[A.bands.length - 1].price)} for the first ${fmt(A.bands[A.bands.length - 1].max)} words plus ${money(A.over.price)} for each further ${fmt(A.over.per)} words, per language, translated and published.`,
+		a: `About ${money(pricePerLanguage(A, 75000))} to ${money(pricePerLanguage(A, 90000))} per language, translated and published. A 300-page book is often about 75,000 to 90,000 words: ${money(A.bands[A.bands.length - 1].price)} for the first ${fmt(A.bands[A.bands.length - 1].max)} words plus ${money(A.over.price)} for each further ${fmt(A.over.per)} words or part of that. Order ${Math.min(...PRICING.bundles.map((b) => b.min))} or more languages together and you save ${Math.min(...PRICING.bundles.map((b) => b.pct))}% to ${Math.max(...PRICING.bundles.map((b) => b.pct))}%.`,
 	},
 	{
 		q: 'Is there a charge for the quote or the file check?',
@@ -204,7 +205,8 @@ const faqs = (t: TL) => [
 	},
 	{
 		q: 'Has Spirit Media Publishing translated books before?',
-		a: "Yes. Spirit Media Publishing has translated and published Spanish editions of three children's books: El Gran Sueño de la YiaYia Voula by Tyler Stavlas, Co-Co, alias la perrita Lázaro by Molly Ann Pollock Birth, and ¿Sabes Qué? by Katherine Robinson. All three are available in the Spirit Media Publishing bookstore.",
+		// Kevin 2027-01-01: "the truth is 80 languages! ... Every FAQ MUST be the truest possible answer!"
+		a: `Yes, in ${LANGUAGES_REACHED} languages. Spirit Media Publishing translated the Father's Heart Bible™ and publishes it in ${LANGUAGES_REACHED} languages, including English. We have also published Only God Works by Kevin White in English and ${ogw.length} more languages (${ogw.map((b) => b.lang).join(', ')}), and Spanish editions of three children's books: ${kids[0].title} by ${kids[0].author}, ${kids[1].title} by ${kids[1].author}, and ${kids[2].title} by ${kids[2].author}. A French edition of Forever Changed by Mary Mowoe is coming soon. For your own book, you can order any of the languages listed on this page, one or many.`,
 	},
 ];
 
@@ -293,9 +295,8 @@ const kids = [
 		author: 'Molly Ann Pollock Birth',
 		slug: 'co-co-alias-la-perrita-lazaro',
 		enSlug: 'co-co-lazarus-dog',
-		// The Spanish edition has no Look inside set yet; the English one does.
-		look: 'co-co-lazarus-dog',
-		lookLabel: 'See inside (English)',
+		look: 'co-co-alias-la-perrita-lazaro',
+		lookLabel: 'See inside',
 		w: 600,
 		h: 750,
 	},
@@ -319,11 +320,11 @@ const ogw = [
 	['ogw-ukrainian', 'Ukrainian'],
 	['ogw-hindi', 'Hindi'],
 	['ogw-marathi', 'Marathi'],
-	['ogw-nepalese', 'Nepalese'],
+	['ogw-nepalese', 'Nepali'],
 	['ogw-tamil', 'Tamil'],
 	['ogw-telugu', 'Telugu'],
 	['ogw-urdu', 'Urdu'],
-	['ogw-nagese', 'Nagese'],
+	['ogw-nagese', 'Nagamese'],
 ].map(([slug, lang]) => ({ slug, lang }));
 
 // LANGUAGES OFFERED: the 80 languages the Father's Heart Bible is already published in, read from the same
@@ -409,13 +410,13 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 		<section id="examples" class="scroll-mt-24 bg-stone-50 py-12 lg:py-20 px-4 sm:px-6 lg:px-8">
 			<div class="max-w-6xl mx-auto">
 				<div class="text-center mb-10">
-					<p class="eyebrow eyebrow-red mb-3">Already Translated and Published</p>
-					<h2 class="type-section-heading text-ink-soft">Open the books. See what your readers will hold.</h2>
-					<p class="mt-4 text-stone-700 max-w-2xl mx-auto">Real books we have translated and published, with the art, the layout and the heart of the original intact.</p>
+					{/* Kevin 2027-01-01 note 298: "This needs to clearly communicate: Examples of our Work." */}
+					<h2 class="type-section-heading text-ink-soft">Examples of Our Work</h2>
+					<p class="mt-4 text-xl text-ink-soft">Open the books. See what your readers will hold.</p>
+					<p class="mt-2 text-stone-700 max-w-2xl mx-auto">Real books we have translated and published, with the art, the layout and the heart of the original intact, and one French edition coming soon.</p>
 				</div>
 
-				<h3 class="type-card-subheading text-ink-soft text-xl mb-5">Children's books</h3>
-				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 					{kids.map((b) => (
 						<article class="tw-card tw-look rounded-2xl border border-stone-200 bg-white p-5 shadow-sm flex flex-col">
 							<div class="relative">
@@ -428,11 +429,24 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 								</a>
 							</div>
 							<p class="mt-4 text-xs font-bold uppercase tracking-wider tw-label">{b.lang} edition</p>
-							<h4 class="mt-1 font-serif text-xl font-bold text-ink-soft"><a href={`/books/${b.slug}/`} class="text-ink-soft hover:text-red">{b.title}</a></h4>
+							<h3 class="mt-1 font-serif text-xl font-bold text-ink-soft"><a href={`/books/${b.slug}/`} class="text-ink-soft hover:text-red">{b.title}</a></h3>
 							<p class="type-body-sm text-stone-600 mt-1">By {b.author}. From <a href={`/books/${b.enSlug}/`} class="text-red underline">{b.from}</a>.</p>
 							<div class="mt-auto pt-4"><LookInside slug={b.look} title={b.title} label={b.lookLabel} size="lg" /></div>
 						</article>
 					))}
+					{/* Not published in French yet: the English cover, and the card says so. */}
+					<article class="tw-card tw-look rounded-2xl border border-stone-200 bg-white p-5 shadow-sm flex flex-col">
+						<div class="relative">
+							<a href="/books/forever-changed/" class="flex aspect-[4/5] items-center justify-center rounded-lg bg-stone-100 p-3">
+								<img src={COVER('forever-changed')} alt="Cover of the English edition of Forever Changed by Mary Mowoe" width="600" height="927" loading="lazy" decoding="async" class="max-h-full w-auto max-w-full rounded shadow-md" />
+							</a>
+							<span class="tw-encover">English cover</span>
+						</div>
+						<p class="mt-4 text-xs font-bold uppercase tracking-wider tw-label">French edition coming soon</p>
+						<h3 class="mt-1 font-serif text-xl font-bold text-ink-soft" lang="fr">Plus jamais la même</h3>
+						<p class="type-body-sm text-stone-600 mt-1">By Mary Mowoe. From <a href="/books/forever-changed/" class="text-red underline">Forever Changed</a>, her testimony of coming to faith alone in Paris.</p>
+						<div class="mt-auto pt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside (English)" size="lg" /></div>
+					</article>
 				</div>
 
 				<div class="tw-look mt-14 rounded-3xl bg-white border border-stone-200 p-5 sm:p-8 shadow-sm">
@@ -459,17 +473,8 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 					</div>
 				</div>
 
-				<div class="tw-look tw-soon mt-8 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center rounded-3xl bg-white border border-stone-200 shadow-sm p-5 sm:p-8">
-					<a href="/books/forever-changed/" class="block w-40 sm:w-52 mx-auto md:mx-0 tw-lift">
-						<img src={COVER('forever-changed')} srcset={COVERS('forever-changed')} sizes="(min-width:640px) 234px, 180px" alt="Cover of Forever Changed by Mary Mowoe" width="600" height="927" loading="lazy" decoding="async" class="w-full h-auto rounded shadow-md" />
-					</a>
-					<div>
-						<p class="text-xs font-bold uppercase tracking-wider tw-label">French edition coming soon</p>
-						<h3 class="mt-1 font-serif text-2xl font-bold text-ink-soft">Forever Changed <span class="text-stone-500 font-normal">→</span> <em>Plus jamais la même</em></h3>
-						<p class="mt-2 text-stone-700">Mary Mowoe's testimony of coming to faith alone in Paris is being published in French, for the city where her story happened.</p>
-						<div class="mt-4"><LookInside slug="forever-changed" title="Forever Changed" label="See inside (English)" size="lg" /></div>
-					</div>
-				</div>
+				{/* Kevin 2027-01-01 note 299: Forever Changed moved to the top row; the Father's Heart Bible languages run here. */}
+				<CoverMarquee languagesOnly />
 
 			</div>
 		</section>
@@ -722,13 +727,13 @@ const lowestAll = Math.min(lowest(C), lowest(A));
 	#examples :global(.lookinside .li-trigger:hover), #examples :global(.lookinside .li-trigger:focus-visible) { background:var(--color-red); border-color:var(--color-red); color:#fff; }
 	#examples :global(.lookinside .li-trigger:focus-visible) { outline-color:var(--color-red); }
 	@media (max-width:639px) { #examples :global(.li-link .li-trigger) { padding:.35rem .5rem; font-size:.76rem; } }
-	@media (min-width:768px) { .tw-soon :global(.li-button) { justify-content:flex-start; } }
 	.tw-card { transition:transform .25s, box-shadow .25s; }
 	.tw-card:hover { transform:translateY(-4px); box-shadow:0 18px 40px -18px rgba(0,0,0,.35); }
 	.tw-lift { transition:transform .2s; }
 	.tw-lift:hover { transform:translateY(-4px) rotate(-1deg); }
 	.tw-mini { position:absolute; right:-.4rem; bottom:-.8rem; width:28%; background:#fff; padding:.25rem; border-radius:.4rem; box-shadow:0 8px 20px rgba(0,0,0,.25); transform:rotate(5deg); text-align:center; }
 	.tw-mini span { display:block; font-size:.67rem; font-weight:700; color:#57534e; margin-top:.15rem; }
+	.tw-encover { position:absolute; right:-.4rem; bottom:-.6rem; background:#fff; padding:.25rem .6rem; border-radius:.4rem; box-shadow:0 8px 20px rgba(0,0,0,.25); font-size:.75rem; font-weight:700; color:#57534e; }
 	.tw-gold { color:var(--gold); }
 	.tw-big { font-family:var(--font-display); font-weight:700; font-size:clamp(2.2rem,5.5vw,3.9rem); line-height:1.08; text-wrap:balance; font-variant-numeric:lining-nums; color:#fff; }
 	h2.tw-gold { color:var(--gold); }

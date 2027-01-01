@@ -8,3 +8,6 @@ export const TITLES_NUM = 650;
 export const BOOKS_NUM = 260;
 export const TITLES_CLAIM = `${TITLES_NUM}+`;
 export const BOOKS_CLAIM = `${BOOKS_NUM}+`;
+// The Believer's Library, read on thebelieverslibrary.com/books 2027-01-01 (635 free Bibles, 1,162 free classics), rounded DOWN.
+export const TBL_FREE_BIBLES = '600';
+export const TBL_FREE_CLASSICS = '1,100';

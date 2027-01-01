@@ -65,7 +65,12 @@ const cover = (slug: string) =>
 				);
 			})}
 		</ol>
-		{!pick && <div class="mt-9 text-center"><a href="/publish-your-new-book/" class="btn btn-soft">Publish New Book</a></div>}
+		{/* Kevin 2027-01-01 note 301: the India mission and the invitation, under the 12 so the count stays 12. Homepage only. */}
+		{!pick && <div class="hr12-mission">
+			<p class="hr12-aim">We are on a mission to distribute a Bible to the <b>1 billion souls in India</b> who have never held one.</p>
+			<p class="hr12-invite">This is only the beginning. Be part of this mission, and let your book stand alongside it.</p>
+		</div>}
+		{!pick && <div class="mt-7 text-center"><a href="/publish-your-new-book/" class="btn btn-soft">Publish New Book</a></div>}
 	</div>
 </section>}
 
@@ -140,6 +145,10 @@ const cover = (slug: string) =>
 	/* ::after holds the final number's width, so nothing moves while it counts. Body font and gold: not the card's own number. */
 	.hr12-count { display: inline-grid; justify-items: end; font-family: var(--font-body); font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: lining-nums tabular-nums; color: #8a6116; }
 	.hr12-count::after { content: attr(data-final); height: 0; overflow: hidden; visibility: hidden; }
+	.hr12-mission { max-width: 52rem; margin: 2.75rem auto 0; text-align: center; text-wrap: balance; }
+	.hr12-aim { font-family: var(--font-display); font-size: clamp(1.45rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.28; font-variant-numeric: lining-nums; color: #fff; }
+	.hr12-aim b { font-weight: inherit; color: #ffd98a; }
+	.hr12-invite { margin-top: .8rem; font-size: 1.15rem; line-height: 1.5; color: #ede7df; }
 	.hw2 { background: #fff; }
 	.hw2-title { color: #1a1714; }
 	.hw2-title em, .hw2-big { color: #8a6116; }

@@ -1,4 +1,6 @@
 ---
+import DvcText from './DvcText.astro';
+
 /**
  * Visible FAQ + FAQPage JSON-LD generated from the SAME array, so markup always
  * matches the visible Q&A. Answers are plain text.
@@ -33,7 +35,7 @@ const schema = {
 			{faqs.map(({ q, a }) => (
 				<details class="bg-stone-50 rounded-xl p-5 border border-stone-200">
 					<summary class="font-semibold text-ink-soft cursor-pointer">{q}</summary>
-					<p class="type-body-sm text-stone-700 mt-3">{a}</p>
+					<p class="type-body-sm text-stone-700 mt-3"><DvcText text={a} /></p>
 				</details>
 			))}
 		</div>
@@ -49,7 +51,7 @@ const schema = {
 			{faqs.map(({ q, a }, i) => (
 				<details class="faqc-item" open={i === 0}>
 					<summary><span class="faqc-n" aria-hidden="true">{i + 1}</span>{' '}<span class="faqc-q">{q}</span><span class="faqc-x" aria-hidden="true"></span></summary>
-					<p class="faqc-a">{a}</p>
+					<p class="faqc-a"><DvcText text={a} /></p>
 				</details>
 			))}
 		</div>

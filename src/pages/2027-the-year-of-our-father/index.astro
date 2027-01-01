@@ -3,6 +3,7 @@
 // Picture-led redesign 2026-12-24 (Kevin: "no photos, graphics"; no red section): sections live in src/components/yoof/.
 // Links ONLY to pages this build contains (src/lib/yoof.mjs shownHonorees); another January day shows its name, no link. Global nav + footer come from Layout, untouched.
 import { getCollection } from 'astro:content';
+import DvcText from '../../components/DvcText.astro';
 import FaqSection from '../../components/FaqSection.astro';
 import VoiceChips from '../../components/VoiceChips.astro';
 import BibleAward from '../../components/yoof/BibleAward.astro';
@@ -216,7 +217,7 @@ const schema = {
 			<p>Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible. No strings attached.</p>
 			{/* Kevin's words, 2026-12-31 note 25 */}
 			<p>For Worship Leaders, Praise Teams, Worship Pastors, Musicians, Singers, and Choir Directors</p>
-			<p>Worship Leader's Bible is the complete Father’s Heart Bible™ in Divine Voice™ Color, made for worship leaders: our Father’s words in blue, the Son’s in red and the Spirit’s in purple.</p>
+			<p><DvcText size="19px" text="Worship Leader's Bible is the complete Father’s Heart Bible™ in Divine Voice™ Color, made for worship leaders: our Father’s words in blue, the Son’s in red and the Spirit’s in purple." /></p>
 			<VoiceChips size="1.15rem" class="md:justify-start!" />
 			<Fragment slot="actions">
 				<a href="https://fathersheartbible.com/bibles/worship-leaders-bible/" class="rounded-md btn-soft yo-on-pink px-6 py-3.5 text-center font-semibold transition-colors">See the Worship Leader's Bible<span class="xsite-sr"> on fathersheartbible.com</span></a>

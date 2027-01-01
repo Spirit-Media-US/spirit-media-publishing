@@ -1,0 +1,32 @@
+---
+// The words blue / red / purple, each shown in its own colour, wherever a sentence describes Divine Voice™ Color
+// (Kevin 2027-01-01). One copy, so a new page cannot miss it: <DvcText text={sentence} />.
+//
+// PORTED, not invented: the word-splitting is dvcLineParts() from The Believer's Library
+// (/srv/sites/community/src/lib/library-catalog.ts); the markup is the homepage's own <strong style="color:…">;
+// the three hex values are VoiceChips.astro's (the same ones /read uses). Only the colour words take colour
+// (Kevin notes #55, #56). A sentence that is not about the divine voices ("a red cover") is returned untouched.
+//
+// `size`: on the pink bands (#fbe3e4 … #fbeaee) blue is under 4.5:1, so pass "19px": at 19px bold it is WCAG large
+// text (AA 3:1), the homepage's rule since 2026-09-26. On white / stone leave it out.
+interface Props {
+	text: string;
+	size?: string;
+}
+const { text, size } = Astro.props;
+const VOICE: Record<string, string> = { blue: '#2563eb', red: '#c8102e', purple: '#6a3fa0' };
+const isDvc = (s: string) =>
+	/\bblue\b/i.test(s) &&
+	/\bred\b/i.test(s) &&
+	/\bpurple\b/i.test(s) &&
+	/Father/.test(s) &&
+	/\bSon\b/.test(s) &&
+	/\bSpirit\b/.test(s);
+const parts = text.split(/(?<=[.!?]["”’]?\s+)/).flatMap((s) =>
+	(isDvc(s) ? s.split(/\b(blue|red|purple)\b/i) : [s]).map((t, i) => ({
+		t,
+		c: i % 2 ? VOICE[t.toLowerCase()] : undefined,
+	})),
+);
+---
+{parts.map(({ t, c }) => (c ? <strong style={`color:${c}${size ? `;font-size:${size}` : ''}`}>{t}</strong> : t))}
