@@ -790,8 +790,8 @@ const ogW = card ? card.w : 0;
 const ogH = card ? card.h : 0;
 // <title> (docTitle, from getStaticPaths): the sheet's own page title, the brand appended only when the whole fits
 // 60; longer ones shorten by src/lib/seo-title.mjs (brand, then " by <author>", then the subtitle at a phrase boundary).
-// Meta description 140-160 (the FHB edition-page rule): the sheet's meta, else its short line when that one fits.
-const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 160;
+// Meta description 140-165 (the FHB edition-page rule): the sheet's meta, else its short line when that one fits.
+const fit = (s: string | null | undefined) => !!s && s.length >= 140 && s.length <= 165;
 const metaDesc = fit(p.meta) ? p.meta : fit(p.short) ? p.short : p.meta;
 // The first-order 15% follows the engine: books are DISCOUNT_EXEMPT today (Kevin 2026-11-10, Bibles only).
 // FHB ONLY (Kevin 2026-12-08 ~12:3xZ "15% off is FHB only. No 15% off SMP books."): an SMP book (owner_site 'smp') and
