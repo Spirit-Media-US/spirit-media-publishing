@@ -890,7 +890,7 @@ test('bookstore collections: SMP worldwide retires itself to a 301 when it equal
 test('bookstore: tagline + Publish Your Book in the hero, offer line + marquee under the search controls, no "Showing" line (Kevin 2026-11-16)', async () => {
 	const html = storePage('');
 	const { LIVE_COUNTRIES } = await import('../src/store-engine/lib/shipCountries.ts').catch(() => ({}));
-	const tag = html.indexOf('Over 650 titles by Kingdom Messengers. New books added every week.');
+	const tag = html.indexOf('Over 650 titles by Christian authors. New books added every week.');
 	assert.ok(tag > 0, 'tagline');
 	assert.doesNotMatch(html, /Over (300|550) titles by Kingdom Messengers/);
 	// no first-order 15% on SMP (Kevin 2026-12-08 "15% off is FHB only. No 15% off SMP books."; was "15% off first order + ...")
