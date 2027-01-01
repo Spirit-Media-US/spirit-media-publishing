@@ -30,14 +30,17 @@
 /books/what-s-your-word/ /books/whats-your-word/ 301
 /books/get-out-of-the-fast-food-lane/ /books/get-out-of-the-fast/ 301
 /books/the-brothers-and-their-lunch-basket/ /books/brothers-lunch-basket/ 301
+# Kevin 2026-12-31 (answer 4a): the translation cost page is folded into the main page's pricing part.
+/translate-your-book/cost/ /translate-your-book/#pricing 301
+/translate-your-book/cost /translate-your-book/#pricing 301
 # TEMPORARY 302s (deploy OPS P0 2026-12-24): pages shown by mistake and rolled back; the edge still keeps copies for up to 7 days.
 # REMOVE the matching lines in the same commit that ships each approved page.
 /2027-the-year-of-our-father /publishing/ 302
 /2027-the-year-of-our-father/ /publishing/ 302
 /2027-the-year-of-our-father/* /publishing/ 302
-/publish-your-book /publishing/ 302
-/publish-your-book/ /publishing/ 302
-/publish-your-book/* /publishing/ 302
-/translate-your-book /publishing/ 302
-/translate-your-book/ /publishing/ 302
-/translate-your-book/* /publishing/ 302
+# Kevin 2027-01-01 ("3 yes -- why keep it?"): the old Publishing page is retired; the early address of the new page follows it.
+/publishing /publish-your-new-book/ 301
+/publishing/ /publish-your-new-book/ 301
+/publish-your-book /publish-your-new-book/ 301
+/publish-your-book/ /publish-your-new-book/ 301
+/publish-your-book/* /publish-your-new-book/ 301

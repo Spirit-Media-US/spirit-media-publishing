@@ -1,0 +1,498 @@
+---
+// /publish-your-new-book/ — the case for publishing a NEW book with SMP in 2027 (Kevin 2026-12-31, project 3; brief E).
+// BUILD-CHECK: searched src/pages + the live site for an author page that makes the case for a new book: /publishing/ lists
+//   services and prices, /publishing-options/ compares two paths, /publish-your-book/ is for books already published.
+// NEAREST: src/pages/publish-your-book.astro. PORTED from it: the tw- hero with the covers, AnswerBlock, cards, FaqSection
+//   and the red closing section. Nothing new is designed.
+// WORDS: the 12 reasons are Kevin's (src/data/reasons-2027.ts, never reword). "Your Message Was Made to Bear Fruit" and its
+//   closing line are his APPROVED partnership text (decisions 2026-12-30 ~15:0xZ and ~15:30Z), word for word.
+// NOTES 148-157 (Kevin 2026-12-31): main button = email us the manuscript for the free 20-point review (the same address as
+//   /publishing/); no summary block; the reasons in one column; NO red
+//   backgrounds; 2027 in the campaign's gold.
+// COLORS (Kevin 2026-12-31 "circus! NO!"): warm black, white/stone, one gold, red only on buttons and small links, gray icons.
+//   The life comes from big covers, faces and type. Rules: claude-config/jobs/kevin-doc-20261231/SMP-PALETTE.md.
+// NOTES 174-186 (Kevin 2026-12-31): first screen = three covers and ONE button, "Free Manuscript Review"; buttons soft pink,
+//   red on hover and focus (.btn-soft, as on the homepage and the Translate page); the Psalm on pink with the FHB icon;
+//   real screens of our pages (4, 6); the homepage's moving country line in a window (5); the four formats as objects (7);
+//   nothing here about starting with an eBook.
+// NOTES 234-237 (Kevin 2026-12-31): gold line under the number bar (YouVersionBanner.astro); the three covers one height;
+//   the Psalm box as wide as its text; Beloved Daily beside the screens (4); no preview strip on the page.
+// The Divine Voice Color sentence is his fixed wording (2026-11-17). Psalm 2:8 = the live reader, our Father's blue.
+// FACTS under the reasons, each read on a live page 2026-12-31: /publishing/ (5 months, stores),
+//   /christian-ghostwriting/ (Angel Writing), /bookstore/ (counts), /books/<slug>/ (formats, languages), llms.txt (book list),
+//   thebelieverslibrary.com/about-the-library, /books/the-pyramid-principle/ (all four formats). The 10% line has no live page: Kevin 2026-12-30 ~19:02Z.
+// PRICES (Kevin 2027-01-01, point 6): src/data/new-book-packages.json only. The section is the "Two ways to publish" section of
+//   /publish-your-childrens-book/, ported.
+import FaqSection from '../components/FaqSection.astro';
+import { FHB_ICON } from '../components/fhbIcon.mjs';
+import HomeIcon from '../components/HomeIcon.astro';
+import MailtoLink from '../components/MailtoLink.astro';
+import NewBookScreens from '../components/NewBookScreens.astro';
+import PublishProcess from '../components/PublishProcess.astro';
+import ShipCountryMarquee from '../components/ShipCountryMarquee.astro';
+import VoiceChips from '../components/VoiceChips.astro';
+import { crop, NATIONS } from '../components/yoof/images.mjs';
+import { BOOKS_CLAIM } from '../data/catalog-claims.ts';
+import FHB from '../data/fhb-editions.json';
+import NEWBOOK from '../data/new-book-packages.json';
+import { COUNTRIES_REACHED } from '../data/reach.ts';
+import { REASONS_2027, REASONS_HEADING, reasonsList, SHIPS_TO } from '../data/reasons-2027.ts';
+import { NEW_BOOK_PREVIEW } from '../data/translate-release';
+import Layout from '../layouts/Layout.astro';
+import { destHtml, sisterHost } from '../lib/xsite';
+import { LIVE_COUNTRIES } from '../store-engine/lib/shipCountries.ts';
+
+const REVIEW_EMAIL = 'publisher@spiritmedia.us';
+const REVIEW = 'Free Manuscript Review';
+// Kevin 2026-12-31, his sentence word for word: in the hero and, the same string, in the Service data below.
+const WHO =
+	"Spirit Media Publishing is a Christian book publisher and the translator and publisher of the Father's Heart Bible™.";
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+type SizeId = 'express' | 'full-size';
+const sizes = NEWBOOK.sizes.map((s) => ({
+	...s,
+	id: s.id as SizeId,
+	upTo: `up to ${s.words_max.toLocaleString('en-US')} words`,
+}));
+const [express, fullSize] = sizes;
+const [half, full] = NEWBOOK.packages;
+const longer = `If your book is longer than ${fullSize.words_max.toLocaleString('en-US')} words, we give you a quote after your free manuscript review.`;
+const [headingStart] = REASONS_HEADING.split('2027');
+const faces = [0, 6, 2, 5, 4].map((i) => NATIONS[i]);
+const COVER = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
+// Made 2026-12-31 for this page: screenshots of our live pages, and one book in its four formats.
+const PIC = (name: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/new-book-2027/${name}-20261231.webp`;
+
+interface Detail {
+	fact: string;
+	href?: string;
+	link?: string;
+}
+// Same order as REASONS_2027.
+const details: Detail[] = [
+	{
+		fact: `The Father's Heart Bible™ has already reached ${COUNTRIES_REACHED} countries. Your book goes out from the same house.`,
+	},
+	{
+		fact: `That counts every paperback, hardback, eBook and audiobook edition of ${BOOKS_CLAIM} books.`,
+		href: '/bookstore/',
+		link: 'See the bookstore',
+	},
+	{
+		fact: 'In Divine Voice™ Color, the words spoken by our Father show in blue, the words of the Son in red, and the words of the Spirit in purple.',
+		href: '/fathers-heart-bible/',
+		link: "See the Father's Heart Bible",
+	},
+	{
+		fact: 'Your book gets its own page on our site, built so that search engines can read it. It also joins the list of our books that we publish for AI assistants.',
+		href: '/books/raised-in-a-barn/',
+		link: "See an author's book page",
+	},
+	{
+		fact: 'A reader orders on our site, and we print the book and ship it to their door.',
+		href: '/bookstore/',
+		link: 'See how readers order',
+	},
+	{
+		fact: 'Readers come to read the Bible free, and your book is on the shelves in the same library.',
+		href: 'https://thebelieverslibrary.com/',
+		link: "Visit The Believer's Library",
+	},
+	{
+		fact: 'The Pyramid Principle is out in all four. Some people read on paper, some on a phone, and some would rather listen. With a new book, hardback and audiobook are extra.',
+		href: '/books/the-pyramid-principle/',
+		link: 'See The Pyramid Principle',
+	},
+	{
+		fact: 'Only God Works is out in English and ten more languages.',
+		href: '/translate-your-book/spanish/',
+		link: 'See it in Spanish',
+	},
+	{
+		fact: 'Online royalties are shared equally. When you sell books in person, you keep it all.',
+		href: '#partners',
+		link: 'How we partner with you',
+	},
+	{
+		fact: "Sometimes our Father's message needs to be sent out now. Expedited publishing in 14 days is available by custom quote.",
+		href: '/contact/',
+		link: 'Ask for a custom quote',
+	},
+	{
+		fact: 'With Angel Writing you meet with your writer one hour a week, and your book is written in your own words.',
+		href: '/christian-ghostwriting/',
+		link: 'See how Angel Writing works',
+	},
+	{
+		fact: "Where it fits your message, we bring the Father's Heart Bible™ and the language of our Father's heart into your book.",
+		href: 'https://fathersheartbible.com/read/john/1/',
+		link: 'Read it free',
+	},
+];
+if (details.length !== REASONS_2027.length)
+	throw new Error('publish-your-new-book: one supporting fact per reason');
+
+const shelf = [
+	{ slug: 'raised-in-a-barn', title: 'Raised in a Barn', h: 927 },
+	{ slug: 'forever-changed', title: 'Forever Changed', h: 927 },
+	{ slug: 'co-co-lazarus-dog', title: 'Co-Co AKA The Lazarus Dog', h: 750 },
+	{ slug: 'invisible-wounds', title: 'Invisible Wounds', h: 900 },
+];
+const ogw = [
+	{ slug: 'ogw-spanish', lang: 'Spanish' },
+	{ slug: 'ogw-hindi', lang: 'Hindi' },
+	{ slug: 'ogw-ukrainian', lang: 'Ukrainian' },
+	{ slug: 'ogw-telugu', lang: 'Telugu' },
+];
+const fhb = ['dvc-moms-600', 'dvc-pastors-600', 'dvc-teen-600', 'dvc-soldiers-600'].map((f) => {
+	const e = FHB.editions.find((x) => x.img.includes(f));
+	if (!e) throw new Error(`publish-your-new-book: edition cover ${f} not in fhb-editions.json`);
+	return e;
+});
+
+// The same words and the same live list as the homepage's shipping line (HomeBand2027.astro).
+const shipsTo = `We ship to ${SHIPS_TO} countries!`;
+const countries = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
+const formats = [
+	{ pic: 'paperback', name: 'Paperback', alt: 'The Pyramid Principle as a paperback' },
+	{ pic: 'hardback', name: 'Hardback', alt: 'The Pyramid Principle as a hardback' },
+	{ pic: 'ebook', name: 'eBook', alt: 'The Pyramid Principle on a tablet' },
+	{ pic: 'audiobook', name: 'Audiobook', alt: 'The Pyramid Principle in a phone audio player' },
+];
+
+const faqs = [
+	{
+		q: 'How do I publish a new Christian book with Spirit Media Publishing?',
+		a: 'Email us your manuscript. We send you a free 20-point review by our editors, your full production plan and your publishing agreement. You sign your agreement, pay your deposit, and we get started bringing your dream to life. We pray over every manuscript we receive.',
+	},
+	{
+		q: 'Does my manuscript have to be finished?',
+		a: 'No. If you still need to write it, or part of it, our Angel Writing service can help. You meet with your writer one hour a week by Zoom or phone, and the book is written in your own words.',
+	},
+	{
+		q: 'How much does it cost to publish a book?',
+		a: `With our 50/50 partnership, an Express Book of ${express.upTo} is ${usd(half.prices.express)}, and a full-size book of ${fullSize.upTo} is ${usd(half.prices['full-size'])}. ${half.invest} ${half.royalties} ${half.accounts} To keep 100% of your royalties, you pay the full price: ${usd(full.prices.express)} or ${usd(full.prices['full-size'])}. ${full.accounts} The deposit due to start is ${usd(half.deposits.express)} on a ${usd(half.prices.express)} book, ${usd(half.deposits['full-size'])} on a ${usd(half.prices['full-size'])} book and ${usd(full.deposits['full-size'])} on a ${usd(full.prices['full-size'])} book. ${longer}`,
+	},
+	{
+		q: 'How does the 50/50 partnership work?',
+		a: 'We invest half the cost to publish your book, and you invest the other half. Together we take it to readers around the world and share the online royalties equally. When you sell books in person, you keep it all.',
+	},
+	{
+		q: 'Can I keep 100% of my royalties?',
+		a: 'Yes. If you would rather keep 100% of your royalties, you pay the full cost of publishing. Let us know, and we will gladly discuss that path with you.',
+	},
+	{
+		q: 'Who owns the book?',
+		a: 'You do. Your book is always yours.',
+	},
+	{
+		q: 'How long does it take to publish a book?',
+		a: 'About 5 months or less. Expedited publishing in 14 days is available by custom quote.',
+	},
+	{
+		q: 'In which formats and languages can my book appear?',
+		a: 'We publish in paperback, hardback, eBook and audiobook, and we translate and publish books in up to 80 languages. Hardback and audiobook are extra.',
+	},
+	{
+		q: 'Can family and friends help fund my book?',
+		a: 'Yes. Authors use the crowdfunding platform of Spirit Media Charities at smgives.org to invite family and friends to help bring their book to life.',
+	},
+	{
+		q: 'Can you republish my book, or publish it under my own label?',
+		a: 'Yes. We re-release, update or redesign an existing title, and we can publish your book under your own label.',
+	},
+];
+const url = 'https://spiritmediapublishing.com/publish-your-new-book/';
+const schema = [
+	{
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: [
+			{
+				'@type': 'ListItem',
+				position: 1,
+				name: 'Home',
+				item: 'https://spiritmediapublishing.com/',
+			},
+			{ '@type': 'ListItem', position: 2, name: 'Publish Your New Book', item: url },
+		],
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'Service',
+		name: 'Christian book publishing for new books',
+		serviceType: 'Book publishing',
+		provider: {
+			'@type': 'Organization',
+			'@id': 'https://spiritmediapublishing.com/#organization',
+			name: 'Spirit Media Publishing',
+			url: 'https://spiritmediapublishing.com',
+		},
+		description: `${WHO} We publish new Christian books in paperback, hardback, eBook and audiobook, in up to 80 languages (hardback and audiobook are extra), with print books shipped to ${SHIPS_TO} countries and 50/50 royalties.`,
+		url,
+		areaServed: 'Worldwide',
+		offers: NEWBOOK.packages.flatMap((p) =>
+			sizes.map((s) => ({
+				'@type': 'Offer',
+				name: `${p.name}: ${s.name}, ${s.upTo}`,
+				price: p.prices[s.id],
+				priceCurrency: NEWBOOK.currency,
+				description: `${p.invest} ${p.royalties} ${p.accounts}`,
+				url: `${url}#packages`,
+			})),
+		),
+	},
+	reasonsList(url),
+];
+---
+<Layout
+	title="Publish Your New Book in 2027 | Spirit Media Publishing"
+	description={`12 reasons to publish your new Christian book with Spirit Media Publishing in 2027: four formats, up to 80 languages, print shipped to ${SHIPS_TO} countries, 50/50 royalties.`}
+	robots={NEW_BOOK_PREVIEW ? 'noindex, nofollow' : undefined}
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+	</Fragment>
+	<main id="main-content">
+		<section class="tw-hero relative overflow-hidden nb-ink text-white min-h-[420px] md:min-h-[65vh] flex items-center">
+			
+			<div class="relative mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 items-center py-8">
+				<div>
+					<p class="eyebrow mb-3" style="color:#ffd98a">Spirit Media Publishing</p>
+					<h1 class="font-serif text-4xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.05] text-white">Publish your new book in <span class="nb-year">2027</span></h1>
+					<p class="mt-4 text-lg text-stone-200 max-w-xl">{WHO}</p>
+					<p class="mt-3 text-lg text-stone-200 max-w-xl">Our Father gave you a message, and His words are destined to bear fruit. Here is why to publish it with us, and how far it can go.</p>
+					<div class="mt-5 flex flex-col items-start gap-3">
+						<MailtoLink email={REVIEW_EMAIL} class="nb-btn btn-soft">{REVIEW}</MailtoLink>
+					</div>
+				</div>
+				<div class="nb-stage" aria-hidden="true">
+					<img src={COVER('forever-changed')} alt="" width="600" height="927" class="nb-cv" decoding="async" fetchpriority="high" />
+					<img src={COVER('raised-in-a-barn')} alt="" width="600" height="927" class="nb-cv" decoding="async" fetchpriority="high" />
+					<img src={COVER('make-me-feel-important-v7')} alt="" width="600" height="900" class="nb-cv nb-mm" decoding="async" />
+				</div>
+			</div>
+		</section>
+
+		<section id="12-reasons" class="scroll-mt-24 bg-stone-50 px-4 py-12 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="reasons-heading">
+			<div class="mx-auto max-w-5xl">
+				<h2 id="reasons-heading" class="nb-h2 mx-auto max-w-4xl text-center text-ink-soft">{headingStart}<span class="nb-year-chip">2027</span></h2>
+				<ol class="mt-10 grid grid-cols-1 gap-6">
+					{REASONS_2027.map((r, i) => (
+						<li class="nb-reason">
+							<span class="nb-num" aria-hidden="true">{i + 1}</span>
+							<div class="min-w-0">
+							<h3 class="nb-title">{r}</h3>
+							<p class="mt-3 type-body text-stone-700">{details[i].fact}</p>
+
+							{i === 0 && (
+								<a href="https://fathersheartbible.com" class="nb-verse group">
+									<img src={FHB_ICON} alt="" width="96" height="96" loading="lazy" decoding="async" />
+									<span>
+										<span class="nb-verse-q">"Ask me, and I will make the nations your inheritance, and the ends of the earth your possession."</span>
+										<span class="mt-2 block text-sm font-semibold text-stone-700 group-hover:underline">Psalm 2:8 (FHB)<Fragment set:html={destHtml("fathersheartbible.com", true)} /></span>
+									</span>
+								</a>
+							)}
+							{i === 1 && (
+								<ul class="mt-5 grid max-w-xl grid-cols-4 items-end gap-3">
+									{shelf.map((b) => <li><a href={`/books/${b.slug}/`}><img src={COVER(b.slug)} alt={`${b.title} book cover`} width="600" height={b.h} loading="lazy" decoding="async" class="h-auto w-full rounded shadow-md" /></a></li>)}
+								</ul>
+							)}
+							{i === 2 && (
+								<div class="nb-voices mt-5 max-w-xl">
+									<VoiceChips size="1rem" class="mb-4" />
+									<ul class="grid max-w-xl grid-cols-4 items-end gap-3">
+										{fhb.map((e) => <li><a href={e.href}><img src={e.img} alt={`${e.display_title} cover`} width={e.w} height={e.h} loading="lazy" decoding="async" class="h-auto w-full rounded shadow-md" /><Fragment set:html={destHtml("fathersheartbible.com", true)} /></a></li>)}
+									</ul>
+								</div>
+							)}
+							{i === 3 && (
+								<NewBookScreens
+									desktop={{ src: PIC('screen-raised-in-a-barn-desktop'), alt: 'The Raised in a Barn book page on a desktop screen', href: '/books/raised-in-a-barn/' }}
+									phone={{ src: PIC('screen-forever-changed-phone'), alt: 'The Forever Changed book page on a phone', href: '/books/forever-changed/' }}
+									cover={{ src: COVER('beloved-daily'), alt: 'Beloved Daily book cover', href: '/books/beloved-daily/', h: 840 }}
+								/>
+							)}
+							{i === 4 && (
+								<div class="nb-window">
+									<p class="nb-window-tag">{shipsTo}</p>
+									<div class="nb-window-pane"><ShipCountryMarquee names={countries} label={shipsTo} /></div>
+								</div>
+							)}
+							{i === 5 && (
+								<div class="mt-6"><img src="https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png" alt="The Believer's Library by Spirit Media Publishing" width="300" height="46" loading="lazy" decoding="async" class="h-auto w-[240px]" /></div>
+							)}
+							{i === 5 && (
+								<NewBookScreens
+									desktop={{ src: PIC('screen-tbl-desktop'), alt: "The Believer's Library on a desktop screen", href: 'https://thebelieverslibrary.com/', dest: destHtml('thebelieverslibrary.com', true) }}
+									phone={{ src: PIC('screen-tbl-phone'), alt: "The Believer's Library on a phone", href: 'https://thebelieverslibrary.com/', dest: destHtml('thebelieverslibrary.com', true) }}
+								/>
+							)}
+							{i === 6 && (
+								<ul class="nb-formats">
+									{formats.map((f) => <li><img src={PIC(f.pic)} alt={f.alt} width="672" height="832" loading="lazy" decoding="async" /><span>{f.name}</span></li>)}
+								</ul>
+							)}
+							{i === 7 && (
+								<ul class="mt-5 grid max-w-xl grid-cols-4 gap-3">
+									{ogw.map((b) => <li class="text-center"><a href={`/books/${b.slug}/`}><img src={COVER(b.slug)} alt={`Only God Works, ${b.lang} edition cover`} width="600" height="840" loading="lazy" decoding="async" class="h-auto w-full rounded shadow-md" /></a><span class="mt-1 block text-xs font-semibold text-stone-700">{b.lang}</span></li>)}
+								</ul>
+							)}
+
+							{details[i].href && <p class="pt-5"><a href={details[i].href} class="font-semibold text-red hover:underline">{details[i].link} →{sisterHost(details[i].href) && <Fragment set:html={destHtml("fathersheartbible.com")} />}</a></p>}
+							</div>
+						</li>
+					))}
+				</ol>
+				<div class="mt-10 text-center"><MailtoLink email={REVIEW_EMAIL} class="nb-btn btn-soft">{REVIEW}</MailtoLink></div>
+			</div>
+		</section>
+
+		<section id="packages" class="scroll-mt-24 bg-white px-4 py-12 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="packages-heading">
+			<div class="mx-auto max-w-5xl">
+				<h2 id="packages-heading" class="nb-h2 text-center text-ink-soft">Two ways to publish</h2>
+				<div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+					{NEWBOOK.packages.map((p) => (
+						<article class="nb-panel">
+							<h3 class="nb-title">{p.name}</h3>
+							{sizes.map((s) => (
+								<div class="nb-size">
+									<p class="text-xl text-stone-700">{s.name}, {s.upTo}</p>
+									<p class="nb-price">{usd(p.prices[s.id])}</p>
+									<p class="mt-2 text-xl text-stone-700">{usd(p.deposits[s.id])} deposit due to start.</p>
+								</div>
+							))}
+							<p class="mt-6 text-xl text-stone-700">{p.invest}</p>
+							<p class="mt-2 text-xl text-stone-700">{p.royalties}</p>
+							<p class="mt-2 text-xl text-stone-700">{p.accounts}</p>
+						</article>
+					))}
+				</div>
+				<div class="nb-panel mt-6 space-y-3 text-lg text-stone-700">
+					<p>{longer}</p>
+					<p>Hardback and audiobook are available at an extra cost. Expedited publishing in {NEWBOOK.expedited_days} days is available by custom quote.</p>
+				</div>
+			</div>
+		</section>
+
+		<PublishProcess
+			deposit={`${usd(half.deposits.express)}, ${usd(half.deposits['full-size'])} or ${usd(full.deposits['full-size'])}, by the package you choose.`}
+			start="We get started. We edit and design your book, and you approve the proofs before anything is published."
+		/>
+
+		<section id="partners" class="nb-fruit scroll-mt-24" aria-labelledby="fruit-heading">
+			<div class="nb-faces" aria-hidden="true">{faces.map((f: any) => <img src={crop(f.src, 600, 640, f.fx, f.fy)} alt="" width="600" height="640" loading="lazy" decoding="async" />)}</div>
+			<div class="mx-auto max-w-6xl px-6 pb-14 pt-10 lg:px-8 lg:pb-20 lg:pt-12">
+				<h2 id="fruit-heading" class="nb-fruit-h">Your Message Was Made to <span>Bear Fruit</span></h2>
+				<p class="nb-lead">Our Father gave you a message, and His words are destined to bear fruit. We want to see it reach the nations for maximum impact.</p>
+				<div class="mt-12 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-14">
+					<div class="nb-card"><span class="nb-ic"><HomeIcon name="books" size={44} /></span><p>We pray over every manuscript we receive. Our offer to publish represents our belief in the author and the message, enough to invest half the cost to publish it.</p></div>
+					<div class="nb-card"><span class="nb-ic"><HomeIcon name="globe" size={44} /></span><p>From there, we are partners. Your book is always yours. Together, we take it to readers around the world and share the online royalties equally. When you sell books in person, you keep it all.</p></div>
+				</div>
+				<p class="nb-win">We don't profit until your book is selling. We win when you win, and together we bear fruit that lasts.</p>
+				<p class="mx-auto mt-8 max-w-3xl text-center text-lg leading-relaxed text-white">Would you rather keep 100% of your royalties? Let us know, and we will gladly discuss that path with you.</p>
+			</div>
+		</section>
+
+		<FaqSection heading="Publishing your new book, answered" faqs={faqs} variant="cards" />
+
+		<section class="nb-close px-6 py-14 lg:px-8 lg:py-20">
+			<div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2">
+				<div>
+					<h2 class="nb-big mb-5">Tell us about your book</h2>
+					<p class="mb-8 text-xl leading-relaxed text-stone-700">Email us your manuscript. We send you a free 20-point review, your full production plan and your publishing agreement.</p>
+					<MailtoLink email={REVIEW_EMAIL} class="nb-btn btn-soft">{REVIEW}</MailtoLink>
+					<p class="mt-8 type-body text-stone-700">Also see <a href="/publish-your-childrens-book/" class="text-red underline">Publish Your Children's Book</a>, <a href="/translate-your-book/" class="text-red underline">Translate Your Book</a> and <a href="/additional-formats/" class="text-red underline">Additional Formats</a>.</p>
+				</div>
+				<div class="nb-pair" aria-hidden="true">
+					<img src={COVER('invisible-wounds')} alt="" width="600" height="900" loading="lazy" decoding="async" />
+					<img src={COVER('audacious-generosity')} alt="" width="600" height="927" loading="lazy" decoding="async" />
+				</div>
+			</div>
+		</section>
+	</main>
+</Layout>
+
+<style is:global>
+	/* Global because MailtoLink draws the button; every name starts with nb- (this page only). */
+	.nb-btn { display:inline-block; padding:.95rem 1.7rem; border-radius:.5rem; font-size:1.125rem; font-weight:700; line-height:1.35; text-align:center; box-shadow:0 10px 24px rgb(0 0 0 / .22); transition:background-color .2s, color .2s; }
+	.nb-btn:focus-visible { outline:2px solid var(--color-red); outline-offset:3px; }
+	.tw-hero .nb-btn:focus-visible { outline-color:#ffd98a; }
+</style>
+<style>
+	.nb-ink { background:#1a1714; }
+	/* 2027: the campaign's gold. Light gold on dark, deep gold on light. */
+	.nb-year { display:block; margin-top:.04em; font-size:1.8em; font-weight:800; line-height:.9; letter-spacing:-.02em; color:#ffd98a; font-variant-numeric:lining-nums; }
+	.nb-year-chip { font-size:1.55em; font-weight:800; line-height:.95; letter-spacing:-.02em; color:#8a6116; font-variant-numeric:lining-nums; }
+	.nb-h2 { font-family:var(--font-display); font-weight:800; font-size:clamp(1.9rem,3.8vw,3.1rem); line-height:1.18; font-variant-numeric:lining-nums; text-wrap:balance; }
+	/* Hero covers: three in one row, all the same height at their true proportions (note 235): each one's share of the
+	   row is its own width / height, so the heights come out equal at any width. No tilt: a tilt makes one look bigger. */
+	.nb-stage { display:flex; align-items:flex-start; gap:clamp(.6rem,1.2vw,1rem); width:100%; max-width:42rem; margin:0 auto; }
+	.nb-cv { flex:.6472 1 0; min-width:0; width:0; height:auto; border-radius:.5rem; box-shadow:0 20px 45px -12px rgba(0,0,0,.65); }
+	.nb-mm { flex-grow:.6667; }
+	/* The 12 reasons: number and title lead. */
+	.nb-reason { display:grid; grid-template-columns:8.5rem minmax(0,1fr); gap:1.75rem; padding:2.25rem; border-radius:1.25rem; background:#fff; box-shadow:0 8px 24px rgb(26 23 20 / .08); }
+	.nb-num { font-family:var(--font-display); font-weight:800; font-size:7rem; line-height:.85; letter-spacing:-.05em; text-align:center; color:#8a6116; font-variant-numeric:lining-nums; }
+	.nb-title { font-family:var(--font-display); font-weight:800; font-size:clamp(1.5rem,2.7vw,2.15rem); line-height:1.2; color:#1a1714; font-variant-numeric:lining-nums; text-wrap:balance; }
+	@media (max-width:639px) {
+		.nb-reason { grid-template-columns:minmax(0,1fr); gap:.9rem; padding:1.5rem 1.25rem; }
+		.nb-num { text-align:left; font-size:5.5rem; }
+	}
+	/* 1: Scripture on soft pink, FHB icon at the left, one link (as on the homepage). */
+	.nb-verse { display:flex; align-items:center; gap:1.5rem; max-width:45rem; margin-top:1.25rem; padding:1.5rem 1.75rem; border-radius:1rem; background:#fadcdc; } /* note 236: no wider than its two lines of text */
+	.nb-verse:focus-visible { outline:2px solid var(--color-red); outline-offset:3px; }
+	.nb-verse img { flex:none; width:5.5rem; height:5.5rem; border-radius:1rem; }
+	.nb-verse-q { display:block; color:#2563eb; font-family:var(--font-display); font-weight:700; font-size:1.35rem; line-height:1.5; text-wrap:balance; }
+	/* 3: the three voice tags stay on one line on a phone, as on the homepage. */
+	@media (max-width:479px) {
+		.nb-voices :global(div) { flex-wrap:nowrap; gap:.4rem; }
+		.nb-voices :global(span) { padding:.45rem .6rem !important; font-size:clamp(.72rem,3.7vw,.9rem) !important; }
+	}
+	/* 5: a window onto the homepage's moving country line. */
+	.nb-window { margin-top:1.5rem; overflow:hidden; border:.6rem solid #1a1714; border-radius:1rem; background:#1a1714; box-shadow:0 16px 30px -14px rgb(26 23 20 / .5); }
+	.nb-window-tag { margin:0; padding:.35rem 1rem .75rem; color:#ffd98a; text-align:center; font-size:1.25rem; font-weight:700; }
+	.nb-window-pane { position:relative; overflow:hidden; border-radius:.5rem; background:#f5f1ec; }
+	.nb-window-pane::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,#f5f1ec,transparent 12%,transparent 88%,#f5f1ec); }
+	.nb-window-pane :global(div.eo-marquee) { width:auto; margin:0; padding:1.1rem 0; background:transparent; color:#1a1714; font-size:1.5rem; line-height:2rem; }
+	.nb-window-pane :global(div.eo-marquee ul.eo-marquee__list li::after) { color:#8a6116; }
+	@media (prefers-reduced-motion:reduce) {
+		.nb-window-pane::after { display:none; }
+		.nb-window-pane :global(div.eo-marquee) { overflow-x:auto; }
+		.nb-window-pane :global(.eo-marquee__list + .eo-marquee__list) { display:none; }
+	}
+	/* 7: one book in four formats, each named. */
+	.nb-formats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.75rem; margin-top:1.5rem; padding:1.5rem 1rem 1.25rem; border-radius:1rem; background:#e9dcc6; }
+	.nb-formats li { text-align:center; }
+	.nb-formats img { display:block; width:100%; height:auto; filter:drop-shadow(0 12px 12px rgb(26 23 20 / .3)); }
+	.nb-formats span { display:block; margin-top:.4rem; color:#1a1714; font-size:1.2rem; font-weight:700; }
+	@media (max-width:639px) {
+		.nb-verse { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem; }
+		.nb-verse img { width:4rem; height:4rem; }
+		.nb-formats { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:1.25rem; }
+	}
+	/* Two ways to publish: the same sand cards on white as /publish-your-childrens-book/. */
+	.nb-panel { padding:2.25rem; border-radius:1.25rem; background:#f1e7d5; border:1px solid #d9c6a2; box-shadow:0 8px 24px rgb(26 23 20 / .08); }
+	.nb-size { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid #d9c6a2; }
+	.nb-price { margin-top:.5rem; color:#8a6116; font-family:var(--font-display); font-weight:800; font-size:clamp(3.25rem,6vw,4.75rem); line-height:1; letter-spacing:-.02em; font-variant-numeric:lining-nums; }
+	@media (max-width:639px) { .nb-panel { padding:1.5rem 1.25rem; } }
+	/* Your Message Was Made to Bear Fruit */
+	.nb-fruit { background:#1a1714; color:#fff; }
+	.nb-faces { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:320px; overflow:hidden; }
+	.nb-faces img { width:100%; height:100%; object-fit:cover; }
+	@media (max-width:767px) { .nb-faces { grid-template-columns:repeat(3,minmax(0,1fr)); height:170px; } .nb-faces img:nth-child(n+4) { display:none; } }
+	.nb-fruit-h { max-width:56rem; margin-inline:auto; text-align:center; font-family:var(--font-display); font-weight:800; font-size:clamp(2.5rem,6vw,5rem); line-height:1.08; color:#fff; text-wrap:balance; }
+	.nb-fruit-h span { color:#ffd98a; white-space:nowrap; }
+	.nb-lead { max-width:46rem; margin:1.4rem auto 0; text-align:center; font-size:clamp(1.2rem,2vw,1.5rem); line-height:1.5; color:#fff; text-wrap:balance; }
+	.nb-card { padding-top:1.75rem; border-top:1px solid #ffd98a; color:#f5f1ec; font-size:1.25rem; line-height:1.65; }
+	.nb-ic { display:block; margin-bottom:1rem; color:#b8ada2; }
+	.nb-win { max-width:60rem; margin:3.5rem auto 0; color:#ffd98a; text-align:center; font-family:var(--font-display); font-weight:700; font-size:clamp(1.6rem,3.4vw,2.7rem); line-height:1.25; text-wrap:balance; }
+	.nb-close { background:#f5f1ec; }
+	.nb-big { font-family:var(--font-display); font-weight:800; font-size:clamp(2.5rem,5.2vw,4.4rem); line-height:1.05; color:#1a1714; text-wrap:balance; }
+	.nb-pair { display:flex; align-items:center; justify-content:center; gap:1.5rem; }
+	.nb-pair img { width:44%; max-width:260px; height:auto; border-radius:.5rem; box-shadow:0 22px 44px -10px rgb(26 23 20 / .45); }
+	.nb-pair img:first-child { transform:rotate(-3deg); }
+	.nb-pair img:last-child { transform:rotate(3deg); }
+</style>

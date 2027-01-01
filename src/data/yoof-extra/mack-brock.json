@@ -1,0 +1,49 @@
+{
+	"pronoun": "he",
+	"answer": "Mack Brock is a worship leader and songwriter who spent about ten years with Elevation Worship in Charlotte before recording solo. \"I Am Loved,\" written with Jason Ingram and Jonathan Smith, follows a person who leaves guilt behind, runs to our Father and finds no shame in His eyes.",
+	"quote": {
+		"text": "Just as you are, right now, He welcomes you. And He loves you unconditionally.",
+		"context": "in \"You Are Loved,\" an April 2019 post by Mack for Live Original",
+		"sourceLabel": "Live Original: You Are Loved",
+		"sourceUrl": "https://liveoriginal.com/?p=4625"
+	},
+	"names": "The picture in this song is a run toward home. Someone drops their guilt and their past and heads for the Father, and what they meet there is a welcome. Then the name becomes personal: \"Father I'm loved by You\" is said to His face. The passages explain why the runner has nothing to dread. In the psalm, the sins are already far away. In 2 Corinthians, the old life is over. In John, Jesus says the Father's love is His own, given gladly and directly.",
+	"moreLines": [
+		{
+			"song": "Morning By Morning (I Will Trust)",
+			"lines": ["My Father has spoken", "And He keeps His every word"],
+			"credit": "Pat Barrett, Daniel Bashta, Ben Smith and Mack Brock, 2021 · CCLI #7168698",
+			"sourceUrl": "https://worshiptogether.com/songs/morning-by-morning-pat-barrett"
+		},
+		{
+			"song": "Bless The One",
+			"lines": ["The mission of the Father’s heart", "upon Your mind"],
+			"credit": "Mack Brock, Jason Ingram, Josh Silverberg and Matt Maher, 2020 · CCLI #7162528",
+			"sourceUrl": "https://worshiptogether.com/songs/bless-the-one-mack-brock"
+		},
+		{
+			"song": "Still I Will Praise",
+			"lines": ["Father, do You see me?", "Are You always watching?"],
+			"credit": "Ben Cantelon, Jessie Early, Mack Brock and Sam Bailey, 2020 · CCLI #7127585",
+			"sourceUrl": "https://worshiptogether.com/songs/still-i-will-praise-mack-brock"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/4fd6937c230cce14e55f3b6d72e52a26cabade22-2048x1365.jpg",
+			"alt": "Mack Brock sitting in a doorway in a cap and denim shirt, with string lights behind",
+			"credit": "Matthew Berinato / Centricity Music",
+			"creditUrl": "https://centricitypress.com/artist/mack-brock/",
+			"sourceUrl": "https://centricitypress.com/artist/mack-brock/",
+			"origin": "https://centricitymusic.com/app/uploads/sites/16/2023/04/MackBrock_83497_PhotoCredit-MatthewBerinato.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/678a9b6a5b56a443608a007725161ffc9d664c40-1024x683.jpg",
+			"alt": "Mack Brock singing with an acoustic guitar in front of a stained-glass screen",
+			"credit": "Gage Skidmore, CC BY-SA 2.0",
+			"creditUrl": "https://www.flickr.com/photos/gageskidmore/",
+			"sourceUrl": "https://www.flickr.com/photos/gageskidmore/53911650814/",
+			"origin": "https://live.staticflickr.com/65535/53911650814_c9ab0da6e3_b.jpg"
+		}
+	]
+}

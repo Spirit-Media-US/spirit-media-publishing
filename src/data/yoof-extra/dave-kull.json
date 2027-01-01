@@ -1,0 +1,40 @@
+{
+	"pronoun": "he",
+	"answer": "Dave Kull is a Swiss singer, songwriter, worship leader and author who leads worship with ICF Worship in Zürich. \"Father's House,\" released in 2026, pictures our Father as the One whose home is open, and tells listeners that freedom, healing and perfect love are found there.",
+	"quote": {
+		"text": "Gott ist Liebe und Jesus kümmert sich so sehr um dich, dass er dein Herz sucht um es wieder aufleben zu lassen!",
+		"english": "God is love, and Jesus cares so much about you that He looks for your heart to bring it back to life!",
+		"context": "on his own website, in German, summing up the message of his songs (our translation)",
+		"sourceLabel": "Dave Kull: about (in German)",
+		"sourceUrl": "https://www.davekull.com/kopie-von-home"
+	},
+	"names": "This song names our Father by His house. It does not describe Him from a distance; it says come, and lets the open door tell us who He is. Psalm 66 gives a matching call to come and see what He has done. In John 8 Jesus explains the difference a family makes, because a son has a place in the house that lasts. First John 4 tells us what the air is like inside: perfect love, with no room left for fear. A house like that can only belong to a Father.",
+	"moreLines": [
+		{
+			"song": "Our Father",
+			"lines": ["Our Father in Heaven", "Your name lives forever"],
+			"credit": "ICF Worship, with Ariena von Bergen, Luca Aprile, Salome Finschi, Tamara Fontijn, 2021 · Integrity Music",
+			"sourceUrl": "https://www.multitracks.com/songs/ICF-Worship/Our-Father/Our-Father/overview/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/60b60b772f34d53323cc78747fce015d5c60ce88-4000x6000.jpg",
+			"alt": "Dave Kull with eyes closed in a black leather jacket, in blue and orange light",
+			"credit": "Dave Kull (davekull.com)",
+			"creditUrl": "https://www.davekull.com/kopie-von-home",
+			"sourceUrl": "https://www.davekull.com/kopie-von-home",
+			"caption": "A portrait in blue and orange light",
+			"origin": "https://static.wixstatic.com/media/8a821d_acb79d16276544e39967f1a1a081862a~mv2_d_4000_6000_s_4_2.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/c571ef433d342662a32e970709a690caf00a1b57-1161x1161.jpg",
+			"alt": "Dave Kull seated in a dark sweater, looking to one side, in black and white",
+			"credit": "Dave Kull (davekull.com)",
+			"creditUrl": "https://www.davekull.com/kopie-von-home",
+			"sourceUrl": "https://www.davekull.com/kopie-von-home",
+			"caption": "A portrait in black and white",
+			"origin": "https://static.wixstatic.com/media/8a821d_979e17af7ad747e19786a3a5fbbb59b2~mv2.jpg"
+		}
+	]
+}

@@ -7,6 +7,7 @@ import MailtoLink from '../components/MailtoLink.astro';
 // name and the scope ("print books" for "print Bibles") are SMP's. The day count and the delivery wording come from the
 // store engine (src/store-engine, a checked copy of FHB's), never retyped. Visible copy: Kevin reviews it at preview.
 import Layout from '../layouts/Layout.astro';
+import { webPageLd } from '../lib/web-page-ld';
 import { EXPEDITED_DISCLAIMER } from '../store-engine/lib/order-pricing.ts';
 
 const RETURN_DAYS = 30; // = FHB src/lib/merchantReturnPolicy.ts RETURN_DAYS (the same promise)
@@ -23,13 +24,15 @@ const crumbs = {
 		},
 	],
 };
+const description = `Our promise: your Spirit Media Publishing book purchase is guaranteed. If anything isn't right, tell us within ${RETURN_DAYS} days of delivery and we will make it right.`;
 ---
 
 <Layout
 	title="Our Promise | Return Policy | Spirit Media Publishing"
-	description={`Our promise: your Spirit Media Publishing book purchase is guaranteed. If anything isn't right, tell us within ${RETURN_DAYS} days of delivery and we will make it right.`}
+	description={description}
 >
 	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(webPageLd('Our Promise and Return Policy', '/returns/', description))}></script>
 		<script type="application/ld+json" set:html={JSON.stringify(crumbs)}></script>
 	</Fragment>
 	<main id="main-content">
@@ -59,7 +62,7 @@ const crumbs = {
 						<ol class="mt-3 list-decimal space-y-2 pl-6">
 							<li><MailtoLink email="hello@spiritmediapublishing.com" class="text-red hover:underline">Email us</MailtoLink> with your order number and the book you ordered.</li>
 							<li>Tell us what is wrong. For a damaged or misprinted copy, a photo helps.</li>
-							<li>A real person on our team replies by email within 24 hours with your resolution and any next steps.</li>
+							<li>We reply by email with your resolution and any next steps.</li>
 						</ol>
 					</div>
 					<div>
@@ -73,7 +76,7 @@ const crumbs = {
 					<div>
 						<h2 class="text-xl font-bold text-ink">Contact</h2>
 						<p class="mt-3">Questions? <MailtoLink email="hello@spiritmediapublishing.com" class="text-red hover:underline">Email us</MailtoLink> or write to:</p>
-						<p class="mt-2">Spirit Media Publishing<br />205 Academy Street #3251<br />Cary, NC 27519<br />United States</p>
+						<p class="mt-2">Spirit Media Publishing<br />205 S Academy St #3251<br />Cary, NC 27519<br />United States</p>
 					</div>
 				</div>
 			</div>

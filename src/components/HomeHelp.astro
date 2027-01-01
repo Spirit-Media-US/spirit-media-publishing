@@ -1,0 +1,115 @@
+---
+// Homepage, right under the hero: three quick choices (Kevin 2027-01-01 note 264). The sentences and the buttons are his
+// (notes 268-270): each sentence is what the AUTHOR wants. One button a card; two offerings wait in its dropdown (notes
+// 272 + 273). <details>: the links are in the HTML and it opens without JavaScript; the script below only closes it.
+import HomeIcon from './HomeIcon.astro';
+
+const CHILDRENS = '/publish-your-childrens-book/';
+const helps = [
+	{
+		line: 'I have a manuscript, or a book I need help to publish.',
+		icon: 'pencil',
+		open: 'Publish my book',
+		buttons: [
+			{ name: 'Book for adults', href: '/publish-your-new-book/' },
+			{ name: 'Book for children', href: CHILDRENS },
+		],
+	},
+	{
+		line: 'I want my book to reach more people.',
+		icon: 'language',
+		open: 'Reach more people',
+		buttons: [
+			{ name: 'Translate my book', href: '/translate-your-book/' },
+			{ name: 'Add eBook or audiobook', href: '/additional-formats/' },
+		],
+	},
+	{
+		line: 'I need marketing help: website, videos, podcast, social media, etc.',
+		icon: 'megaphone',
+		buttons: [{ name: 'Increase my traffic', href: '/marketing/' }],
+	},
+];
+---
+{/* is:inline: this can start on the first screen, before the site's main sheet arrives (see HomeBand2027.astro). */}
+<style is:inline>
+	.hh { padding: 1.6rem 1.5rem 1.75rem; background: #f5f1ec; color: #2e2a26; }
+	.hh-in { max-width: 80rem; margin: 0 auto; }
+	.hh-title { margin: 0 0 1.1rem; color: #1a1714; font-size: 1.6rem; font-weight: 800; line-height: 1.2; text-align: center; }
+	.hh-row { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+	.hh-card { box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; align-items: center; gap: 1rem; height: 100%; padding: 1.1rem 1.25rem 1.25rem; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgb(26 23 20 / .08); }
+	.hh-ic { display: block; color: #8a6116; }
+	.hh-ic svg { display: block; }
+	.hh-line { margin: 0; font-size: 1.02rem; line-height: 1.4; }
+	.hh-btns { display: grid; grid-column: 1 / -1; gap: .6rem; }
+	.hh-btns .btn { box-sizing: border-box; min-height: 46px; justify-content: center; padding-inline: .5rem; text-align: center; }
+	.hh-btns .btn:focus-visible { outline: 2px solid #c0392b; outline-offset: 3px; }
+	/* The open list lies over what is below (or above, .hh-up, when the screen ends): nothing on the page moves. */
+	.hh-dd { position: relative; }
+	.hh-dd[open] { z-index: 20; }
+	.hh-dd summary { width: 100%; list-style: none; }
+	.hh-dd summary::-webkit-details-marker { display: none; }
+	.hh-chev { transition: transform .2s; }
+	.hh-dd[open] .hh-chev { transform: rotate(180deg); }
+	.hh-list { position: absolute; top: calc(100% + 6px); right: 0; left: 0; margin: 0; padding: .4rem; border: 1px solid #e4dcd2; border-radius: 10px; background: #fff; box-shadow: 0 16px 36px rgb(26 23 20 / .24); list-style: none; }
+	.hh-up .hh-list { top: auto; bottom: calc(100% + 6px); }
+	.hh-list a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 48px; padding: .5rem .7rem; border-radius: 7px; color: #2e2a26; font-size: 1rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+	.hh-list a:hover, .hh-list a:focus-visible { background: #c0392b; color: #fff; }
+	.hh-list a:focus-visible { outline: 2px solid #c0392b; outline-offset: 2px; }
+	/* Narrow cards: the longest label stays on one line. */
+	@media (max-width: 389px), (min-width: 1024px) and (max-width: 1199px) { .hh-btns .btn { padding-inline: .2rem; letter-spacing: .03em; } }
+	@media (max-width: 639px) { .hh-row { grid-auto-rows: 1fr; } }
+	@media (min-width: 1024px) { .hh { padding-inline: 2rem; } .hh-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } .hh-btns { align-self: end; } }
+</style>
+<section class="hh" aria-labelledby="hh-title">
+	<div class="hh-in">
+		<h2 id="hh-title" class="hh-title">How can we help you?</h2>
+		<ul class="hh-row">
+			{helps.map((h) => (
+				<li class="hh-card">
+					<span class="hh-ic"><HomeIcon name={h.icon} size={38} /></span>
+					<p class="hh-line">{h.line}</p>
+					<div class="hh-btns">
+						{h.open ? (
+							<details class="hh-dd">
+								<summary class="btn btn-soft">{h.open} <svg class="hh-chev" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" /></svg></summary>
+								<ul class="hh-list">
+									{h.buttons.map((b) => <li><a href={b.href}>{b.name} <span aria-hidden="true">&rarr;</span></a></li>)}
+								</ul>
+							</details>
+						) : h.buttons.map((b) => <a href={b.href} class="btn btn-soft">{b.name} <span aria-hidden="true">&rarr;</span></a>)}
+					</div>
+				</li>
+			))}
+		</ul>
+	</div>
+</section>
+
+<script>
+	const all = [...document.querySelectorAll<HTMLDetailsElement>('.hh-dd')];
+	for (const d of all) {
+		const button = d.querySelector('summary');
+		const list = d.querySelector<HTMLElement>('.hh-list');
+		if (!button || !list) continue;
+		button.setAttribute('aria-expanded', String(d.open));
+		d.addEventListener('toggle', () => button.setAttribute('aria-expanded', String(d.open)));
+		// Before it opens: upwards when the screen ends too soon below (and there is room above, under the site's header).
+		button.addEventListener('click', () => {
+			if (d.open) return;
+			const { top, bottom } = button.getBoundingClientRect();
+			const need = list.querySelectorAll('a').length * 48 + 30;
+			d.classList.toggle('hh-up', bottom + need > innerHeight && top > need + 90);
+		});
+		d.addEventListener('keydown', (e) => {
+			if (e.key !== 'Escape' || !d.open) return;
+			d.open = false;
+			button.focus();
+		});
+		d.addEventListener('focusout', (e) => {
+			if (e.relatedTarget && !d.contains(e.relatedTarget as Node)) d.open = false;
+		});
+	}
+	document.addEventListener('click', (e) => {
+		for (const d of all) if (!d.contains(e.target as Node)) d.open = false;
+	});
+</script>

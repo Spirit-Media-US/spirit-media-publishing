@@ -1,0 +1,125 @@
+---
+// Price calculator (Kevin note 145): word count + number of languages = price, bundle saving, total.
+// The prices are the ones handed in (translation-pricing.json) and the arithmetic is the quote form's own function.
+interface Props {
+	pricing: typeof import('../../data/translation-pricing.json');
+	/** How many languages we offer. */
+	maxLanguages: number;
+}
+const { pricing, maxLanguages } = Astro.props;
+---
+
+<div class="pc" id="price-calculator" data-max={maxLanguages}>
+	<script type="application/json" id="pc-pricing" set:html={JSON.stringify(pricing)} />
+	<div class="pc-in">
+		<h3>See your price</h3>
+		<label for="pc-words">Word count of your book</label>
+		<input id="pc-words" type="text" inputmode="numeric" autocomplete="off" value="10,000" aria-describedby="pc-msg" />
+		<label for="pc-langs">Number of languages</label>
+		<div class="pc-step">
+			<button type="button" data-step="-1" aria-label="One language fewer">−</button>
+			<input id="pc-langs" type="text" inputmode="numeric" autocomplete="off" value="5" />
+			<button type="button" data-step="1" aria-label="One language more">+</button>
+		</div>
+		<input id="pc-range" type="range" min="1" max={maxLanguages} value="5" aria-label="Number of languages" />
+		<div class="pc-tiers" role="group" aria-label="Bundle sizes">
+			{[...pricing.bundles].sort((a, b) => a.min - b.min).map((b) => (
+				<button type="button" class="btn-soft" data-set={b.min} data-pct={b.pct}>{b.min}+ languages <b>{b.pct}% off</b></button>
+			))}
+		</div>
+	</div>
+	<div class="pc-out">
+		<dl aria-live="polite" aria-atomic="true">
+			<div><dt>Price per language</dt><dd id="pc-per"></dd></div>
+			<div><dt id="pc-sublabel">Subtotal</dt><dd id="pc-sub"></dd></div>
+			<div class="pc-save"><dt id="pc-savelabel">Bundle discount</dt><dd id="pc-save"></dd></div>
+			<div class="pc-total"><dt>Your total</dt><dd id="pc-total"></dd></div>
+		</dl>
+		<p id="pc-msg" class="pc-msg" role="status"></p>
+		<a href="#checkout" class="btn-soft pc-cta" id="pc-cta">Start my translation →</a>
+		<p class="pc-note">Translation and full publishing in paperback and eBook.</p>
+	</div>
+</div>
+
+<script>
+	import { quoteTotals } from '../../lib/translation-price.mjs';
+	const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+	const root = el('price-calculator');
+	const P = JSON.parse(el('pc-pricing').textContent || '{}');
+	const words = el<HTMLInputElement>('pc-words');
+	const langs = el<HTMLInputElement>('pc-langs');
+	const range = el<HTMLInputElement>('pc-range');
+	const MAX = Number(root.dataset.max);
+	const digits = (s: string) => Number(s.replace(/\D/g, '')) || 0;
+	const fmt = (n: number) => n.toLocaleString('en-US');
+	const usd = (n: number) => `$${fmt(n)}`;
+
+	function render() {
+		const w = digits(words.value);
+		const n = Math.min(MAX, digits(langs.value));
+		const ready = w > 0 && n > 0;
+		if (n) range.value = String(n);
+		// Both kinds of book have one price ladder; the page's build stops if they ever differ.
+		const q = ready ? quoteTotals(P, 'all', w, n) : null;
+		el('pc-per').textContent = q ? usd(q.per) : '–';
+		el('pc-sublabel').textContent = q ? `${fmt(n)} language${n === 1 ? '' : 's'} x ${usd(q.per)}` : 'Subtotal';
+		el('pc-sub').textContent = q ? usd(q.subtotal) : '–';
+		el('pc-savelabel').textContent = q?.pct ? `Bundle discount, ${q.pct}% off` : 'Bundle discount';
+		el('pc-save').textContent = q ? (q.savings ? `-${usd(q.savings)}` : '$0') : '–';
+		el('pc-total').textContent = q ? usd(q.total) : '–';
+		const next = [...P.bundles].sort((a, b) => a.min - b.min).find((b) => b.min > n);
+		el('pc-msg').textContent = !ready
+			? 'Enter your word count and at least 1 language.'
+			: w > P.auto.maxWords
+				? `Over ${fmt(P.auto.maxWords)} words this is a guide. A member of our team will send your quote.`
+				: next
+					? `Add ${next.min - n} more language${next.min - n === 1 ? '' : 's'} to save ${next.pct}%.`
+					: 'You have our largest bundle discount.';
+		root.querySelectorAll<HTMLElement>('[data-pct]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.pct) === q?.pct)));
+	}
+	const setLangs = (n: number) => {
+		langs.value = String(Math.min(MAX, Math.max(1, n)));
+		render();
+	};
+	words.addEventListener('input', render);
+	words.addEventListener('blur', () => { if (digits(words.value)) words.value = fmt(digits(words.value)); });
+	langs.addEventListener('input', render);
+	langs.addEventListener('blur', () => setLangs(digits(langs.value)));
+	range.addEventListener('input', () => setLangs(Number(range.value)));
+	root.querySelectorAll<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => setLangs(digits(langs.value) + Number(b.dataset.step))));
+	root.querySelectorAll<HTMLElement>('[data-set]').forEach((b) => b.addEventListener('click', () => setLangs(Number(b.dataset.set))));
+	// The order form starts with the word count entered here.
+	el('pc-cta').addEventListener('click', () => {
+		window.dispatchEvent(new CustomEvent('tq-set', { detail: { words: digits(words.value), languages: Math.min(MAX, digits(langs.value)) } }));
+	});
+	render();
+</script>
+
+<style>
+	.pc { display:grid; border-radius:1.25rem; overflow:hidden; border:1px solid var(--color-stone-200); box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); }
+	@media (min-width:768px) { .pc { grid-template-columns:1fr 1fr; } }
+	.pc-in { background:#fff; color:var(--color-ink-soft); padding:1.5rem; }
+	.pc-out { background:var(--color-stone-100); color:var(--color-ink-soft); padding:1.5rem; display:flex; flex-direction:column; }
+	@media (min-width:1024px) { .pc-in, .pc-out { padding:2rem; } }
+	.pc h3 { font-family:var(--font-display); font-size:1.7rem; font-weight:700; margin-bottom:.5rem; }
+	.pc label { display:block; font-weight:700; margin:.9rem 0 .35rem; }
+	.pc input[type='text'] { width:100%; min-height:52px; border:1px solid var(--color-stone-400); border-radius:.7rem; background:#fff; padding:.4rem .9rem; font-size:1.35rem; font-weight:700; }
+	.pc-step { display:grid; grid-template-columns:52px 1fr 52px; gap:.5rem; }
+	.pc-step input[type='text'] { text-align:center; }
+	.pc-step button { min-height:52px; border-radius:.7rem; border:1px solid var(--color-stone-400); background:var(--color-stone-50); color:var(--color-ink-soft); font-size:1.6rem; line-height:1; }
+	.pc input[type='range'] { width:100%; margin:1rem 0 .8rem; accent-color:#8a6116; height:1.75rem; }
+	.pc-tiers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+	.pc-tiers button { border-radius:.7rem; border-width:2px; border-style:solid; padding:.5rem .25rem; font-size:.8rem; line-height:1.3; }
+	.pc-tiers b { display:block; font-size:1.05rem; }
+	.pc-tiers [aria-pressed='true'] { border-color:var(--color-red); }
+	.pc dl > div { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; padding:.65rem 0; border-bottom:1px solid var(--color-stone-300); }
+	.pc dd { font-weight:700; font-size:1.15rem; white-space:nowrap; }
+	.pc-save dd { color:#8a6116; }
+	.pc .pc-total { border-bottom:0; border-top:2px solid #d9b45c; margin-top:-1px; padding-top:1rem; }
+	.pc-total dt { font-size:1.15rem; font-weight:700; }
+	.pc-total dd { font-variant-numeric:lining-nums; font-family:var(--font-display); font-size:clamp(3rem,7vw,4.5rem); line-height:1; color:#8a6116; }
+	.pc-msg { min-height:3rem; margin-top:.4rem; }
+	.pc-cta { display:block; margin-top:auto; border-radius:.5rem; text-align:center; font-weight:700; padding:.9rem 1rem; }
+	.pc-note { margin-top:.8rem; font-size:.85rem; color:var(--color-stone-700); }
+	.pc button:focus-visible, .pc input:focus-visible, .pc-cta:focus-visible { outline:2px solid var(--color-red); outline-offset:3px; }
+</style>

@@ -1,0 +1,562 @@
+[
+	{
+		"code": "es",
+		"language": "Spanish",
+		"text": "Gracias",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "fr",
+		"language": "French",
+		"text": "Merci",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "sw",
+		"language": "Swahili",
+		"text": "Asante",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ko",
+		"language": "Korean",
+		"text": "감사합니다",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "hi",
+		"language": "Hindi",
+		"text": "धन्यवाद",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "de",
+		"language": "German",
+		"text": "Danke",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "nmf",
+		"language": "Tangkhul",
+		"text": "Ina nali ningshi",
+		"dir": "ltr",
+		"source": "our FHB John 11:41 ('ina nali ningshi', I thank you); our FHB Luke 18:11 ('nali ningshi')"
+	},
+	{
+		"code": "ar",
+		"language": "Arabic",
+		"text": "شكرًا",
+		"dir": "rtl",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "it",
+		"language": "Italian",
+		"text": "Grazie",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "zu",
+		"language": "Zulu",
+		"text": "Ngiyabonga",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ja",
+		"language": "Japanese",
+		"text": "ありがとうございます",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "pt",
+		"language": "Portuguese",
+		"text": "Obrigado",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "am",
+		"language": "Amharic",
+		"text": "አመሰግናለሁ",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ru",
+		"language": "Russian",
+		"text": "Спасибо",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "sgc",
+		"language": "Kipsigis",
+		"text": "Kongoi",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'kongoi' (Kalenjin); Omniglot Tugen phrases (Kalenjin); our FHB 1 Corinthians 15:57"
+	},
+	{
+		"code": "zh-hant",
+		"language": "Traditional Chinese",
+		"text": "謝謝",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "vi",
+		"language": "Vietnamese",
+		"text": "Cảm ơn",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ig",
+		"language": "Igbo",
+		"text": "Daalụ",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "el",
+		"language": "Greek",
+		"text": "Ευχαριστώ",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list; our FHB John 11:41"
+	},
+	{
+		"code": "te",
+		"language": "Telugu",
+		"text": "ధన్యవాదాలు",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations"
+	},
+	{
+		"code": "ceb",
+		"language": "Cebuano",
+		"text": "Salamat",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "fa",
+		"language": "Persian",
+		"text": "سپاسگزارم",
+		"dir": "rtl",
+		"source": "Wiktionary 'thank you' translations; our FHB reader interface (thankYou), plural form"
+	},
+	{
+		"code": "ha",
+		"language": "Hausa",
+		"text": "Na gode",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "pl",
+		"language": "Polish",
+		"text": "Dziękuję",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list; our FHB John 11:41"
+	},
+	{
+		"code": "nbc",
+		"language": "Chang Naga",
+		"text": "Nyensang kuda",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB John 11:41 and Luke 18:11 ('nyi la nyensang kuda')"
+	},
+	{
+		"code": "ta",
+		"language": "Tamil",
+		"text": "நன்றி",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "id",
+		"language": "Indonesian",
+		"text": "Terima kasih",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "uk",
+		"language": "Ukrainian",
+		"text": "Дякую",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list; our FHB John 11:41"
+	},
+	{
+		"code": "yo",
+		"language": "Yoruba",
+		"text": "Ẹ ṣé",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "th",
+		"language": "Thai",
+		"text": "ขอบคุณ",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "mg",
+		"language": "Malagasy",
+		"text": "Misaotra",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "bn",
+		"language": "Bengali",
+		"text": "ধন্যবাদ",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "tr",
+		"language": "Turkish",
+		"text": "Teşekkürler",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ln",
+		"language": "Lingala",
+		"text": "Matondi",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; our FHB John 11:41"
+	},
+	{
+		"code": "ur",
+		"language": "Urdu",
+		"text": "شکریہ",
+		"dir": "rtl",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ro",
+		"language": "Romanian",
+		"text": "Mulțumesc",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list; our FHB John 11:41"
+	},
+	{
+		"code": "njo",
+		"language": "Ao Naga",
+		"text": "Kanga pelar",
+		"dir": "ltr",
+		"source": "Morung Express 2025-12-13 (Easterine Kire: 'thank you' in Ao); Morung Express 2024-04-05, Oshikimthi and other Nice Words"
+	},
+	{
+		"code": "zh-hans",
+		"language": "Simplified Chinese",
+		"text": "谢谢",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "rw",
+		"language": "Kinyarwanda",
+		"text": "Murakoze",
+		"dir": "ltr",
+		"source": "Omniglot 'thank you' list; our FHB reader interface (thankYou), singular form"
+	},
+	{
+		"code": "kn",
+		"language": "Kannada",
+		"text": "ಧನ್ಯವಾದಗಳು",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Omniglot 'thank you' list"
+	},
+	{
+		"code": "nl",
+		"language": "Dutch",
+		"text": "Dank je wel",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Omniglot 'thank you' list"
+	},
+	{
+		"code": "my",
+		"language": "Burmese",
+		"text": "ကျေးဇူးတင်ပါတယ်",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "so",
+		"language": "Somali",
+		"text": "Mahadsanid",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "gu",
+		"language": "Gujarati",
+		"text": "આભાર",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ht",
+		"language": "Haitian Creole",
+		"text": "Mèsi",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; our FHB John 11:41"
+	},
+	{
+		"code": "nkf",
+		"language": "Inpui Naga",
+		"text": "Nakhou swanka rwe",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB Luke 17:16 ('Bakhou swanka thang rwe')"
+	},
+	{
+		"code": "fil",
+		"language": "Filipino",
+		"text": "Salamat",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations (Tagalog); Omniglot 'thank you' list (Tagalog)"
+	},
+	{
+		"code": "yue",
+		"language": "Cantonese",
+		"text": "多謝",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "xh",
+		"language": "Xhosa",
+		"text": "Enkosi",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ml",
+		"language": "Malayalam",
+		"text": "നന്ദി",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "hu",
+		"language": "Hungarian",
+		"text": "Köszönöm",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "om",
+		"language": "Oromo",
+		"text": "Galatoomi",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Omniglot Oromo phrases"
+	},
+	{
+		"code": "pa",
+		"language": "Punjabi",
+		"text": "ਧੰਨਵਾਦ",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB John 11:41"
+	},
+	{
+		"code": "kmr",
+		"language": "Kurmanji Kurdish",
+		"text": "Spas",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "en",
+		"language": "English",
+		"text": "Thank you",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB John 11:41"
+	},
+	{
+		"code": "ps",
+		"language": "Pashto",
+		"text": "مننه",
+		"dir": "rtl",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "su",
+		"language": "Sundanese",
+		"text": "Hatur nuhun",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ki",
+		"language": "Gikuyu",
+		"text": "Nĩ wega",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot Kikuyu phrases"
+	},
+	{
+		"code": "ne",
+		"language": "Nepali",
+		"text": "धन्यवाद",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ti",
+		"language": "Tigrinya",
+		"text": "የቐንየለይ",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "sn",
+		"language": "Shona",
+		"text": "Maita zvenyu",
+		"dir": "ltr",
+		"source": "Omniglot 'thank you' list and Shona phrases page (respectful form)"
+	},
+	{
+		"code": "uz",
+		"language": "Uzbek",
+		"text": "Rahmat",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "mkw",
+		"language": "Kituba",
+		"text": "Matondo",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB John 11:41 ('matondo'); Kituba-English word list, kupsala.net/risto/kongo"
+	},
+	{
+		"code": "or",
+		"language": "Odia",
+		"text": "ଧନ୍ୟବାଦ",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; our FHB John 11:41"
+	},
+	{
+		"code": "azb",
+		"language": "South Azerbaijani",
+		"text": "ساغ اولون",
+		"dir": "rtl",
+		"source": "our FHB reader interface (thankYou); Omniglot and Wiktionary, Azerbaijani 'sağ ol(un)', same words in Latin letters"
+	},
+	{
+		"code": "af",
+		"language": "Afrikaans",
+		"text": "Dankie",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "nag",
+		"language": "Nagamese",
+		"text": "Dhanyabad",
+		"dir": "ltr",
+		"source": "our FHB 1 Corinthians 15:57 and Luke 17:16 ('dhanyabad'); MileHacker Nagaland travel guide, Nagamese phrases"
+	},
+	{
+		"code": "ilo",
+		"language": "Ilocano",
+		"text": "Agyamanak",
+		"dir": "ltr",
+		"source": "Wiktionary 'thank you' translations; our FHB John 11:41"
+	},
+	{
+		"code": "tw",
+		"language": "Akuapem Twi",
+		"text": "Meda wo ase",
+		"dir": "ltr",
+		"source": "our FHB John 11:41; Wiktionary 'thank you' translations (Akan)"
+	},
+	{
+		"code": "hil",
+		"language": "Hiligaynon",
+		"text": "Salamat",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "sd",
+		"language": "Sindhi",
+		"text": "مهرباني",
+		"dir": "rtl",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "rn",
+		"language": "Kirundi",
+		"text": "Murakoze",
+		"dir": "ltr",
+		"source": "Wikivoyage Kirundi phrasebook; Wiktionary 'thank you' translations (Rwanda-Rundi: urakoze)"
+	},
+	{
+		"code": "jv",
+		"language": "Javanese",
+		"text": "Matur nuwun",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Omniglot 'thank you' list"
+	},
+	{
+		"code": "nri",
+		"language": "Chokri Naga",
+		"text": "Meza",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB Romans 16:4 ('meza')"
+	},
+	{
+		"code": "mr",
+		"language": "Marathi",
+		"text": "धन्यवाद",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "seh",
+		"language": "Sena",
+		"text": "Ndisakutendani",
+		"dir": "ltr",
+		"source": "our FHB John 11:41 ('ndisakutendani', I thank you); our FHB Luke 18:11"
+	},
+	{
+		"code": "ms",
+		"language": "Malay",
+		"text": "Terima kasih",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "ny",
+		"language": "Chichewa",
+		"text": "Zikomo",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); Wiktionary 'thank you' translations; Omniglot 'thank you' list"
+	},
+	{
+		"code": "yaf",
+		"language": "Yaka",
+		"text": "Matondu",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB 1 Corinthians 15:57 ('matondu kwena Tata wetu')"
+	},
+	{
+		"code": "pcm",
+		"language": "Nigerian Pidgin",
+		"text": "Thank you",
+		"dir": "ltr",
+		"source": "our FHB reader interface (thankYou); our FHB John 11:41"
+	}
+]

@@ -1,0 +1,54 @@
+{
+	"pronoun": "he",
+	"answer": "Cory Asbury is an American worship leader and songwriter from North Carolina, known for \"Reckless Love\" and for years of church ministry in Kansas City, Colorado Springs and Kalamazoo. \"The Father's House\" describes our Father's home as a place where failure is not final and burdens can be put down.",
+	"quote": {
+		"text": "When you come into the Father’s house, everything you’re going through—anxiety, fear, shame—has to stop at the door because you come into peace. In one moment all of that can go, and the peace that has been in His heart since eternity can transform you forever.",
+		"context": "in a January 2020 interview with Bethel Music",
+		"sourceLabel": "Bethel Music interview with Cory Asbury (archived)",
+		"sourceUrl": "https://web.archive.org/web/20210114050637/https://bethelmusic.com/blog/an-interview-with-cory-asbury-why-he-took-a-year-off/"
+	},
+	"names": "The song names Him by where He lives: \"the Father's house.\" A house has a door, a room and someone at home, and here the someone is our Father. In Luke 15 the father clothes his son and sets a feast before the boy can earn anything. In 1 Samuel 16 our Father looks past what people see. In Matthew 11 Jesus tells tired people to come. Put side by side, the three passages describe the same home: we are known there, we are wanted there, and we can rest.",
+	"moreLines": [
+		{
+			"song": "The Prodigal Song",
+			"lines": ["Father, I miss You", "My heart is ready now"],
+			"credit": "Cory Asbury, Ran Jackson and Ricky Jackson. © 2019 Bethel Music Publishing, Cory Asbury Publishing, Richmond Park Publishing and Heavenly Junkie Music",
+			"sourceUrl": "https://bethelmusic.com/resources/to-love-a-fool/the-prodigal-song"
+		},
+		{
+			"song": "Unraveling",
+			"lines": ["In the unraveling", "Father, unravel me"],
+			"credit": "Cory Asbury. © 2020 Bethel Music Publishing and Cory Asbury Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/to-love-a-fool/unraveling"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/e1f9bfc6f490f185f970b71a7ffb1617c4502cc5-1024x683.jpg",
+			"alt": "A younger Cory Asbury laughing on stage with a guitar",
+			"credit": "Sarah Asaro, via Flickr",
+			"creditUrl": "https://www.flickr.com/photos/131983162@N03/43885335175/",
+			"sourceUrl": "https://www.flickr.com/photos/131983162@N03/43885335175/",
+			"caption": "Cory Asbury laughing on stage",
+			"origin": "https://live.staticflickr.com/1868/43885335175_bf7a624a28_b.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/b5540e6ac24d8c474ea3d83ca2ad89d322bb7c89-1024x683.jpg",
+			"alt": "Cory Asbury in a denim shirt smiling at a microphone with an acoustic guitar",
+			"credit": "Shutter 16 Magazine, via Flickr",
+			"creditUrl": "https://www.flickr.com/photos/shutter16mag/52517263917/",
+			"sourceUrl": "https://www.flickr.com/photos/shutter16mag/52517263917/",
+			"caption": "Cory Asbury in concert",
+			"origin": "https://live.staticflickr.com/65535/52517263917_1e17e7cdf0_b.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/b95abe9adb21dd18d387b46249aa68e5eff15f14-1024x683.jpg",
+			"alt": "Cory Asbury in a cap and plaid shirt, singing at a microphone with a guitar, seen from the side",
+			"credit": "Southern Adventist University, via Flickr",
+			"creditUrl": "https://www.flickr.com/photos/southernu/52700936470/",
+			"sourceUrl": "https://www.flickr.com/photos/southernu/52700936470/",
+			"caption": "Cory Asbury singing at Southern Adventist University’s Ignite Live",
+			"origin": "https://live.staticflickr.com/65535/52700936470_4d8dc371a5_b.jpg"
+		}
+	]
+}

@@ -1,0 +1,44 @@
+{
+	"pronoun": "he",
+	"answer": "Brian Johnson is a worship pastor at Bethel Church in Redding, California, and a co-founder of Bethel Music. \"Goodness of God,\" written with Jenn Johnson, Ed Cash, Jason Ingram and Ben Fielding, looks back over a whole life and finds a Father who was faithful in every part of it.",
+	"quote": {
+		"text": "Write about what you want people to believe about God and believe about themselves. Write about truths that pull people into who they are and who they can be because of God’s goodness.",
+		"context": "on writing worship songs, in an interview with David Santistevan",
+		"sourceLabel": "Beyond Sunday Worship: Interview With Brian Johnson (Bethel Music)",
+		"sourceUrl": "https://davidsantistevan.com/bethel-music"
+	},
+	"names": "The song says it has known Him as a father, and \"known\" is the word to notice. This is a Father met over a lifetime, through the fire and in the dark, and the next line calls Him a friend. Psalm 71 is the prayer of someone our Father has taught from youth. In Psalm 23 His goodness comes after us and keeps coming. In Isaiah 46 He makes the promise Himself: He made us, and He will still be carrying us when our hair is gray.",
+	"moreLines": [
+		{
+			"song": "No Longer Slaves",
+			"lines": ["I'm no longer a slave to fear", "I am a child of God"],
+			"credit": "Jonathan David Helser, Brian Johnson and Joel Case. © 2014 Bethel Music Publishing",
+			"sourceUrl": "https://bethelmusic.com/resources/peace/no-longer-slaves"
+		},
+		{
+			"song": "Elohim",
+			"lines": ["You’re the Father, Son, and the Holy Ghost", "There’s no end to who You are"],
+			"credit": "Gable Price, Noah Paul Harrison and Brian Johnson, © 2022",
+			"sourceUrl": "https://bethelmusic.com/resources/bethel-music-songs-for-easter/elohim-live-from-church"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/02aa10dce83c43d1a690fd017f0a415deb3137a6-2880x4800.webp",
+			"alt": "Brian Johnson looking down while playing an acoustic guitar under white stage lights",
+			"credit": "Bethel Music",
+			"creditUrl": "https://bethelmusic.com/roster/brian-johnson",
+			"sourceUrl": "https://bethelmusic.com/roster/brian-johnson",
+			"origin": "https://banners.bethelmusic.com/heroes/_homeHeroBannerLarge/98980/Untitled-2-04.webp"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/7a69c1b183623b759c54de38d36b44ebe16a900f-1024x683.jpg",
+			"alt": "Brian Johnson playing guitar in a checked shirt while Jenn Johnson lifts both hands",
+			"credit": "Simon Bray",
+			"creditUrl": "https://www.flickr.com/photos/simonbray/",
+			"sourceUrl": "https://www.flickr.com/photos/simonbray/7166710475/",
+			"caption": "Brian and Jenn Johnson leading worship in Manchester, England, May 2012",
+			"origin": "https://live.staticflickr.com/7211/7166710475_63b653f073_b.jpg"
+		}
+	]
+}

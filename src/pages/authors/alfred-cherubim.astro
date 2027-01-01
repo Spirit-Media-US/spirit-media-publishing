@@ -169,7 +169,7 @@ const newTab = { target: '_blank', rel: 'noopener' };
 const year = (d: string) => String(d).slice(0, 4);
 ---
 
-<Layout title={title} description={description} ogImage={headshot?.src}>
+<Layout title={title} description={description} ogImage={headshot?.src} ogImageWidth={headshot?.w} ogImageHeight={headshot?.h} ogImageAlt={`Pastor ${NAME}`}>
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify(personLd)} />
 		<script type="application/ld+json" set:html={JSON.stringify(booksLd)} />

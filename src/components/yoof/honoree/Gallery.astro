@@ -1,0 +1,61 @@
+---
+// Photos of the honoree at work, uncropped, each with its own credit linked to its source; then official embeds (Getty /
+// social) through the owner's own player, credit as the embed prints it. Never above real size.
+import { pixels, sized, sizedSet } from './art.mjs';
+import Credit from './Credit.astro';
+
+const { heading, photos = [], embeds = [] } = Astro.props;
+const MAX_H = 440;
+const pics = photos.map((p) => ({ p, ...pixels(p.src) })).map((x) => ({ ...x, ar: x.w / x.h }));
+const sum = (r) => r.reduce((n, x) => n + x.ar, 0);
+// Rows of equal height, in the file's order: of all ways to cut the list into one or two rows, the one whose rows are most alike.
+const cuts =
+	pics.length > 3 || (pics.length === 3 && sum(pics) > 4.6)
+		? pics.slice(1).map((_, i) => [pics.slice(0, i + 1), pics.slice(i + 1)])
+		: [[pics]];
+const rows = cuts
+	.sort(
+		(a, b) => Math.abs(sum(a[0]) - sum(a[1] ?? a[0])) - Math.abs(sum(b[0]) - sum(b[1] ?? b[0])),
+	)[0]
+	.filter((r) => r.length);
+const rowW = (r) =>
+	Math.round(sum(r) * Math.min(MAX_H, ...r.map((x) => x.h)) + (r.length - 1) * 24);
+const social = embeds.filter((e) => !('youtubeId' in e));
+---
+
+<section class="yf-night yf-sec">
+	<h2 class="yf-h">{heading}</h2>
+	{rows.map((r) => (
+		<div class="row" style={`max-width:${rowW(r)}px`}>
+			{r.map(({ p, w, h, ar }) => (
+				<figure style={`--ar:${ar.toFixed(3)};--pw:${w}px`}>
+					<img src={sized(p.src, 1600)} srcset={sizedSet(p.src, 1600)} sizes={`(min-width: 768px) ${Math.round(Math.min(MAX_H, h) * ar)}px, calc(100vw - 3rem)`} alt={p.alt} width={w} height={h} loading="lazy" />
+					<figcaption class="yf-cap">{p.caption && <strong>{p.caption}</strong>}<Credit photo={p} /></figcaption>
+				</figure>
+			))}
+		</div>
+	))}
+	{social.length > 0 && (
+		<div class="embeds">
+			{social.map((e) => (
+				<figure>
+					<div class="embed" data-provider={e.provider} aria-label={e.title} set:html={e.html} />
+					{e.caption && <figcaption class="yf-cap">{e.caption}</figcaption>}
+				</figure>
+			))}
+		</div>
+	)}
+</section>
+
+<style>
+	h2 { text-align: center; margin-bottom: 2.5rem; }
+	.row { margin-inline: auto; display: grid; gap: 2rem; }
+	.row + .row, .row + .embeds { margin-top: 2rem; }
+	.row > figure { max-width: var(--pw); }
+	img { display: block; width: 100%; height: auto; border-radius: 0.5rem; }
+	.embeds { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 1.5rem; max-width: 80rem; margin-inline: auto; }
+	.embeds > figure { flex: 1 1 340px; max-width: 594px; }
+	.embeds > figure figcaption { text-align: center; }
+	.embed { display: flex; justify-content: center; }
+	@media (min-width: 768px) { .row { display: flex; gap: 24px; } .row > figure { flex: var(--ar) 1 0; min-width: 0; } }
+</style>

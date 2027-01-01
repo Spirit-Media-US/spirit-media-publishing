@@ -14,7 +14,7 @@ const rawTeamMembers = await sanityClient.fetch(`
 // Fetch hero image and Kevin & Shelly image from siteSettings
 let aboutHeroImage: string | undefined;
 let aboutHeroImageAlt =
-	'A collage of books published by Spirit Media authors across multiple nations';
+	'A collage of books published by Spirit Media Publishing authors across multiple nations';
 let kevinShellyImage: string | undefined;
 let kevinShellyImageAlt = 'Kevin and Shelly White';
 
@@ -151,19 +151,18 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 <Layout
 	title="About Spirit Media Publishing | Kevin & Shelly White"
 	description="Spirit Media Publishing is a global Christian publishing and marketing company, co-founded and led by Kevin and Shelly White. Home of the Father's Heart Bible."
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/02e9961fbe45d2e8dfc63a772f73719af79693f0-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head-early">
 		<link rel="preload" as="image" type="image/webp" href={sizedUrl(aboutHeroImage, 720, 0.91)} imagesrcset={heroSrcset(aboutHeroImage)} imagesizes={HERO_SIZES} fetchpriority="high" />
 	</Fragment>
 	<Fragment slot="head">
-		<meta name="keywords" content="Spirit Media Publishing, about Spirit Media, Christian publishing company, Kevin White publisher, Kingdom Messenger publishing, Christian book publisher, faith-based publishing company, global Christian publisher" />
+		<meta name="keywords" content="Spirit Media Publishing, Christian publishing company, Kevin White publisher, Christian book publisher, faith-based publishing company, global Christian publisher" />
 		<script type="application/ld+json" set:html={JSON.stringify({
 			"@context": "https://schema.org",
 			"@type": "AboutPage",
 			"name": "About Spirit Media Publishing",
 			"url": "https://spiritmediapublishing.com/about/",
-			"description": "Spirit Media Publishing is a global Christian publishing and marketing company empowering Kingdom Messengers to share their message in all nations.",
+			"description": "Spirit Media Publishing is a global Christian publishing and marketing company that helps authors, ministry leaders and marketplace leaders share their message in all nations.",
 			"publisher": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
 			"mainEntity": { "@id": "https://kevinandshelly.com/#person" }
 		})}></script>
@@ -181,7 +180,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 			"@id": "https://kevinandshelly.com/#person",
 			"name": "Kevin White",
 			"jobTitle": "Founder & CEO, Spirit Media Publishing",
-			"description": "Kevin White is the founder of Spirit Media Publishing, a global Christian publishing and marketing company. He has helped Kingdom Messengers across the nations bring their books, podcasts, and ministries to market.",
+			"description": "Kevin White is the founder of Spirit Media Publishing, a global Christian publishing and marketing company. He has helped authors and ministry leaders across the nations bring their books, podcasts, and ministries to market.",
 			"image": "https://cdn.sanity.io/images/pmowd8uo/production/3dc19194b19b5c804633ad324a893237ab692da5-1583x2048.png?w=400&h=400&fit=crop&fm=webp&q=85",
 			"worksFor": { "@type": "Organization", "@id": "https://spiritmediapublishing.com/#organization", "name": "Spirit Media Publishing", "url": "https://spiritmediapublishing.com" },
 			"url": "https://kevinandshelly.com/story/",
@@ -224,22 +223,22 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 						</h1>
 						<div class="mt-8 w-12 h-1 bg-red rounded-full"></div>
 						<p class="mt-8 type-body-lg text-stone-700">
-							Spirit Media exists because the Good News was never meant to stop at borders. Too often,
+							Spirit Media Publishing exists because the Good News was never meant to stop at borders. Too often,
 							vision in publishing has been small, limited to markets instead of nations. But our
 							Heavenly Father is worthy of His story bearing fruit in all nations of the earth. We
 							exist to remove the barriers — the complexity, the cost, the confusion — and to equip
-							Kingdom Messengers with the publishing and marketing solutions they need to multiply
+							authors and ministry leaders with the publishing and marketing solutions they need to multiply
 							Kingdom impact and generational inheritance.
 						</p>
 						<p class="mt-5 type-body-lg text-stone-700">
 							What began as holy frustration became a global mandate. We are here to build sustainable
 							Kingdom movements, amplify our Father's heart, and see His whisper reach every tribe,
 							tongue, and nation. If you carry a message of your own, you are welcome to
-							<a href="/join/" class="text-red underline">join the free Spirit Media Network</a>.
+							<a href="/join/" class="text-red underline">join the free Spirit Media Publishing Network</a>.
 						</p>
 						<div class="mt-8 flex gap-4 flex-wrap">
 							<a href="/contact/" class="inline-block bg-red text-white font-semibold px-6 py-3 rounded-md hover:bg-red-deep transition-colors text-sm">Partner with Us →</a>
-							<a href="/publishing/" class="inline-block border border-stone-400 text-ink-soft font-semibold px-6 py-3 rounded-md hover:bg-stone-100 transition-colors text-sm">Our Services →</a>
+							<a href="/publish-your-new-book/" class="inline-block border border-stone-400 text-ink-soft font-semibold px-6 py-3 rounded-md hover:bg-stone-100 transition-colors text-sm">Our Services →</a>
 						</div>
 					</div>
 					<div class="flex items-start justify-center order-first lg:order-last lg:sticky lg:top-28" data-animate="zoom-in">
@@ -280,12 +279,13 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 							<p class="type-body-lg text-stone-700 mb-4">
 								<a href="/kevin/" class="text-red underline">Kevin White</a> is an author, speaker, and marketplace pastor with decades of experience
 								planting churches, leading nonprofits, starting companies, and developing leaders
-								worldwide. Together with his wife, Shelly, he co-founded and leads Spirit Media
+								worldwide. Together with his wife, Shelly, he co-founded and leads Spirit Media Publishing
 								and Father's Heart Bible™.
 							</p>
 							<p class="type-body-lg text-stone-700 mb-8">
 								As partners in both marriage and mission for nearly forty years, they are committed to
-								empowering Kingdom Messengers. They live in North Carolina with their family.
+								carrying our Father's message to the nations through His beloved sons and daughters around
+								the world. They live in North Carolina with their family.
 								<a href="https://kevinandshelly.com/story/" class="text-red underline">Read our story</a>.
 							</p>
 							<div class="flex gap-3 flex-wrap">
@@ -308,17 +308,17 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 				<h2 class="type-section-heading text-ink-soft mb-6">Kevin White: Credentials at a Glance</h2>
 				<dl class="grid grid-cols-1 sm:grid-cols-[11rem_1fr] gap-x-6 gap-y-4 type-body-lg text-stone-700">
 					<dt class="font-semibold text-ink-soft">Role</dt>
-					<dd>Founder &amp; CEO of Spirit Media Publishing. Author, speaker, and marketplace pastor who co-founded and leads Spirit Media and Father's Heart Bible™ with his wife, Shelly.</dd>
+					<dd>Founder &amp; CEO of Spirit Media Publishing. Author, speaker, and marketplace pastor who co-founded and leads Spirit Media Publishing and Father's Heart Bible™ with his wife, Shelly.</dd>
 					<dt class="font-semibold text-ink-soft">Experience</dt>
 					<dd>40+ years of leadership: planting churches, leading nonprofits, starting companies, and developing leaders worldwide.</dd>
 					<dt class="font-semibold text-ink-soft">Publishing</dt>
 					<dd><a href="/bookstore/" class="text-red hover:underline">{TITLES_CLAIM} titles</a> published across {BOOKS_CLAIM} books (see the <a href="/portfolio/" class="text-red hover:underline">portfolio</a>), in paperback, hardback, digital, and audiobook formats, with {COUNTRIES_REACHED} countries reached and a mission to all nations.</dd>
 					<dt class="font-semibold text-ink-soft">Organizations</dt>
-					<dd>Spirit Media Publishing is the publishing imprint of Spirit Media Inc. Our press releases and video features are in the <a href="/media-center/" class="text-red underline">Media Center</a>.</dd>
+					<dd>Spirit Media Publishing is the publishing imprint of Spirit Media Inc. See our books in the <a href="/bookstore/" class="text-red underline">bookstore</a>.</dd>
 					<dt class="font-semibold text-ink-soft">Father's Heart Bible™</dt>
 					<dd>Father's Heart Bible™ in Divine Voice™ Color is a complete Bible translation that reveals God as our Father. See the <a href="/fathers-heart-bible/" class="text-red underline">Father's Heart Bible page</a>.</dd>
 					<dt class="font-semibold text-ink-soft">Free book</dt>
-					<dd>Father's Heart → Beloved Identity, a compact book from Spirit Media (<a href="/free-book/" class="text-red underline">get your free copy</a>).</dd>
+					<dd>Father's Heart → Beloved Identity, a compact book from Spirit Media Publishing (<a href="/free-book/" class="text-red underline">get your free copy</a>).</dd>
 					<dt class="font-semibold text-ink-soft">Elsewhere</dt>
 					<dd>
 						<a href="https://www.linkedin.com/in/kevinwhiteus/" rel="me noopener" class="text-red underline">LinkedIn</a> ·
@@ -341,7 +341,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 						</div>
 						<!-- Right: free book offer -->
 						<div class="p-10 lg:p-12 flex flex-col justify-center bg-stone-700" data-animate="slide-right">
-							<p class="text-base font-semibold uppercase tracking-widest text-red mb-3">FREE BOOK from Spirit Media</p>
+							<p class="text-base font-semibold uppercase tracking-widest text-red mb-3">FREE BOOK from Spirit Media Publishing</p>
 							<h3 class="font-serif text-3xl font-bold text-white mb-6">
 								Father's Heart<br /><span class="text-red-soft">→ Beloved Identity</span>
 							</h3>
@@ -380,7 +380,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 						</div>
 						<p class="text-base font-semibold uppercase tracking-widest text-red mb-2">Our Mission</p>
 						<p class="type-body-lg text-stone-700">
-							We walk with Kingdom Messengers from restoration to proclamation. Empowering them
+							We walk with authors and ministry leaders from restoration to proclamation, empowering them
 							from <span class="text-red font-semibold">heart → message → movement.</span>
 						</p>
 					</div>
@@ -506,7 +506,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 					<p class="type-body-lg text-stone-600 mt-1">We'd love to walk with you from heart to movement.</p>
 				</div>
 				<div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
-					<a href="/publishing/" class="inline-block bg-red text-white font-semibold px-6 py-3 rounded-md hover:bg-red-deep transition-colors text-sm whitespace-nowrap">Publishing Services →</a>
+					<a href="/publish-your-new-book/" class="inline-block bg-red text-white font-semibold px-6 py-3 rounded-md hover:bg-red-deep transition-colors text-sm whitespace-nowrap">Publishing Services →</a>
 					<a href="/marketing/" class="inline-block border border-stone-400 text-ink-soft font-semibold px-6 py-3 rounded-md hover:bg-stone-200 transition-colors text-sm whitespace-nowrap">Marketing Services →</a>
 				</div>
 			</div>
@@ -565,10 +565,10 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 		<!-- WHY PARTNER -->
 		<section class="bg-red py-12 lg:py-20 px-6 lg:px-8">
 			<div class="max-w-3xl mx-auto text-center">
-				<h2 class="font-serif text-3xl font-bold text-ink-soft mb-6" data-animate="fade-up">Why Partner with Spirit Media?</h2>
+				<h2 class="font-serif text-3xl font-bold text-ink-soft mb-6" data-animate="fade-up">Why Partner with Spirit Media Publishing?</h2>
 				<p class="text-red-100 type-body-lg mb-8" data-animate="fade-up" data-delay="1">
 					Our Father's Heart is for relationships not just results. He offers significance not
-					just success. Let Spirit Media be your long-term publishing partner to prioritize our
+					just success. Let Spirit Media Publishing be your long-term publishing partner to prioritize our
 					Father's heart → message → movement IN you while leaving His Work THROUGH you in
 					His hands.
 				</p>
@@ -606,7 +606,7 @@ const teamMembers = (rawTeamMembers.length > 0 ? rawTeamMembers : FALLBACK_TEAM)
 			<!-- Header -->
 			<div class="bg-stone-700 px-6 py-5 flex items-start justify-between">
 				<div>
-					<p class="text-xs font-semibold uppercase tracking-widest text-red-soft mb-1">FREE BOOK from Spirit Media</p>
+					<p class="text-xs font-semibold uppercase tracking-widest text-red-soft mb-1">FREE BOOK from Spirit Media Publishing</p>
 					<h3 class="font-serif text-xl font-bold text-white">Father's Heart → Beloved Identity</h3>
 				</div>
 				<button

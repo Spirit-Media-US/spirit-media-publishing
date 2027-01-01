@@ -1,0 +1,60 @@
+---
+// How it works (Kevin notes 141 and 144): straight under the examples and languages, flowing down into the start form.
+interface Props {
+	steps: { n: string; t: string; d: string }[];
+}
+const { steps } = Astro.props;
+// One drawing per step, in order: account, quote, sign, pay, upload, published.
+const icons = [
+	'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7.5 8.5a7.5 7.5 0 0 1 15 0',
+	'M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z',
+	'm4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Zm10 0h6',
+	'M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9ZM3 10.5h18M7 14.5h3',
+	'M12 16V4m0 0 4 4m-4-4L8 8M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+	'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z',
+];
+---
+
+<section id="how-it-works" class="ts scroll-mt-24">
+	<div class="mx-auto max-w-6xl">
+		<div class="text-center">
+			<p class="eyebrow eyebrow-red mb-3">The Process</p>
+			<h2 class="ts-h">How it works</h2>
+		</div>
+		<ol class="ts-grid">
+			{steps.map((s, i) => (
+				<li class="ts-c">
+					<div class="ts-top">
+						<span class="ts-n">{s.n}</span>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[i]} /></svg>
+					</div>
+					<h3>{s.t}</h3>
+					<p>{s.d}</p>
+				</li>
+			))}
+		</ol>
+		<a href="#checkout" class="ts-go"><span>Begin right here</span><svg class="btn-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m0 0 7-7m-7 7-7-7" /></svg></a>
+	</div>
+</section>
+
+<style>
+	.ts { background:var(--color-stone-100); padding:4rem 1rem 1.5rem; }
+	@media (min-width:640px) { .ts { padding-inline:1.5rem; } }
+	@media (min-width:1024px) { .ts { padding:5.5rem 2rem 2rem; } }
+	.ts-h { font-family:var(--font-display); font-weight:700; font-size:clamp(2.4rem,6vw,4rem); line-height:1.05; color:var(--color-ink-soft); }
+	.ts-grid { display:grid; gap:1.1rem; margin-top:2.5rem; }
+	@media (min-width:640px) { .ts-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+	@media (min-width:1024px) { .ts-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; } }
+	.ts-c { overflow:hidden; border-radius:1.25rem; background:#fff; border:1px solid var(--color-stone-200); box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); padding-bottom:1.5rem; transition:transform .25s; }
+	.ts-c:hover { transform:translateY(-3px); }
+	.ts-top { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 1.4rem 0; color:var(--color-stone-600); }
+	.ts-n { font-variant-numeric:lining-nums; font-family:var(--font-display); font-size:4.4rem; font-weight:700; line-height:1; color:#8a6116; }
+	.ts-top svg { width:2.4rem; height:2.4rem; stroke-width:1.5; }
+	.ts-c h3 { font-variant-numeric:lining-nums; margin:.9rem 1.4rem .35rem; font-size:1.2rem; font-weight:700; color:var(--color-ink-soft); }
+	.ts-c p { margin:0 1.4rem; color:var(--color-stone-700); line-height:1.55; }
+	.ts-go { display:flex; flex-direction:column; align-items:center; gap:.5rem; width:max-content; margin:2.5rem auto 0; font-family:var(--font-display); font-size:1.4rem; font-weight:700; color:var(--color-ink-soft); }
+	.ts-go svg { width:2.75rem; height:2.75rem; padding:.55rem; border-radius:9999px; transition:background-color .2s, color .2s; animation:tsNod 2.2s ease-in-out infinite; }
+	.ts-go:hover svg, .ts-go:focus-visible svg { background:var(--color-red); color:#fff; }
+	@keyframes tsNod { 50% { transform:translateY(7px); } }
+	@media (prefers-reduced-motion: reduce) { .ts-go svg { animation:none; } .ts-c { transition:none; } }
+</style>

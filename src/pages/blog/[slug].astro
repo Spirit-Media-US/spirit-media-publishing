@@ -4,6 +4,7 @@ import FaqSection from '../../components/FaqSection.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
 import ShareBar from '../../components/ShareBar.astro';
 import Layout from '../../layouts/Layout.astro';
+import { shownTags } from '../../lib/blog-tags';
 import { previewClient, sanityClient, urlFor } from '../../lib/sanity.ts';
 import { destHtml, newTabHtml, sisterHost } from '../../lib/xsite';
 
@@ -142,10 +143,14 @@ const heroImage = post.heroImage
 	? urlFor(post.heroImage).width(1200).format('webp').url()
 	: '/blog-default.jpg';
 // 3ce: 640w for phones + the existing 1200w, preloaded with fetchpriority=high (LCP element).
+// the share image: a true 1200x630 JPG (some share previews do not show WebP)
+const shareImage = post.heroImage
+	? urlFor(post.heroImage).width(1200).height(630).fit('crop').format('jpg').quality(85).url()
+	: undefined;
 const heroImage640 = post.heroImage ? urlFor(post.heroImage).width(640).format('webp').url() : '';
 const heroSrcset = post.heroImage ? `${heroImage640} 640w, ${heroImage} 1200w` : undefined;
 const author = post.author || 'Kevin White';
-const tags = post.tags || [];
+const tags = shownTags(post.tags);
 
 const bodyHtml = renderPortableText(post.body);
 
@@ -220,7 +225,8 @@ const jsonLd = [blogPostingSchema, breadcrumbSchema].filter(Boolean);
 <Layout
   title={post.seoTitle || `${post.title} | Spirit Media Publishing Blog`}
   description={post.seoDescription || post.excerpt || 'Read this article on the Spirit Media Publishing blog'}
-  ogImage={heroImage}
+  ogImage={shareImage}
+  ogImageAlt={post.heroImage?.alt}
   robots={postRobots}
   ogType="article"
 >
@@ -292,6 +298,6 @@ const jsonLd = [blogPostingSchema, breadcrumbSchema].filter(Boolean);
     <ShareBar title={post.title} url={`https://spiritmediapublishing.com/blog/${post.slug.current}`} />
 
     <!-- RELATED POSTS -->
-    <RelatedPosts currentSlug={`/blog/${post.slug.current}`} currentTags={tags} />
+    <RelatedPosts currentSlug={`/blog/${post.slug.current}`} currentTags={post.tags || []} />
   </main>
 </Layout>

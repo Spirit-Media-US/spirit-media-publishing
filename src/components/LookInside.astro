@@ -1,4 +1,10 @@
 ---
+// 2027-01-01: the INLINE viewer with auto-flip (`inline`, `start`, `autoflip`, `href`) is taken over unchanged from
+// georgeandrandi.com src/components/LookInside.astro (Kevin L5469, L5519, L5520 "the autoflip feature"), for the examples on
+// /publish-your-childrens-book/ (note 281). One addition: `lazy`, because that page has several viewers below the fold.
+// The popup path is unchanged for every other caller.
+// 2027-01-01 (Kevin notes 282 + 283): `enlarge` = a click on an inline book, or its Enlarge button, opens the SAME popup
+// at the page now showing. `cover` = a book without sample pages stands as one page, its cover, and enlarges the same way.
 // LookInside.astro — a "Look inside" for one book. COPY of FHB src/components/LookInside.astro (Kevin 2026-11-14:
 // SMP book pages must work exactly like FHB's); only the asset base, data file and manifest path differ. Keep in step.
 //
@@ -43,6 +49,20 @@ interface Props {
 	 * you can see rendered in full elsewhere on the same page.
 	 */
 	reuse?: boolean;
+	/** Render the flip viewer INLINE in the page (no modal, no trigger). One per slug per page. */
+	inline?: boolean;
+	/** inline only: manifest file name of the page to open on (e.g. 'p008.webp'); its spread pairing is kept. */
+	start?: string;
+	/** inline only: auto-flip every N ms (ping-pong) until the reader touches it; 0 = off. Kevin 2026-12-22. */
+	autoflip?: number;
+	/** inline only: the first pages load when the viewer comes near the screen, not with the page. */
+	lazy?: boolean;
+	/** inline only: a click on the book, or the Enlarge button, opens the popup viewer at the page now showing. */
+	enlarge?: boolean;
+	/** inline only, for a slug without sample pages: its cover is the one page. */
+	cover?: { src: string; w: number; h: number };
+	/** Render the trigger as a link to this anchor (the inline viewer's id) instead of opening a popup. */
+	href?: string;
 }
 const {
 	slug,
@@ -51,6 +71,13 @@ const {
 	size = 'md',
 	label = 'Look inside',
 	reuse = false,
+	inline = false,
+	start,
+	autoflip = 0,
+	lazy = false,
+	enlarge = false,
+	cover,
+	href,
 } = Astro.props;
 
 const ASSETS = 'https://assets.spiritmediapublishing.com/spirit-media-publishing/lookinside';
@@ -64,8 +91,10 @@ const entry = (
 // .li-stage[data-rtl] below) so page 1 opens on the left, the earlier page of each spread sits
 // on the right, and a forward turn lifts the left leaf toward the right.
 const rtl = entry?.rtl === true;
-const pages: Page[] = entry?.pages ?? [];
+const pages: Page[] =
+	entry?.pages ?? (cover ? [{ file: 'cover', label: 'Cover', w: cover.w, h: cover.h }] : []);
 const total = pages.length;
+const one = !entry && !!cover;
 
 // A rebuilt sample goes to a NEW prefix and the manifest names it here, because the new
 // pages reuse the old FILENAMES with different content — overwriting in place would serve
@@ -78,6 +107,23 @@ const dir = entry?.dir ?? slug;
 // box is always reserved at the right shape and nothing shifts as images land.
 const pw = pages[0]?.w ?? 928;
 const ph = pages[0]?.h ?? 1400;
+
+// INLINE: the manifest is embedded (one instance, ~2KB) so the arrows work with no fetch, and the start spread is
+// server-rendered with real src (eager) so it paints before any script runs. Same src rule as lookinside-data/[slug].json.ts.
+const base = (entry as { base?: string } | undefined)?.base ?? ASSETS;
+const items = pages.map((p, i) => ({
+	src: one && cover ? cover.src : `${base}/${dir}/${p.file}`,
+	label: p.label,
+	w: p.w,
+	h: p.h,
+	n: i + 1,
+}));
+const startIdx = Math.max(0, start ? pages.findIndex((p) => p.file === start) : 0);
+// The desktop spread that holds startIdx, built exactly as buildViews() does: [null,0], [1,2], [3,4] ...
+const sL = startIdx === 0 ? null : startIdx % 2 === 1 ? startIdx : startIdx - 1;
+const sR = startIdx === 0 ? 0 : sL! + 1 < total ? sL! + 1 : null;
+const alt = (i: number) =>
+	one ? `${title} book cover` : `${pages[i].label} — sample page ${i + 1} of ${total}`;
 
 // Page sizing subtracts the viewer's own chrome (the dialog's margin plus its
 // bar) from the viewport, so a page — or a spread — lands whole without anyone
@@ -101,8 +147,59 @@ const ph = pages[0]?.h ?? 1400;
 		</button>
 	</div>
 )}
+{/* LINK form: a trigger that scrolls to the inline viewer for this slug (the script focuses it on arrival). */}
+{total > 0 && !reuse && href && (
+	<div class={`lookinside li-${variant} li-size-${size}`}>
+		<a class="li-trigger" href={href} data-li-goto={slug}>
+			{variant === 'button' && (
+				<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M12 6.5C10.5 5.2 8.6 4.5 6.5 4.5H3v14h3.5c2.1 0 4 .7 5.5 2 1.5-1.3 3.4-2 5.5-2H21v-14h-3.5c-2.1 0-4 .7-5.5 2Z" />
+					<path d="M12 6.5v14" />
+				</svg>
+			)}
+			<span>{label}</span>
+		</a>
+	</div>
+)}
+{/* INLINE form (Kevin L5469): the flip viewer itself, in the page. Arrows sit BESIDE the book (below it on a phone),
+    the start spread is server-rendered, and the rest of the pages load only as the reader turns toward them. */}
+{total > 0 && !reuse && !href && inline && (
+	<div class="lookinside li-inline" data-lookinside data-li-inline data-li-enlarges={enlarge ? '' : undefined} data-li-one={one ? '' : undefined} data-li-slug={slug} data-total={total} data-count={entry?.count ?? total} data-title={title} data-pw={pw} data-ph={ph} data-rtl={rtl ? 'true' : undefined} data-li-start={startIdx} data-li-auto={autoflip > 0 ? autoflip : undefined} data-li-pages={JSON.stringify(items)} style={`--pw: ${pw}; --pw2: ${pw * 2}; --ph: ${ph};`}>
+		<div class="li-iwrap">
+			<button type="button" class="li-turn li-turn-prev" data-li-prev aria-label="Previous pages" disabled={sL == null || sL <= 0}>
+				<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-8 7 8 7"></path></svg>
+			</button>
+			<div class="li-stage" data-li-stage tabindex="0" role="group" aria-roledescription="book viewer" aria-label={one ? `Cover of ${title}. Press Enter to enlarge.` : `Look inside ${title}. Use the left and right arrow keys to turn the pages.${enlarge ? ' Press Enter to enlarge.' : ''}`} data-rtl={rtl ? 'true' : undefined}>
+				<div class="li-book" data-li-book>
+					<div class="li-slot li-slot-l" data-li-slot-l data-empty={sL == null ? 'true' : undefined}><img src={sL != null ? items[sL].src : undefined} alt={sL != null ? alt(sL) : ''} width={pw} height={ph} draggable="false" loading={lazy ? 'lazy' : undefined} decoding="async" /></div>
+					<div class="li-slot li-slot-r" data-li-slot-r data-empty={sR == null ? 'true' : undefined}><img src={sR != null ? items[sR].src : undefined} alt={sR != null ? alt(sR) : ''} width={pw} height={ph} draggable="false" loading={lazy ? 'lazy' : undefined} decoding="async" /></div>
+					<div class="li-gutter" aria-hidden="true"></div><div class="li-shield" aria-hidden="true"></div>
+				</div>
+			</div>
+			<div class="li-ibar">
+				<p class="li-iread" data-li-readout aria-live="polite">{[sL, sR].filter((i) => i != null).map((i) => pages[i!].label).join(' · ')}</p>
+				{autoflip > 0 && (
+					<button type="button" class="li-auto" data-li-autobtn aria-pressed="false" hidden>
+						<svg class="li-auto-pause" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+						<svg class="li-auto-play" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5l11 7-11 7z" /></svg>
+						<span data-li-autolabel>Pause</span>
+					</button>
+				)}
+				{enlarge && (
+					<button type="button" class="li-auto li-enlarge" data-li-enlarge aria-haspopup="dialog" aria-label={`Enlarge ${title}`}>
+						<svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
+						<span>Enlarge</span>
+					</button>
+				)}
+			</div>
+			<button type="button" class="li-turn li-turn-next" data-li-next aria-label="Next pages" disabled={sR == null || sR >= total - 1}>
+				<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l8 7-8 7"></path></svg>
+			</button>
+		</div>
+	</div>
+)}
 {
-	total > 0 && !reuse && (
+	total > 0 && !reuse && !href && !inline && (
 		<div class={`lookinside li-${variant} li-size-${size}`} data-lookinside data-li-slug={slug} data-total={total} data-count={entry.count} data-title={title} data-pw={pw} data-ph={ph} data-rtl={rtl ? 'true' : undefined}>
 			<button type="button" class="li-trigger" data-li-open aria-haspopup="dialog">
 				{variant === 'button' && (
@@ -376,6 +473,70 @@ const ph = pages[0]?.h ?? 1400;
 		.li-readout { font-size: 0.9rem; }
 	}
 
+	/* ── INLINE (Kevin L5469) ─────────────────────────────────────────────────
+	   The same book, slots, gutter and leaf as the popup; only the frame differs. Sized by the page column
+	   (never the viewport: no vh/dvh), arrows beside the book on desktop and under it on a phone. */
+	a.li-trigger { text-decoration: none; }
+	.li-inline { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+	.li-iwrap {
+		display: grid; align-items: center; column-gap: 1rem; row-gap: 0.75rem;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: 'prev stage next' '. read .';
+	}
+	.li-inline .li-turn-prev { grid-area: prev; }
+	.li-inline .li-turn-next { grid-area: next; }
+	.li-inline .li-stage { grid-area: stage; padding: 0; touch-action: pan-y; border-radius: 4px; }
+	.li-inline .li-stage:focus-visible { outline: 2px solid var(--color-red, #3f3f46); outline-offset: 6px; }
+	.li-inline .li-book {
+		width: 100%; max-width: 920px; margin: 0 auto;
+		background: transparent; box-shadow: none;
+		filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.22));
+	}
+	.li-inline .li-slot[data-empty='true'] { background: transparent; }
+	.li-inline .li-turn {
+		position: static; transform: none;
+		background: #fff; border: 2px solid var(--color-red, #3f3f46); color: var(--color-red, #3f3f46);
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+	}
+	.li-inline .li-turn:hover:not(:disabled) { background: var(--color-red, #3f3f46); color: #fff; }
+	.li-inline .li-turn:focus-visible { outline: 2px solid var(--color-red, #3f3f46); outline-offset: 3px; }
+	.li-inline .li-turn:disabled { opacity: 0.25; box-shadow: none; }
+	.li-ibar { grid-area: read; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: nowrap; min-width: 0; min-height: 34px; }
+	/* One line, always: a long page title ellipsizes instead of wrapping, so turning never changes the bar's height. */
+	.li-ibar .li-iread { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.li-auto { flex: none; }
+	/* Auto-flip pause/play (WCAG 2.2.2). Its slot is always reserved by the bar, so showing it never shifts the book. */
+	.li-auto {
+		display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px;
+		font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; color: var(--color-red, #3f3f46);
+		background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 0.3rem 0.75rem; cursor: pointer;
+	}
+	.li-auto[hidden] { display: none; }
+	.li-auto:focus-visible { outline: 2px solid var(--color-red, #3f3f46); outline-offset: 2px; }
+	.li-auto .li-auto-play { display: none; }
+	.li-auto[aria-pressed='true'] .li-auto-play { display: inline; }
+	.li-auto[aria-pressed='true'] .li-auto-pause { display: none; }
+	.li-iread {
+		margin: 0; text-align: center;
+		font-family: var(--font-sans); font-size: 0.9rem; color: #555; min-height: 1.4em;
+	}
+	@media (max-width: 767px) {
+		.li-iwrap { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'stage stage stage' 'prev read next'; column-gap: 0.6rem; }
+		.li-inline .li-book { width: 100%; max-width: 360px; aspect-ratio: var(--pw) / var(--ph); }
+		.li-inline .li-iread { font-size: 0.85rem; }
+		/* Before the script's first render the server markup holds the desktop pair; a phone shows its LEFT page
+		   (the start page), so there is no flash of the wrong page while the script loads. */
+		.li-inline:not([data-li-live]) .li-slot-l { display: block; left: 0; width: 100%; }
+		.li-inline:not([data-li-live]) .li-slot-r { display: none; }
+	}
+
+	/* ENLARGE (Kevin note 283): the book itself opens the popup. */
+	.li-inline[data-li-enlarges] .li-stage { cursor: zoom-in; }
+	/* ONE PAGE (a cover without sample pages): no spread, nothing to turn, in the page and in the popup. */
+	[data-li-one] .li-book { width: min(100%, calc((100dvh - var(--chrome)) * var(--pw) / var(--ph))); aspect-ratio: var(--pw) / var(--ph); }
+	[data-li-one] .li-slot-l, .li-inline[data-li-one]:not([data-li-live]) .li-slot-l, [data-li-one] .li-gutter, [data-li-one] .li-turn, [data-li-one] .li-modes, [data-li-one] .li-jump { display: none; }
+	[data-li-one] .li-slot-r, .li-inline[data-li-one]:not([data-li-live]) .li-slot-r { display: block; left: 0; width: 100%; }
+
 	/* ── SCROLL ───────────────────────────────────────────────────────────── */
 	.li-scroll {
 		flex: 1 1 auto; min-height: 0;
@@ -436,7 +597,9 @@ const ph = pages[0]?.h ?? 1400;
 		modal.setAttribute('style', `--pw: ${d.pw}; --pw2: ${Number(d.pw) * 2}; --ph: ${d.ph};`);
 		modal.innerHTML = SHELL;
 		const title = d.title || '';
-		modal.querySelector('[data-li-panel]').setAttribute('aria-label', `Look inside \u2014 ${title}`);
+		const one = root.hasAttribute('data-li-one');
+		if (one) modal.setAttribute('data-li-one', '');
+		modal.querySelector('[data-li-panel]').setAttribute('aria-label', `${one ? 'Cover' : 'Look inside'} \u2014 ${title}`);
 		modal.querySelector('.li-title').textContent = title;
 		if (d.rtl === 'true') modal.querySelector('[data-li-stage]').setAttribute('data-rtl', 'true');
 		modal.querySelector('.li-end').textContent = `End of the sample \u2014 ${d.total} of ${d.count} pages shown.`;
@@ -445,7 +608,7 @@ const ph = pages[0]?.h ?? 1400;
 		return modal;
 	}
 
-	document.querySelectorAll('[data-lookinside]').forEach((root) => {
+	const mount = (root) => {
 		if (root.hasAttribute('data-li-ready')) return;
 		root.setAttribute('data-li-ready', '');
 
@@ -454,7 +617,9 @@ const ph = pages[0]?.h ?? 1400;
 
 		// The viewer is set up on first use, so page load carries no per-edition viewer work.
 		let api = null;
-		const lazyOpen = () => { api ||= setup(); return api.open(); };
+		const isInline = root.hasAttribute('data-li-inline');
+		const openAt = (at, from) => { api ||= setup(); return api.open(at, from); };
+		const lazyOpen = () => openAt(0);
 		root.querySelector('[data-li-open]')?.addEventListener('click', lazyOpen);
 		// REMOTE TRIGGERS — a `reuse` button anywhere on the page opens THIS viewer, so an
 		// edition appearing more than once (its product card, plus its two rows in the bulk
@@ -468,6 +633,9 @@ const ph = pages[0]?.h ?? 1400;
 				.forEach((btn) => btn.addEventListener('click', lazyOpen));
 		}
 
+		if (isInline) queueMicrotask(() => { api ||= setup(); });
+		root.liOpenAt = openAt;
+
 		function setup() {
 		let pages = [];
 		let manifestP = null;
@@ -476,8 +644,11 @@ const ph = pages[0]?.h ?? 1400;
 			.then((j) => { pages = j; views = buildViews(); })
 			.catch((e) => { manifestP = null; throw e; }));
 
-		buildShell(root);
-		const modal = root.querySelector('[data-li-modal]');
+		// INLINE: the shell is already in the page and the manifest is embedded; the root itself is the "modal".
+		// An enlarged inline book brings the same embedded manifest to its popup.
+		if (root.hasAttribute('data-li-pages')) { try { pages = JSON.parse(root.getAttribute('data-li-pages') || '[]'); } catch { pages = []; } }
+		if (!isInline) buildShell(root);
+		const modal = isInline ? root : root.querySelector('[data-li-modal]');
 		const stage = root.querySelector('[data-li-stage]');
 		const book = root.querySelector('[data-li-book]');
 		const slotL = root.querySelector('[data-li-slot-l]');
@@ -491,10 +662,13 @@ const ph = pages[0]?.h ?? 1400;
 		let figures = [];
 		if (!modal || !book) return { open() {} };
 
+		const isOne = root.hasAttribute('data-li-one');
+		const altOf = (i) => isOne ? `${root.dataset.title} book cover` : `${pages[i].label} — sample page ${i + 1} of ${total}`;
 		const TURN = 720;
 		let mode = 'flip';
 		let view = 0;
 		let turning = false;
+		let heading = 0;
 		let opener = null;
 		let portalled = false;
 
@@ -543,7 +717,7 @@ const ph = pages[0]?.h ?? 1400;
 		const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const single = () => window.matchMedia('(max-width: 767px)').matches;
 		let wasSingle = single();
-		stage.tabIndex = -1;
+		stage.tabIndex = isInline ? 0 : -1;
 
 		// A real book opens to a single first page, then spreads. Built this way an
 		// odd tail page stands alone the way the first one does, so fourteen pages
@@ -564,9 +738,13 @@ const ph = pages[0]?.h ?? 1400;
 		// Only the spread you are on and its neighbors are ever requested, so
 		// opening the book is not a fourteen-image download.
 		const preloaded = new Set();
+		// Inline sits below the fold: neighbours are fetched only once the viewer is near the viewport (lazy).
+		let nearby = !isInline;
+		// INLINE: which neighbour to fetch ahead: the way the reader (or the auto-flip) is heading. Only that one spread.
+		let preDir = 1;
 		function preload(v) {
 			const vw = views[v];
-			if (!vw) return;
+			if (!vw || !nearby) return;
 			[vw.l, vw.r].forEach((i) => {
 				if (i == null || preloaded.has(i)) return;
 				preloaded.add(i);
@@ -581,7 +759,7 @@ const ph = pages[0]?.h ?? 1400;
 			if (i == null) { slot.setAttribute('data-empty', 'true'); img.alt = ''; return; }
 			slot.removeAttribute('data-empty');
 			if (img.getAttribute('src') !== pages[i].src) img.src = pages[i].src;
-			img.alt = `${pages[i].label} — sample page ${i + 1} of ${total}`;
+			img.alt = altOf(i);
 		}
 
 		// The bar is tight on a phone, and the jump menu already names the page,
@@ -594,6 +772,7 @@ const ph = pages[0]?.h ?? 1400;
 		function flipReadout() {
 			const vw = views[view];
 			if (!vw) return '';
+			if (isOne) return 'Cover';
 			if (vw.l == null) return compactReadout(vw.r);
 			if (vw.r == null) return compactReadout(vw.l);
 			return `Pages ${vw.l + 1}–${vw.r + 1} of ${total}`;
@@ -603,12 +782,15 @@ const ph = pages[0]?.h ?? 1400;
 			const vw = views[view];
 			paintSlot(slotL, vw.l);
 			paintSlot(slotR, vw.r);
-			readout.textContent = flipReadout();
+			readout.textContent = isInline
+				? [vw.l, vw.r].filter((i) => i != null).map((i) => pages[i].label).join(' \u00b7 ')
+				: flipReadout();
 			prevBtn.disabled = view === 0;
 			nextBtn.disabled = view === views.length - 1;
 			const first = vw.l != null ? vw.l : vw.r;
-			if (jump.selectedIndex !== first) jump.selectedIndex = first;
-			preload(view); preload(view + 1); preload(view - 1);
+			if (jump && jump.selectedIndex !== first) jump.selectedIndex = first;
+			preload(view);
+			if (isInline) preload(view + preDir); else { preload(view + 1); preload(view - 1); }
 		}
 
 		// The turn. A leaf is built for it and thrown away when it lands, so there
@@ -617,10 +799,12 @@ const ph = pages[0]?.h ?? 1400;
 			if (turning) return;
 			const target = view + dir;
 			if (target < 0 || target >= views.length) return;
+			if (isInline) preDir = dir > 0 ? 1 : -1;
 			// Reduced motion gets an instant page change, not a shortened animation.
 			if (reduced()) { view = target; render(); return; }
 
 			turning = true;
+			heading = target;
 			const from = views[view];
 			const to = views[target];
 			const fwd = dir > 0;
@@ -763,6 +947,15 @@ const ph = pages[0]?.h ?? 1400;
 		function onKey(e) {
 			if (modal.hidden) return;
 			if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+			// Opened over an inline book: Tab stays in the popup.
+			if (e.key === 'Tab' && root.hasAttribute('data-li-enlarged')) {
+				const f = Array.from(modal.querySelectorAll('button, select, [tabindex="0"]')).filter((el) => !el.disabled && el.offsetParent !== null);
+				const i = f.indexOf(document.activeElement);
+				if (i < 0 || i === (e.shiftKey ? 0 : f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); }
+				return;
+			}
+			// Space or Enter on a button presses that button.
+			if (root.hasAttribute('data-li-enlarged') && e.key === ' ' && e.target.closest?.('button')) return;
 			if (e.target === jump) return;
 			if (mode === 'flip') {
 				// In a right-to-left book the next page lies to the LEFT.
@@ -776,8 +969,8 @@ const ph = pages[0]?.h ?? 1400;
 			else if (e.key === 'End') { e.preventDefault(); figures[total - 1]?.scrollIntoView({ block: 'start' }); }
 		}
 
-		async function open() {
-			opener = document.activeElement;
+		async function open(at = 0, from = null) {
+			opener = from || document.activeElement;
 			if (!pages.length) { try { await loadManifest(); } catch { return; } }
 			if (!portalled) { document.body.appendChild(modal); portalled = true; }
 			ensureBuilt();
@@ -785,7 +978,7 @@ const ph = pages[0]?.h ?? 1400;
 			document.body.style.overflow = 'hidden';
 			wasSingle = single();
 			views = buildViews();
-			view = 0;
+			view = viewOfPage(at);
 			setMode('flip');
 			coverOpen();
 			document.addEventListener('keydown', onKey, true);
@@ -802,13 +995,13 @@ const ph = pages[0]?.h ?? 1400;
 		}
 
 		// Clicking the dimmed backdrop closes, alongside Escape and the close button.
-		modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+		if (!isInline) modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
 
 		root.querySelector('[data-li-close]')?.addEventListener('click', close);
 		prevBtn.addEventListener('click', () => turn(-1));
 		nextBtn.addEventListener('click', () => turn(1));
 		modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.liMode)));
-		jump.addEventListener('change', () => {
+		jump?.addEventListener('change', () => {
 			const i = jump.selectedIndex;
 			if (mode === 'flip') goToView(viewOfPage(i));
 			else figures[i]?.scrollIntoView({ block: 'start' });
@@ -818,7 +1011,142 @@ const ph = pages[0]?.h ?? 1400;
 		// captured; this only removes the convenient paths.
 		modal.addEventListener('contextmenu', (e) => e.preventDefault());
 		modal.addEventListener('dragstart', (e) => e.preventDefault());
+		if (isInline) initInline();
 		return { open };
+
+		// AUTO-FLIP (Kevin 2026-12-22): after window load, once the viewer is >=50% in view, turn one spread every
+		// `data-li-auto` ms forward to the last spread, then back to the first, and repeat. Any reader interaction in the
+		// viewer (pointerdown, click, swipe, arrow key) stops it for good; it pauses off-screen and in a hidden tab; the
+		// Pause/Play button is the WCAG 2.2.2 control; prefers-reduced-motion never starts it.
+		function initAuto() {
+			const ms = parseInt(root.getAttribute('data-li-auto') || '0', 10);
+			const btn = root.querySelector('[data-li-autobtn]');
+			if (!ms || !btn || reduced()) return;
+			const label = btn.querySelector('[data-li-autolabel]');
+			let stopped = false, paused = false, inView = false, timer = 0, dir = 1;
+			// Kevin 2026-12-22 ("does not start soon enough"): the first turn comes 0.5s after the book shows, then every `ms`.
+			const FIRST_MS = 500;
+			let wait = FIRST_MS;
+			const running = () => !stopped && !paused && inView && !document.hidden;
+			const showState = () => {
+				const on = !stopped && !paused;
+				btn.setAttribute('aria-pressed', String(!on));
+				label.textContent = on ? 'Pause' : 'Play';
+				btn.setAttribute('aria-label', on ? 'Pause automatic page turning' : 'Play automatic page turning');
+				// Announcing every automatic turn would talk over the reader; the readout speaks only for their own turns.
+				readout.setAttribute('aria-live', on ? 'off' : 'polite');
+			};
+			const tick = () => {
+				timer = 0;
+				if (!running()) return;
+				wait = ms;
+				if (!turning) {
+					// Turning back by itself ends at the page the book opened on, never at the blank front matter before it.
+					if (view + dir < viewOfPage(parseInt(root.getAttribute('data-li-start') || '0', 10) || 0) || view + dir >= views.length) dir = -dir;
+					turn(dir);
+				}
+				schedule();
+			};
+			const schedule = () => { if (!timer && running()) timer = window.setTimeout(tick, wait); };
+			const halt = () => { if (timer) { clearTimeout(timer); timer = 0; } };
+			const update = () => { if (running()) schedule(); else { halt(); wait = FIRST_MS; } };
+			const stopForGood = () => { if (stopped) return; stopped = true; halt(); showState(); };
+
+			btn.hidden = false;
+			showState();
+			btn.addEventListener('click', () => {
+				if (stopped || paused) { stopped = false; paused = false; } else paused = true;
+				showState(); update();
+			});
+			// The reader's own hand on the book ends the show (the Pause/Play button is the one exception).
+			root.addEventListener('pointerdown', (e) => { if (!btn.contains(e.target)) stopForGood(); }, true);
+			root.addEventListener('click', (e) => { if (!btn.contains(e.target)) stopForGood(); }, true);
+			root.addEventListener('touchstart', stopForGood, { passive: true, capture: true });
+			root.addEventListener('keydown', (e) => {
+				if (btn.contains(e.target)) return;
+				if (['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', 'Enter', ' '].includes(e.key)) stopForGood();
+			}, true);
+			new IntersectionObserver((es) => { inView = es[es.length - 1].intersectionRatio >= 0.2; update(); }, { threshold: [0, 0.2, 1] }).observe(root);
+			document.addEventListener('visibilitychange', update);
 		}
-	});
+
+		// ENLARGE (Kevin notes 282 + 283): the popup is the same viewer, mounted on a bare copy of this root the first time it is
+		// asked for. It has no auto-flip, so nothing turns there unless the reader turns it.
+		function initEnlarge() {
+			let pop = null;
+			const enlarge = (from) => {
+				if (!pop) {
+					pop = root.cloneNode(false);
+					['data-li-inline', 'data-li-ready', 'data-li-live', 'data-li-auto', 'data-li-enlarges'].forEach((a) => pop.removeAttribute(a));
+					pop.setAttribute('data-li-enlarged', '');
+					mount(pop);
+				}
+				const vw = views[turning ? heading : view];
+				pop.liOpenAt(vw.l ?? vw.r ?? 0, from);
+			};
+			root.querySelector('[data-li-enlarge]')?.addEventListener('click', (e) => enlarge(e.currentTarget));
+			// A drag or swipe over the book is not a click on it.
+			let px = 0, py = 0;
+			stage.addEventListener('pointerdown', (e) => { px = e.clientX; py = e.clientY; });
+			stage.addEventListener('click', (e) => { if (Math.hypot(e.clientX - px, e.clientY - py) < 12) enlarge(stage); });
+			stage.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); enlarge(stage); } });
+		}
+
+		// INLINE (Kevin L5469): open on the start spread, keys only while the viewer has focus, swipe on touch,
+		// and the page's `href` triggers scroll here and focus the book.
+		function initInline() {
+			const startIdx = parseInt(root.getAttribute('data-li-start') || '0', 10) || 0;
+			wasSingle = single();
+			views = buildViews();
+			view = viewOfPage(startIdx);
+			render();
+			root.setAttribute('data-li-live', '');
+			window.addEventListener('resize', onResize);
+			const near = new IntersectionObserver((es) => {
+				if (!es.some((e) => e.isIntersecting)) return;
+				nearby = true; near.disconnect();
+				// A lazy picture may paint a moment late: from here on both pages are ordinary ones, so a turn never lands on white.
+				slotL.querySelector('img')?.setAttribute('loading', 'eager');
+				slotR.querySelector('img')?.setAttribute('loading', 'eager');
+				preload(view); preload(view + preDir);
+			}, { rootMargin: '600px 0px' });
+			near.observe(root);
+			root.addEventListener('keydown', (e) => {
+				if (e.altKey || e.ctrlKey || e.metaKey) return;
+				const fwdKey = stage.hasAttribute('data-rtl') ? 'ArrowLeft' : 'ArrowRight';
+				const backKey = fwdKey === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+				if (e.key === fwdKey || e.key === 'PageDown') { e.preventDefault(); turn(1); }
+				else if (e.key === backKey || e.key === 'PageUp') { e.preventDefault(); turn(-1); }
+				else if (e.key === 'Home') { e.preventDefault(); goToView(0); }
+				else if (e.key === 'End') { e.preventDefault(); goToView(views.length - 1); }
+			});
+			// Swipe: a mostly-horizontal drag of 40px+ turns; vertical drags stay page scroll (touch-action: pan-y).
+			let sx = 0, sy = 0, tracking = false;
+			stage.addEventListener('touchstart', (e) => {
+				if (e.touches.length !== 1) { tracking = false; return; }
+				tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+			}, { passive: true });
+			stage.addEventListener('touchend', (e) => {
+				if (!tracking) return;
+				tracking = false;
+				const t = e.changedTouches[0];
+				const dx = t.clientX - sx, dy = t.clientY - sy;
+				if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+				const rtlBook = stage.hasAttribute('data-rtl');
+				turn((dx < 0) !== rtlBook ? 1 : -1);
+			}, { passive: true });
+			if (root.hasAttribute('data-li-enlarges')) initEnlarge();
+			initAuto();
+			const slugAttr = root.getAttribute('data-li-slug') || '';
+			document.querySelectorAll(`[data-li-goto="${CSS.escape(slugAttr)}"]`).forEach((a) => a.addEventListener('click', (e) => {
+				e.preventDefault();
+				const target = root.closest('[id]') || root;
+				target.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+				stage.focus({ preventScroll: true });
+				if (target.id) history.replaceState(null, '', `#${target.id}`);
+			}));
+		}
+		}
+	};
+	document.querySelectorAll('[data-lookinside]').forEach(mount);
 </script>

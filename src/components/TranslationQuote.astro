@@ -2,17 +2,20 @@
 // TranslationQuote.astro — instant quote + upload for /translate-your-book/.
 // The PDF is read IN THE BROWSER (pdf.js, bundled and served from this site) for the auto-check:
 // file type, page count, word count, pages with little or no live text (words likely painted into
-// the art), plus the rights questions. A clean result gives an instant price from the page's PRICING
-// object; anything outside it (not a PDF, scanned pages, very long book, a rights answer of "no")
-// goes to a person. Approving posts the quote + files to the existing intake function
-// (/api/author-survey, multipart branch), which is a dry run off the production host.
+// the art). The price comes from the word count the author ENTERS; a very long book, a rights answer of "no" or an
+// edition published elsewhere goes to a person.
+// ORDER (Kevin L5559): the order form (panels 1-3) posts WITHOUT a file to /api/author-survey (multipart branch, a dry
+// run off the production host) and hands off to the e-sign page, which takes the payment after signing. Stripe returns
+// the author here with ?paid=1&session=<id>&ut=<tu1 ticket>; only then does the upload panel appear, and only when
+// /api/author-survey?upload=status says the session is PAID and webhook-confirmed. The PDF is read in the browser at
+// that point; a word count in a different price band = the team sends a new quote (never an automatic charge).
 interface Props {
 	pricing: unknown;
 	preview?: boolean;
 }
 const { pricing, preview = false } = Astro.props;
 const field =
-	'w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-ink-soft focus:border-red focus:outline-none focus:ring-2 focus:ring-red/20';
+	'w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-ink-soft focus:border-[#8a6116] focus:outline-none focus:ring-2 focus:ring-[#8a6116]/25';
 const label = 'block text-sm font-semibold text-ink-soft mb-1';
 const rightsQs = [
 	{ k: 'r_author', q: 'I am the author, or I hold the rights to the text of this book.' },
@@ -23,115 +26,195 @@ const rightsQs = [
 	{ k: 'r_published', q: 'The English edition is already published.' },
 	{ k: 'r_final', q: 'The English text is final, with no changes to make.' },
 ];
+// Guided checkout (Kevin 2026-12-23 L5559: account set-up, order, agreement with e-sign, payment,
+// file upload, next steps), in EXACTLY that order. Steps 1-3 are the order form, 4-5 open on the return from payment, 6 is the
+// thank-you. #tq-root data-stage moves the tracker after the form. The e-sign and
+// card payment themselves run on the existing signing screen (sign.spiritmediapublishing.com) that the final submit
+// hands off to. Field names and the submit path are unchanged.
+const trackSteps = ['Account', 'Choose', 'Agreement', 'Payment', 'Upload', 'Next steps'];
 ---
 
 <div class="tq rounded-2xl border border-stone-200 bg-stone-50 p-5 sm:p-8 shadow-sm" id="tq-root" data-preview={preview ? '1' : '0'}>
 	<script type="application/json" id="tq-pricing" set:html={JSON.stringify(pricing)} />
+	<ol class="tq-track" id="tq-track" aria-label="Checkout steps">
+		{trackSteps.map((s, i) => (
+			<li class="tq-track-i" data-track={i + 1} aria-current={i === 0 ? 'step' : undefined}>
+				<span class="tq-track-n">{i + 1}</span>
+				<span class="tq-track-t">{s}</span>
+			</li>
+		))}
+	</ol>
+
 	<form id="tq-form" novalidate>
 		<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
 
-		<fieldset class="mb-6">
-			<legend class={label}>1. Which door fits your book?</legend>
-			<div class="grid grid-cols-2 gap-3 mt-2">
-				<label class="tq-seg"><input type="radio" name="door" value="childrens" class="sr-only" /><span>Children's book</span></label>
-				<label class="tq-seg"><input type="radio" name="door" value="all" class="sr-only" checked /><span>All other books</span></label>
+		<section class="tq-panel" data-panel="1" aria-labelledby="tq-p1">
+			<h3 id="tq-p1" class="tq-ph">Set up your account</h3>
+			<p class="tq-pd">Your email is your author account. You sign in with it to sign your agreement and follow your book. No password to remember.</p>
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div><label class={label} for="tq-name">Your name</label><input id="tq-name" name="name" autocomplete="name" class={field} required /></div>
+				<div><label class={label} for="tq-email">Email</label><input id="tq-email" name="email" type="email" autocomplete="email" class={field} required /></div>
+				<div class="sm:col-span-2"><label class={label} for="tq-phone">Phone <span class="font-normal text-stone-700">(optional)</span></label><input id="tq-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
 			</div>
-		</fieldset>
+		</section>
 
-		<div class="mb-6">
-			<label class={label} for="tq-files">2. Upload your book (PDF)</label>
-			<input id="tq-files" name="files" type="file" multiple accept=".pdf,application/pdf,.docx,.doc,.epub,.idml,.indd,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-red file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
-			<p class="mt-1 text-xs text-stone-500">The interior PDF gives the quote. Add the cover too if you have it. Up to 20 MB to attach; larger books can share a link below.</p>
-			<div id="tq-check" class="mt-3 hidden rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm" aria-live="polite"></div>
-			<details class="mt-3">
-				<summary class="cursor-pointer text-sm text-red">No PDF to hand? Estimate by word count</summary>
-				<label class="mt-2 block text-sm text-stone-700" for="tq-words">Approximate word count</label>
-				<input id="tq-words" type="number" min="1" step="1" inputmode="numeric" class={`${field} mt-1 max-w-xs`} placeholder="e.g. 45000" />
-				<p class="mt-1 text-xs text-stone-500">An estimate only. Your final quote comes from your file.</p>
-			</details>
-		</div>
-
-		<div class="mb-6">
-			<label class={label} for="tq-langs">3. Which languages?</label>
-			<textarea id="tq-langs" name="languages" rows="2" class={field} placeholder="e.g. Spanish, French, Portuguese"></textarea>
-			<p class="mt-1 text-xs text-stone-500"><span id="tq-langcount">0</span> language(s). Separate with commas or new lines. Bundle savings start at 3.</p>
-		</div>
-
-		<fieldset class="mb-6 hidden" id="tq-art">
-			<legend class={label}>4. Words painted into the art</legend>
-			<div class="mt-2 space-y-2">
-				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="overlay" checked class="mt-1" /> <span><strong>Overlaid text bubbles or panels</strong> (included)</span></label>
-				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="reletter" class="mt-1" /> <span><strong>Erase and re-letter</strong> (priced per page, per language)</span></label>
-				<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="none" class="mt-1" /> <span>No words are painted into the art</span></label>
+		<section class="tq-panel hidden" data-panel="2" aria-labelledby="tq-p2">
+			<h3 id="tq-p2" class="tq-ph">Choose your translation</h3>
+			<p class="tq-pd">Pick your book type and your languages. Your price shows as you go.</p>
+			<fieldset class="mb-6">
+				<legend class={label}>Which kind of book?</legend>
+				<div class="grid grid-cols-2 gap-3 mt-2">
+					<label class="tq-seg"><input type="radio" name="door" value="childrens" class="sr-only" /><span>Children's book</span></label>
+					<label class="tq-seg"><input type="radio" name="door" value="all" class="sr-only" checked /><span>All other books</span></label>
+				</div>
+			</fieldset>
+			<div class="mb-6">
+				<label class={label} for="tq-langs">Which languages?</label>
+				<textarea id="tq-langs" name="languages" rows="2" class={field} placeholder="e.g. Spanish, French, Portuguese"></textarea>
+				<p class="mt-1 text-xs text-stone-700"><span id="tq-langcount">0</span> language(s). Separate with commas or new lines. Bundle savings start at 3.</p>
 			</div>
-			<div class="mt-3 hidden" id="tq-reletter-wrap">
-				<label class="block text-sm text-stone-700" for="tq-reletter">Pages to re-letter</label>
-				<input id="tq-reletter" name="reletter_pages" type="number" min="0" step="1" inputmode="numeric" value="0" class={`${field} mt-1 max-w-[8rem]`} />
+			<div class="mb-6">
+				<label class={label} for="tq-words">About how many words is your book?</label>
+				<input id="tq-words" name="words" type="number" min="1" step="1" inputmode="numeric" class={`${field} max-w-xs`} placeholder="e.g. 45000" required />
+				<p class="mt-1 text-xs text-stone-700">Your price is set from this word count. You upload your book after you sign and pay.</p>
+				<p id="tq-fromcalc" class="mt-2 hidden text-sm font-semibold text-ink-soft"></p>
 			</div>
-		</fieldset>
+			<fieldset class="mb-2 hidden" id="tq-art">
+				<legend class={label}>Words painted into the art</legend>
+				<div class="mt-2 space-y-2">
+					<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="overlay" checked class="mt-1" /> <span><strong>Overlaid text bubbles or panels</strong> (included)</span></label>
+					<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="reletter" class="mt-1" /> <span><strong>Erase and re-letter</strong> (priced per page, per language)</span></label>
+					<label class="flex items-start gap-2 text-sm text-stone-700"><input type="radio" name="art_text" value="none" class="mt-1" /> <span>No words are painted into the art</span></label>
+				</div>
+				<div class="mt-3 hidden" id="tq-reletter-wrap">
+					<label class="block text-sm text-stone-700" for="tq-reletter">Pages to re-letter</label>
+					<input id="tq-reletter" name="reletter_pages" type="number" min="0" step="1" inputmode="numeric" value="0" class={`${field} mt-1 max-w-[8rem]`} />
+				</div>
+			</fieldset>
+		</section>
 
-		<fieldset class="mb-6">
-			<legend class={label}><span id="tq-rights-n">4</span>. Rights questions</legend>
-			<div class="mt-2 space-y-3">
-				{rightsQs.map(({ k, q }) => (
-					<div class="rounded-lg border border-stone-200 bg-white p-3">
-						<p class="text-sm text-stone-700">{q}</p>
-						<div class="mt-2 flex gap-5 text-sm">
-							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
-							<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+		<section class="tq-panel hidden" data-panel="3" aria-labelledby="tq-p3">
+			<h3 id="tq-p3" class="tq-ph">Your agreement</h3>
+			<p class="tq-pd">These details go into your Translation Edition agreement, filled in with your price and languages. You sign it online.</p>
+			<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<div><label class={label} for="tq-title">Book title</label><input id="tq-title" name="book_title" class={field} required /></div>
+				<div><label class={label} for="tq-author">Author</label><input id="tq-author" name="book_author" class={field} /></div>
+				<div class="sm:col-span-2"><label class={label} for="tq-booklink">Where it is published <span class="font-normal text-stone-700">(link or ISBN)</span></label><input id="tq-booklink" name="book_link" class={field} /></div>
+			</div>
+			<fieldset class="mb-4">
+				<legend class={label}>Did Spirit Media Publishing publish your English edition?</legend>
+				<div class="mt-1 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
+					<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="yes" /> Yes</label>
+					<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="no" /> No, another publisher or I did</label>
+				</div>
+			</fieldset>
+			<fieldset class="mb-6">
+				<legend class={label}><span id="tq-rights-n" class="sr-only">4</span>Rights questions</legend>
+				<div class="mt-2 space-y-3">
+					{rightsQs.map(({ k, q }) => (
+						<div class="rounded-lg border border-stone-200 bg-white p-3">
+							<p class="text-sm text-stone-700">{q}</p>
+							<div class="mt-2 flex gap-5 text-sm">
+								<label class="flex items-center gap-1.5"><input type="radio" name={k} value="yes" /> Yes</label>
+								<label class="flex items-center gap-1.5"><input type="radio" name={k} value="no" /> No</label>
+							</div>
 						</div>
-					</div>
-				))}
-			</div>
-		</fieldset>
+					))}
+				</div>
+			</fieldset>
+			<div class="mb-6"><label class={label} for="tq-notes">Anything we should know? <span class="font-normal text-stone-700">(optional)</span></label><textarea id="tq-notes" name="notes" rows="3" class={field}></textarea></div>
+		</section>
 
-		<div id="tq-quote" class="mb-6 rounded-xl border-2 border-red/40 bg-red-wash p-5" aria-live="polite">
-			<p class="text-sm text-stone-700" id="tq-quote-empty">Upload your PDF (or enter a word count) and your languages to see your price.</p>
+		<div id="tq-quote" class="hidden mb-6 rounded-xl border border-stone-300 bg-stone-100 p-5" aria-live="polite">
+			<p class="text-xs font-bold uppercase tracking-wider text-[#8a6116] mb-2">Your order</p>
+			<p class="text-sm text-stone-700" id="tq-quote-empty">Add your languages and a word count to see your price.</p>
 			<div id="tq-quote-body" class="hidden">
 				<table class="w-full text-sm"><tbody id="tq-quote-rows"></tbody></table>
-				<p class="mt-3 text-2xl font-bold text-ink-soft">Total: <span id="tq-total"></span></p>
-				<p class="text-sm font-semibold text-red" id="tq-savings"></p>
+				<p class="mt-3 text-2xl font-bold text-ink-soft">Total: <span id="tq-total" class="text-[#8a6116]"></span></p>
+				<p class="text-sm text-[#8a6116]" id="tq-savings"></p>
 				<p class="mt-2 text-xs text-stone-600" id="tq-quote-note"></p>
 			</div>
 		</div>
 
-		<div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-			<div><label class={label} for="tq-name">Your name</label><input id="tq-name" name="name" autocomplete="name" class={field} required /></div>
-			<div><label class={label} for="tq-email">Email</label><input id="tq-email" name="email" type="email" autocomplete="email" class={field} required /></div>
-			<div><label class={label} for="tq-phone">Phone <span class="font-normal text-stone-500">(optional)</span></label><input id="tq-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
-			<div><label class={label} for="tq-title">Book title</label><input id="tq-title" name="book_title" class={field} required /></div>
-			<div><label class={label} for="tq-author">Author</label><input id="tq-author" name="book_author" class={field} /></div>
-			<div><label class={label} for="tq-booklink">Where it is published <span class="font-normal text-stone-500">(link or ISBN)</span></label><input id="tq-booklink" name="book_link" class={field} /></div>
-		</div>
-		<fieldset class="mb-4">
-			<legend class={label}>Did Spirit Media Publishing publish your English edition?</legend>
-			<div class="mt-1 flex gap-6 text-sm text-stone-700">
-				<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="yes" /> Yes</label>
-				<label class="flex items-center gap-2"><input type="radio" name="smp_published" value="no" /> No, another publisher or I did</label>
-			</div>
-		</fieldset>
-		<div class="mb-4"><label class={label} for="tq-flink">Link to your files <span class="font-normal text-stone-500">(only if over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
-		<div class="mb-6"><label class={label} for="tq-notes">Anything we should know? <span class="font-normal text-stone-500">(optional)</span></label><textarea id="tq-notes" name="notes" rows="3" class={field}></textarea></div>
-
 		<p class="text-sm text-red mb-3 hidden" id="tq-err" role="alert"></p>
-		<button type="submit" id="tq-submit" class="w-full sm:w-auto rounded-md bg-red px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-red-deep disabled:opacity-60">Approve my quote →</button>
-		<p class="mt-2 text-xs text-stone-500" id="tq-next">Next: your agreement, filled in with your quote, to sign and pay on one screen.</p>
+		<div class="mt-6 flex flex-wrap items-center gap-3">
+			<button type="button" id="tq-back" class="hidden rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">← Back</button>
+			<button type="button" id="tq-nextbtn" class="flex-1 sm:flex-none rounded-md btn-soft px-6 py-3 text-base font-semibold shadow-sm transition-colors">Continue →</button>
+			<button type="submit" id="tq-submit" class="hidden flex-1 sm:flex-none rounded-md btn-soft px-6 py-3 text-base font-semibold shadow-sm transition-colors disabled:opacity-60">Approve and sign my agreement →</button>
+		</div>
+		<p class="mt-2 text-xs text-stone-700" id="tq-next">Next: your agreement, filled in with your quote, to sign and pay on one screen. Then you upload your book.</p>
+		{preview && <p class="mt-3 text-sm font-semibold text-ink-soft">Preview: nothing is sent, signed or charged.</p>}
 	</form>
-	<div id="tq-done" class="hidden text-center py-6" aria-live="polite">
-		<h3 class="font-serif text-2xl font-bold text-ink-soft" id="tq-done-h">Thank you</h3>
-		<p class="mt-3 text-stone-700" id="tq-done-p"></p>
-		<pre id="tq-dry" class="mt-4 hidden max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-100 p-3 text-left text-xs text-stone-700"></pre>
+	<div id="tq-after" class="hidden">
+		<section class="tq-panel" data-after="4" aria-labelledby="tq-p4">
+			<h3 id="tq-p4" class="tq-ph">Payment</h3>
+			<p class="tq-pd" id="tq-pay-msg" aria-live="polite">Checking your payment...</p>
+			<button type="button" id="tq-pay-retry" class="hidden rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">Check again</button>
+		</section>
+		<form id="tq-upform" class="tq-panel hidden" data-after="5" aria-labelledby="tq-p5" novalidate>
+			<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+			<h3 id="tq-p5" class="tq-ph">Upload your book</h3>
+			<p class="tq-pd">Upload the finished PDF your book was printed from. We count its words right here in your browser; if it lands in a different word-count price band from your order, our team sends you a new quote. Nothing more is charged automatically.</p>
+			<div class="mb-6"><label class={label} for="tq-uptitle">Book title</label><input id="tq-uptitle" name="book_title" class={field} /></div>
+			<div class="mb-6">
+				<label class={label} for="tq-files">Your book (PDF)</label>
+				<input id="tq-files" name="files" type="file" multiple accept=".pdf,application/pdf,.docx,.doc,.epub,.idml,.indd,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#fadcdc] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-red-deep hover:file:bg-red hover:file:text-white focus-visible:file:bg-red focus-visible:file:text-white" />
+				<p class="mt-1 text-xs text-stone-700">The interior PDF gives the word count. Add the cover too if you have it. Up to 20 MB.</p>
+				<div id="tq-check" class="mt-3 hidden rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm" aria-live="polite"></div>
+			</div>
+			<div class="mb-4"><label class={label} for="tq-flink">Or a link to your files <span class="font-normal text-stone-700">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="tq-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
+			<p class="text-sm text-red mb-3 hidden" id="tq-uperr" role="alert"></p>
+			<button type="submit" id="tq-upbtn" class="rounded-md btn-soft px-6 py-3 text-base font-semibold shadow-sm transition-colors disabled:opacity-60">Upload my book →</button>
+		</form>
+	</div>
+	<div id="tq-done" class="hidden py-6" aria-live="polite">
+		<h3 class="font-serif text-2xl font-bold text-ink-soft text-center" id="tq-done-h">Thank you</h3>
+		<p class="mt-3 text-stone-700 text-center" id="tq-done-p"></p>
+		{preview && (
+			<div id="tq-dry" class="mt-5 hidden rounded-xl border border-stone-300 bg-stone-100 p-5">
+				<p class="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a6116]">Preview only</p>
+				<p class="text-sm text-stone-700" id="tq-dry-p"></p>
+				<button type="button" id="tq-see-up" class="mt-4 rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">See the next screen: upload your book →</button>
+			</div>
+		)}
+		<h4 class="mt-6 font-semibold text-ink-soft">Your next steps</h4>
+		<ol class="mt-3 space-y-2 text-sm text-stone-700 list-decimal pl-5">
+			<li data-before-upload>Sign your agreement online, then pay on the same secure screen.</li>
+			<li data-before-upload>Upload your book here once your payment is confirmed.</li>
+			<li>We translate, typeset and proofread your book.</li>
+			<li>You review your proofs and approve them.</li>
+			<li>Your book is published within 30 days of receiving your payment and book file, plus the time you take to review your proofs.</li>
+		</ol>
 	</div>
 </div>
 
 <style>
-	.tq-seg { display:flex; align-items:center; justify-content:center; text-align:center; min-height:3rem; padding:.6rem; border:2px solid #d6d3d1; border-radius:.6rem; background:#fff; font-weight:700; color:#44403c; cursor:pointer; }
-	.tq-seg:has(input:checked) { border-color: var(--color-red); background: var(--color-red-wash); color: var(--color-red-deep); }
-	.tq-seg:has(input:focus-visible) { outline: 2px solid var(--color-red); outline-offset: 2px; }
+	.tq-seg { display:flex; align-items:center; justify-content:center; text-align:center; min-height:3rem; padding:.6rem; border:2px solid var(--color-stone-300); border-radius:.6rem; background:#fff; font-weight:700; color:var(--color-stone-700); cursor:pointer; }
+	.tq-seg:has(input:checked) { border-color:#8a6116; background:var(--color-stone-100); color:var(--color-ink); }
+	.tq-seg:has(input:focus-visible) { outline: 2px solid var(--color-red); outline-offset: 3px; }
+	.tq-track { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; margin:0 0 1.5rem; padding:0; list-style:none; counter-reset:none; }
+	.tq-track-i { display:flex; flex-direction:column; align-items:center; gap:.35rem; text-align:center; position:relative; }
+	.tq-track-i::before { content:''; position:absolute; top:1rem; left:-50%; width:100%; height:2px; background:var(--color-stone-300); z-index:0; }
+	.tq-track-i:first-child::before { display:none; }
+	.tq-track-n { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:9999px; background:#fff; border:2px solid var(--color-stone-300); font-weight:700; font-size:.85rem; color:var(--color-stone-600); transition:all .25s; }
+	.tq-track-t { font-size:.62rem; line-height:1.15; font-weight:600; color:var(--color-stone-600); }
+	.tq-track-i[data-state='done'] .tq-track-n { background:#8a6116; border-color:#8a6116; color:#fff; }
+	.tq-track-i[data-state='done']::before, .tq-track-i[data-state='now']::before { background:#8a6116; }
+	.tq-track-i[data-state='now'] .tq-track-n { border-color:#8a6116; color:#8a6116; box-shadow:0 0 0 4px var(--color-stone-100); }
+	.tq-track-i[data-state='now'] .tq-track-t { color:var(--color-ink-soft, #292524); }
+	@media (min-width:640px) { .tq-track-t { font-size:.8rem; } }
+	/* Six names do not fit side by side on a phone: show only the current one there (as FormatsOrder does). */
+	@media (max-width:639px) { .tq-track-t { white-space:nowrap; font-size:.8rem; } .tq-track-i:not([data-state='now']) .tq-track-t { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+	.tq-ph { font-family:var(--font-serif, Georgia, serif); font-size:1.5rem; font-weight:700; color:var(--color-ink-soft, #292524); }
+	.tq-pd { margin:.35rem 0 1.25rem; font-size:.95rem; color:var(--color-stone-700); }
+	.tq-panel { animation: tqIn .3s ease-out; }
+	@keyframes tqIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+	@media (prefers-reduced-motion: reduce) { .tq-panel { animation:none; } }
 </style>
 
 <script>
 	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+	import { quoteTotals } from '../lib/translation-price.mjs';
 
 	type Band = { max: number; price: number };
 	type Door = { label: string; bands: Band[]; over: { per: number; price: number } };
@@ -144,6 +227,7 @@ const rightsQs = [
 	type Check = { kind: 'pdf' | 'other' | 'error'; name: string; pages: number; words: number; lowText: number[]; note?: string };
 
 	const root = document.getElementById('tq-root') as HTMLElement;
+	const isPreview = root.dataset.preview === '1';
 	const P: Pricing = JSON.parse((document.getElementById('tq-pricing') as HTMLElement).textContent || '{}');
 	const form = document.getElementById('tq-form') as HTMLFormElement;
 	const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -155,35 +239,13 @@ const rightsQs = [
 	const door = () => ((form.querySelector('input[name="door"]:checked') as HTMLInputElement)?.value || 'all') as 'childrens' | 'all';
 	const langs = () => ($<HTMLTextAreaElement>('tq-langs').value.split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean));
 	const rights = () => ['r_author', 'r_art', 'r_published', 'r_final'].map((k) => (form.querySelector(`input[name="${k}"]:checked`) as HTMLInputElement)?.value || '');
-	const words = () => (check?.kind === 'pdf' ? check.words : Number($<HTMLInputElement>('tq-words').value) || 0);
-
-	// Step rates like tax brackets: each page is charged at the rate of the step it falls in.
-	function reletterCost(pages: number) {
-		let cost = 0;
-		let prev = 0;
-		for (const s of P.extras.reletterSteps) {
-			const top = s.upTo || Number.POSITIVE_INFINITY;
-			if (pages > prev) cost += (Math.min(pages, top) - prev) * s.perPage;
-			prev = top;
-		}
-		return cost;
-	}
-
-	function pricePerLanguage(d: Door, w: number) {
-		const hit = d.bands.find((b) => w <= b.max);
-		if (hit) return hit.price;
-		const last = d.bands[d.bands.length - 1];
-		return last.price + Math.ceil((w - last.max) / d.over.per) * d.over.price;
-	}
+	// ORDER (Kevin L5559): the price is set from the word count the author ENTERS; the file comes after payment.
+	const words = () => Math.floor(Number($<HTMLInputElement>('tq-words').value) || 0);
 
 	function exceptions(): string[] {
 		const out: string[] = [];
 		const w = words();
-		if (check?.kind === 'other') out.push('Your file is not a PDF, so a member of our team will count it and send your quote.');
-		if (check?.kind === 'error') out.push('We could not read your PDF here, so a member of our team will check it and send your quote.');
-		if (check?.kind === 'pdf' && w < P.auto.minWords) out.push('Your PDF has very little selectable text (scanned pages or words painted into the art), so a member of our team will count it and send your quote.');
 		if (w > P.auto.maxWords) out.push(`Your book is over ${P.auto.maxWords.toLocaleString('en-US')} words, so a member of our team will send your quote.`);
-		if (door() === 'childrens' && check?.kind === 'pdf' && check.pages > P.auto.childrensMaxPages) out.push(`This looks long for a children's book (${check.pages} pages). A member of our team will confirm your quote.`);
 		if (rights().includes('no')) out.push('One of your rights answers is "No". A member of our team will contact you to talk it through.');
 		if ((form.querySelector('input[name="smp_published"]:checked') as HTMLInputElement)?.value === 'no') out.push('Your English edition was published elsewhere, so a member of our team will contact you about your agreement.');
 		return out;
@@ -203,23 +265,18 @@ const rightsQs = [
 		submit.textContent = ex.length ? 'Send to our team for a quote →' : 'Approve my quote →';
 		$('tq-next').textContent = ex.length
 			? 'A member of our team reviews your book and sends your quote, free.'
-			: 'Next: your agreement, filled in with your quote, to sign and pay on one screen.';
+			: 'Next: your agreement, filled in with your quote, to sign and pay on one screen. Then you upload your book.';
 		const empty = $('tq-quote-empty');
 		const body = $('tq-quote-body');
 		if (!w || !L.length) {
-			empty.textContent = ex.length ? ex.join(' ') : 'Upload your PDF (or enter a word count) and your languages to see your price.';
+			empty.textContent = ex.length ? ex.join(' ') : 'Add your languages and a word count to see your price.';
 			empty.classList.remove('hidden');
 			body.classList.add('hidden');
 			return;
 		}
-		const per = pricePerLanguage(P.doors[d], w);
 		const n = L.length;
 		const rel = d === 'childrens' && art === 'reletter' ? Math.max(0, Math.floor(Number($<HTMLInputElement>('tq-reletter').value) || 0)) : 0;
-		const rlPerLang = reletterCost(rel);
-		const extras = rlPerLang * n;
-		const sub = per * n + extras;
-		const tier = [...P.bundles].sort((a, b) => b.min - a.min).find((b) => n >= b.min);
-		const save = tier ? Math.round((sub * tier.pct) / 100) : 0;
+		const { per, reletter: rlPerLang, extras, subtotal: sub, pct, savings: save } = quoteTotals(P, d, w, n, rel);
 		const rows: [string, string][] = [
 			[`${P.doors[d].label}, ${w.toLocaleString('en-US')} words`, `${usd(per)} per language`],
 			[`${n} language${n > 1 ? 's' : ''}: ${L.join(', ')}`, usd(per * n)],
@@ -227,7 +284,7 @@ const rightsQs = [
 		if (rel) rows.push([`Re-lettered art: ${rel} page${rel > 1 ? 's' : ''} (${usd(rlPerLang)}) x ${n} language${n > 1 ? 's' : ''}`, usd(extras)]);
 		if (d === 'childrens' && art === 'overlay') rows.push(['Overlaid text panels', 'Included']);
 		rows.push(['Subtotal', usd(sub)]);
-		if (tier) rows.push([`Bundle and save: ${tier.pct}% off`, '-' + usd(save)]);
+		if (pct) rows.push([`Bundle and save: ${pct}% off`, '-' + usd(save)]);
 		$('tq-quote-rows').innerHTML = rows
 			.map(([a, b]) => `<tr class="border-b border-stone-200/70"><td class="py-1.5 pr-3 text-stone-700"></td><td class="py-1.5 text-right font-semibold text-ink-soft whitespace-nowrap"></td></tr>`)
 			.join('');
@@ -239,12 +296,10 @@ const rightsQs = [
 		$('tq-savings').textContent = save ? `You save ${usd(save)}` : (()=>{const lo=[...P.bundles].sort((a,b)=>a.min-b.min)[0];return lo&&n<lo.min?`Add languages to save: ${lo.min} or more languages save ${lo.pct}% or more.`:'';})();
 		$('tq-quote-note').textContent = ex.length
 			? ex.join(' ') + ' The price above is a guide until then.'
-			: check?.kind === 'pdf'
-				? 'Instant quote from your file. Paperback and eBook in each language, fully published, 50/50 royalties.'
-				: 'Estimate from the word count you entered. Upload your PDF for your instant quote.';
+			: 'Instant quote from the word count you entered. Paperback and eBook in each language, fully published, 50/50 royalties. You upload your book after you sign and pay; if it lands in a different word-count price band, our team sends a new quote.';
 		empty.classList.add('hidden');
 		body.classList.remove('hidden');
-		root.dataset.quote = JSON.stringify({ door: d, words: w, perLanguage: per, languages: L, reletterPages: rel, extras, subtotal: sub, bundlePct: tier?.pct || 0, savings: save, total: sub - save, source: check?.kind === 'pdf' ? 'file' : 'estimate' });
+		root.dataset.quote = JSON.stringify({ door: d, words: w, perLanguage: per, languages: L, reletterPages: rel, extras, subtotal: sub, bundlePct: pct, savings: save, total: sub - save, source: 'entered' });
 	}
 
 	async function readPdf(file: File): Promise<Check> {
@@ -288,11 +343,11 @@ const rightsQs = [
 
 	filesIn.addEventListener('change', async () => {
 		const files = Array.from(filesIn.files || []);
-		if (!files.length) { check = null; checkBox.classList.add('hidden'); render(); return; }
+		if (!files.length) { check = null; checkBox.classList.add('hidden'); return; }
 		// The quote comes from the largest PDF (the interior); the cover PDF is small.
 		const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).sort((a, b) => b.size - a.size);
 		checkBox.classList.remove('hidden');
-		if (!pdfs.length) { check = { kind: 'other', name: files[0].name, pages: 0, words: 0, lowText: [] }; showCheck(check); render(); return; }
+		if (!pdfs.length) { check = { kind: 'other', name: files[0].name, pages: 0, words: 0, lowText: [] }; showCheck(check); return; }
 		checkBox.textContent = 'Checking your book...';
 		try {
 			check = await readPdf(pdfs[0]);
@@ -300,14 +355,6 @@ const rightsQs = [
 			check = { kind: 'error', name: pdfs[0].name, pages: 0, words: 0, lowText: [], note: e?.name === 'PasswordException' ? 'it is password-protected' : '' };
 		}
 		showCheck(check);
-		if (check.kind === 'pdf' && door() === 'childrens') $<HTMLInputElement>('tq-reletter').value = String(check.lowText.length);
-		if (check.kind === 'pdf' && check.words > 0 && check.words <= P.doors.childrens.bands[0].max && check.pages <= P.auto.childrensMaxPages && door() !== 'childrens') {
-			const hint = document.createElement('p');
-			hint.className = 'mt-2 text-stone-700';
-			hint.textContent = "This looks like a children's book. Switch the door above if it is.";
-			checkBox.appendChild(hint);
-		}
-		render();
 	});
 
 	form.addEventListener('input', render);
@@ -325,28 +372,21 @@ const rightsQs = [
 		const err = $('tq-err');
 		const show = (m: string) => { err.textContent = m; err.classList.remove('hidden'); };
 		err.classList.add('hidden');
-		const files = Array.from(filesIn.files || []);
-		const link = $<HTMLInputElement>('tq-flink').value.trim();
-		const size = files.reduce((n, f) => n + f.size, 0);
 		const v = (id: string) => $<HTMLInputElement>(id).value.trim();
 		if (!v('tq-name') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('tq-email'))) return show('Please add your name and a valid email.');
 		if (!v('tq-title')) return show('Please add the book title.');
 		if (!langs().length) return show('Please add at least one language.');
-		if (!files.length && !/^https?:\/\//i.test(link)) return show('Please upload your book or add a link to your files.');
-		if (size > P.auto.maxUploadMB * 1048576 && !/^https?:\/\//i.test(link)) return show(`Your files are over ${P.auto.maxUploadMB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+		if (words() < 1) return show('Please enter about how many words your book has.');
 		const r = rights();
 		if (r.includes('')) return show('Please answer the rights questions.');
 		if (!form.querySelector('input[name="smp_published"]:checked')) return show('Please tell us whether Spirit Media Publishing published your English edition.');
 		const ex = exceptions();
 		const fd = new FormData(form);
-		fd.delete('files');
-		if (size <= P.auto.maxUploadMB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
 		if (door() !== 'childrens') fd.delete('art_text');
 		fd.set('rights', r.every((x) => x === 'yes') ? 'yes' : 'review');
 		fd.set('rights_answers', ['Author/text', 'Art/cover', 'Published', 'Text final'].map((k, i) => `${k}: ${r[i]}`).join('; '));
 		fd.set('quote', root.dataset.quote || '');
 		fd.set('review', ex.length ? 'person' : 'auto');
-		fd.set('auto_check', check ? JSON.stringify({ kind: check.kind, file: check.name, pages: check.pages, words: check.words, lowTextPages: check.lowText.length }) : 'no file read');
 		fd.set('exceptions', ex.join(' | '));
 		const btn = $<HTMLButtonElement>('tq-submit');
 		btn.disabled = true;
@@ -355,7 +395,7 @@ const rightsQs = [
 		try {
 			const res = await fetch('/api/author-survey', { method: 'POST', body: fd });
 			const out = await res.json().catch(() => ({}));
-			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your upload. Please try again.');
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your order. Please try again.');
 			// SIGN then PAY: a clean quote for a book we published goes straight to its agreement (sign, then pay, one screen).
 			if (typeof out.signUrl === 'string' && out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')) {
 				window.location.assign(out.signUrl);
@@ -364,14 +404,21 @@ const rightsQs = [
 			form.classList.add('hidden');
 			$('tq-done').classList.remove('hidden');
 			$('tq-done-p').textContent = ex.length
-				? 'We have your book. A member of our team will review it and send your quote, free.'
-				: 'Your quote is approved and your book is with us. Your agreement, filled in with your quote, comes next for you to sign and pay on one screen.';
-			if (out.dryRun) {
-				$('tq-done-h').textContent = 'Preview: dry run, nothing was sent';
-				const pre = $('tq-dry');
-				pre.textContent = JSON.stringify(out, null, 2);
-				pre.classList.remove('hidden');
+				? 'We have your order. A member of our team will review it and send your quote, free.'
+				: 'Your quote is approved. A member of our team will send you your agreement, filled in with your quote, to sign and pay on one screen. You upload your book after that.';
+			if (out.dryRun && isPreview) {
+				const total = JSON.parse(root.dataset.quote || '{}').total;
+				const person = ex.length > 0 || !!out.selfServe?.reason; // the server's own answer: who takes it from here
+				$('tq-done-h').textContent = 'Preview: nothing was sent';
+				if (!person) $('tq-done-p').textContent = 'No agreement was made and nothing was charged.';
+				$('tq-dry-p').textContent = person
+					? 'On the live site this order goes to our team, who send the quote by hand.'
+					: `On the live site your agreement opens now, filled in with your languages and your price${total ? ` of ${usd(total)}` : ''}. You sign it, pay on the same screen, and come back here to upload your book.`;
+				$('tq-dry').classList.remove('hidden');
+				$('tq-see-up').classList.toggle('hidden', person);
 			}
+			// Our team sends the quote first: still at the agreement. Otherwise signing and payment come next.
+			root.dataset.stage = ex.length ? 'agreement' : 'payment';
 			$('tq-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
 		} catch (e2: any) {
 			show(e2.message);
@@ -380,4 +427,190 @@ const rightsQs = [
 		}
 	});
 	render();
+
+	// The price calculator hands over its word count (languages are chosen by name, so only their number is mentioned).
+	window.addEventListener('tq-set', (e) => {
+		const d = (e as CustomEvent).detail || {};
+		if (!(d.words > 0)) return;
+		$<HTMLInputElement>('tq-words').value = String(d.words);
+		const note = $('tq-fromcalc');
+		note.textContent = `From the price calculator: ${Number(d.words).toLocaleString('en-US')} words${d.languages ? `, ${d.languages} language${d.languages === 1 ? '' : 's'}. Add their names above to see the same total` : ''}.`;
+		note.classList.remove('hidden');
+		render();
+	});
+
+	// ── After payment (Kevin L5559 steps 4-6): Stripe returns here with ?paid=1&session=<id>&ut=<tu1>. ──────────────
+	const qs = new URLSearchParams(location.search);
+	const ut = qs.get('ut') || '';
+	const sid = qs.get('session') || '';
+	{
+		const after = $('tq-after');
+		const upform = $<HTMLFormElement>('tq-upform');
+		const payMsg = $('tq-pay-msg');
+		const retry = $('tq-pay-retry');
+		let sample = false; // preview: the screen is shown, nothing can be sent
+		const finish = (h: string, p: string) => {
+			after.classList.add('hidden');
+			$('tq-done').classList.remove('hidden');
+			$('tq-done-h').textContent = h;
+			$('tq-done-p').textContent = p;
+			// Signed, paid and uploaded: only the steps still ahead are listed.
+			root.querySelectorAll('[data-before-upload]').forEach((li) => li.classList.add('hidden'));
+			root.dataset.stage = 'done';
+			$('tq-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+		};
+		const reasons: Record<string, string> = {
+			not_paid: 'We could not confirm a payment for this link. If you have just paid, wait a minute and check again.',
+			payment_confirming: 'We are still confirming your payment. Tap Check again in a minute.',
+			upload_link_invalid: 'This upload link is not valid. Please use the link in your email or on your payment page.',
+		};
+		const openUpload = () => {
+			upform.classList.remove('hidden');
+			root.dataset.stage = 'upload';
+		};
+		const status = async () => {
+			retry.classList.add('hidden');
+			payMsg.textContent = 'Checking your payment...';
+			try {
+				const res = await fetch('/api/author-survey?upload=status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ut, session: sid }) });
+				const out = await res.json().catch(() => ({}));
+				if (out.open) {
+					payMsg.textContent = 'Payment confirmed. Thank you.';
+					openUpload();
+					return;
+				}
+				payMsg.textContent = reasons[out.reason] || (out.dryRun ? out.reason : '') || 'Your upload opens after your payment is confirmed.';
+			} catch {
+				payMsg.textContent = 'We could not check your payment. Please check again.';
+			}
+			retry.classList.remove('hidden');
+		};
+		retry.addEventListener('click', status);
+		if (ut) {
+			form.classList.add('hidden');
+			after.classList.remove('hidden');
+			root.dataset.stage = 'payment';
+			status();
+		}
+		document.getElementById('tq-see-up')?.addEventListener('click', () => {
+			sample = true;
+			$('tq-done').classList.add('hidden');
+			$('tq-dry').classList.add('hidden');
+			after.classList.remove('hidden');
+			payMsg.textContent = 'Preview: this screen opens for the author only after the payment is confirmed. Nothing you add here is sent.';
+			$<HTMLInputElement>('tq-uptitle').value = $<HTMLInputElement>('tq-title').value;
+			openUpload();
+			$('tq-track').scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+		upform.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const err = $('tq-uperr');
+			const say = (m: string) => { err.textContent = m; err.classList.toggle('hidden', !m); };
+			say('');
+			const files = Array.from(filesIn.files || []);
+			const link = $<HTMLInputElement>('tq-flink').value.trim();
+			const size = files.reduce((n, f) => n + f.size, 0);
+			if (!files.length && !/^https?:\/\//i.test(link)) return say('Please upload your book or add a link to your files.');
+			if (size > P.auto.maxUploadMB * 1048576 && !/^https?:\/\//i.test(link)) return say(`Your files are over ${P.auto.maxUploadMB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+			if (sample) return finish('Preview: nothing was sent', 'On the live site your book now goes to our team and your project gets under way. If its word count is in a different price band from your order, we send you a new quote. Nothing more is charged automatically.');
+			const fd = new FormData(upform);
+			fd.delete('files');
+			if (size <= P.auto.maxUploadMB * 1048576) files.forEach((f) => fd.append('files', f, f.name));
+			fd.set('ut', ut);
+			fd.set('session', sid);
+			fd.set('auto_check', check ? JSON.stringify({ kind: check.kind, file: check.name, pages: check.pages, words: check.words, lowTextPages: check.lowText.length }) : 'no file read');
+			const btn = $<HTMLButtonElement>('tq-upbtn');
+			btn.disabled = true;
+			const old = btn.textContent;
+			btn.textContent = 'Sending...';
+			try {
+				const res = await fetch('/api/author-survey?upload=files', { method: 'POST', body: fd });
+				const out = await res.json().catch(() => ({}));
+				if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your upload. Please try again.');
+				finish(
+					out.dryRun ? 'Preview: nothing was sent' : 'Thank you',
+					out.requote
+						? 'We have your book. Our team checks the word count and sends you a new quote if your price band changes. Nothing more is charged automatically.'
+						: 'We have your book, and your project is under way.',
+				);
+			} catch (e2: any) {
+				say(e2.message);
+				btn.disabled = false;
+				btn.textContent = old;
+			}
+		});
+	}
+</script>
+
+<script>
+	// Guided checkout navigation: shows one panel at a time; the existing submit handler above is unchanged.
+	const g = (id: string) => document.getElementById(id) as HTMLElement;
+	const tqForm = g('tq-form') as HTMLFormElement;
+	const panels = Array.from(tqForm.querySelectorAll<HTMLElement>('[data-panel]'));
+	const LAST = panels.length;
+	const track = Array.from(document.querySelectorAll<HTMLElement>('#tq-track [data-track]'));
+	let at = 1;
+	const markTrack = (now: number) =>
+		track.forEach((li) => {
+			const n = Number(li.dataset.track);
+			li.dataset.state = n < now ? 'done' : n === now ? 'now' : 'next';
+			if (n === now) li.setAttribute('aria-current', 'step');
+			else li.removeAttribute('aria-current');
+		});
+	const say = (m: string) => {
+		const e = g('tq-err');
+		e.textContent = m;
+		e.classList.toggle('hidden', !m);
+		return !m;
+	};
+	const val = (id: string) => (g(id) as HTMLInputElement).value.trim();
+	const ok = (n: number): boolean => {
+		if (n === 1) {
+			if (!val('tq-name')) return say('Please add your name.');
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('tq-email'))) return say('Please add a valid email.');
+		}
+		if (n === 2 && !val('tq-langs')) return say('Please add at least one language.');
+		if (n === 2 && !(Number(val('tq-words')) >= 1)) return say('Please enter about how many words your book has.');
+		if (n === 3 && !val('tq-title')) return say('Please add the book title.');
+		return say('');
+	};
+	const show = (n: number, focus = true) => {
+		at = n;
+		panels.forEach((p) => p.classList.toggle('hidden', Number(p.dataset.panel) !== n));
+		g('tq-quote').classList.toggle('hidden', n === 1);
+		g('tq-back').classList.toggle('hidden', n === 1);
+		g('tq-nextbtn').classList.toggle('hidden', n === LAST);
+		g('tq-submit').classList.toggle('hidden', n !== LAST);
+		g('tq-next').classList.toggle('hidden', n !== LAST);
+		markTrack(n);
+		if (focus) {
+			const h = panels[n - 1].querySelector<HTMLElement>('h3');
+			h?.setAttribute('tabindex', '-1');
+			h?.focus({ preventScroll: true });
+			g('tq-track').scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	};
+	g('tq-nextbtn').addEventListener('click', () => { if (ok(at)) show(at + 1); });
+	g('tq-back').addEventListener('click', () => { say(''); show(at - 1); });
+	// Enter in a field moves forward instead of submitting early.
+	tqForm.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' && at < LAST && (e.target as HTMLElement).tagName === 'INPUT') {
+			e.preventDefault();
+			if (ok(at)) show(at + 1);
+		}
+	});
+	// "Start" links elsewhere on the page can preselect the book type.
+	document.querySelectorAll<HTMLAnchorElement>('[data-door-pick]').forEach((a) =>
+		a.addEventListener('click', () => { if (at !== 1) show(1, false); }),
+	);
+	show(1, false);
+	// After the form the tracker follows the stage the first script sets on #tq-root.
+	const rootEl = g('tq-root');
+	const STAGES: Record<string, number> = { agreement: 3, payment: 4, upload: 5, done: 6 };
+	const follow = () => {
+		const n = STAGES[rootEl.dataset.stage || ''];
+		if (n) markTrack(n);
+	};
+	follow();
+	new MutationObserver(follow).observe(rootEl, { attributes: true, attributeFilter: ['data-stage'] });
 </script>

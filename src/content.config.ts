@@ -17,7 +17,10 @@ const link = z.object({ label: z.string(), url: z.string().url() });
 
 const song = z.object({
 	title: z.string(),
+	/** Release year (shown on the art and timeline). */
 	year: z.number().int().optional(),
+	/** The © year from the CCLI/publisher record, only when it differs from the release year (pm2027 17:08Z). */
+	copyright: z.number().int().optional(),
 	/** Empty only when no writer credit is published (the page then shows the song without a Words/Music line). */
 	lyricists: z.array(z.string()).default([]),
 	composers: z.array(z.string()).default([]),
@@ -34,9 +37,84 @@ const song = z.object({
 		.regex(/^[A-Za-z0-9_-]{11}$/)
 		.optional(),
 	youtubeTitle: z.string().optional(),
+	/** The one plain line under the video (default: the video's own title). */
+	videoLine: z.string().optional(),
 	lyricsUrl: z.string().url().optional(),
 	lyricsLabel: z.string().optional(),
 	sources: z.array(link).default([]),
+});
+
+/** A photo of the real person: Sanity only. Credit + a link to the source page are REQUIRED; the licence is optional
+ * (Kevin 2026-12-26 L5714: "use credit links to the source like 'Image from Getty'"). Crop and resize only, faces
+ * whole, never displayed above its real size, never a watermark or credit touched. */
+const photo = z.object({
+	src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
+	alt: z.string(),
+	credit: z.string().min(1),
+	license: z.string().optional(),
+	sourceUrl: z.string().url(),
+	/** CSS object-position that keeps the face in view when a layout crops, e.g. "45% 20%". */
+	focus: z.string().optional(),
+	/** Hero background that matches the photo's own background, so its edge can fade out. */
+	tone: z
+		.string()
+		.regex(/^#[0-9a-f]{6}$/i)
+		.optional(),
+	/** Only what the photo record confirms. Give a year only when the record dates the photo. */
+	caption: z.string().optional(),
+});
+
+/** One dated moment. thread = whose history it belongs to; the art is drawn, and a photo is its own dated entry. */
+/** An official embed shown through the owner's own player (YouTube, Getty's free embed, an official social post).
+ * Its credit is left as the embed prints it. html = the owner's embed code, verbatim; only these hosts may appear. */
+const EMBED_HOSTS =
+	/^(?:https?:)?\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com|embed\.gettyimages\.com|embed-cdn\.gettyimages\.com|gettyimages\.com|instagram\.com|platform\.instagram\.com|twitter\.com|x\.com|platform\.twitter\.com|facebook\.com|connect\.facebook\.net)\//i;
+const embed = z.union([
+	z.object({
+		youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+		title: z.string(),
+	}),
+	z.object({
+		provider: z.enum(['getty', 'instagram', 'x', 'facebook']),
+		html: z
+			.string()
+			.refine(
+				(s) =>
+					[...s.matchAll(/(?:src|href)=["']([^"']+)["']/gi)].every((m) => EMBED_HOSTS.test(m[1])),
+				"embed links only to the owner's own host",
+			),
+		title: z.string(),
+		/** A plain line under the embed (e.g. who is who); the embed's own credit bar stays as printed. */
+		caption: z.string().optional(),
+	}),
+]);
+/** Getty-style embed used IN PLACE of a card photo when no file can be used (brief D, Tony Brown). */
+const ownerEmbed = z.object({
+	provider: z.enum(['getty', 'instagram', 'x', 'facebook']),
+	html: z
+		.string()
+		.refine(
+			(s) =>
+				[...s.matchAll(/(?:src|href)=["']([^"']+)["']/gi)].every((m) => EMBED_HOSTS.test(m[1])),
+			"embed links only to the owner's own host",
+		),
+	title: z.string(),
+	caption: z.string().optional(),
+});
+
+const moment = z.object({
+	year: z.string(),
+	thread: z.enum(['person', 'song']),
+	title: z.string(),
+	text: z.string(),
+	art: z
+		.enum(['church', 'school', 'mics', 'laurel', 'medals', 'hymnal', 'stage', 'play'])
+		.optional(),
+	artAlt: z.string().optional(),
+	photo: photo.optional(),
+	/** Full-width moment (the year the song was written). */
+	feature: z.boolean().default(false),
+	source: link.optional(),
 });
 
 const honorees = defineCollection({
@@ -52,9 +130,20 @@ const honorees = defineCollection({
 			.refine((s) => !RESERVED_SLUGS.includes(s), 'reserved slug'),
 		/** true = placeholder content: page is noindex and carries a SAMPLE banner. */
 		sample: z.boolean().default(false),
+		/** Drawn song art chosen by hand (songart.mjs PALETTES key), when the song/role rule picks the wrong one. */
+		art: z.string().optional(),
 		role: z.string().default('Worship leader and songwriter'),
 		summary: z.string(),
+		/** One line under the name at the top: why this person is honored (default: the role). */
+		heroLine: z.string().optional(),
+		/** Blank lines split it into short paragraphs, the first one large. */
 		why: z.string(),
+		/** Heading of the honor section (default: "Why we honor <name>"). */
+		whyHeading: z.string().optional(),
+		/** Kevin's own lyric lines, set as poetry after the second paragraph of `why`. */
+		whyLyric: z.array(z.string()).optional(),
+		/** Leave out Life and Work when the story already tells them; awards stay. */
+		hideLifeWork: z.boolean().default(false),
 		life: z.string(),
 		work: z
 			.array(
@@ -88,15 +177,41 @@ const honorees = defineCollection({
 				signature: z.string(),
 			})
 			.optional(),
-		photo: z
+		/** "More songs of the Father by <name>" (Kevin L5714-L5718): first song may carry a two-line lyric; the rest are
+		 * titles with credits only. Every credit links to its source. */
+		moreSongs: z
 			.object({
-				src: z.string().startsWith('https://cdn.sanity.io/', 'photos live in Sanity only'),
-				alt: z.string(),
-				credit: z.string(),
-				license: z.string(),
-				sourceUrl: z.string().url().optional(),
+				heading: z.string(),
+				songs: z
+					.array(
+						z.object({
+							title: z.string(),
+							line: z
+								.string()
+								.refine((s) => s.split('\n').length <= 2, 'a quoted lyric is at most two lines')
+								.optional(),
+							credit: z.string(),
+							sourceUrl: z.string().url().optional(),
+						}),
+					)
+					.min(1)
+					.refine((a) => a.slice(1).every((s) => !s.line), 'only the first song may quote words'),
 			})
 			.optional(),
+		photo: photo.optional(),
+		/** Optional, for the illustrated page: a second photo, the dated history, and a photo gallery. */
+		whyPhoto: photo.optional(),
+		timelineHeading: z.string().optional(),
+		timeline: z.array(moment).default([]),
+		galleryHeading: z.string().optional(),
+		/** 3 to 6 photos of the person, each with its own visible credit linked to its source (Kevin L5714). */
+		gallery: z.array(photo).max(6).default([]),
+		/** true = the Q&A shows no photo (every photo left is too small for its 520px frame); the photo stays in the gallery. */
+		faqNoPhoto: z.boolean().optional(),
+		/** Official embeds of the person (credit as the embed prints it). Not counted as photos by the checker. */
+		embeds: z.array(embed).max(6).default([]),
+		/** No usable photo file: the owner's embed shown whole as the card picture (hub card + page top). */
+		cardEmbed: ownerEmbed.optional(),
 	}),
 });
 

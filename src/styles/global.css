@@ -230,6 +230,11 @@
 		outline-offset: 3px;
 		border-radius: var(--radius-sm);
 	}
+	/* The same ring in gold where the ground is dark (red on dark cannot be seen). */
+	:is(footer, .fhb-yv-wrap, .yh, .yt, .yf-night) :focus-visible,
+	a.fhb-yv-wrap:focus-visible {
+		outline-color: #ffd98a;
+	}
 }
 
 /* =============================================================================
@@ -423,6 +428,24 @@
 	background-color: var(--color-red-deep);
 	border-color: var(--color-red-deep);
 	color: var(--color-surface);
+}
+
+/* Soft pink, red with white text on hover and keyboard focus (Kevin 2026-12-31 notes 188, 196-208). Colors only, so it
+   works on .btn and on the header's links. The same pink as "See inside" on /translate-your-book/. */
+.btn-soft {
+	background-color: #fadcdc;
+	border-color: #fadcdc;
+	color: var(--color-red-deep);
+}
+.btn-soft:hover,
+.btn-soft:focus-visible {
+	background-color: var(--color-red);
+	border-color: var(--color-red);
+	color: var(--color-surface);
+}
+/* On a pink ground the pink button needs an edge (2027 pages: gift of honor, closing band). */
+.yo-on-pink {
+	border: 1px solid var(--color-red-deep);
 }
 
 .btn-secondary {

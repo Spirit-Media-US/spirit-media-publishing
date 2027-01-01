@@ -1,0 +1,106 @@
+---
+// Homepage declaration (Kevin 2026-12-31 ~18:40Z + ~18:46Z): his headline, his fixed statement (L5326, word for word),
+// a background of Father's Heart Bibles and our authors' covers, and an iPhone with The Believer's Library.
+// Notes 121, 124, 125: LIGHT (the hero above is dark), our three icons over their addresses (the kevinandshelly.com
+// footer pattern, L3964), and covers = our biggest sellers plus children's books.
+// HEADLINE = his second option, and the page's only H1. His other one, if he picks it:
+// 'Spirit Media Publishing: Your Distributor of Bibles and Books to the Nations'
+import coverSized from '../data/books/cover-sized.json';
+import { FHB_ICON } from './fhbIcon.mjs';
+
+const HEADLINE = 'Spirit Media Publishing: Distributing Bibles and Books to the Nations';
+// REAL screen of thebelieverslibrary.com at 390 wide, taken 2026-12-31 (Sanity asset).
+const TBL_SCREEN =
+	'https://cdn.sanity.io/images/rusi1hyi/production/ce6c79ee2b422f2438474f49e016284fceacfbd5-780x1688.webp?w=528&auto=format&q=80';
+// The same three icons as the kevinandshelly.com footer (its Sanity settings: smpIcon, fhbIcon, tblIcon).
+const icon = (id: string) =>
+	`https://cdn.sanity.io/images/a53g9qeq/production/${id}.png?w=144&h=144&fm=png`;
+const homes = [
+	{
+		host: 'spiritmediapublishing.com',
+		name: 'Spirit Media Publishing',
+		src: icon('506bb223337664c9f0aaac66c2d0f655f7eb250f-512x512'),
+	},
+	{
+		host: 'fathersheartbible.com',
+		name: "Father's Heart Bible",
+		src: FHB_ICON,
+	},
+	{
+		host: 'thebelieverslibrary.com',
+		name: "The Believer's Library",
+		src: icon('222c361adc272ae4d2f4241e94916faa462005ee-180x180'),
+	},
+];
+// The wall, row by row. Books = the biggest sellers in the royalty ledger that are on our store (read 2026-12-31), plus
+// children's books (each one described as a children's or picture book in shipset-v2.json). "fhb:" = a Bible cover.
+const WALL = [
+	['the-pyramid-principle', 'fhb:moms', 'raised-in-a-barn', 'co-co-lazarus-dog'],
+	['fhb:pastors', 'clowning-from-the-heart', 'brothers-lunch-basket', 'hallelujah-even-here'],
+	['soar-to-success', 'the-fairies-quest', 'fhb:worship-leaders', 'invisible-wounds'],
+].flat();
+const sized = coverSized.covers as Record<string, { w300?: string }>;
+const wall = WALL.map((k) => {
+	const src = k.startsWith('fhb:')
+		? `https://assets.spiritmediapublishing.com/FHB/print/dvc-${k.slice(4)}-360.webp`
+		: sized[k]?.w300;
+	if (!src) throw new Error(`HomeDeclaration: no cover for ${k}`);
+	return src;
+});
+---
+{/* is:inline: this can start on the first screen, before the site's main sheet arrives (see HomeBand2027.astro). */}
+<style is:inline>
+	.hd { overflow: hidden; background: #fff; color: #2e2a26; padding: 3.5rem 0; }
+	.hd-in { box-sizing: border-box; max-width: 84rem; margin: 0 auto; padding: 0 1.5rem; display: grid; gap: 2.5rem; }
+	.hd-title { color: #1a1714; font-weight: 800; font-size: clamp(2.1rem, 3.3vw, 3.05rem); line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
+	.hd-title span { color: #8a6116; }
+	.hd-title .hd-hi { display: block; color: #1a1714; } /* Kevin 2027-01-01 note 271 */
+	.hd-text { margin: 1.1rem 0 0; font-size: 1.15rem; line-height: 1.6; color: #44403c; }
+	.hd-links { list-style: none; margin: 1.7rem 0 0; padding: 0; display: grid; gap: .9rem; }
+	.hd-links a { display: flex; align-items: center; gap: .9rem; color: #2e2a26; text-decoration: none; }
+	.hd-links img { flex: none; width: 60px; height: 60px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgb(26 23 20 / .1), 0 8px 18px rgb(26 23 20 / .16); transition: transform .2s; }
+	.hd-links a:hover img { transform: translateY(-3px) scale(1.04); }
+	.hd-links b { display: block; font-size: 1.05rem; line-height: 1.3; }
+	.hd-links i { display: block; font-style: normal; font-size: .95rem; color: #9b2d20; text-decoration: underline; text-underline-offset: 3px; }
+	.hd-show { display: grid; justify-items: center; }
+	.hd-wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 12px; align-items: center; width: 100%; }
+	.hd-wall img { display: block; width: 100%; height: auto; border-radius: 3px; filter: drop-shadow(0 7px 9px rgb(26 23 20 / .28)); }
+	.hd-phone { position: relative; display: block; box-sizing: border-box; width: 252px; margin-top: 1.75rem; padding: 9px; border-radius: 44px; background: #0c0b0b; box-shadow: 0 0 0 2px #8d8883, 0 24px 44px rgb(26 23 20 / .38); }
+	.hd-screen { position: relative; display: block; overflow: hidden; padding-top: 36px; border-radius: 35px; background: #fff; }
+	.hd-screen::before { content: ''; position: absolute; top: 9px; left: 50%; width: 76px; height: 20px; margin-left: -38px; border-radius: 12px; background: #0c0b0b; }
+	.hd-screen img { display: block; width: 234px; height: 460px; object-fit: cover; object-position: top; }
+	.hd-phone:focus-visible { outline: 2px solid #c0392b; outline-offset: 6px; }
+	@media (min-width: 640px) {
+		.hd-links { grid-template-columns: repeat(3, auto); justify-content: start; gap: 1.5rem; }
+		.hd-links a { flex-direction: column; align-items: flex-start; gap: .6rem; }
+	}
+	@media (min-width: 1024px) {
+		.hd { padding: 4.5rem 0; }
+		.hd-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.5rem; padding: 0 2rem; align-items: center; }
+		.hd-show { grid-template-columns: minmax(0, 1fr) 252px; gap: 1.5rem; align-items: center; }
+		.hd-phone { margin-top: 0; }
+		.hd-links { gap: 1.1rem; }
+		.hd-links i { font-size: .88rem; }
+	}
+</style>
+<section class="hd" aria-labelledby="hd-title">
+	<div class="hd-in">
+		<div>
+			<h1 id="hd-title" class="hd-title"><span class="hd-hi">Welcome to</span>{' '}{HEADLINE.split(': ')[0]}: <span>{HEADLINE.split(': ')[1]}</span></h1>
+			<p class="hd-text">Spirit Media Publishing publishes Christian books and the Father's Heart Bible™ in Divine Voice™ Color. We deliver them through The Believer's Library: one app for every believer worldwide providing free Bibles and access to all Christian books.</p>
+			<ul class="hd-links">
+				{homes.map((h) => (
+					<li><a href={`https://${h.host}/`}><img src={h.src} alt="" width="60" height="60" loading="lazy" decoding="async" /><span><b>{h.name}</b>{' '}<i>{h.host}</i></span></a></li>
+				))}
+			</ul>
+		</div>
+		<div class="hd-show">
+			<div class="hd-wall" aria-hidden="true">
+				{wall.map((src) => <img src={src} alt="" width="180" height="270" loading="lazy" decoding="async" fetchpriority="low" />)}
+			</div>
+			<a href="https://thebelieverslibrary.com/" class="hd-phone" aria-label="The Believer's Library, thebelieverslibrary.com">
+				<span class="hd-screen"><img src={TBL_SCREEN} alt="The Believer's Library welcome screen on a phone" width="234" height="506" loading="lazy" decoding="async" /></span>
+			</a>
+		</div>
+	</div>
+</section>

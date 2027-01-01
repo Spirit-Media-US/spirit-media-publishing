@@ -1,0 +1,71 @@
+---
+// BUILD-CHECK: searched SMP + FHB + TBL for a share / invite block: SMP has share links only inside blog posts
+//   (no native share menu); FHB ShareButtons in the reader shares a verse card image.
+// NEAREST: src/components/yoof/BibleAward.astro (the honoree page's gift section, same voice and buttons).
+// NOT-REUSED-BECAUSE: BibleAward is the gift itself (Bible picture, request button); Kevin wants a SEPARATE section open
+//   to everyone, right after the lyrics, with two share actions and their own ready texts, and no form.
+// APPROVED-BY: Kevin 2026-12-30 (deploy 17:41Z + 17:42Z): "need to invite everyone to help us honor and congratulate
+//   Gloria" / "ie - help us get gloria's bible to her." Exact words: jobs/briefs/yoof-lyrics-lead-20261230.md (CHANGED).
+// 2026-12-30 brief-gloria-cohesive: in the gift section (BibleAward slot "more").
+// Kevin 2026-12-31: combined into the gift; the shipping note sits right under the gift button, nothing said twice.
+// No form, no comment box, no data collected; never asks the public for an honoree's address, phone or email.
+// Share = the phone's share menu (navigator.share); without it, Facebook, X and copy link.
+import { firstName, RECEIVE_PATH } from '../../../lib/yoof.mjs';
+import { pronounsFor } from './extra.mjs';
+
+const { h, url } = Astro.props;
+const first = firstName(h.name);
+const who = pronounsFor(h.slug);
+const teamText = `Spirit Media Publishing is honoring ${h.name} in 2027 The Year of Our Father, and has a personalized Bible as a gift. ${first} or ${who?.their ?? `${first}'s`} team can request it on this page:`;
+const enc = encodeURIComponent;
+const shares = [
+	// ONE button (Kevin notes #72, #73, 2026-12-31): it replaced "Send this page to ...'s team" and "Congratulate ..."
+	{ label: `Share with ${first} or ${who?.their ?? `${first}'s`} team`, text: teamText },
+];
+---
+
+<div class="help">
+	<p class="ship">We invite {first} or {who?.their ?? 'a'} representative to give us shipping instructions privately: <a href={`${RECEIVE_PATH}?for=${h.slug}`}>Our Gift for {first}</a></p>
+	<p class="ask">Do you know {first}, or someone on {first}'s team? Help us get this Bible to {who?.them ?? first}, and join us in saying thank you.</p>
+	<div class="shares">
+			{shares.map((s) => (
+				<div class="share" data-share-text={s.text} data-share-url={url}>
+					<button type="button" class="solid btn-soft">{s.label}</button>
+					<p class="fallback mt-3 text-sm text-stone-700" hidden>
+						<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} rel="noopener" target="_blank">Facebook</a> ·
+						<a href={`https://x.com/intent/post?text=${enc(s.text)}&url=${enc(url)}`} rel="noopener" target="_blank">X</a> ·
+						<button type="button" class="copy underline">Copy link</button>
+					</p>
+				</div>
+			))}
+	</div>
+</div>
+
+<script>
+	for (const box of document.querySelectorAll<HTMLElement>('.help .share')) {
+		const text = box.dataset.shareText ?? '';
+		const url = box.dataset.shareUrl ?? location.href;
+		const fallback = box.querySelector<HTMLElement>('.fallback');
+		box.querySelector('button')?.addEventListener('click', async () => {
+			if (navigator.share) {
+				try { await navigator.share({ text, url }); return; } catch { /* closed by the reader */ return; }
+			}
+			if (fallback) fallback.hidden = false;
+		});
+		box.querySelector('.copy')?.addEventListener('click', async (e) => {
+			const b = e.currentTarget as HTMLButtonElement;
+			try { await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied'; } catch { b.textContent = url; }
+		});
+	}
+</script>
+
+<style>
+	.ship { margin-top: 1.25rem; font-size: 1.125rem; line-height: 1.6; color: var(--color-stone-700); }
+	.ship a { color: #a4161a; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+	.ask { margin-top: 2.25rem; padding-top: 2.25rem; border-top: 1px solid var(--line, #e4d9c4); font-size: 1.125rem; line-height: 1.65; color: var(--color-stone-800); }
+	.shares { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 1rem; }
+	.solid { width: 100%; border-radius: 0.375rem; padding: 0.75rem 1.5rem; font-weight: 600; transition: background-color 0.15s; }
+	@media (max-width: 767px) { .shares { flex-direction: column; } }
+	.share { display: flex; flex-direction: column; align-items: stretch; }
+	.fallback a, .fallback .copy { color: #a4161a; font-weight: 600; }
+</style>

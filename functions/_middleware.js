@@ -6,6 +6,7 @@
 // Production (real domain, production alias, production <hash> addresses) never matches, and dist/ never contains it.
 import { pagesDevRedirectTarget } from './_lib/pagesdev-redirect.js';
 import { withPreviewNotes } from './_lib/preview-notes.js';
+import { yoofApiClosed } from './_lib/yoof-closed.js';
 
 export async function onRequest(context) {
 	const { request, next, env } = context;
@@ -15,5 +16,6 @@ export async function onRequest(context) {
 			status: 301,
 			headers: { Location: pd, 'Cache-Control': 'public, max-age=3600' },
 		});
+	if (yoofApiClosed(request.url)) return new Response('Not found', { status: 404 });
 	return withPreviewNotes(request, env, (r) => (r === request ? next() : next(r)));
 }

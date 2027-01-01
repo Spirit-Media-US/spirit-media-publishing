@@ -1,5 +1,3 @@
-import { wrapMailHtml } from '../../src/lib/emailShell.ts';
-
 // Cloudflare Pages Function — 2027 The Year of Our Father nominations → GoHighLevel (private)
 // Route: POST /api/yoof-nomination (JSON). Form: src/pages/2027-the-year-of-our-father/nominate.astro.
 // BUILD-CHECK: searched nomination form turnstile (tool-inventory.py) + functions/api, /srv/sites/smp-forms, community Turnstile
@@ -112,12 +110,13 @@ export async function onRequestPost({ request, env }) {
 	let emailOk = false;
 	if (prod && env.MAILGUN_API_KEY) {
 		try {
-			const html = wrapMailHtml(`
+			const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#292524;">
 				<h2 style="margin:0 0 12px;">${esc(subject)}</h2>
 				<table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
 				${rows.map((r) => `<tr><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:13px;width:38%;">${esc(r[0])}</td><td style="vertical-align:top;padding:8px 12px;border-bottom:1px solid #eee;font-size:14px;white-space:pre-wrap;">${esc(r[1])}</td></tr>`).join('')}
 				</table>
-				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next: the research seat checks the nominee against the dossier standard before the roster.</p>`);
+				<p style="color:#78716c;font-size:12px;margin-top:12px;">Next: the research seat checks the nominee against the dossier standard before the roster.</p>
+			</div>`;
 			const form = new URLSearchParams();
 			form.set('from', FROM);
 			form.set('to', env.NOTIFY_TO || DEFAULT_TO);

@@ -1,0 +1,29 @@
+{
+	"_doc": "The prices of a NEW book (Kevin 2027-01-01, point 6). One copy for /publish-your-new-book/ (cards, FAQ, structured data) and for llms.txt (scripts/llms-books.mjs). US dollars. 100% royalties = the full price, twice the partnership price (/publishing-options/: Half / Double). Over 50,000 words: he gave no price. Deposits due to start: Kevin 2027-01-01 \"$1,000 deposit, $2,000 and $4000 deposit\".",
+	"currency": "USD",
+	"sizes": [
+		{ "id": "express", "name": "Express Book", "words_max": 20000 },
+		{ "id": "full-size", "name": "Full-size book", "words_max": 50000 }
+	],
+	"packages": [
+		{
+			"id": "partnership",
+			"name": "50/50 Partnership",
+			"prices": { "express": 3000, "full-size": 6000 },
+			"deposits": { "express": 1000, "full-size": 2000 },
+			"invest": "Spirit Media Publishing invests the other 50%.",
+			"royalties": "Royalties are shared 50/50.",
+			"accounts": "Your book is published in our publishing accounts."
+		},
+		{
+			"id": "full-royalties",
+			"name": "100% Royalties",
+			"prices": { "express": 6000, "full-size": 12000 },
+			"deposits": { "express": 2000, "full-size": 4000 },
+			"invest": "You invest the full cost of publishing.",
+			"royalties": "You keep 100% of your royalties.",
+			"accounts": "Your book is published in your own publishing accounts."
+		}
+	],
+	"expedited_days": 14
+}

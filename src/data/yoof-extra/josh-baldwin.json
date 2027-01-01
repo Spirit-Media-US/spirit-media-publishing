@@ -1,0 +1,60 @@
+{
+	"pronoun": "he",
+	"answer": "Josh Baldwin is a songwriter and worship leader from North Carolina who has been part of Bethel Music since 2014. His song \"Our Father,\" from the 2022 album Where the Glory Is, speaks to our Father in heaven and asks for His presence, His kingdom and His will.",
+	"quote": {
+		"text": "The same Father that has led me through my darkest moments is the same Father that’s with me when I’m laughing and playing with my kids.",
+		"context": "on the song \"Where the Glory Is,\" in an interview with Lead Worship Well",
+		"sourceLabel": "Lead Worship Well: Josh Baldwin interview",
+		"sourceUrl": "https://www.leadworshipwell.com/interviews/josh-baldwin"
+	},
+	"names": "The name here is \"Our Father in heaven,\" the opening of the Lord's Prayer. Heaven could sound far away, but the song asks Him to be present every day. The passages show why that is a fair thing to ask. In Exodus 33 He promises Moses that His presence will go along on the journey. In Psalm 73 having Him is worth more than anything on earth. Ephesians 2 adds that we are His own handiwork. The Father in heaven is also the Father who walks with what He has made.",
+	"moreLines": [
+		{
+			"song": "Every Hour",
+			"lines": ["More than able to care for my heart", "Father and friend, there till the end"],
+			"credit": "With David Leonard and Stefan Cashwell, 2022 · CCLI #7191492",
+			"sourceUrl": "https://bethelmusic.com/resources/where-the-glory-is/every-hour"
+		},
+		{
+			"song": "Mighty God",
+			"lines": ["Father to the fatherless", "Healer of our brokenness"],
+			"credit": "With Ed Cash and Ethan Hulse, 2020 · CCLI #7160812",
+			"sourceUrl": "https://bethelmusic.com/resources/evidence/mighty-god"
+		},
+		{
+			"song": "Endlessly",
+			"lines": ["Every fear will bow", "At the Father’s perfect love"],
+			"credit": "With Bobby Strand, Joe Volk and Tom Crandall, 2017 · CCLI #7075660",
+			"sourceUrl": "https://bethelmusic.com/resources/the-war-is-over/endlessly"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/0303dffe9ab9c2d9b194b646e47b6dc100e07c30-1532x751.jpg",
+			"alt": "Josh Baldwin on stage with a guitar, looking up with both hands raised in red light",
+			"credit": "via RELEVANT",
+			"creditUrl": "https://relevantmagazine.com/culture/music/bethels-josh-baldwin-on-keeping-worship-music-as-honest-as-possible/",
+			"sourceUrl": "https://relevantmagazine.com/culture/music/bethels-josh-baldwin-on-keeping-worship-music-as-honest-as-possible/",
+			"caption": "Leading worship with hands raised",
+			"origin": "https://relevantmagazine.com/wp-content/uploads/2020/08/JoshBaldwin.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/c2eadeca0802ff549100d76a5b94f5e4d535a6d6-1875x1875.jpg",
+			"alt": "Josh Baldwin in a wide-brimmed hat, side view, against a black background",
+			"credit": "via American Songwriter",
+			"creditUrl": "https://americansongwriter.com/evidence-josh-baldwin-album-interview/",
+			"sourceUrl": "https://americansongwriter.com/evidence-josh-baldwin-album-interview/",
+			"caption": "A portrait from the time of the album Evidence",
+			"origin": "https://americansongwriter.com/wp-content/uploads/sites/7/2020/10/Josh-Baldwin.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/61d311841bf669342933a00bd5f8ee02f5872de9-2879x1300.webp",
+			"alt": "Josh Baldwin in a dark suit playing an electric guitar in front of a red curtain",
+			"credit": "Bethel Music",
+			"creditUrl": "https://bethelmusic.com/roster/josh-baldwin",
+			"sourceUrl": "https://bethelmusic.com/roster/josh-baldwin",
+			"caption": "In front of a red stage curtain",
+			"origin": "https://banners.bethelmusic.com/heroes/_homeHeroBannerLarge/99624/BETHEL_PHOTO-10-1-1.webp"
+		}
+	]
+}

@@ -1,0 +1,69 @@
+---
+// Closing band on soft pink #fbe3e4 with dark text and the covers (replaces the red section; Kevin 2026-12-24).
+// Default slot replaces the paragraph; approved copy, one button (Kevin 2026-12-31).
+import { PICS } from './images.mjs';
+
+interface Props {
+	heading?: string;
+}
+const { heading = "Father's Heart Bible™" } = Astro.props;
+const covers = [
+	{ src: PICS.charcoal, alt: "Father's Heart Bible, charcoal cover", cls: 'fan-1' },
+	{ src: PICS.plum, alt: "Father's Heart Bible, plum cover", cls: 'fan-2' },
+	{ src: PICS.white, alt: "Father's Heart Bible, white cover", cls: 'fan-3' },
+];
+---
+
+<section class="closing overflow-hidden px-6 py-14 lg:px-8 lg:py-20">
+	<div class="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
+		<div class="fan mx-auto lg:order-2">
+			{covers.map((c) => (
+				<img src={c.src} alt={c.alt} width="600" height="764" loading="lazy" decoding="async" class={c.cls} />
+			))}
+		</div>
+		<div class="text-center lg:text-left">
+			<h2 class="font-serif text-3xl font-bold leading-tight text-ink-soft sm:text-4xl lg:text-5xl">{heading}</h2>
+			<div class="mt-5 space-y-4 text-lg leading-relaxed text-stone-800">
+				<slot>
+					<p>Where other Bibles use “God” to say what He is, the Father's Heart Bible™ uses “our Father” to show who He has been all along.</p>
+					<p>In Divine Voice™ Color, the words spoken by our Father show in blue, the words of the Son in red, and the words of the Spirit in purple.</p>
+					<p>Available in 25 English editions and 80 languages. Read or listen free at <a href="https://fathersheartbible.com/read/" class="text-red-deep underline underline-offset-4">fathersheartbible.com/read</a>.</p>
+				</slot>
+			</div>
+			<div class="mt-8 flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
+				<a href="https://fathersheartbible.com" class="inline-block whitespace-nowrap rounded-md btn-soft yo-on-pink px-6 py-3.5 font-semibold transition-colors">FathersHeartBible.com →</a>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.closing {
+		background: #fbe3e4;
+	}
+	.fan {
+		position: relative;
+		width: min(100%, 460px);
+		aspect-ratio: 46 / 34;
+	}
+	.fan img {
+		position: absolute;
+		width: 46%;
+		height: auto;
+	}
+	.fan-1 {
+		left: 2%;
+		top: 12%;
+		transform: rotate(-9deg);
+	}
+	.fan-3 {
+		right: 0;
+		top: 12%;
+		transform: rotate(9deg);
+	}
+	.fan-2 {
+		left: 28%;
+		top: 0;
+		z-index: 1;
+	}
+</style>

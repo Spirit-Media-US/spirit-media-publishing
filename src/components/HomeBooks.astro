@@ -1,15 +1,16 @@
 ---
 // Homepage "Books" section (pmprint, brief pmprint-smp-growth-20261116 #2): the bookstore + the newest LIVE book pages.
-// Derived on every build: the 8 most recent pub dates among src/data/books/pages-live.json slugs (the BOOK PAGES
+// Derived on every build: the 6 most recent pub dates among src/data/books/pages-live.json slugs (the BOOK PAGES
 // SWITCH, so a link here is always a built page).
 // The cards are the SAME bookstore cards (Kevin 2026-11-16 "Make them show like cards on bookstore page"): BookstoreBody
 // renders them through the shared BookCard (cover in the card frame, title, author, date, format badges, light-cover
 // frame, link = where the bookstore card goes). Below the fold: lazy images with explicit dimensions, no animation.
+// Kevin 2026-12-31 note 135 (cards far too big): one balanced row of 6 on a desktop, 3 across on a tablet, 2 on a phone.
 import pagesLive from '../data/books/pages-live.json';
 import set from '../data/books/shipset-v2.json';
 import BookstoreBody from './BookstoreBody.astro';
 
-const COUNT = 8;
+const COUNT = 6;
 const live = new Set(pagesLive.slugs as string[]);
 const hrefs = (set.titles as any[])
 	.filter((t) => live.has(t.slug) && /^\d{4}-\d{2}-\d{2}$/.test(t.book.pub_date ?? ''))
@@ -18,16 +19,23 @@ const hrefs = (set.titles as any[])
 	.map((t) => `/books/${t.slug}/`);
 ---
 
-<section class="bg-stone-50 px-6 py-12 lg:py-20 lg:px-8" aria-labelledby="home-books-heading">
+<section class="home-books bg-white px-6 py-12 lg:py-14 lg:px-8" aria-labelledby="home-books-heading">
 	<div class="mx-auto max-w-7xl">
-		<div class="text-center mb-10">
-			<span class="eyebrow eyebrow-red">Books</span>
-			<h2 id="home-books-heading" class="type-section-heading text-ink-soft">New from Spirit Media Authors</h2>
+		<div class="text-center mb-8">
+			<span class="eyebrow text-[#8a6116]!">Books</span>
+			<h2 id="home-books-heading" class="type-section-heading text-ink-soft">New from Spirit Media Publishing Authors</h2>
 			<p class="type-body mt-2 text-stone-700">Order direct from our <a href="/bookstore/" class="underline hover:text-red">bookstore</a>, with free shipping in the US.</p>
 		</div>
 		<BookstoreBody cardsOnlyHrefs={hrefs} />
-		<div class="mt-10 text-center">
-			<a href="/bookstore/" class="btn btn-primary">Visit the Bookstore →</a>
+		<div class="mt-8 text-center">
+			<a href="/bookstore/" class="btn btn-soft">Visit the Bookstore →</a>
 		</div>
 	</div>
 </section>
+
+<style>
+	.home-books :global(ul[data-home-cards] > li > div) { height: 100%; }
+	.home-books :global(ul[data-home-cards]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	@media (min-width: 640px) { .home-books :global(ul[data-home-cards]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+	@media (min-width: 1024px) { .home-books :global(ul[data-home-cards]) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+</style>

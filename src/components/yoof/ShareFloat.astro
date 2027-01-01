@@ -1,0 +1,173 @@
+---
+// Share tab at the upper right that stays while the page scrolls (Kevin 2026-12-31 note 67).
+// Ported from the share button in FHB's Header.astro (sheet, else a small menu); icons and links as in ShareBar.astro.
+// It sits inside the page's side margin (px-6 / lg:px-8), so it never covers text, and under the menu bar (z-30 < z-40).
+interface Props {
+	/** What is shared, e.g. the page's own title. */
+	title: string;
+	/** The page's canonical address; without it, this page's own address. Never carries a # key or a query. */
+	url?: string;
+}
+const {
+	title,
+	url = `https://spiritmediapublishing.com${Astro.url.pathname.replace(/\/?$/, '/')}`,
+} = Astro.props;
+const enc = encodeURIComponent;
+---
+
+<div class="sf" data-title={title} data-url={url}>
+	<button type="button" class="sf-btn" aria-label="Share this page" title="Share this page" aria-expanded="false" aria-controls="sf-menu">
+		<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+	</button>
+	<div class="sf-menu" id="sf-menu" role="group" aria-label="Share this page" hidden>
+		<a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> (opens in a new tab)</span></a>
+		<a href={`https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(title)}`} target="_blank" rel="noopener noreferrer">X<span class="sr-only"> (opens in a new tab)</span></a>
+		{/* The script sets the mailto: address. In the HTML, Cloudflare turns it into /cdn-cgi/l/email-protection, a 404 for robots. */}
+		<a class="sf-mail">Email</a>
+		<button type="button" class="sf-copy">Copy link</button>
+		<span class="sr-only" role="status"></span>
+	</div>
+</div>
+
+<script>
+	const root = document.querySelector<HTMLElement>('.sf');
+	const btn = root?.querySelector<HTMLButtonElement>('.sf-btn');
+	const menu = root?.querySelector<HTMLElement>('.sf-menu');
+	const copy = root?.querySelector<HTMLButtonElement>('.sf-copy');
+	const mail = root?.querySelector<HTMLAnchorElement>('.sf-mail');
+	if (root && btn && menu && copy && mail) {
+		const { title = '', url = '' } = root.dataset;
+		mail.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
+		const open = (on: boolean) => {
+			menu.hidden = !on;
+			btn.setAttribute('aria-expanded', String(on));
+		};
+		btn.addEventListener('click', async () => {
+			// The phone's or tablet's own share sheet; a computer gets the small menu.
+			if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+				try {
+					await navigator.share({ title, url });
+					return;
+				} catch (e) {
+					if ((e as Error).name === 'AbortError') return; // the reader closed the sheet
+				}
+			}
+			open(menu.hidden);
+		});
+		copy.addEventListener('click', async () => {
+			let said = 'Link copied';
+			try {
+				await navigator.clipboard.writeText(url);
+			} catch {
+				said = 'Copy failed';
+			}
+			copy.textContent = said;
+			const status = menu.querySelector('[role="status"]');
+			if (status) status.textContent = said;
+			setTimeout(() => {
+				copy.textContent = 'Copy link';
+				if (status) status.textContent = '';
+			}, 2000);
+		});
+		document.addEventListener('keydown', (e) => {
+			if (e.key !== 'Escape' || menu.hidden) return;
+			open(false);
+			btn.focus();
+		});
+		document.addEventListener('click', (e) => {
+			if (!root.contains(e.target as Node)) open(false);
+		});
+		root.addEventListener('focusout', (e) => {
+			if (e.relatedTarget && !root.contains(e.relatedTarget as Node)) open(false);
+		});
+	}
+</script>
+
+<style>
+	.sf {
+		position: fixed;
+		top: 100px;
+		right: 0;
+		z-index: 30;
+	}
+	.sf-btn {
+		display: flex;
+		width: 26px;
+		height: 48px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 10px 0 0 10px;
+		background: var(--color-red);
+		color: #fff;
+		box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+	}
+	.sf-btn:hover {
+		background-color: var(--color-red-deep);
+	}
+	.sf-btn:focus-visible {
+		outline: 3px solid #1c1917;
+		outline-offset: 2px;
+	}
+	.sf-menu {
+		position: absolute;
+		top: 0;
+		right: calc(100% + 8px);
+		width: 170px;
+		padding: 6px;
+		border: 1px solid var(--color-stone-300);
+		border-radius: 12px;
+		background: #fff;
+		box-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.4);
+	}
+	.sf-menu a,
+	.sf-menu button {
+		display: block;
+		width: 100%;
+		padding: 9px 12px;
+		border-radius: 8px;
+		color: var(--color-ink-soft);
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.5;
+		text-align: left;
+	}
+	.sf-menu a:hover,
+	.sf-menu button:hover,
+	.sf-menu a:focus-visible,
+	.sf-menu button:focus-visible {
+		background: var(--color-stone-100);
+	}
+	/* Phone: 18px are seen, so the tab stays in the 18px side margin of the narrowest pages; 24px can be tapped. */
+	@media (max-width: 639px) {
+		.sf-btn {
+			width: 24px;
+			border-left: 6px solid transparent;
+			border-radius: 16px 0 0 16px;
+			background-clip: padding-box;
+			box-shadow: none;
+		}
+		.sf-btn svg {
+			width: 14px;
+			height: 14px;
+			flex: none;
+		}
+	}
+	@media (min-width: 1024px) {
+		.sf {
+			top: 116px;
+		}
+		.sf-btn {
+			width: 34px;
+			height: 52px;
+		}
+	}
+	/* Off while an order form is past its first step (Additional Formats, Translate Your Book), and after it is sent. */
+	:global(body:has([data-panel='1'].hidden, form.hidden [data-panel='1'])) .sf {
+		display: none;
+	}
+	@media print {
+		.sf {
+			display: none;
+		}
+	}
+</style>

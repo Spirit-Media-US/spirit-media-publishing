@@ -54,7 +54,7 @@ const HOUSE: Record<string, Record<string, string>> = {
 		author: 'About the author',
 		faq: 'Questions',
 		why: 'Why this book exists',
-		browse: 'Browse all Spirit Media books',
+		browse: 'Browse all Spirit Media Publishing books',
 		more: 'Since you like {title}…',
 		written: 'Written by',
 		foreword: 'Foreword by',
@@ -68,8 +68,8 @@ const HOUSE: Record<string, Record<string, string>> = {
 		author: 'Sobre la autora',
 		faq: 'Preguntas',
 		why: 'Por qué existe este libro',
-		browse: 'Ver todos los libros de Spirit Media',
-		more: 'Más libros de Spirit Media',
+		browse: 'Ver todos los libros de Spirit Media Publishing',
+		more: 'Más libros de Spirit Media Publishing',
 		written: 'Escrito por',
 		foreword: 'Prólogo de',
 		published: 'Publicado por',
@@ -82,8 +82,8 @@ const HOUSE: Record<string, Record<string, string>> = {
 		author: "À propos de l'auteur",
 		faq: 'Questions fréquentes',
 		why: 'Pourquoi ce livre existe',
-		browse: 'Voir tous les livres de Spirit Media',
-		more: 'Autres livres de Spirit Media',
+		browse: 'Voir tous les livres de Spirit Media Publishing',
+		more: 'Autres livres de Spirit Media Publishing',
 		written: 'Écrit par',
 		foreword: 'Préface de',
 		published: 'Publié par',
@@ -136,7 +136,7 @@ const asList = (a: string) => {
 					{g.audience.quote.cite && <figcaption class="mt-4 text-xs font-bold tracking-wide text-stone-600">{g.audience.quote.cite}</figcaption>}
 				</figure>
 			)}
-			{has(g.audience.body) && <p class="mt-6 leading-relaxed text-stone-600">{g.audience.body}</p>}
+			{has(g.audience.body) && <p class="mt-6 leading-relaxed text-stone-700">{g.audience.body}</p>}
 		</div>
 	</section>
 )}

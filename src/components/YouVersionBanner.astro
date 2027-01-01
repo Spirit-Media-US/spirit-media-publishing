@@ -37,6 +37,8 @@ const items = [
 	{ n: 212, dec: 0, suffix: '', label: 'countries', min: '3ch' },
 	{ n: 2.93, dec: 2, suffix: ' million+', label: 'chapters', min: '10ch' },
 ];
+// Kevin 2027-01-01 note 263: "FHB + DVC:" a little bigger than the rest of the line, our red, linked to the homepage's FHB section.
+// Red #c0392b on this black = 3.28:1, enough only for LARGE BOLD text: never under 18.67px (.fhb-yv-go).
 const show = (i: { n: number; dec: number; suffix: string }) =>
 	i.n.toLocaleString('en-US', { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec }) +
 	i.suffix;
@@ -44,7 +46,7 @@ const AS_OF = 'Dec 28, 2026';
 ---
 
 <div class="fhb-yv-wrap" data-yv-counters>
-	<span class="fhb-yv-banner">FHB + DVC</span>
+	<a href="/#fathers-heart-bible" class="fhb-yv-banner fhb-yv-go" aria-label="FHB + DVC: go to the Father's Heart Bible in Divine Voice Color section of the homepage">FHB + DVC:</a>
 	<ul class="fhb-yv-stats" aria-label="Father's Heart Bible reach">
 		{items.map((i) => (
 			<li><b data-to={i.n} data-dec={i.dec} data-suffix={i.suffix} style={`min-width:${i.min}`}>{show(i)}</b> {i.label}</li>
@@ -88,11 +90,28 @@ const AS_OF = 'Dec 28, 2026';
 	.fhb-yv-banner:hover { color: #fff; }
 	.fhb-yv-banner img { width: 22px; height: 22px; border-radius: 0.25rem; flex-shrink: 0; }
 	.fhb-yv-stats { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 1.25rem; margin: 0; padding: 0.5rem 1rem; list-style: none; white-space: nowrap; color: #e7e5e4; }
-	.fhb-yv-stats b { font-size: 1.3em; font-weight: 800; color: var(--color-primary-container, #e4006f); font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; } /* Kevin 2026-12-08 23:10Z "Make pink bigger": numbers clearly bigger than the words */
+	.fhb-yv-stats b { font-size: 1.3em; font-weight: 800; color: #ffd98a; font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; } /* Kevin 2026-12-08 23:10Z "Make pink bigger": numbers clearly bigger than the words; gold instead of pink on every page = the homepage bar (HomeBand2027.astro, note 158) 2026-12-31 */
 	.fhb-yv-stats .fhb-yv-asof { font-weight: 500; font-size: 0.875em; color: #a8a29e; }
+	/* Kevin 2026-12-31 note 227: the homepage's thin gold line (HomeBand2027.astro, note 220), on every page with the bar. */
+	div[data-yv-counters] { border-bottom: 2px solid #ffd98a; }
+	.fhb-yv-wrap a.fhb-yv-go { color: #c0392b; font-size: 1.4rem; font-weight: 800; white-space: nowrap; }
+	.fhb-yv-wrap a.fhb-yv-go:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+	.fhb-yv-wrap a.fhb-yv-go:focus-visible { outline: 2px solid #ffd98a; outline-offset: -3px; }
+	@media (max-width: 480px) { .fhb-yv-wrap a.fhb-yv-go { font-size: 1.15rem; } }
+	/* One row = the homepage's height (HomeBand2027.astro, note 187). */
+	@media (min-width: 1101px) {
+		div[data-yv-counters] { box-sizing: border-box; height: 46px; }
+		div[data-yv-counters] .fhb-yv-stats, div[data-yv-counters] .fhb-yv-banner { padding-block: 0; }
+		div[data-yv-counters] .fhb-yv-go { padding-right: 0; }
+	}
 	/* Under 1100px the one-row layout would crowd: stack the stats under the link, then one per line on phones. */
 	@media (max-width: 1100px) { .fhb-yv-wrap { flex-direction: column; } .fhb-yv-banner { padding-bottom: 0; } }
-	@media (max-width: 640px) {
+	/* Tablets: four numbers on one line, the date under them. On one line they pushed the page 170px sideways at 768. */
+	@media (min-width: 768px) and (max-width: 1000px) {
+		.fhb-yv-stats { flex-wrap: wrap; justify-content: center; row-gap: 0; font-size: 0.9rem; }
+		.fhb-yv-stats .fhb-yv-asof { flex-basis: 100%; text-align: center; }
+	}
+	@media (max-width: 767px) {
 		/* Kevin 2026-11-14: two columns, each right-aligned so the labels end in a line. */
 		.fhb-yv-stats { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0.125rem 1.75rem; padding: 0.375rem 0.5rem 0.5rem; }
 		.fhb-yv-stats li { text-align: right; }

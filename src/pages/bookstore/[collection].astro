@@ -1,6 +1,7 @@
 ---
 import BookstoreBody from '../../components/BookstoreBody.astro';
 import Layout from '../../layouts/Layout.astro';
+import { PUBLISHER } from '../../lib/web-page-ld';
 
 // Kevin 2026-11-16 (kevin-decisions.md): the bookstore collections are exactly All · SMP only · SMP worldwide · Express Books · FHB English
 // · FHB Languages · FHB Books. One page per non-All collection; its key is its slug and must match COLLECTIONS in
@@ -26,15 +27,17 @@ const canonicalUrl = `https://spiritmediapublishing.com/bookstore/${collectionSl
 const fullTitle = `${collectionName} — Bookstore | Spirit Media Publishing`;
 const pageTitle =
 	[...fullTitle].length <= 60 ? fullTitle : `${collectionName} | Spirit Media Publishing`;
-const pageDescription = `Browse Spirit Media's ${collectionName} collection — short, transformative Christian reads published by Spirit Media Publishing.`;
+const pageDescription = collectionName.startsWith('FHB ')
+	? `Browse the Father's Heart Bible™ in Divine Voice™ Color: ${collectionName === 'FHB English' ? 'English' : 'language'} editions published by Spirit Media Publishing.`
+	: `Browse the ${collectionName} collection: short, transformative Christian reads published by Spirit Media Publishing.`;
 const heroTitleHtml = `<span class="text-red">${collectionName}</span>`;
-const heroSubtitle = `${collectionName} from the Spirit Media Christian bookstore. Browse the collection below.`;
+const heroSubtitle = `${collectionName} from the Spirit Media Publishing Christian bookstore. Browse the collection below.`;
 
 // 2wg: a short unique intro per thin collection page. Every sentence is taken from an existing
 // live page (sources in aeo-state/smp-collection-intros-2wg-20261112.json); counts come from
 // the collection data via {n}, never typed.
 const COLLECTION_INTROS: Record<string, string> = {
-	'Express Books': `EXPRESS BOOKS&trade; are Spirit Media's signature publishing format: intentionally compact books designed to be read in a single sitting, at roughly 80 pages and affordably priced for easy sharing. Every EXPRESS BOOK&trade; is published in three formats (paperback, eBook and downloadable PDF) with global distribution through Amazon, IngramSpark and eBook stores worldwide. This collection lists {n} titles. See how the format works on our <a href="/express-books/" class="text-red underline">Express Books page</a>.`,
+	'Express Books': `EXPRESS BOOKS&trade; are Spirit Media Publishing's signature publishing format: intentionally compact books designed to be read in a single sitting, at up to 100 pages and affordably priced for easy sharing. Every EXPRESS BOOK&trade; is published in three formats (paperback, eBook and downloadable PDF) with global distribution through Amazon, IngramSpark and eBook stores worldwide. This collection lists {n} titles. See how the format works on our <a href="/express-books/" class="text-red underline">Express Books page</a>.`,
 	'FHB English': `Father's Heart Bible&trade; in Divine Voice&trade; Color is a complete Bible translation that reveals God as our Father. Where other Bibles use &ldquo;God&rdquo; to say what He is, it uses &ldquo;our Father&rdquo; to show who He has been all along. This collection lists {n} English editions, among them the audience editions, each made for a particular reader; the Graduate's Bible, for example, is for high school, college, graduate school, trade school and GED graduates. Each edition has its own page on fathersheartbible.com. Read more on our <a href="/fathers-heart-bible/" class="text-red underline">Father's Heart Bible page</a>.`,
 	'FHB Languages': `Father's Heart Bible&trade; in Divine Voice&trade; Color is a complete Bible translation that reveals God as our Father. This collection lists {n} language editions, each made for readers who speak that language; the French edition, Bible Fran&ccedil;aise, for example, is made for beloved sons and daughters worldwide who speak French. Each edition has its own page on fathersheartbible.com, and the site shows the full list of languages on its <a href="https://fathersheartbible.com/" class="text-red underline">home page<span class="xsite-dest"> <span aria-hidden="true">·</span> fathersheartbible.com</span></a>.`,
 	// 3dv-5 (pmseoaeo 2026-11-24, gate met: fathersheartbible.com/books/ 200): sentence 1 = the live meta description of
@@ -47,7 +50,6 @@ const introHtml = COLLECTION_INTROS[collectionName] ?? '';
 <Layout
 	title={pageTitle}
 	description={pageDescription}
-	ogImage="https://cdn.sanity.io/images/pmowd8uo/production/e1274263f40d901cf33297ab4c8110e8ad9d9ca7-1200x630.jpg?w=1200&h=630&fit=crop&fm=jpg&q=85"
 >
 	<Fragment slot="head">
 		<script type="application/ld+json" set:html={JSON.stringify({
@@ -61,6 +63,7 @@ const introHtml = COLLECTION_INTROS[collectionName] ?? '';
 				"name": "Spirit Media Publishing",
 				"url": "https://spiritmediapublishing.com"
 			},
+			"publisher": PUBLISHER,
 			"breadcrumb": {
 				"@type": "BreadcrumbList",
 				"itemListElement": [

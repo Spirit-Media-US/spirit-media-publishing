@@ -8,12 +8,12 @@ import { loadEnv } from "vite";
 // Amazon Associates tag on every Amazon link (Kevin 2026-11-29 L3395 + L3397). Vendored copy of the master in
 // /home/deploy/bin/smp-amazon-link — refresh with `smp-amazon-link install .`, never edit it here.
 import smpAmazonAssociates from "./scripts/smp-amazon-link/astro.mjs";
-// 2027 The Year of Our Father release switch: campaign pages stay out of the sitemap while YOOF_PREVIEW is true.
-import { YOOF_PREVIEW } from "./src/lib/yoof.mjs";
-// Author offer (/publish-your-book/) release switch: out of the sitemap while AUTHOR_OFFER_PREVIEW is true.
-import { AUTHOR_OFFER_PREVIEW } from "./src/data/translate-release.ts";
+// 2027 The Year of Our Father: what is public follows src/data/yoof-approved.mjs (empty = nothing).
+import { applyRelease, inSitemap } from "./src/lib/yoof-release.mjs";
+// Preview switches of the author offer pages: out of the sitemap while true.
+import { FORMATS_PREVIEW, NEW_BOOK_PREVIEW, TRANSLATE_PREVIEW } from "./src/data/translate-release.ts";
 
-const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
+const { PUBLIC_SITE_URL, PUBLIC_PREVIEW_DRAFTS } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
 // REFUSE A BUILD WITHOUT PUBLIC_SITE_URL (pmbuilder 2026-11-27): a worktree has no copy of the gitignored .env, and
 // the localhost fallback below silently built every canonical, og:url and sitemap URL as http://localhost:4321.
@@ -95,6 +95,16 @@ const smpWorldwideRetire = {
   },
 };
 
+const yoofEnv = { PUBLIC_PREVIEW_DRAFTS };
+const yoofRelease = {
+  name: "yoof-release",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      console.log(`[yoof] 2027 pages: ${applyRelease(new URL(dir).pathname, { env: yoofEnv })}`);
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: PUBLIC_SITE_URL || "http://localhost:4321",
@@ -110,12 +120,13 @@ export default defineConfig({
   },
   integrations: [smpAmazonAssociates(), 
     smpWorldwideRetire,
+    yoofRelease,
     sitemap({
       // Assign crawl priority by page type
       customPages: [],
       // Keep noindex'd pages (/partnership, /thank-you) out of the sitemap: a sitemap lists only pages we want indexed.
       // /books/<slug>/buy/ = noindex,follow checkout pages (plan 3fb contract 3fe): never in a sitemap.
-      filter: (page) => !(AUTHOR_OFFER_PREVIEW && page.includes('/publish-your-book/')) && !(YOOF_PREVIEW && page.includes('/2027-the-year-of-our-father/')) && !page.includes('/2027-the-year-of-our-father/receive/') && !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
+      filter: (page) => inSitemap(page, { env: yoofEnv }) && !(NEW_BOOK_PREVIEW && page.includes('/publish-your-new-book/')) && !(FORMATS_PREVIEW && page.includes('/additional-formats/')) && !(TRANSLATE_PREVIEW && page.includes('/translate-your-book/')) && !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
       serialize(item) {
         const lastmod = lastmodFor(item.url);
         if (lastmod) item = { ...item, lastmod };
@@ -125,7 +136,7 @@ export default defineConfig({
           return { ...item, changefreq: 'weekly', priority: 0.9 };
         }
         // Core service pages
-        if (['/publishing/', '/marketing/', '/bookstore/', '/express-books/'].some(p => item.url.endsWith(p))) {
+        if (['/publish-your-new-book/', '/marketing/', '/bookstore/', '/express-books/'].some(p => item.url.endsWith(p))) {
           return { ...item, changefreq: 'monthly', priority: 0.85 };
         }
         // Blog index, about, contact

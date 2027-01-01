@@ -1,0 +1,258 @@
+---
+// NOT ON ANY PAGE. The homepage sections Kevin took off "for now" (2026-12-31 ~18:46Z, 24), exactly as they were:
+// the "Born from holy conviction" hero, Our Mission, Our Brands & Programs, Providing Solutions, Partnering in Your
+// Success, Related guides. The audio prayer and "Spirit Media Celebrates"
+// (off since notes 128 and 132 the same day) are in git: src/pages/index.astro at 7e99983. To bring one back, move its section into src/pages/index.astro.
+import RelatedPosts from './RelatedPosts.astro';
+
+const R2_BASE = 'https://assets.spiritmediapublishing.com/spirit-media-publishing/homepage';
+const homepageHeroImageAlt = 'Published books by Spirit Media authors';
+// DS004 (Kevin 2026-09-24), 3:2 like the fhb-brand.webp it replaces; that key stays on R2.
+const fhbImage = `${R2_BASE}/fhb-brand-ds004.webp`;
+const expressBooksImage = `${R2_BASE}/express-books.webp`;
+const childrensBooksImage = `${R2_BASE}/childrens-books.webp`;
+const writeBookImage = `${R2_BASE}/write-book.webp`;
+const publishBookImage = `${R2_BASE}/publish-book.webp`;
+const marketMessageImage = `${R2_BASE}/market-message.webp`;
+
+// Hero LCP image — self-hosted on R2, same origin as fonts (one TLS handshake).
+// Desktop-only block (hidden lg:block) so mobile never fetches the hero.
+// AVIF primary + WebP fallback, both at tablet (800w) and desktop (1200w).
+const homepageHeroAvif800 =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/hero-tablet.avif';
+const homepageHeroAvif1200 =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/hero-desktop.avif';
+const homepageHeroImage800 =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/hero-tablet.webp';
+const homepageHeroImage =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/hero-desktop.webp';
+---
+		<!-- ═══ HERO ═══ -->
+		<!-- Two-block pattern (Scripture Alive): mobile is text-only so the H1 is the
+		     LCP element and NO image downloads on mobile at all. Desktop keeps the
+		     side-by-side grid with the book collage. Preload is media-gated to
+		     (min-width: 1024px). -->
+
+		<!-- MOBILE HERO — text-only. H1 is LCP. No hero-stagger (no post-LCP flash
+		     on an element that IS the LCP). Tight pt-8/pb-10 pushes the LCP text up
+		     in the viewport so it paints with less layout work beforehand. -->
+		<section class="bg-stone-50 px-6 pt-8 pb-10 overflow-hidden lg:hidden">
+			<div class="mx-auto max-w-7xl">
+				<h1 class="type-hero text-ink-soft">
+					Born from holy conviction.
+					<br />
+					<span class="text-red">Built for global impact.</span>
+				</h1>
+				<p class="mt-7 type-body-lg text-stone-700 max-w-xl">
+					We refuse small vision. We reveal the Father's heart for His beloved children, for generations, and until the Good News bears fruit in every nation.
+				</p>
+				<p class="mt-4 type-body-lg text-stone-700 max-w-xl">
+					Welcome to Spirit Media! We develop Kingdom Messengers by empowering them from <strong class="text-ink"><a href="/blog/why-we-start-with-heart/" class="underline hover:text-red">heart → message → movement</a>.</strong>
+				</p>
+				<div class="mt-9 flex flex-wrap gap-4">
+					<a href="/about/" class="btn btn-ghost">We Are Spirit Media</a>
+					<a href="/contact/" class="btn btn-primary">Let's Connect</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- DESKTOP HERO — side-by-side grid, book collage image. Hidden below lg
+		     (1024px) so mobile never pays the download cost. srcset targets the
+		     actual rendered widths only: 800w (DPR-1 desktop ~600px) and 1200w
+		     (DPR-2 desktop). No 480w variant — that was the failed mobile chase.
+
+		     Utility classes are all lg:-prefixed (lg:pt-12, lg:pb-16, lg:grid-cols-2)
+		     so critical CSS covers them — without the prefix, grid-cols-2/pt-12/pb-16
+		     are in the async Tailwind bundle and the section reflows from 1-col to
+		     2-col when the bundle lands (CLS 0.458 regression on prod 2026-04-19). -->
+		<section class="bg-stone-50 px-6 lg:pt-12 lg:pb-16 lg:px-8 overflow-hidden hidden lg:block">
+			<div class="mx-auto max-w-7xl">
+				<div class="grid lg:grid-cols-2 gap-16 items-center">
+					<div class="hero-stagger">
+						<h2 class="type-hero text-ink-soft">
+							Born from holy conviction.
+							<br />
+							<span class="text-red">Built for global impact.</span>
+						</h2>
+						<p class="mt-7 type-body-lg text-stone-700 max-w-xl">
+							We refuse small vision. We reveal the Father's heart for His beloved children, for generations, and until the Good News bears fruit in every nation.
+						</p>
+						<p class="mt-4 type-body-lg text-stone-700 max-w-xl">
+							Welcome to Spirit Media! We develop Kingdom Messengers by empowering them from <strong class="text-ink"><a href="/blog/why-we-start-with-heart/" class="underline hover:text-red">heart → message → movement</a>.</strong>
+						</p>
+						<div class="mt-9 flex flex-wrap gap-4">
+							<a href="/about/" class="btn btn-ghost">We Are Spirit Media</a>
+							<a href="/contact/" class="btn btn-primary">Let's Connect</a>
+						</div>
+					</div>
+					{/* `source media` gates the preload scanner by viewport. On mobile
+					     no source matches, falling through to the img — which is
+					     loading="lazy" so Chrome's preload scanner skips it entirely.
+					     Without these guards, PSI mobile downloads hero-desktop.avif
+					     (139KB) because the preload scanner evaluates srcset BEFORE CSS
+					     computes display:none on the hidden parent.
+					     3cs-1: an Astro comment, not an HTML one, so no literal img tag reaches the HTML. */}
+					<picture>
+						<source
+							type="image/avif"
+							media="(min-width: 1024px)"
+							srcset={`${homepageHeroAvif800} 800w, ${homepageHeroAvif1200} 1200w`}
+							sizes="600px"
+						/>
+						<source
+							type="image/webp"
+							media="(min-width: 1024px)"
+							srcset={`${homepageHeroImage800} 800w, ${homepageHeroImage} 1200w`}
+							sizes="600px"
+						/>
+						<img
+							src={homepageHeroImage}
+							alt={homepageHeroImageAlt}
+							width="1200"
+							height="776"
+							fetchpriority="high"
+							loading="lazy"
+							decoding="async"
+							class="w-full max-h-[600px] object-contain"
+						/>
+					</picture>
+				</div>
+			</div>
+		</section>
+
+		<!-- ═══ MISSION STATEMENT ═══ -->
+		<section class="bg-stone-100 px-6 py-10 lg:py-16 lg:px-8">
+			<div class="mx-auto max-w-3xl text-center">
+				<span class="eyebrow eyebrow-red" data-animate="fade-in">Our Mission</span>
+				<p class="type-scripture text-ink-soft" data-animate="fade-in" data-delay="1">
+					Spirit Media is a Christian publishing and marketing family with a mission to reveal our Father's heart to all <span class="text-red">nations</span> worldwide.
+				</p>
+			</div>
+		</section>
+
+		<!-- ═══ EXCLUSIVE HOME OF (BRAND CARDS) ═══ -->
+		<section class="bg-surface px-6 py-12 lg:py-20 lg:px-8">
+			<div class="mx-auto max-w-5xl">
+				<div class="text-center mb-6">
+					<span class="eyebrow eyebrow-red" data-animate="fade-in">Exclusive Home of</span>
+					<h2 class="type-section-heading text-ink-soft" data-animate="fade-in" data-delay="1">
+						Our Brands &amp; Programs
+					</h2>
+				</div>
+
+				<!-- Brand cards — equal size, side by side -->
+				<div class="grid grid-cols-1 gap-6 mt-6 md:grid-cols-2">
+					<!-- FHB — the photo keeps its own 3:2 on phones (a fixed 18rem there is
+					     near-square and clips the outer faces of DS004); from md up it matches
+					     the side-by-side cards' 18rem. -->
+					<div class="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 shadow-sm transition-shadow hover:shadow-md" data-animate="fade-in" data-delay="1">
+						<img src={fhbImage} alt="Three smiling students on a college campus, each holding a Father's Heart Bible: the Teen, Chosen and Peace editions" width="1200" height="800" loading="lazy" decoding="async" class="aspect-[3/2] h-auto w-full object-cover md:aspect-auto md:h-[18rem]" />
+						<div class="flex flex-1 flex-col p-7">
+							<span class="font-serif text-xl font-bold text-ink-soft">Father's Heart Bible™ (FHB)</span>
+							<h3 class="type-card-subheading text-ink-soft mb-3">An intimate translation revealing our Father's heart to a fatherless generation.</h3>
+							<p class="type-body-lg text-stone-700 mb-5">One message for every reader: "Come home. You belong to Me. You are My beloved child."</p>
+							<a href="https://fathersheartbible.com" class="mt-auto text-sm font-semibold text-red-deep hover:text-red transition-colors">Visit FathersHeartBible.com →</a>
+						</div>
+					</div>
+					<!-- Express Books -->
+					<div class="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 shadow-sm transition-shadow hover:shadow-md" data-animate="fade-in" data-delay="2">
+						<img src={expressBooksImage} alt="EXPRESS BOOKS™" width="600" height="400" loading="lazy" decoding="async" class="h-72 w-full object-cover" />
+						<div class="flex flex-1 flex-col p-7">
+							<span class="font-serif text-xl font-bold text-ink-soft">EXPRESS BOOKS™</span>
+							<h3 class="type-card-subheading text-ink-soft mb-3">Fast reads. Lasting impact.</h3>
+							<p class="type-body-lg text-stone-700 mb-5">Intentionally compact books designed to be read in under an hour. No filler. No fluff. Transformation that lasts a lifetime.</p>
+							<a href="/express-books/" class="mt-auto text-sm font-semibold text-red-deep hover:text-red transition-colors">Learn More →</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ═══ SERVICES OVERVIEW ═══ -->
+		<section class="bg-stone-50 px-6 py-12 lg:py-20 lg:px-8">
+			<div class="mx-auto max-w-7xl">
+				<div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+					<div data-animate="slide-left">
+						<span class="eyebrow eyebrow-red">Services</span>
+						<h2 class="type-section-heading text-ink-soft mb-4">
+							Providing Solutions<br />
+							You Need Right Now
+						</h2>
+						<p class="type-body-lg text-stone-700 mb-6">
+							At Spirit Media, our passion is to amplify your message and increase your impact. Our comprehensive publishing and marketing solutions are here to serve you.
+						</p>
+						<p class="type-body-lg text-stone-700 mb-6">
+							That includes <a href="/book-cover-design/" class="underline hover:text-red">book cover design</a> for the books we publish and an <a href="/author-website/" class="underline hover:text-red">author website</a> built as part of our book marketing work.
+						</p>
+						<a href="/publishing/" class="btn btn-primary">
+							Learn More →
+						</a>
+						<img src={childrensBooksImage} alt="Children's book covers published by Spirit Media" width="980" height="201" loading="lazy" decoding="async" class="w-full mt-8" />
+					</div>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-animate="slide-right">
+						{
+							[
+								{ title: 'Write My Book', body: 'Meet with your writer one hour per week. Book complete in as few as 90 days.', href: '/publishing/' },
+								{ title: 'Publish My Book', body: 'Paperback, hardback, digital, and audiobook — global distribution worldwide.', href: '/publishing/' },
+								{ title: "Publish My Children's Book", body: 'Fully illustrated children\'s books connecting your story with young readers.', href: '/publishing/' },
+								{ title: 'Build My Website', body: 'Website design, SEO, and digital strategy to grow your online presence.', href: '/marketing/' },
+								{ title: 'Increase My Sales', body: 'Audit your listings, increase reviews, market to bookstores and increase your sales.', href: '/marketing/' },
+								{ title: 'Produce My Podcast Show', body: 'Podcast production, YouTube optimization, and video content strategy.', href: '/marketing/' },
+							].map(({ title, body, href }) => (
+								<a href={href} class="group flex gap-3 rounded-xl border border-stone-200 bg-surface p-5 transition-shadow hover:shadow-md">
+									<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-wash text-red mt-0.5">
+										<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" /></svg>
+									</div>
+									<div>
+										<h3 class="type-card-subheading text-ink-soft group-hover:text-red transition-colors">{title}</h3>
+										<p class="mt-1 type-caption text-stone-600">{body}</p>
+									</div>
+								</a>
+							))
+						}
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ═══ PARTNERING IN YOUR SUCCESS ═══ -->
+		<section class="bg-surface px-6 py-12 lg:py-20 lg:px-8">
+			<div class="mx-auto max-w-7xl">
+				<div class="text-center mb-12">
+					<h2 class="type-section-heading text-ink-soft" data-animate="fade-in">
+						Partnering in <em>Your Success</em>
+					</h2>
+					<p class="mt-2 text-stone-700" data-animate="fade-in" data-delay="1">Choose the path that's right for you.</p>
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+					<div class="rounded-2xl bg-surface border border-stone-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden" data-animate="fade-in" data-delay="1">
+						<img src={writeBookImage} alt="Write my book" width="600" height="300" loading="lazy" decoding="async" class="w-full h-48 object-cover object-top" />
+						<div class="p-8">
+							<h3 class="type-card-heading text-ink-soft mb-3"><span class="font-serif text-red mr-2 align-bottom" style="font-size:4rem;line-height:1;font-style:normal" aria-hidden="true">1</span>Help Me Write My Book</h3>
+							<p class="type-body-lg text-stone-700 mb-6">Tell us your vision! We will write your book in your voice using our proven Angel Writing process.</p>
+							<a href="/publishing/" class="btn btn-primary">Start Writing →</a>
+						</div>
+					</div>
+					<div class="rounded-2xl bg-surface border border-stone-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden" data-animate="fade-in" data-delay="2">
+						<img src={publishBookImage} alt="Publish my book" width="600" height="300" loading="lazy" decoding="async" class="w-full h-48 object-cover" />
+						<div class="p-8">
+							<h3 class="type-card-heading text-ink-soft mb-3"><span class="font-serif text-red mr-2 align-bottom" style="font-size:4rem;line-height:1;font-style:normal" aria-hidden="true">2</span>Publish My Book</h3>
+							<p class="type-body-lg text-stone-700 mb-6">Ready to publish? Let us partner with you to bring your book to life and take your message to the nations.</p>
+							<a href="/publishing/" class="btn btn-primary">Start Publishing →</a>
+						</div>
+					</div>
+					<div class="rounded-2xl bg-surface border border-stone-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden" data-animate="fade-in" data-delay="3">
+						<img src={marketMessageImage} alt="Market my message" width="600" height="300" loading="lazy" decoding="async" class="w-full h-48 object-cover" />
+						<div class="p-8">
+							<h3 class="type-card-heading text-ink-soft mb-3"><span class="font-serif text-red mr-2 align-bottom" style="font-size:4rem;line-height:1;font-style:normal" aria-hidden="true">3</span>Market My Message</h3>
+							<p class="type-body-lg text-stone-700 mb-6">Need to reach your audience? Let us help you get the word out with our systematic marketing strategies.</p>
+							<a href="/marketing/" class="btn btn-primary">Start Marketing →</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		{/* 3ed-2 / 3bz (pmseoaeo 2026-11-24 post-11-24 set): link the self-publishing posts; anchor = each post's own
+		    Sanity title, same pattern as /reels-for-authors/. No new prose. */}
+		<RelatedPosts currentSlug="" currentTags={[]} heading="Related guides" slugs={["who-can-help-me-self-publish-my-book", "christian-self-publishing-companies"]} />

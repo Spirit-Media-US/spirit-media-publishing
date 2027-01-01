@@ -2,8 +2,9 @@
 import MailtoLink from '../components/MailtoLink.astro';
 import Layout from '../layouts/Layout.astro';
 import { sanityClient } from '../lib/sanity.ts';
+import { webPageLd } from '../lib/web-page-ld';
 
-const lastUpdated = 'August 5, 2026';
+const lastUpdated = 'December 31, 2026';
 
 // Fetch contact email from Sanity siteSettings
 let contactEmail = 'info@spiritmedia.us'; // Fallback
@@ -16,13 +17,16 @@ try {
 } catch (e) {
 	// Use fallback if fetch fails
 }
+const description =
+	"Spirit Media Publishing's privacy policy — how we collect, use, and protect your personal information.";
 ---
 
 <Layout
   title="Privacy Policy — Spirit Media Publishing"
-  description="Spirit Media Publishing's privacy policy — how we collect, use, and protect your personal information."
+  description={description}
 >
   <Fragment slot="head">
+  	<script type="application/ld+json" set:html={JSON.stringify(webPageLd('Privacy Policy', '/privacy/', description))}></script>
   	<script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://spiritmediapublishing.com/"},{"@type":"ListItem","position":2,"name":"Privacy Policy","item":"https://spiritmediapublishing.com/privacy/"}]})}></script>
     <!-- Indexable: the A2P 10DLC campaign registry crawls this page to verify our
          SMS privacy disclosures. noindex here causes campaign rejection (30908). -->
@@ -66,6 +70,13 @@ try {
               improve site performance and analytics. See Section 5 for details.
             </li>
           </ul>
+          <p class="mt-3">
+            When you request a Worship Leader's Bible for an honoree of 2027 The Year of Our Father, we
+            collect your name, role, email address and phone number, the honoree's name and the delivery
+            address; this information is used only for its intended purpose and is never shared or sold,
+            and only the printer and the delivery company who bring the gift see the name, address and
+            phone number they need.
+          </p>
           <p class="mt-3">
             We do not collect payment information. Any purchases are processed by third-party
             providers subject to their own privacy policies.

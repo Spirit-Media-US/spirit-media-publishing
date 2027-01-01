@@ -42,8 +42,8 @@ interface Props {
 const {
 	initialCollection = '',
 	heroEyebrow = 'Bookstore',
-	heroTitleHtml = `Spirit Media's <span class="text-red">Bookstore</span>`,
-	heroSubtitle = 'Over 650 titles by Kingdom Messengers. New books added every week.',
+	heroTitleHtml = `Spirit Media Publishing's <span class="text-red">Bookstore</span>`,
+	heroSubtitle = 'Over 650 titles by Christian authors. New books added every week.',
 	introHtml = '',
 	cardsOnlyHrefs,
 	claims,
@@ -765,10 +765,12 @@ const linkTail = (href: string) =>
 // apply the logic ourselves). A card carries ONE 'Buy' chip to where the card already goes (our /books/<slug>/ order
 // page, where PB/HB/eBook is chosen, or the book's own listing); the per-format chips below are no longer rendered.
 // The client redraw (renderFormats) mirrors this. Old per-format builder kept as formatsHtmlPerFormat for reference.
-const BUY_STYLE = 'background:#1c1917;color:#fff;border:1px solid #1c1917;';
+// Colors come from the shared .btn-soft class: pink, red on hover and focus (Kevin 2026-12-31 "2 yes pink"). Keep them out
+// of the inline style, which would beat the hover.
+const BUY_STYLE = 'border-width:1px;border-style:solid;';
 const formatsHtml = (b: any): string =>
 	b.amazon && !b.noBuy
-		? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="${badgeStyle}${BUY_STYLE}" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`
+		? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} class="btn-soft" style="${badgeStyle}${BUY_STYLE}" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`
 		: '';
 const formatsHtmlPerFormat = (b: any): string => {
 	const fmts = b.formats || {};
@@ -860,7 +862,7 @@ const itemListLd =
 		? JSON.stringify({
 				'@context': 'https://schema.org',
 				'@type': 'ItemList',
-				name: 'Spirit Media Christian Bookstore',
+				name: 'Spirit Media Publishing Christian Bookstore',
 				url: 'https://spiritmediapublishing.com/bookstore/',
 				numberOfItems: initialBooks.length,
 				itemListElement: initialBooks.map((b: any, i: number) => ({
@@ -897,12 +899,12 @@ const cardsOnly = cardsOnlyHrefs
   <div class="mx-auto max-w-7xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
       <p class="eyebrow eyebrow-red mb-2">{heroEyebrow}</p>
-      <h1 class="font-serif text-3xl font-bold text-ink-soft"><Fragment set:html={heroTitleHtml} /></h1>
+      <h1 class="font-serif text-3xl font-bold text-ink-soft" style="font-size:clamp(1.4rem,6.4vw,1.875rem)"><Fragment set:html={heroTitleHtml} /></h1>
       <p class="mt-1 text-sm text-stone-500">{heroSubtitle}</p>
     </div>
     {/* Publish Your Book in the hero's right corner on every bookstore page (Kevin 2026-11-16 16:4xZ "move this Publish Your
         Book"); on a phone the hero stacks and it sits under the tagline, full width. */}
-    <a href="/contact/" class="shrink-0 rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Publish Your Book →</a>
+    <a href="/publish-your-new-book/" class="shrink-0 rounded-md bg-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Publish Your Book →</a>
   </div>
 </section>
 <!-- The YouVersion bar comes from the Layout, at the top under the global nav on every page, the bookstore included
@@ -931,14 +933,14 @@ const cardsOnly = cardsOnlyHrefs
 
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
       <input id="book-search" type="text" placeholder="Search by title or author…"
-        class="flex-1 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red" />
-      <select id="author-filter" class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
+        class="flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red" />
+      <select id="author-filter" class="min-w-0 sm:max-w-[16rem] rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
         <option value="">All Authors</option>
         {[...new Set(rawBooks.map((b: any) => b.author).filter(Boolean))].sort().map((author) => (
           <option value={author}>{author}</option>
         ))}
       </select>
-      <select id="sort-order" class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
+      <select id="sort-order" class="min-w-0 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-red">
         <option value="newest">Newest First</option>
         <option value="oldest">Oldest First</option>
         <option value="title">Title A–Z</option>
@@ -970,7 +972,7 @@ const cardsOnly = cardsOnlyHrefs
       </div>
       <div class="flex flex-col items-center text-center py-2">
         <span id="stat-authors" class="font-serif text-3xl font-bold text-ink-soft">{STAT_AUTHORS}</span>
-        <span class="text-xs font-semibold uppercase tracking-widest text-stone-600 mt-1">Kingdom Messengers</span>
+        <span class="text-xs font-semibold uppercase tracking-widest text-stone-600 mt-1">Authors</span>
       </div>
       <div class="flex flex-col items-center text-center py-2">
         <span id="stat-years" class="font-serif text-3xl font-bold text-red">{STAT_YEARS}</span>
@@ -984,8 +986,8 @@ const cardsOnly = cardsOnlyHrefs
 <section class="bg-red px-6 py-12 lg:py-20 lg:px-8">
   <div class="mx-auto max-w-3xl text-center">
     <h2 class="font-serif text-3xl font-bold text-white sm:text-4xl mb-4">Ready to publish your book?</h2>
-    <p class="text-stone-200 type-body-lg mb-8">Join the Kingdom Messengers who have trusted Spirit Media to publish and market their message.</p>
-    <a href="/contact/" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Request a Free Consultation</a>
+    <p class="text-stone-200 type-body-lg mb-8">Join the authors who have trusted Spirit Media Publishing to publish and market their message.</p>
+    <a href="/kevin/" class="inline-block bg-stone-50 text-red font-semibold px-8 py-3.5 rounded-md hover:bg-red-wash transition-colors">Request a Free Consultation</a>
   </div>
 </section>
 
@@ -1065,7 +1067,7 @@ const cardsOnly = cardsOnlyHrefs
   // ONE BUY BUTTON PER BOOK (Kevin 12-12 L4793) — mirrors the server formatsHtml above.
   function renderFormats(b) {
     if (!b.amazon || b.noBuy) return '';
-    return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} style="display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:3px 7px;border-radius:4px;text-decoration:none;background:#1c1917;color:#fff;border:1px solid #1c1917;" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`;
+    return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"><a href="${b.amazon}"${linkAttrs(b.amazon)} class="btn-soft" style="display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;padding:3px 7px;border-radius:4px;text-decoration:none;border-width:1px;border-style:solid;" onclick="event.stopPropagation()">Buy${linkTail(b.amazon)}</a></div>`;
   }
   function renderFormatsPerFormat(b) {
     const fmts = b.formats || {};
@@ -1119,15 +1121,15 @@ const cardsOnly = cardsOnlyHrefs
       return `<div class="group flex flex-col bg-white overflow-hidden border border-stone-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
         <a ${buyAttrs} class="block">
           <div class="aspect-[2/3] overflow-hidden bg-stone-100${coverBorder}">
-            ${b.img ? `<img src="${b.img}" alt="${displayTitle}" loading="lazy"${b.w ? ` width="${b.w}" height="${b.h}"` : ''}
+            ${b.img ? `<img src="${b.img}" alt="${displayTitle}" loading="lazy" width="${b.w || 600}" height="${b.h || 900}"
               class="${imgClass}" />` : ''}
           </div>
           ${coverTail}
         </a>
         <div class="p-3 flex flex-col gap-1">
           <a ${buyAttrs} class="text-xs font-semibold text-ink-soft leading-tight hover:text-red transition-colors"><span class="line-clamp-2">${displayTitle}</span>${titleTail}</a>
-          <p class="text-xs text-stone-500">${b.author}</p>
-          ${dateLabel ? `<p class="text-xs text-stone-400">${dateLabel}</p>` : ''}
+          <p class="text-xs text-stone-600">${b.author}</p>
+          ${dateLabel ? `<p class="text-xs text-stone-600">${dateLabel}</p>` : ''}
           ${renderFormats(b)}
         </div>
       </div>`;
@@ -1161,6 +1163,13 @@ const cardsOnly = cardsOnlyHrefs
   document.getElementById('book-search').addEventListener('input', filter);
   document.getElementById('author-filter').addEventListener('change', filter);
   document.getElementById('sort-order').addEventListener('change', filter);
+
+  // /bookstore/?q=words: the search address named in the homepage's WebSite SearchAction
+  const askedFor = new URLSearchParams(window.location.search).get('q');
+  if (askedFor) {
+    document.getElementById('book-search').value = askedFor;
+    filter();
+  }
 
   document.querySelectorAll('.collection-chip').forEach(btn => {
     // The chip is a real link (for crawlers and middle-click); a plain click still filters in place.

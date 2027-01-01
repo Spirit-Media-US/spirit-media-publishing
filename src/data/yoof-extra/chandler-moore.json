@@ -1,0 +1,37 @@
+{
+	"pronoun": "he",
+	"answer": "Chandler Moore is a Grammy-winning worship leader, singer and songwriter from Charleston, South Carolina, who sang with Maverick City Music from 2019 to 2025. \"I Have a Father\" is a plain statement of belonging: our Father loves us now, as we are, before we have fixed anything.",
+	"quote": {
+		"text": "Because we have a Heavenly Father, the enemy’s attacks will never prevail. We are fully known and loved and protected by God.",
+		"context": "on \"I Have a Father,\" when the song was released in July 2024",
+		"sourceLabel": "CCM Magazine, July 19, 2024",
+		"sourceUrl": "https://www.ccmmagazine.com/news/chandler-moore-releases-i-have-a-father-from-upcoming-solo-album/"
+	},
+	"names": "\"I have a father\" is what a child says, and that is the picture here: a son or daughter talking about Dad without fear. The line the song gives us does not list what we must do first. Romans 5 puts the love before the change. In Isaiah 41 He takes us by the hand and tells us not to be afraid. In Jeremiah 29 He says His plans for us are good, even in the hard years. To have this Father is to be loved now and led all the way home.",
+	"moreLines": [
+		{
+			"song": "Good Good Father",
+			"lines": ["You're a good, good Father,", "It's who You are,"],
+			"credit": "Sung by Chandler with Housefires and KJ Scriven, 2023. Written by Pat Barrett and Anthony Brown · CCLI #7036612",
+			"sourceUrl": "https://www.worshiptogether.com/songs/good-good-father-chris-tomlin/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/21d953885bd3ffbd9e1afd69176b7e40de2d73b2-1433x998.jpg",
+			"alt": "Chandler Moore in clear-framed glasses and a green leather jacket, looking at the camera",
+			"credit": "Eric Michael, via COGHIVE",
+			"creditUrl": "https://coghive.com/chandler-moore-drops-highly-anticipated-solo-album-live-in-los-angeles/",
+			"sourceUrl": "https://coghive.com/chandler-moore-drops-highly-anticipated-solo-album-live-in-los-angeles/",
+			"origin": "https://coghive.com/wp-content/uploads/2024/08/Chandler-Moore-scaled-e1721427858221.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/08a2386ecd29c3fd88e3eb8dd50f137a2009dc1a-2560x1706.jpg",
+			"alt": "Black and white photo of Chandler Moore sitting on a rug beside a piano bench and a microphone",
+			"credit": "via RELEVANT Magazine",
+			"creditUrl": "https://relevantmagazine.com/culture/music/it-looks-like-chandler-moore-is-no-longer-part-of-maverick-city-music/",
+			"sourceUrl": "https://relevantmagazine.com/culture/music/it-looks-like-chandler-moore-is-no-longer-part-of-maverick-city-music/",
+			"origin": "https://relevantmagazine.com/wp-content/uploads/2024/05/Chandler-Moore_Slice_RLV_2024-scaled.jpg"
+		}
+	]
+}

@@ -1,0 +1,69 @@
+{
+	"pronoun": "she",
+	"answer": "Brooke Ligertwood is a worship leader and songwriter from Wellington, New Zealand, who has also recorded as Brooke Fraser. \"Our Father,\" first released by Hillsong Worship in 2014, turns the Lord's Prayer into a song that honors our Father's name and asks for His will to be done in us.",
+	"quote": {
+		"text": "So, when you pray, know this: God is a loving Father with a glint in His eye.",
+		"context": "in a post about an answered prayer, quoted by Faithwire in March 2026",
+		"sourceLabel": "Faithwire, March 16, 2026",
+		"sourceUrl": "https://www.faithwire.com/2026/03/16/worship-leader-brooke-ligertwood-shares-stunning-testimony-of-answered-prayer-from-ukraine/"
+	},
+	"names": "This song uses the name Jesus gave us: \"Our Father.\" The first word matters as much as the second, because \"our\" means nobody prays it alone. In Luke 11 the name comes as an answer, when a disciple asks how to pray. In Luke 22 Jesus uses it Himself on the hardest night of His life, and trusts His Father's will. Psalm 57 lifts the same Father above the heavens. So the name is near enough for a child to say and high enough for all the earth to honor.",
+	"moreLines": [
+		{
+			"song": "King of Kings",
+			"lines": ["Praise the Father", "Praise the Son"],
+			"credit": "Brooke Ligertwood, Jason Ingram, Scott Ligertwood, 2019 · CCLI #7127647",
+			"sourceUrl": "https://hillsong.com/en/music/worship/awake/king-of-kings/lyrics"
+		},
+		{
+			"song": "King Jesus",
+			"lines": ["For there is no other", "Seated at the Father’s right hand"],
+			"credit": "Brooke Ligertwood, 2022",
+			"sourceUrl": "https://www.worshiptogether.com/songs/king-jesus-brooke-ligertwood/"
+		},
+		{
+			"song": "Man of Sorrows",
+			"lines": ["Bowing to the Father's will", "He took a crown of thorns"],
+			"credit": "Brooke Ligertwood, Matt Crocker, 2013",
+			"sourceUrl": "https://www.worshiptogether.com/songs/man-of-sorrows-hillsong-worship/"
+		}
+	],
+	"photos": [
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/2ab823cb6a9eb9a0edfacbef1e64c168ebb989f6-2248x1498.jpg",
+			"alt": "Brooke Ligertwood in a black leather jacket, smiling on stage with a guitar",
+			"credit": "via RELEVANT",
+			"creditUrl": "https://relevantmagazine.com/culture/music/brooke-ligertwood-on-carrying-the-authority-and-the-burden-of-worship/",
+			"sourceUrl": "https://relevantmagazine.com/culture/music/brooke-ligertwood-on-carrying-the-authority-and-the-burden-of-worship/",
+			"caption": "On stage with a guitar",
+			"origin": "https://relevantmagazine.com/wp-content/uploads/2025/11/brooke.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/71c91621b5e1829663a8c4be45ea2b5a031ae0f0-2500x1258.webp",
+			"alt": "Brooke Ligertwood seated in a dark red sweater, chin resting on one hand",
+			"credit": "Brooke Ligertwood (brookeligertwood.com)",
+			"creditUrl": "https://www.brookeligertwood.com/",
+			"sourceUrl": "https://www.brookeligertwood.com/",
+			"caption": "A portrait from the artist's own website",
+			"origin": "https://images.squarespace-cdn.com/content/v1/61525a4a9e031c2872c5a2ab/36da8d58-ae42-4970-84b3-0f96c0b8435e/blig-eat-creatr-1sm.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/d897d30e78178308f34509be226dfbc43e245879-1600x2200.jpg",
+			"alt": "Brooke Ligertwood playing an electric guitar at a microphone in orange stage light",
+			"credit": "Justin Higuchi, CC BY 2.0, via Wikimedia Commons",
+			"creditUrl": "https://commons.wikimedia.org/wiki/File:Brooke_Fraser_01_29_2015_-1_(16399125006).jpg",
+			"sourceUrl": "https://commons.wikimedia.org/wiki/File:Brooke_Fraser_01_29_2015_-1_(16399125006).jpg",
+			"caption": "Performing as Brooke Fraser at the Fonda Theatre, Los Angeles, January 29, 2015",
+			"origin": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Brooke_Fraser_01_29_2015_-1_%2816399125006%29.jpg"
+		},
+		{
+			"src": "https://cdn.sanity.io/images/pmowd8uo/production/61eaaa198ed24419b647d93a03da15363bf023c5-1750x1450.jpg",
+			"alt": "Brooke Ligertwood singing into a handheld microphone, side view, against purple light",
+			"credit": "Justin Higuchi, CC BY 2.0, via Wikimedia Commons",
+			"creditUrl": "https://commons.wikimedia.org/wiki/File:Brooke_Fraser_01_29_2015_-24_(16237699620).jpg",
+			"sourceUrl": "https://commons.wikimedia.org/wiki/File:Brooke_Fraser_01_29_2015_-24_(16237699620).jpg",
+			"caption": "The same evening at the Fonda Theatre, 2015",
+			"origin": "https://upload.wikimedia.org/wikipedia/commons/4/47/Brooke_Fraser_01_29_2015_-24_%2816237699620%29.jpg"
+		}
+	]
+}

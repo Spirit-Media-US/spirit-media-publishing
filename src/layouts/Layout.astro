@@ -1,16 +1,22 @@
 ---
+import { META_DESCRIPTIONS } from '../data/meta-descriptions';
 import { clampDescription } from '../lib/clamp-description';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Navbar from '../components/Navbar.astro';
 import YouVersionBanner from '../components/YouVersionBanner.astro';
+import ShareFloat from '../components/yoof/ShareFloat.astro';
+import pageShareCards from '../data/page-share-cards.json';
 import { sanityClient, urlFor } from '../lib/sanity.ts';
+import { hasShareTab } from '../lib/share-tab';
 
 interface Props {
 	title: string;
 	description?: string;
-	/** Absolute or root-relative path to the OG share image. Defaults to siteSettings.ogImage */
+	/** Absolute or root-relative path to the OG share image. Leave out on a main page: its card is in data/page-share-cards.json */
 	ogImage?: string;
+	/** what the share image shows; default = the card's own alt, else the page title */
+	ogImageAlt?: string;
 	/** robots meta; the ONLY robots tag on the page (pages must not add their own). */
 	robots?: string;
 	/** absolute canonical URL when it is NOT this page (an SMP /books/<slug>/buy/ page points at the book page). */
@@ -35,7 +41,13 @@ const {
 	ogImageWidth = 1200,
 	ogImageHeight = 630,
 } = Astro.props;
-let ogImage = Astro.props.ogImage;
+// The page's own share card, by path. A bookstore collection shares the bookstore card.
+const shareCards: Record<string, { src: string; alt: string }> = pageShareCards.cards;
+const sharePath = `${Astro.url.pathname.replace(/\/+$/, '')}/`;
+const shareCard =
+	shareCards[sharePath] ??
+	(sharePath.startsWith('/bookstore/') ? shareCards['/bookstore/'] : undefined);
+let ogImage = Astro.props.ogImage ?? shareCard?.src;
 let twitterHandle = '@spiritmediaus';
 let gaId = 'G-W3R21TNHTX';
 
@@ -62,11 +74,12 @@ try {
 	console.error('Error fetching siteSettings:', e);
 }
 
-// Fallback OG image if still not set — served from R2, same origin as fonts.
+// Still not set: the homepage card.
 if (!ogImage) {
-	ogImage =
-		'https://assets.spiritmediapublishing.com/spirit-media-publishing/homepage/og-homepage.jpg';
+	ogImage = shareCards['/'].src;
 }
+const ogImageAlt =
+	Astro.props.ogImageAlt ?? Object.values(shareCards).find((c) => c.src === ogImage)?.alt ?? title;
 
 const siteUrl = import.meta.env.PUBLIC_SITE_URL || 'http://localhost:4321';
 const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteUrl).href;
@@ -162,8 +175,12 @@ const ogImageType =
         .btn{display:inline-flex;align-items:center;gap:.5rem;font-family:'Source Sans 3','SourceSans fallback',system-ui,sans-serif;font-size:.875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.75rem 1.75rem;border-radius:.375rem;cursor:pointer;border:2px solid transparent;text-decoration:none;transition:all .15s}
         .btn-primary{background-color:#c0392b;color:#fff;border-color:#c0392b}
         .btn-primary:hover{background-color:#9b2d20;border-color:#9b2d20;color:#fff}
+        .btn-soft{background-color:#fadcdc;border-color:#fadcdc;color:#9b2d20}
+        .btn-soft:hover,.btn-soft:focus-visible{background-color:#c0392b;border-color:#c0392b;color:#fff}
         .btn-ghost{background-color:transparent;color:#c0392b;border-color:#c0392b}
         .btn-ghost:hover{background-color:#c0392b;color:#fff}
+        /* share tab (ShareFloat.astro): out of the flow before the async bundle lands, so nothing shifts */
+        .sf{position:fixed;top:100px;right:0;z-index:30}.sf-btn{display:flex;width:26px;height:48px;align-items:center;justify-content:center;border-radius:10px 0 0 10px;background:#c0392b;color:#fff}.sf-menu[hidden]{display:none}@media (max-width:639px){.sf-btn{width:24px;border-left:6px solid transparent;border-radius:16px 0 0 16px;background-clip:padding-box}}
         /* hero-stagger: fires only after window.load (see inline script above) —
            keeps main-thread style+layout quiet during LCP paint window. */
         html.loaded .hero-stagger>*:nth-child(1){animation:fadeUp .7s .1s cubic-bezier(.16,1,.3,1) both}
@@ -275,7 +292,7 @@ const ogImageType =
 
     <!-- Primary SEO -->
     <title>{title}</title>
-    <meta name="description" content={clampDescription(description)} />
+    <meta name="description" content={META_DESCRIPTIONS[Astro.url.pathname] ?? clampDescription(description)} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" type="application/rss+xml" title="Spirit Media Publishing Blog" href="/rss.xml" />
 
@@ -296,7 +313,7 @@ const ogImageType =
     {ogImageWidth > 0 && <meta property="og:image:width" content={String(ogImageWidth)} />}
     {ogImageHeight > 0 && <meta property="og:image:height" content={String(ogImageHeight)} />}
     {ogImageType && <meta property="og:image:type" content={ogImageType} />}
-    <meta property="og:image:alt" content={title} />
+    <meta property="og:image:alt" content={ogImageAlt} />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -339,9 +356,12 @@ const ogImageType =
   </head>
   <body class="flex min-h-screen flex-col bg-stone-50 text-ink antialiased">
     <Navbar />
-    <!-- FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
-         ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy. -->
+    {/* FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
+         ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy.
+         A JSX comment, not an HTML one: internal notes never ship in the page source (pm2027 Jan 1 brief item 2). */}
     <YouVersionBanner />
+    {/* The share tab of every public page is placed here, once; the exceptions are in lib/share-tab.ts. */}
+    {hasShareTab(Astro.url.pathname) && <ShareFloat title={title} url={canonicalUrl} />}
     <slot />
     <Footer />
 

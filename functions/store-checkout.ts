@@ -16,7 +16,9 @@
 // already charges into (one account, sales split by metadata[site]); fulfilment runs through FHB's print-webhook exactly
 // as for FHB orders (metadata[kind]=dvc_print). Every session carries site + window + family (storeTagErrors gates it).
 
+import publishingPricing from '../src/data/publishing-service-pricing.json';
 import { bibleEbookForm } from '../src/lib/bibleEbook.ts';
+import { agreementLive, psPrice } from '../src/lib/format-price.js';
 import {
 	addRiabGift,
 	addRiabReseller,
@@ -63,6 +65,7 @@ import {
 	storeTagErrors,
 	storeTags,
 } from '../src/store-engine/lib/storeEngine.ts';
+import { mintUploadTicket, quotedWordsFromTitle, uploadReturnUrl } from './_lib/signed-order.js';
 
 interface Env extends RiabGateEnv {
 	STRIPE_STORE_SECRET_KEY?: string;
@@ -291,8 +294,16 @@ async function createExemptCustomer(
 }
 
 /** The ONE way this store creates a Checkout Session: an untagged form is refused (500 untagged) and never sent. */
+// A Translation Edition fee (translationCheckout below) is a SERVICE, not an engine product: it is tagged
+// site smp / window smp / family translation_edition, and only that exact service family is let past the
+// product-family check (every other tag rule still applies). publishing_service (M29, L5607) = the
+// publish-your-book ebook / audiobook service fee, the same sign-then-pay path (signedServiceCheckout below).
+export const SERVICE_FAMILIES = ['translation_edition', 'publishing_service'] as const;
 export async function createSession(form: Record<string, string | number>, key: string) {
-	const errs = storeTagErrors(form);
+	const service = (SERVICE_FAMILIES as readonly string[]).includes(
+		String(form['metadata[family]'] ?? ''),
+	);
+	const errs = storeTagErrors(form).filter((e) => !(service && e.startsWith('family ')));
 	if (errs.length) {
 		console.error('store-checkout untagged session refused', errs);
 		return { status: 500, body: { error: 'untagged' } } as const;
@@ -405,7 +416,358 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 	return res;
 };
 
+// ── TRANSLATION EDITION (Kevin 2026-12-20 00:15Z: SIGN then PAY on one screen) ─────────────────────────────────────
+// The SMP e-sign page (community app, sign.spiritmediapublishing.com) shows "Pay" only AFTER the author signed, with a
+// pay token it minted from the signed envelope (community src/lib/esign/core.ts mintPayToken: HMAC-SHA256 with the
+// shared TRANSLATION_PAY_SECRET over {envelope, amount cents, title, exp}). This verifies the token and opens the
+// store's Checkout (createSession, the one way) for exactly that amount = the fee written in the signed agreement.
+// A plain form POST answered 303 to Checkout. The store webhook starts the project on payment (store-webhook.ts).
+// SAFETY: off the production host it never uses a live key: without an sk_test_ key it answers a DRY RUN.
+const TE_PROD_HOSTS = new Set(['spiritmediapublishing.com', 'www.spiritmediapublishing.com']);
+const TE_RETURN = [
+	/^https:\/\/sign\.spiritmediapublishing\.com\/sign\/[^/?#]+$/,
+	/^https:\/\/esign-smp\.community-cm1\.pages\.dev\/sign\/[^/?#]+$/,
+];
+// s = the publishing service (M29): absent on a Translation Edition token, a publishing-service-pricing.json door
+// key on a publishing_service token. It is inside the signed body, so the buyer cannot swap the service.
+export type PayClaim = {
+	e: string;
+	a: number;
+	t: string;
+	x: number;
+	s?: string;
+};
+
+async function teMac(secret: string, msg: string) {
+	const key = await crypto.subtle.importKey(
+		'raw',
+		new TextEncoder().encode(secret),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign'],
+	);
+	const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)));
+	let bin = '';
+	for (const b of sig) bin += String.fromCharCode(b);
+	return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Verify a tp1 pay token. null = forged, expired or malformed. */
+export async function verifyPayToken(
+	secret: string | undefined,
+	token: string,
+	now = Date.now(),
+): Promise<PayClaim | null> {
+	if (!secret || secret.length < 32) return null;
+	const m = /^tp1\.([A-Za-z0-9_-]{10,2000})\.([A-Za-z0-9_-]{43})$/.exec(token);
+	if (!m) return null;
+	const want = await teMac(secret, `tp1|${m[1]}`);
+	let diff = want.length ^ m[2].length;
+	for (let i = 0; i < want.length; i++)
+		diff |= want.charCodeAt(i) ^ m[2].charCodeAt(i % m[2].length);
+	if (diff !== 0) return null;
+	let c: PayClaim;
+	try {
+		c = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+	} catch {
+		return null;
+	}
+	if (!c || typeof c.e !== 'string' || !/^[0-9a-f-]{36}$/.test(c.e)) return null;
+	if (!Number.isInteger(c.a) || c.a < 10000 || c.a > 20000000) return null;
+	if (typeof c.x !== 'number' || c.x * 1000 < now) return null;
+	if (c.s !== undefined && typeof c.s !== 'string') return null;
+	return c;
+}
+
+// ── PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a) ─────────
+// The publish-your-book add-on (ebook / audiobook) is paid exactly like a Translation Edition: the author signs the
+// agreement on the e-sign page, which mints a tp1 pay token whose claim also names the service (claim.s = a door key
+// of src/data/publishing-service-pricing.json). One code path (signedServiceCheckout), two kinds.
+// FAIL CLOSED until Kevin sets prices: on the production host a publishing_service checkout is refused unless that
+// service's tier is approved:true in the pricing file and an agreement of that service is live; off production it is the
+// same DRY RUN. An order with an audiobook is also priced again here (audiobookPriceFits), on every host.
+export type SignedServiceKind = 'translation_edition' | 'publishing_service';
+type PricingDoor = { service?: string; approved?: boolean };
+export const PUBLISHING_SERVICES: readonly string[] = Object.keys(
+	(publishingPricing as { doors: Record<string, PricingDoor> }).doors,
+);
+export function publishingServiceApproved(
+	service: string | undefined,
+	pricing: {
+		approved?: boolean;
+		doors: Record<string, PricingDoor>;
+	} = publishingPricing as never,
+): boolean {
+	if (!service || !Object.hasOwn(pricing.doors, service)) return false;
+	return pricing.approved === true && pricing.doors[service].approved === true;
+}
+/** An order with an audiobook: the signed amount must be OUR price for the signed word count (the envelope title carries
+ *  it). A door without a price (a cloned voice) and a title without a word count never fit. eBook doors: always true. */
+export function audiobookPriceFits(c: PayClaim, pricing = publishingPricing): boolean {
+	const doors = pricing.doors as Record<string, PricingDoor>;
+	if (!c.s || !Object.hasOwn(doors, c.s)) return false;
+	if (doors[c.s].service === 'ebook') return true;
+	const cents = psPrice(pricing, c.s, quotedWordsFromTitle(c.t) ?? 0);
+	return cents !== null && cents === c.a;
+}
+/** The claim fits the kind: a translation token names no service; a publishing token names a known one. */
+export function claimFitsKind(c: PayClaim, kind: SignedServiceKind): boolean {
+	if (kind === 'translation_edition') return c.s === undefined;
+	return typeof c.s === 'string' && PUBLISHING_SERVICES.includes(c.s);
+}
+
+export function translationCheckoutForm(
+	c: PayClaim,
+	returnUrl: string,
+	successUrl?: string,
+): Record<string, string | number> {
+	return serviceCheckoutForm('translation_edition', c, returnUrl, successUrl);
+}
+
+// ORDER (Kevin L5559, deploy 2026-12-24 06:28Z: sign, pay, THEN upload): the author pays here, then Stripe returns them
+// to the SMP page (successUrl = functions/_lib/signed-order.js uploadReturnUrl: ?session={CHECKOUT_SESSION_ID}&ut=tu1)
+// whose upload panel opens only once the webhook has stamped the session PAID. Cancel returns to the signing page.
+// metadata[quoted_words] = the word count the price was set from (read from the signed envelope title), so the upload
+// can flag a file that differs for a NEW QUOTE (never an automatic charge).
+export function serviceCheckoutForm(
+	kind: SignedServiceKind,
+	c: PayClaim,
+	returnUrl: string,
+	successUrl?: string,
+): Record<string, string | number> {
+	const words = quotedWordsFromTitle(c.t);
+	const quoted: Record<string, string> = words ? { 'metadata[quoted_words]': String(words) } : {};
+	const service: Record<string, string> =
+		kind === 'publishing_service'
+			? {
+					'metadata[service]': String(c.s),
+					'payment_intent_data[metadata][service]': String(c.s),
+				}
+			: {};
+	return {
+		mode: 'payment',
+		'line_items[0][quantity]': 1,
+		'line_items[0][price_data][currency]': 'usd',
+		'line_items[0][price_data][unit_amount]': c.a,
+		'line_items[0][price_data][product_data][name]': String(c.t).slice(0, 250),
+		success_url: successUrl || `${returnUrl}?pay=done`,
+		cancel_url: `${returnUrl}?pay=cancelled`,
+		'metadata[kind]': kind,
+		'metadata[envelope]': c.e,
+		'metadata[site]': 'smp',
+		'metadata[window]': 'smp',
+		'metadata[family]': kind,
+		'payment_intent_data[description]': String(c.t).slice(0, 250),
+		'payment_intent_data[metadata][kind]': kind,
+		'payment_intent_data[metadata][envelope]': c.e,
+		...quoted,
+		...service,
+	};
+}
+
+// ONE PAYMENT PER AGREEMENT. A pay token lives 2 hours and a Checkout page 24, so a second click or an old tab could
+// pay the same agreement twice. Stripe is the record (no second ledger): before a page opens, the store's sessions of
+// the last 25 hours (listed: exact at once) and its payments of any age (searched by the envelope: up to about a minute
+// behind, which the list covers) are read. Paid = refused. An open page = the author is sent to that same page, and
+// Stripe takes one payment per page. Two clicks at the same moment: each reads again after creating, both keep the
+// oldest page, the other is closed before anyone sees it. Stripe unreadable = no page (fail closed).
+type SignedSession = {
+	id: string;
+	status?: string;
+	payment_status?: string;
+	created?: number;
+	url?: string | null;
+	amount_total?: number;
+	metadata?: Record<string, string>;
+};
+const SIGNED_LOOKBACK_SEC = 25 * 3600;
+async function stripeRead<T>(path: string, key: string): Promise<T> {
+	const r = await fetch(`https://api.stripe.com/v1/${path}`, {
+		headers: { authorization: `Bearer ${key}` },
+	});
+	if (!r.ok) throw new Error(`stripe read ${path.split('?')[0]} ${r.status}`);
+	return (await r.json()) as T;
+}
+async function signedSessions(envelope: string, key: string, now: number) {
+	const found: SignedSession[] = [];
+	let after = '';
+	for (let page = 0; page < 30; page++) {
+		const q = new URLSearchParams({
+			limit: '100',
+			'created[gte]': String(Math.floor(now / 1000) - SIGNED_LOOKBACK_SEC),
+			...(after ? { starting_after: after } : {}),
+		});
+		const r = await stripeRead<{ data: SignedSession[]; has_more?: boolean }>(
+			`checkout/sessions?${q}`,
+			key,
+		);
+		found.push(...r.data.filter((s) => s.metadata?.envelope === envelope));
+		if (!r.has_more || !r.data.length)
+			return {
+				paid: found.some((s) => s.status === 'complete' || s.payment_status === 'paid'),
+				open: found
+					.filter((s) => s.status === 'open')
+					.sort((a, b) => (a.created ?? 0) - (b.created ?? 0) || (a.id < b.id ? -1 : 1)),
+			};
+		after = r.data[r.data.length - 1].id;
+	}
+	throw new Error('too many sessions to read');
+}
+async function signedPaymentExists(envelope: string, key: string) {
+	const q = new URLSearchParams({ query: `metadata['envelope']:'${envelope}'`, limit: '100' });
+	const r = await stripeRead<{ data: { status?: string }[] }>(`payment_intents/search?${q}`, key);
+	return r.data.some((p) =>
+		['succeeded', 'processing', 'requires_capture'].includes(String(p.status)),
+	);
+}
+/** Is this agreement paid? Throws when Stripe cannot be read. Also asked when an order is sent again (author-survey.js). */
+export async function agreementPaid(envelope: string, key: string, now = Date.now()) {
+	return (
+		(await signedSessions(envelope, key, now)).paid || (await signedPaymentExists(envelope, key))
+	);
+}
+async function expireSession(id: string, key: string) {
+	const r = await fetch(
+		`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(id)}/expire`,
+		{ method: 'POST', headers: { authorization: `Bearer ${key}` } },
+	);
+	return r.ok;
+}
+/** The one payment page of a signed agreement. Throws when Stripe cannot be read. */
+export async function openSignedSession(
+	form: Record<string, string | number>,
+	claim: PayClaim,
+	key: string,
+	now = Date.now(),
+): Promise<{ paid: true } | { url: string } | { failed: number }> {
+	const closeAll = async (list: SignedSession[]) => {
+		for (const o of list) await expireSession(o.id, key);
+	};
+	const usable = (o: SignedSession) => !!o.url && o.amount_total === claim.a;
+	const before = await signedSessions(claim.e, key, now);
+	if (before.paid || (await signedPaymentExists(claim.e, key))) {
+		await closeAll(before.open);
+		return { paid: true };
+	}
+	// a page for another amount cannot stay payable next to the right one
+	for (const o of before.open.filter((x) => !usable(x)))
+		if (!(await expireSession(o.id, key))) throw new Error('an older page could not be closed');
+	const current = before.open.find(usable);
+	if (current) return { url: current.url as string };
+	const made = await createSession(form, key);
+	if (made.status !== 200 || !('url' in made.body)) return { failed: made.status };
+	const after = await signedSessions(claim.e, key, now);
+	if (after.paid) {
+		await closeAll(after.open);
+		return { paid: true };
+	}
+	const first = after.open.find(usable);
+	const mine = after.open.find((o) => o.url === made.body.url);
+	if (!first || first === mine) return { url: made.body.url };
+	if (mine) await expireSession(mine.id, key);
+	return { url: first.url as string };
+}
+
+export async function translationCheckout(
+	request: Request,
+	env: Env & { TRANSLATION_PAY_SECRET?: string },
+): Promise<Response> {
+	return signedServiceCheckout(request, env, 'translation_edition');
+}
+
+export async function signedServiceCheckout(
+	request: Request,
+	env: Env & { TRANSLATION_PAY_SECRET?: string },
+	kind: SignedServiceKind,
+): Promise<Response> {
+	const fd = await request.formData().catch(() => null);
+	const text = (msg: string, status: number) =>
+		new Response(msg, {
+			status,
+			headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+		});
+	if (!fd) return text('Bad request.', 400);
+	const returnUrl = String(fd.get('return_url') || '');
+	if (!TE_RETURN.some((r) => r.test(returnUrl))) return text('Bad request.', 400);
+	const claim = await verifyPayToken(env.TRANSLATION_PAY_SECRET, String(fd.get('pay_token') || ''));
+	if (!claim || !claimFitsKind(claim, kind))
+		return text(
+			'This payment link is not valid or has expired. Please reload your agreement page and try again.',
+			403,
+		);
+	const ticket = await mintUploadTicket(env.TRANSLATION_PAY_SECRET as string, {
+		e: claim.e,
+		k: kind,
+	});
+	const form = serviceCheckoutForm(
+		kind,
+		claim,
+		returnUrl,
+		uploadReturnUrl(new URL(request.url).origin, kind, ticket),
+	);
+	const key = env.STRIPE_STORE_SECRET_KEY || '';
+	const prod = TE_PROD_HOSTS.has(new URL(request.url).hostname);
+	if (
+		kind === 'publishing_service' &&
+		prod &&
+		!(publishingServiceApproved(claim.s) && agreementLive(publishingPricing, claim.s))
+	)
+		return text('This service is not open for orders yet.', 403);
+	if (kind === 'publishing_service' && !audiobookPriceFits(claim)) {
+		console.error('publishing_service checkout: not our price', claim.e, claim.s, claim.a);
+		return text(
+			'The price in this agreement is not our price today, so nothing was charged. Please contact us and we will put it right.',
+			409,
+		);
+	}
+	if (!key || (!prod && !key.startsWith('sk_test_')))
+		return new Response(
+			JSON.stringify(
+				{
+					ok: true,
+					dryRun: true,
+					wouldCharge: {
+						kind,
+						amountCents: claim.a,
+						envelope: claim.e,
+						...(claim.s ? { service: claim.s } : {}),
+					},
+					form,
+				},
+				null,
+				2,
+			),
+			{ status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } },
+		);
+	const s = await openSignedSession(form, claim, key).catch((e) => {
+		console.error(`${kind} checkout: Stripe could not be read`, String(e).slice(0, 200));
+		return { failed: 502 };
+	});
+	if ('paid' in s)
+		return text(
+			'This agreement is already paid, so no second payment was taken. You can close this page.',
+			409,
+		);
+	if (!('url' in s)) {
+		console.error(`${kind} checkout refused`, s.failed);
+		return text('We could not open the payment page. Please try again in a minute.', 502);
+	}
+	return new Response(null, {
+		status: 303,
+		headers: { location: s.url, 'cache-control': 'no-store' },
+	});
+}
+
 const handlePost: PagesFunction<Env> = async ({ request, env }) => {
+	if ((request.headers.get('content-type') || '').includes('application/x-www-form-urlencoded')) {
+		const peek = await request
+			.clone()
+			.formData()
+			.catch(() => null);
+		const kind = peek?.get('kind');
+		if (kind === 'translation_edition' || kind === 'publishing_service')
+			return signedServiceCheckout(request, env, kind);
+	}
 	const origin = request.headers.get('origin');
 	const self = new URL(request.url).origin;
 	const crossSite = origin && origin !== self ? siteForOrigin(origin) : null;
