@@ -1,0 +1,66 @@
+---
+/**
+ * The page's direct answer as a list (Kevin note 143), with AnswerBlock.astro's look and the same WebPage schema.
+ * AnswerBlock itself is shared by 11 other pages and takes one paragraph, so it is left alone.
+ */
+interface Props {
+	url: string;
+	name: string;
+	question: string;
+	lead: string;
+	items: { t: string; d: string }[];
+	updated: string; // ISO date
+}
+const { url, name, question, lead, items, updated } = Astro.props;
+const updatedLabel = new Date(`${updated}T12:00:00Z`).toLocaleDateString('en-US', {
+	year: 'numeric',
+	month: 'long',
+	day: 'numeric',
+	timeZone: 'UTC',
+});
+const schema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	name,
+	url: `https://spiritmediapublishing.com${url}`,
+	dateModified: updated,
+	author: {
+		'@type': 'Person',
+		name: 'Kevin White',
+		jobTitle: 'Founder & CEO, Spirit Media Publishing',
+		url: 'https://spiritmediapublishing.com/about/',
+	},
+	publisher: {
+		'@type': 'Organization',
+		'@id': 'https://spiritmediapublishing.com/#organization',
+		name: 'Spirit Media Publishing',
+		url: 'https://spiritmediapublishing.com',
+	},
+	isPartOf: { '@id': 'https://spiritmediapublishing.com/#website' },
+};
+---
+
+<section class="al px-4 py-14 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="direct-answer-heading">
+	<div class="mx-auto max-w-5xl">
+		<p id="direct-answer-heading" class="eyebrow eyebrow-red mb-3 text-center">{question}</p>
+		<p class="mx-auto max-w-3xl text-center font-serif text-2xl font-bold text-ink-soft sm:text-3xl">{lead}</p>
+		<ul class="al-grid">
+			{items.map((i) => <li><strong>{i.t}</strong><span>{i.d}</span></li>)}
+		</ul>
+		<p class="mt-6 text-center type-body-sm text-stone-700">
+			By <a href="/about/" class="text-red-deep underline">Kevin White</a>, Founder &amp; CEO, Spirit Media Publishing · Updated <time datetime={updated}>{updatedLabel}</time>
+		</p>
+	</div>
+	<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+</section>
+
+<style>
+	.al { background:var(--color-stone-50); }
+	.al-grid { display:grid; gap:.9rem; margin-top:2rem; }
+	@media (min-width:640px) { .al-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+	@media (min-width:1024px) { .al-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+	/* Light green cards: Kevin note 211 (the same green as The Believer's Library on the homepage). */
+	.al-grid li { border-radius:1rem; background:#e4eedd; padding:1.3rem 1.4rem; border:1px solid #d3e0ca; box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); }
+	.al-grid strong { font-variant-numeric:lining-nums; display:block; font-family:var(--font-display); font-size:1.3rem; color:var(--color-ink-soft); }
+	.al-grid span { display:block; margin-top:.3rem; color:var(--color-stone-700); line-height:1.5; }
+</style>

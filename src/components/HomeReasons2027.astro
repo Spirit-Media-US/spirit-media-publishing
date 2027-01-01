@@ -1,0 +1,198 @@
+---
+// Homepage: "12 Reasons to Publish your Book with SMP in 2027", then "2 Ways to Increase the Reach of your book in 2027".
+// SOURCE: Kevin 2026-12-31 (decisions/kevin-decisions.md ~03:35Z; Open Decisions doc). The headings and the 12 lines are
+// HIS WORDS: do not reword. The two counts that already have one source on this site are read from it, so they cannot
+// drift from the bookstore and the shipping line; today they print exactly what he typed (650+, over 220).
+// COLORS (Kevin 2026-12-31 notes 159, 166-168 "circus!"): warm black, white, stone, ONE gold; one number color, one icon
+// color, regular text (jobs/kevin-doc-20261231/SMP-PALETTE.md). Each "way" card is a small copy of the hero of the page
+// it opens: same background, picture and headline (translate-your-book.astro, additional-formats.astro).
+import { TITLES_CLAIM } from '../data/catalog-claims';
+import { shipsCountText } from '../lib/shipsCount.ts';
+import { LIVE_COUNTRIES } from '../store-engine/lib/shipCountries.ts';
+import { FHB_ICON } from './fhbIcon.mjs';
+import HomeIcon from './HomeIcon.astro';
+import { crop, PICS } from './yoof/images.mjs';
+
+// Reason 6 ending: Kevin 2026-12-31 ~18:46Z (20). Two parts, because the testimonies stand between them.
+const { part } = Astro.props as { part: 'reasons' | 'ways' };
+const reasons = [
+	"An unstoppable passion to take our Father's message to the nations",
+	`${TITLES_CLAIM} titles in less than 5 years`,
+	"Translator and publisher of the Father's Heart Bible™ in Divine Voice™ Color: 25 English editions, 80 languages",
+	'Exhaustive SEO and AEO positioning, so readers and search agents can find your book',
+	`Print books shipped to ${shipsCountText('en', LIVE_COUNTRIES.length)} countries`,
+	"The Believer's Library: your book sold beside free Bibles, with your own store link that earns your highest online retail percentage",
+	'Your book in paperback, hardback, eBook and audiobook',
+	'Your book translated and published in up to 80 languages',
+	'50/50 royalties, and you keep 100% of your own direct sales',
+	'Published in about 5 months or less',
+	"Help with writing, if the book isn't finished yet",
+	'10% discount for incorporating FHB translation and Father’s heart languages',
+];
+// The three reach numbers (650+, 220, 80) are bigger and count up: Kevin 2026-12-31 notes 224-226. The engine is the one in
+// YouVersionBanner.astro (on every page through Layout): it runs any [data-yv-counters] block with b[data-to] in it.
+const counted = [1, 4, 7];
+const split = (r: string, i: number) =>
+	counted.includes(i) ? r.match(/^(\D*)(\d+)(\+?)(.*)$/) : null;
+// One icon per reason, same order.
+const icons = [
+	'globe',
+	'books',
+	'bible',
+	'search',
+	'truck',
+	'library',
+	'audio',
+	'language',
+	'share',
+	'calendar',
+	'pencil',
+	'tag',
+];
+const cover = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
+---
+{part === 'reasons' && <section id="12-reasons" class="hr12 scroll-mt-24 px-6 py-12 lg:py-14 lg:px-8" aria-labelledby="reasons-heading">
+	<div class="mx-auto max-w-7xl">
+		<h2 id="reasons-heading" class="hr12-title"><span class="hr12-big">12</span>{' '}<span>Reasons to Publish your Book with SMP <em>in 2027</em></span></h2>
+		<ol class="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			{reasons.map((r, i) => {
+				const c = split(r, i);
+				return (
+				<li class="hr12-card" data-yv-counters={c ? '' : undefined}>
+					<span class="hr12-top"><span class="hr12-n" aria-hidden="true">{i + 1}</span><span class="hr12-ic"><HomeIcon name={icons[i]} size={54} /></span></span>{' '}
+					<span class="hr12-text">{c ? <Fragment>{c[1]}<b class="hr12-count" data-to={c[2]} data-suffix={c[3]} data-final={c[2] + c[3]}>{c[2] + c[3]}</b>{c[4]}</Fragment> : r}</span>
+				</li>
+				);
+			})}
+		</ol>
+		<div class="mt-9 text-center"><a href="/publish-your-new-book/" class="btn btn-soft">Publish New Book</a></div>
+	</div>
+</section>}
+
+{part === 'ways' && <section id="2-ways" class="hw2 scroll-mt-24 px-6 py-12 lg:py-14 lg:px-8" aria-labelledby="ways-heading">
+	<div class="mx-auto max-w-6xl">
+		<h2 id="ways-heading" class="hw2-title"><span class="hw2-big">2</span>{' '}<span>Ways to Increase the Reach of your book <em>in 2027</em></span></h2>
+		<div class="mt-9 grid grid-cols-1 gap-6 md:grid-cols-2">
+			<a href="/translate-your-book/" class="hw2-card">
+				<span class="hw2-stage" aria-hidden="true">
+					<span class="hw2-pic">
+						<img src={cover('yiayia-voulas-big-dream')} alt="" width="600" height="600" loading="lazy" decoding="async" class="hw2-en hw2-a" />
+						<img src={cover('only-god-works')} alt="" width="600" height="850" loading="lazy" decoding="async" class="hw2-en hw2-b" />
+						<img src={cover('ogw-hindi')} alt="" width="600" height="840" loading="lazy" decoding="async" class="hw2-hi" />
+						<img src={cover('el-gran-sueno-de-la-yiayia-voula')} alt="" width="600" height="600" loading="lazy" decoding="async" class="hw2-es" />
+						<span class="hw2-tag hw2-tag-a">English → Español</span>
+						<span class="hw2-tag hw2-tag-b">English → हिन्दी</span>
+					</span>
+				</span>
+				<span class="hw2-body">
+					<h3 class="hw2-label">Additional languages</h3>
+					<span class="hw2-h">Your book, <em>in their language.</em></span>{' '}
+					<span class="hw2-p">Your book translated and published in up to 80 languages.</span>{' '}
+					<span class="btn btn-soft hw2-cta">Translate your book →</span>
+				</span>
+			</a>
+			<a href="/additional-formats/" class="hw2-card">
+				<span class="hw2-stage" aria-hidden="true">
+					<span class="hw2-pic hw2-dev">
+						<img src={cover('a-shepherds-story')} alt="" width="600" height="927" loading="lazy" decoding="async" class="hw2-book" />
+						<span class="hw2-tablet"><img src={cover('a-shepherds-story')} alt="" width="600" height="927" loading="lazy" decoding="async" /></span>
+						<span class="hw2-phone"><img src={cover('a-shepherds-story')} alt="" width="600" height="927" loading="lazy" decoding="async" /><span class="hw2-player"><b></b><i></i></span></span>
+					</span>
+				</span>
+				<span class="hw2-body">
+					<h3 class="hw2-label">Additional formats</h3>
+					<span class="hw2-h">Your book, <em>in digital formats</em></span>{' '}
+					<span class="hw2-p">Your book as an eBook and an audiobook, on The Believer's Library.</span>{' '}
+					<span class="btn btn-soft hw2-cta">See both formats →</span>
+				</span>
+			</a>
+		</div>
+		<figure class="hw2-verse">
+			<a href="https://fathersheartbible.com" class="hw2-panel">
+				<img src={FHB_ICON} alt="" width="76" height="76" loading="lazy" decoding="async" class="hw2-fhb" />
+				<span>
+				<span class="hw2-quote">"Ask me, and I will make the nations your inheritance, and the ends of the earth your possession."</span>
+				<span class="hw2-ref">Psalm 2:8 (FHB)<span class="xsite-sr"> · fathersheartbible.com</span></span>
+				</span>
+			</a>
+			<img src={crop(PICS.flags, 900, 440, 0.4, 0.55)} alt="A row of flags of many nations waving against a blue sky" width="900" height="440" loading="lazy" decoding="async" class="hw2-flags" />
+		</figure>
+	</div>
+</section>}
+
+<style>
+	.hr12 { background: #1a1714; }
+	.hr12 .btn:focus-visible { outline-color: #ffd98a; }
+	.hr12-title, .hw2-title { display: flex; align-items: center; justify-content: center; gap: 1.1rem; max-width: 50rem; margin-inline: auto; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.7rem, 3.3vw, 2.7rem); line-height: 1.12; font-variant-numeric: lining-nums; text-wrap: balance; }
+	.hr12-title > span:last-child { max-width: 13em; }
+	.hw2-title > span:last-child { max-width: 14.4em; }
+	.hr12-title { color: #fff; }
+	.hr12-title em, .hw2-title em { font-style: normal; white-space: nowrap; }
+	.hr12-title em, .hr12-big { color: #ffd98a; }
+	.hr12-big, .hw2-big { flex: none; font-size: clamp(5rem, 9vw, 8rem); line-height: .85; letter-spacing: -.04em; }
+	/* Cream cards, dark ink, on the dark ground: Kevin note 219. */
+	.hr12-card { display: flex; flex-direction: column; gap: .9rem; padding: 1.3rem 1.4rem 1.5rem; border-radius: 14px; background: #fbf4e6; }
+	.hr12-top { display: flex; align-items: flex-start; justify-content: space-between; }
+	.hr12-n { font-family: var(--font-display); font-size: 3.4rem; font-weight: 800; line-height: .9; letter-spacing: -.02em; font-variant-numeric: lining-nums; color: #1a1714; }
+	.hr12-ic { display: block; color: #8a6116; }
+	.hr12-text { font-size: 1.1rem; line-height: 1.5; font-weight: 500; color: #1a1714; }
+	/* ::after holds the final number's width, so nothing moves while it counts. Body font and gold: not the card's own number. */
+	.hr12-count { display: inline-grid; justify-items: end; font-family: var(--font-body); font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: lining-nums tabular-nums; color: #8a6116; }
+	.hr12-count::after { content: attr(data-final); height: 0; overflow: hidden; visibility: hidden; }
+	.hw2 { background: #fff; }
+	.hw2-title { color: #1a1714; }
+	.hw2-title em, .hw2-big { color: #8a6116; }
+	.hw2-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: #1a1714; color: #fff; text-decoration: none; box-shadow: 0 16px 34px rgb(26 23 20 / .2); transition: transform .2s, box-shadow .2s; }
+	.hw2-card:hover { transform: translateY(-4px); box-shadow: 0 24px 44px rgb(26 23 20 / .28); color: #fff; }
+	.hw2-card:focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+	/* The two pictures are the destination heroes' own, sized in cqw so each scales as one picture. */
+	.hw2-stage { display: grid; place-items: center; padding: 2.2rem 1.5rem 0; }
+	.hw2-pic { position: relative; display: block; width: 100%; max-width: 28rem; aspect-ratio: 100 / 68; container-type: inline-size; }
+	.hw2-pic > img { position: absolute; height: auto; border-radius: 1cqw; box-shadow: 0 4cqw 9cqw -2cqw rgb(0 0 0 / .7); }
+	.hw2-en { opacity: .92; filter: saturate(.85); }
+	.hw2-a { left: 0; top: 7cqw; width: 39cqw; transform: rotate(-12deg); }
+	.hw2-b { right: 21cqw; top: 6cqw; width: 30cqw; transform: rotate(-9deg); }
+	.hw2-es { left: 17cqw; top: 9cqw; width: 46cqw; transform: rotate(4deg); }
+	.hw2-hi { right: 1cqw; top: 9cqw; width: 36cqw; transform: rotate(4deg); }
+	.hw2-tag { position: absolute; padding: 1.1cqw 2.6cqw; border-radius: 99px; background: #fff; color: #2e2a26; font-size: max(12px, 3cqw); font-weight: 700; line-height: 1.3; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+	.hw2-tag-a { left: 24cqw; top: 55cqw; }
+	.hw2-tag-b { right: 5cqw; top: 58cqw; }
+	.hw2-dev { max-width: 23rem; aspect-ratio: 100 / 82.8; }
+	.hw2-dev > .hw2-book { left: 0; top: 12cqw; width: 36cqw; transform: rotate(-6deg); border-radius: .3cqw .8cqw .8cqw .3cqw; box-shadow: .9cqw .5cqw 0 -.1cqw #e9e2d6, 0 5cqw 9cqw rgb(0 0 0 / .6); }
+	.hw2-tablet, .hw2-phone { position: absolute; display: block; overflow: hidden; border: 1.5cqw solid #0b0a09; background: #000; box-shadow: 0 0 0 .25cqw #6b6259, 0 5cqw 9cqw rgb(0 0 0 / .65); }
+	.hw2-tablet { left: 27cqw; top: 0; width: 50cqw; border-radius: 3cqw; }
+	.hw2-phone { right: 1cqw; bottom: 0; width: 29cqw; border-radius: 4cqw; }
+	.hw2-tablet img, .hw2-phone img { display: block; width: 100%; height: auto; }
+	.hw2-player { display: flex; align-items: center; gap: 2cqw; height: 9cqw; padding: 0 3cqw; background: #1a1714; }
+	.hw2-player b { width: 0; height: 0; border-left: 3.2cqw solid #ffd98a; border-top: 2.1cqw solid transparent; border-bottom: 2.1cqw solid transparent; }
+	.hw2-player i { flex: 1; height: .7cqw; border-radius: 1cqw; background: linear-gradient(90deg, #ffd98a 38%, #5c544b 38%); }
+	.hw2-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 2rem 2rem 2.1rem; }
+	.hw2-label { font-family: var(--font-body); font-size: 1rem; font-weight: 700; letter-spacing: .1em; line-height: 1.4; text-transform: uppercase; color: #ffd98a; }
+	.hw2-h { margin-top: .5rem; font-family: var(--font-display); font-size: clamp(1.7rem, 2.7vw, 2.2rem); font-weight: 700; line-height: 1.14; font-variant-numeric: lining-nums; color: #fff; text-wrap: balance; }
+	.hw2-h em { font-style: normal; color: #ffd98a; white-space: nowrap; }
+	.hw2-p { margin: .8rem 0 1.5rem; font-size: 1.12rem; line-height: 1.5; color: #ede7df; }
+	.hw2-cta { margin-top: auto; }
+	.hw2-card:focus-visible .hw2-cta { background: var(--color-red); border-color: var(--color-red); color: #fff; }
+	.hw2-verse { display: grid; overflow: hidden; margin: 1.5rem 0 0; border-radius: 18px; background: #fadcdc; }
+	.hw2-flags { width: 100%; height: 100%; min-height: 150px; max-height: 210px; object-fit: cover; }
+	.hw2-panel { display: flex; align-items: center; gap: 1.5rem; padding: 1.5rem 2rem; color: #2e2a26; }
+	.hw2-panel:hover .hw2-ref { text-decoration: underline; text-underline-offset: 3px; }
+	.hw2-panel:focus-visible { outline: 2px solid var(--color-red); outline-offset: -5px; }
+	.hw2-fhb { flex: none; width: 76px; height: 76px; border-radius: 17px; }
+	@media (min-width: 768px) { .hw2-verse { grid-template-columns: 1.5fr 1fr; } }
+	.hw2-quote { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.15rem, 1.9vw, 1.45rem); line-height: 1.5; color: #2563eb; text-wrap: balance; }
+	.hw2-ref { display: block; margin-top: .6rem; font-size: .95rem; font-weight: 700; color: #574e45; font-variant-numeric: lining-nums; }
+	@media (max-width: 639px) {
+		.hr12-title, .hw2-title { gap: .8rem; }
+		.hr12-card { display: grid; grid-template-columns: 3.4rem 1fr; align-items: start; gap: .9rem; padding: 1rem 1.1rem; }
+		.hr12-top { flex-direction: column; gap: .5rem; }
+		.hr12-n { font-size: 2.7rem; }
+		.hr12-ic :global(svg) { width: 46px; height: 46px; }
+		.hw2-panel { gap: 1rem; padding: 1.3rem 1.2rem; }
+		.hw2-fhb { width: 60px; height: 60px; border-radius: 14px; }
+		.hw2-stage { padding: 1.6rem 1rem 0; }
+		.hw2-body { padding: 1.6rem 1.4rem 1.7rem; }
+		.hw2-tag-a { left: 13cqw; }
+	}
+</style>

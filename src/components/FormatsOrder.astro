@@ -1,0 +1,731 @@
+---
+import { STORES_COMPUTER, STORES_EBOOK, STORES_HUMAN } from '../data/formats-copy';
+// FormatsOrder.astro — the order form on /additional-formats/ (Kevin 2026-12-31 20:28Z: "like the translate your book page
+// with process, pricing, forms ... share the english files, sign the agreement, pay, and process the order without sales call").
+// BUILD-CHECK: AuthorSignUp.astro (branch noah/263-author-pages-20261224) and TranslationQuote.astro do the same job.
+// NEAREST: AuthorSignUp.astro: its steps, field classes, field names, submit, upload gate and tracker are PORTED here, and it
+//   posts to the SAME intake (functions/api/author-survey.js ?offer=author, ?upload=status, ?upload=files).
+// NOT-REUSED-BECAUSE: AuthorSignUp sells worldwide distribution with add-ons; this page sells an eBook, an audiobook or both in ONE order,
+//   with a live word-count price for each and a picture-book price.
+// PRICES come only from src/data/publishing-service-pricing.json through src/lib/format-price.js. The
+//   intake reads addons (one per format) and audio_door; both formats become one agreement and one payment there.
+//   The audiobook is read by a computer voice or a human narrator, both priced by word count (Kevin note 249).
+// STEP 1 IS THE PRICE BUILDER (Kevin notes 247, 250-252): eBook | Audiobook | Total. It is the only price calculator on the page.
+// ORDER (Kevin L5559): choose, details, agreement, sign and pay, THEN upload. The upload panel opens only on the author's
+//   return from payment with a ticket the server accepts. Off the production host everything is a dry run.
+import PRICING from '../data/publishing-service-pricing.json';
+import { AUDIO_DOORS, orderLines, priceRows, publicPricing, usd } from '../lib/format-price.js';
+
+interface Props {
+	preview?: boolean;
+}
+const { preview = false } = Astro.props;
+const field =
+	'w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-ink-soft focus:border-[#8a6116] focus:outline-none focus:ring-2 focus:ring-[#8a6116]/25';
+const label = 'block text-sm font-semibold text-ink-soft mb-1';
+const trackSteps = [
+	'Choose',
+	'Your details',
+	'Agreement',
+	'Sign & pay',
+	'Send files',
+	'We publish',
+];
+const START = 45000;
+const num = (n: number) => n.toLocaleString('en-US');
+const start = orderLines(PRICING, 'both', false, START, 'computer');
+const [ebStart, abStart] = start.rows.map(([, c]) => usd(c ?? 0));
+// One row per price rule, with the word counts it holds for, so the row that applies can be marked at any length.
+type Row = { label: string; price: string; from: number; to: number; picture?: boolean };
+const bands = PRICING.doors.ebook.bands;
+const top = bands[bands.length - 1].max;
+const ebookRows: Row[] = [
+	...priceRows(PRICING, 'ebook').map((x, i) => ({
+		label: x.label,
+		price: `${x.plus ? '+' : ''}${usd(x.cents)}`,
+		from: x.plus ? top + 1 : i ? bands[i - 1].max + 1 : 1,
+		to: x.plus || i === bands.length - 1 ? Infinity : bands[i].max,
+	})),
+	{
+		label: 'Picture book, any length',
+		price: usd(orderLines(PRICING, 'ebook', true, 0).total ?? 0),
+		from: 1,
+		to: Infinity,
+		picture: true,
+	},
+];
+const voiceRows = (door: string): Row[] => {
+	const { per, price_cents, up_to, after_cents, min_cents } = PRICING.doors[door].rate;
+	const flat = Math.floor(min_cents / price_cents) * per;
+	const same = after_cents === price_cents;
+	const each = `${usd(price_cents)} per ${num(per)}`;
+	return [
+		{ label: `Up to ${num(flat)} words`, price: usd(min_cents), from: 1, to: flat },
+		{
+			label: same ? `Over ${num(flat)} words` : `${num(flat + 1)} to ${num(up_to)} words`,
+			price: each,
+			from: flat + 1,
+			to: Infinity,
+		},
+		...(same
+			? []
+			: [
+					{
+						label: `Each extra ${num(per)} words`,
+						price: `+${usd(after_cents)}`,
+						from: up_to + 1,
+						to: Infinity,
+					},
+				]),
+	];
+};
+const voices = [
+	{
+		v: 'computer',
+		t: 'Computer voice',
+		d: 'Least expensive.',
+		stores: STORES_COMPUTER,
+	},
+	{ v: 'human', t: 'Human narrator', d: 'A person reads your book.', stores: STORES_HUMAN },
+].map((x) => ({ ...x, door: AUDIO_DOORS[x.v], rows: voiceRows(AUDIO_DOORS[x.v]) }));
+const isOn = (x: Row) => !x.picture && START >= x.from && START <= x.to;
+const statuses = [
+	{ v: 'smp', t: 'Spirit Media Publishing already publishes or distributes it' },
+	{ v: 'self', t: 'I published it myself' },
+	{ v: 'in_print', t: 'In print with another publisher' },
+	{ v: 'out_of_print', t: 'Out of print' },
+	{ v: 'not_published', t: 'Not published yet' },
+];
+const rightsQs = [
+	{ k: 'r1', q: 'I am the author, or I hold the rights to the text of this book.' },
+	{
+		k: 'r2',
+		q: 'I hold the rights to the cover and any illustrations, or have permission to use them.',
+	},
+	{
+		k: 'r3',
+		q: 'I am free to let Spirit Media Publishing publish this book in the format or formats I chose (no other publisher holds those rights), or I can get that permission.',
+	},
+	{ k: 'r4', q: 'This is a Christian book.' },
+];
+// Plain words of the agreements, both approved by Kevin: eBook 2026-12-24 (L5633), audiobook 2026-12-31. `for` = the formats a line belongs to; none = every order.
+const terms: { t: string; for?: 'eb' | 'computer' | 'human' }[] = [
+	{
+		t: 'You keep the copyright. The agreement covers only the formats you order, for this one book.',
+	},
+	{
+		for: 'eb',
+		t: 'We make the eBook from your finished book, give it its own new ISBN, and publish it worldwide. You approve a digital proof first.',
+	},
+	{
+		for: 'computer',
+		t: "We make the audiobook with a computer voice you choose, give it its own new ISBN, and publish it on The Believer's Library. Other stores that accept computer-read audiobooks may sell it too. Audible does not. You approve a short sample first, and hear the finished audiobook before it is published.",
+	},
+	{
+		for: 'human',
+		t: `A human narrator reads your audiobook. We give it its own new ISBN and publish it on ${STORES_HUMAN}`,
+	},
+	{
+		t: 'Royalties from store sales are shared 50/50. You get a statement every month, and a payment every month once your balance reaches $100. You keep 100% on copies you sell yourself.',
+	},
+	{
+		for: 'eb',
+		t: 'In developing countries your eBook may be offered free or at low cost, where royalties may be little or none.',
+	},
+	{
+		t: "The agreement runs for 3 years, then renews one year at a time. You or we can stop the renewal with 30 days' written notice. When it ends, the rights return to you.",
+	},
+	{
+		t: 'The price is paid once, right after you sign. Corrections to our own errors are free. New changes to the text or cover are extra, and only after you approve the cost.',
+	},
+];
+---
+
+<div class="fo rounded-2xl bg-white" id="fo-root" data-at="1" data-preview={preview ? '1' : '0'} data-pricing={JSON.stringify(publicPricing(PRICING))}>
+	<ol class="fo-track" id="fo-track" aria-label="Order steps">
+		{trackSteps.map((s, i) => (
+			<li class="fo-track-i" data-track={i + 1} data-state={i === 0 ? 'now' : 'next'} aria-current={i === 0 ? 'step' : undefined}>
+				<span class="fo-track-n">{i + 1}</span>
+				<span class="fo-track-t">{s}</span>
+			</li>
+		))}
+	</ol>
+
+	<form id="fo-form" novalidate>
+		<input type="hidden" name="from_page" value="additional-formats" />
+		<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+
+		<section class="fo-panel" data-panel="1" aria-labelledby="fo-p1">
+			<h3 id="fo-p1" class="sr-only">Choose your formats</h3>
+			<div class="fb-in">
+				<fieldset>
+					<legend class={label}>What kind of book is it?</legend>
+					<div class="flex flex-wrap gap-x-5 text-stone-700">
+						<label class="flex items-center gap-2 py-1.5"><input type="radio" name="book_type" value="text" checked /> Mostly words</label>
+						<label class="flex items-center gap-2 py-1.5"><input type="radio" name="book_type" value="picture" /> Picture book</label>
+					</div>
+				</fieldset>
+				<div>
+					<label class={label} for="fo-words">How many words is your book?</label>
+					<input id="fo-words" name="words" type="number" min="1" step="1" inputmode="numeric" value={START} aria-describedby="fo-words-help" class={`${field} fb-words`} />
+				</div>
+				<div>
+					<input id="fo-range" type="range" min="5000" max="200000" step="1000" value={START} aria-label="Words in your book, slider" class="block w-full" />
+					<p class="mt-1.5 text-sm text-stone-700" id="fo-words-help">Not sure? A close number is fine.</p>
+				</div>
+			</div>
+			<div class="fb">
+				<div class="fb-col" id="fb-eb" role="group" aria-labelledby="fb-eb-t">
+					<label class="fb-on"><input type="checkbox" name="addons" value="Accessible eBook" id="fo-eb" checked /><span id="fb-eb-t">eBook</span></label>
+					<p class="fb-who">For people who read on a phone or tablet.</p>
+					<p class="fb-stores">Sold on {STORES_EBOOK}</p>
+					<ul class="fb-rows" aria-label="eBook prices">
+						{ebookRows.map((x) => <li data-from={x.from} data-to={x.to} data-picture={x.picture ? '1' : undefined} class:list={{ on: isOn(x) }}><span>{x.label}</span><strong>{x.price}</strong></li>)}
+					</ul>
+					<p class="fb-price"><span>Your eBook</span><strong id="fb-eb-p">{ebStart}</strong></p>
+				</div>
+				<div class="fb-col" id="fb-ab" role="group" aria-labelledby="fb-ab-t">
+					<label class="fb-on"><input type="checkbox" name="addons" value="Audiobook" id="fo-ab" checked /><span id="fb-ab-t">Audiobook</span></label>
+					<p class="fb-who">For people who would rather listen.</p>
+					<fieldset class="fb-voice" id="fo-voice">
+						<legend class="sr-only">Who reads the audiobook?</legend>
+						{voices.map((x, i) => (
+							<label><input type="radio" name="audio_door" value={x.door} data-voice={x.v} checked={i === 0} /><span><strong>{x.t}</strong><small>{x.d}</small></span></label>
+						))}
+					</fieldset>
+					{/* Both voices share one place, so nothing moves when the voice changes. */}
+					<div class="fb-stack">
+						{voices.map((x, i) => (
+							<div data-for-voice={x.v} class:list={{ off: i > 0 }}>
+								<p class="fb-stores">Sold on {x.stores}</p>
+								<ul class="fb-rows" aria-label={`Audiobook prices, ${x.t.toLowerCase()}`}>
+									{x.rows.map((y) => <li data-from={y.from} data-to={y.to} class:list={{ on: isOn(y) }}><span>{y.label}</span><strong>{y.price}</strong></li>)}
+								</ul>
+							</div>
+						))}
+					</div>
+					<p class="fb-price"><span>Your audiobook</span><strong id="fb-ab-p">{abStart}</strong></p>
+				</div>
+				<div class="fb-col fb-total" role="group" aria-labelledby="fb-tt">
+					<p class="fb-tt" id="fb-tt">Total</p>
+					<ul class="fb-lines" id="fb-lines">
+						<li><span>eBook</span><strong>{ebStart}</strong></li>
+						<li><span>Audiobook<small>Computer voice</small></span><strong>{abStart}</strong></li>
+					</ul>
+					<div class="fb-sum">
+						<p class="fb-sum-l" id="fb-count">{num(START)} words, paid once</p>
+						<p class="fb-sum-p" id="fb-sum" aria-live="polite">{usd(start.total ?? 0)}</p>
+						<p class="hidden text-sm font-semibold text-red-deep" id="fb-err" role="alert"></p>
+						<button type="submit" class="mt-3 w-full rounded-md btn-soft px-4 py-3 text-base font-semibold shadow-sm transition-colors">Continue to your details →</button>
+						<p class="mt-2 text-sm text-stone-700">Nothing is charged until you sign.</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="fo-panel hidden" data-panel="2" aria-labelledby="fo-p2">
+			<h3 id="fo-p2" class="fo-ph">Your details</h3>
+			<p class="fo-pd">Your email is your author account. You sign in with it to sign your agreement. There is no password to remember.</p>
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div><label class={label} for="fo-name">Your name</label><input id="fo-name" name="name" autocomplete="name" class={field} required /></div>
+				<div><label class={label} for="fo-email">Email</label><input id="fo-email" name="email" type="email" autocomplete="email" class={field} required /></div>
+				<div><label class={label} for="fo-title">Book title</label><input id="fo-title" name="book_title" class={field} required /></div>
+				<div><label class={label} for="fo-author">Author, as printed on the book</label><input id="fo-author" name="book_author" class={field} /></div>
+				<div><label class={label} for="fo-link">ISBN or link <span class="font-normal">(if it has one)</span></label><input id="fo-link" name="book_link" class={field} /></div>
+				<div><label class={label} for="fo-phone">Phone <span class="font-normal">(optional)</span></label><input id="fo-phone" name="phone" type="tel" autocomplete="tel" class={field} /></div>
+			</div>
+			<div class="mt-7">
+			<fieldset class="mb-5">
+				<legend class={label}>Where does your book stand today?</legend>
+				<div class="mt-2 grid gap-1 text-sm text-stone-700">
+					{statuses.map(({ v, t }) => <label class="flex items-center gap-2 py-1"><input type="radio" name="book_status" value={v} /> {t}</label>)}
+				</div>
+				<p class="mt-2 hidden text-sm text-stone-700" id="fo-new">This service turns a finished book into new formats. For a new manuscript, start with <a href="/publish-your-new-book/" class="text-red underline">Publish Your New Book</a>.</p>
+			</fieldset>
+			<fieldset class="mb-4 hidden" disabled id="fo-has-eb">
+				<legend class={label}>Is there already an eBook of this book on sale?</legend>
+				<div class="mt-2 flex gap-6 text-sm text-stone-700">
+					<label class="flex items-center gap-2 py-1"><input type="radio" name="has_ebook" value="no" /> No</label>
+					<label class="flex items-center gap-2 py-1"><input type="radio" name="has_ebook" value="yes" /> Yes</label>
+				</div>
+			</fieldset>
+			<fieldset class="mb-4 hidden" disabled id="fo-has-ab">
+				<legend class={label}>Is there already an audiobook of this book on sale?</legend>
+				<div class="mt-2 flex gap-6 text-sm text-stone-700">
+					<label class="flex items-center gap-2 py-1"><input type="radio" name="has_audiobook" value="no" /> No</label>
+					<label class="flex items-center gap-2 py-1"><input type="radio" name="has_audiobook" value="yes" /> Yes</label>
+				</div>
+			</fieldset>
+			</div>
+		</section>
+
+		<section class="fo-panel hidden" data-panel="3" aria-labelledby="fo-p3">
+			<h3 id="fo-p3" class="fo-ph">Your agreement</h3>
+			<p class="fo-pd">Answer four questions about your rights, and read what you will sign.</p>
+			<fieldset class="mb-6">
+				<legend class={label}>Rights questions</legend>
+				<div class="mt-2 space-y-3">
+					{rightsQs.map(({ k, q }) => (
+						<div class="rounded-lg border border-stone-200 bg-stone-50 p-3" role="radiogroup" aria-label={q}>
+							<p class="text-sm text-stone-700">{q}</p>
+							<div class="mt-2 flex gap-5 text-sm">
+								<label class="flex items-center gap-1.5 py-1"><input type="radio" name={k} value="yes" /> Yes</label>
+								<label class="flex items-center gap-1.5 py-1"><input type="radio" name={k} value="no" /> No</label>
+							</div>
+						</div>
+					))}
+				</div>
+				<p class="mt-2 text-sm text-stone-700">A "No" does not stop your book. We check it and write to you before anything is signed.</p>
+			</fieldset>
+			<details class="rounded-xl border border-stone-200 bg-stone-50 p-4" open>
+				<summary class="cursor-pointer font-semibold text-ink-soft">Your agreement, in plain words</summary>
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-stone-700">{terms.map((x) => <li data-for={x.for}>{x.t}</li>)}</ul>
+			</details>
+		</section>
+
+		<section class="fo-panel hidden" data-panel="4" aria-labelledby="fo-p4">
+			<h3 id="fo-p4" class="fo-ph">Sign and pay</h3>
+			<p class="fo-pd">Your agreement opens on our secure signing page, filled in with your details and your price. Sign online, then pay by card on the same screen. After you pay, you come back here to send your files.</p>
+			<label class="flex items-start gap-2 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700"><input type="checkbox" name="esign_consent" value="yes" id="fo-consent" class="mt-1" /> <span>I agree to sign my agreement electronically and to pay the price shown after I sign.</span></label>
+			<div class="mt-4"><label class={label} for="fo-notes">Anything we should know? <span class="font-normal">(optional)</span></label><textarea id="fo-notes" name="notes" rows="2" class={field}></textarea></div>
+			{preview && <p class="mt-3 text-sm font-semibold text-ink-soft">Preview: nothing is sent, signed or charged.</p>}
+		</section>
+
+		<div id="fo-order" class="fo-sum hidden" aria-live="polite">
+			<p class="fo-sum-h">Your order</p>
+			<div id="fo-rows"></div>
+			<p class="mt-2 text-sm text-stone-700">Your final price is confirmed in writing, in your agreement, before work begins. Nothing is charged until you sign.</p>
+		</div>
+
+		<p class="mt-4 hidden text-sm font-semibold text-red-deep" id="fo-err" role="alert"></p>
+		<div class="mt-6 hidden flex-wrap items-center gap-3" id="fo-nav">
+			<button type="button" id="fo-back" class="rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">← Back</button>
+			<button type="submit" id="fo-go" class="flex-1 rounded-md btn-soft px-6 py-3 text-base font-semibold shadow-sm transition-colors disabled:opacity-60 sm:flex-none">Continue →</button>
+		</div>
+	</form>
+
+	<div id="fo-after" class="hidden">
+		<p class="fo-pd" id="fo-pay-msg" aria-live="polite">Checking your payment...</p>
+		<button type="button" id="fo-retry" class="mb-4 hidden rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">Check again</button>
+		<form id="fo-upform" class="fo-panel hidden" aria-labelledby="fo-p5" novalidate>
+			<input type="text" name="website_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+			<h3 id="fo-p5" class="fo-ph">Send your English files</h3>
+			<p class="fo-pd">Send the finished interior PDF and the full cover PDF your book was printed from. We count the words right here in your browser. If the count changes your price, we send you a new quote first. Nothing more is ever charged automatically.</p>
+			<div class="mb-4"><label class={label} for="fo-files">Your book files <span class="font-normal">(PDF, Word, EPUB, or a ZIP with your images)</span></label>
+				<input id="fo-files" name="files" type="file" multiple accept=".pdf,application/pdf,.epub,.docx,.doc,.zip" class="block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#fadcdc] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-red-deep hover:file:bg-red hover:file:text-white focus-visible:file:bg-red focus-visible:file:text-white" />
+				<p class="mt-1 text-sm text-stone-700">Up to 20 MB in all.</p>
+				<p class="mt-2 hidden text-sm font-semibold text-ink-soft" id="fo-count" aria-live="polite"></p>
+			</div>
+			<div class="mb-4"><label class={label} for="fo-flink">Or a link to your files <span class="font-normal">(over 20 MB: Google Drive, Dropbox or WeTransfer)</span></label><input id="fo-flink" name="files_link" type="url" class={field} placeholder="https://" /></div>
+			<p class="mb-3 hidden text-sm font-semibold text-red-deep" id="fo-uperr" role="alert"></p>
+			<button type="submit" id="fo-upbtn" class="rounded-md btn-soft px-6 py-3 text-base font-semibold shadow-sm transition-colors disabled:opacity-60">Send my files →</button>
+		</form>
+	</div>
+
+	<div id="fo-done" class="hidden py-4" aria-live="polite" tabindex="-1">
+		<h3 class="text-center font-serif text-2xl font-bold text-ink-soft" id="fo-done-h">Thank you</h3>
+		<p class="mx-auto mt-3 max-w-xl text-center text-stone-700" id="fo-done-p"></p>
+		{preview && (
+			<div id="fo-dry" class="fo-sum hidden">
+				<p class="fo-sum-h">Preview only</p>
+				<p class="text-sm text-stone-700" id="fo-dry-p"></p>
+				<button type="button" id="fo-see-up" class="mt-4 rounded-md btn-soft px-5 py-3 text-base font-semibold transition-colors">See the next screen: send your files →</button>
+			</div>
+		)}
+	</div>
+</div>
+
+<style>
+	.fo { color:#574e45; border:1px solid #d3cabd; box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); padding:1.25rem; scroll-margin-top:6.25rem; }
+	/* Steps after the builder are questions to read and answer: a narrower column. */
+	.fo:not([data-at='1']) { max-width:56rem; margin-inline:auto; }
+	@media (min-width:640px) { .fo:not([data-at='1']) { padding:2rem; } }
+	.fb-in { display:grid; gap:1rem 1.5rem; margin-bottom:1rem; }
+	.fb-words { font-size:1.2rem; font-weight:700; padding-block:.4rem; }
+	.fo input[type='range'] { accent-color:#8a6116; height:1.6rem; }
+	.fb { display:grid; gap:1rem; }
+	.fb-col { display:flex; flex-direction:column; min-width:0; border:2px solid #8a6116; border-radius:1rem; background:#faf8f5; padding:.9rem 1rem; }
+	.fb-col.is-off { border:2px dashed #bfb4a4; background:#fff; }
+	.fb-on { display:flex; align-items:center; gap:.7rem; cursor:pointer; font-family:var(--font-display); font-size:1.45rem; line-height:1.2; font-weight:700; color:#2e2a26; }
+	.fb-on input { width:1.35rem; height:1.35rem; flex:none; }
+	.fb-who { margin-top:.3rem; font-size:.95rem; line-height:1.4; color:#2e2a26; }
+	.fb-stores { margin-top:.35rem; font-size:.875rem; line-height:1.4; }
+	.fb-voice { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.5rem; }
+	.fb-voice label { display:flex; gap:.45rem; align-items:flex-start; border:1px solid #bfb4a4; border-radius:.6rem; background:#fff; padding:.45rem .55rem; cursor:pointer; }
+	.fb-voice label:has(input:checked) { border-color:#8a6116; box-shadow:inset 0 0 0 1px #8a6116; }
+	.fb-voice label:has(input:focus-visible) { outline:2px solid #8a6116; outline-offset:2px; }
+	.fb-voice input { flex:none; margin-top:.25rem; }
+	.fb-voice strong { display:block; font-size:.92rem; line-height:1.3; color:#2e2a26; }
+	.fb-voice small { display:block; font-size:.8rem; line-height:1.3; }
+	.fb-stack { display:grid; }
+	.fb-stack > div { grid-area:1 / 1; }
+	.fb-stack > .off { visibility:hidden; }
+	.fb-rows { margin-top:.5rem; }
+	.fb-rows li { display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; padding:.28rem .6rem; border-bottom:1px solid #e3ddd4; font-size:.95rem; transition:background-color .15s; }
+	@media (hover:hover) { .fb-rows li:hover { background:#f0e9de; } .fb-rows li.on:hover { background:#e6d5b5; } }
+	.fb-rows strong { flex:none; color:#6f4c0f; font-variant-numeric:lining-nums; }
+	.fb-rows li.on { background:#ecdfc6; border-radius:.4rem; color:#2e2a26; font-weight:600; }
+	.fb-price { display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; margin-top:auto; min-height:2.6rem; padding:.6rem .6rem 0; font-weight:600; color:#2e2a26; }
+	.fb-price strong { font-family:var(--font-display); font-size:1.7rem; line-height:1.1; color:#8a6116; font-variant-numeric:lining-nums; }
+	.is-off .fb-price strong { font-family:inherit; font-size:1rem; color:#574e45; }
+	.fb-total { background:#fff; border-color:#d3cabd; }
+	.fb-tt { font-family:var(--font-display); font-size:1.45rem; line-height:1.2; font-weight:700; color:#2e2a26; }
+	.fb-lines { margin-top:.6rem; }
+	.fb-lines :global(li) { display:flex; justify-content:space-between; gap:.75rem; padding:.55rem 0; border-bottom:1px solid #e3ddd4; color:#2e2a26; font-size:1.05rem; }
+	.fb-lines :global(small) { display:inline-block; margin-left:.45rem; font-size:.875rem; color:#574e45; }
+	.fb-lines :global(strong) { font-variant-numeric:lining-nums; }
+	.fb-sum { margin-top:auto; padding-top:1rem; text-align:right; }
+	.fb-sum-l { font-weight:600; color:#574e45; }
+	.fb-sum-p { font-family:var(--font-display); font-weight:700; font-size:3.4rem; line-height:1.05; color:#8a6116; font-variant-numeric:lining-nums; }
+	@media (min-width:768px) and (max-width:1023px) { .fb { grid-template-columns:1fr 1fr; } .fb-total { grid-column:1 / -1; } .fb-in { grid-template-columns:1fr 1fr; } }
+	@media (min-width:1024px) {
+		.fb { grid-template-columns:1fr 1.15fr .85fr; }
+		.fb-in { grid-template-columns:1fr 1.15fr .85fr; align-items:start; gap:1rem; }
+		.fb-in > :last-child { padding-top:1.7rem; }
+		/* Number and name side by side in step 1, so the builder fits one laptop screen. */
+		.fo[data-at='1'] .fo-track { margin-bottom:1rem; }
+		.fo[data-at='1'] .fo-track-i { flex-direction:row; justify-content:center; gap:.5rem; }
+		.fo[data-at='1'] .fo-track-i::before { display:none; }
+	}
+	.fo-track { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.25rem; margin:0 0 1.75rem; padding:0; list-style:none; }
+	.fo-track-i { display:flex; flex-direction:column; align-items:center; gap:.35rem; text-align:center; position:relative; }
+	.fo-track-i::before { content:''; position:absolute; top:1rem; left:-50%; width:100%; height:2px; background:#d6d3d1; }
+	.fo-track-i:first-child::before { display:none; }
+	.fo-track-n { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:2rem; height:2rem; border-radius:9999px; background:#fff; border:2px solid #bfb4a4; font-weight:700; font-size:.85rem; color:#574e45; }
+	.fo-track-t { font-size:.68rem; line-height:1.15; font-weight:600; color:#574e45; }
+	.fo input[type='radio'], .fo input[type='checkbox'] { accent-color:#8a6116; }
+	/* Six names do not fit side by side on a phone: show only the current one there. */
+	@media (max-width:639px) { .fo-track-i:not([data-state='now']) .fo-track-t { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .fo-track-t { white-space:nowrap; } }
+	.fo-track-i[data-state='done'] .fo-track-n { background:#8a6116; border-color:#8a6116; color:#fff; }
+	.fo-track-i[data-state='done']::before, .fo-track-i[data-state='now']::before { background:#8a6116; }
+	.fo-track-i[data-state='now'] .fo-track-n { border-color:#8a6116; color:#8a6116; box-shadow:0 0 0 4px var(--color-stone-100); }
+	.fo-track-i[data-state='now'] .fo-track-t { color:#2e2a26; font-weight:700; }
+	@media (min-width:640px) { .fo-track-t { font-size:.82rem; } }
+	.fo-ph { font-family:var(--font-serif, Georgia, serif); font-size:1.6rem; font-weight:700; color:#2e2a26; }
+	.fo-ph:focus { outline:none; }
+	.fo-pd { margin:.35rem 0 1.25rem; color:#574e45; }
+	.fo-sum { margin-top:1.5rem; border:2px solid #d3cabd; border-radius:.9rem; background:linear-gradient(180deg,#faf8f5,#faf8f5); padding:1.1rem 1.25rem; }
+	.fo-sum-h { font-size:.8rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a6116; margin-bottom:.35rem; }
+	.fo-sum :global(.fo-row) { display:flex; justify-content:space-between; gap:1rem; padding:.3rem 0; color:#2e2a26; font-variant-numeric:lining-nums; }
+	.fo-sum :global(.fo-row strong) { text-align:right; }
+	.fo-sum :global(.fo-total) { border-top:1px solid #d3cabd; margin-top:.3rem; padding-top:.5rem; font-size:1.2rem; font-weight:700; }
+</style>
+
+<script>
+	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+	import { orderLines, usd } from '../lib/format-price.js';
+
+	const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+	const root = $('fo-root');
+	const form = $<HTMLFormElement>('fo-form');
+	const P = JSON.parse(root.dataset.pricing || '{}');
+	const isPreview = root.dataset.preview === '1';
+	const MAX_MB = 20;
+	const v = (id: string) => ($(id) as HTMLInputElement).value.trim();
+	const pick = (name: string) => (form.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value || '';
+	const words = () => Math.floor(Number(v('fo-words')) || 0);
+	const on = (id: string) => $<HTMLInputElement>(id).checked;
+	const format = () => (on('fo-eb') ? (on('fo-ab') ? 'both' : 'ebook') : on('fo-ab') ? 'audiobook' : '');
+	const voice = () => (form.querySelector('input[name="audio_door"]:checked') as HTMLInputElement).dataset.voice || '';
+	const picture = () => pick('book_type') === 'picture';
+	const hasEbook = (f: string) => f === 'ebook' || f === 'both';
+	const hasAudio = (f: string) => f === 'audiobook' || f === 'both';
+	// Only a picture-book eBook on its own has one price at any length.
+	const needsWords = (f: string, pic: boolean) => f !== 'ebook' || !pic;
+	let at = 1;
+	const LAST = 4;
+
+	// The builder has its own place for a message, beside its button.
+	const say = (m: string, field = '') => {
+		for (const [id, here] of [['fb-err', at === 1], ['fo-err', at !== 1]] as [string, boolean][]) {
+			$(id).textContent = here ? m : '';
+			$(id).classList.toggle('hidden', !here || !m);
+		}
+		if (m && field) (form.querySelector(field) as HTMLElement | null)?.focus();
+		return !m;
+	};
+	const track = (now: number) =>
+		document.querySelectorAll<HTMLElement>('#fo-track [data-track]').forEach((li) => {
+			const n = Number(li.dataset.track);
+			li.dataset.state = n < now ? 'done' : n === now ? 'now' : 'next';
+			if (n === now) li.setAttribute('aria-current', 'step');
+			else li.removeAttribute('aria-current');
+		});
+
+	const render = () => {
+		const f = format();
+		const eb = hasEbook(f);
+		const ab = hasAudio(f);
+		const n = words();
+		const spoken = voice() === 'human' ? 'human narrator' : 'computer voice';
+		const { rows: lines, total } = orderLines(P, f, picture(), n, voice());
+		const cost = Object.fromEntries(lines) as Record<string, number | null>;
+		const amount = (c: number | null | undefined) => (c == null ? 'Add your word count' : usd(c));
+		const counted = n ? `${n.toLocaleString('en-US')} ${n === 1 ? 'word' : 'words'}` : '';
+		const row = (cls: string, tag: string, a: string, b: string, note = '') => {
+			const d = document.createElement(tag);
+			d.className = cls;
+			const s = document.createElement('span');
+			s.textContent = a;
+			if (note) {
+				const m = document.createElement('small');
+				m.textContent = note;
+				s.append(m);
+			}
+			const t = document.createElement('strong');
+			t.textContent = b;
+			d.append(s, t);
+			return d;
+		};
+		// Step 1: the builder.
+		for (const [id, on, c] of [['eb', eb, cost.eBook], ['ab', ab, cost.Audiobook]] as [string, boolean, number | null][]) {
+			$(`fb-${id}`).classList.toggle('is-off', !on);
+			$(`fb-${id}-p`).textContent = on ? (c == null ? '–' : usd(c)) : 'Not included';
+			$(`fb-${id}`).querySelectorAll<HTMLElement>('.fb-rows li').forEach((li) => {
+				const fits = n >= Number(li.dataset.from) && n <= Number(li.dataset.to);
+				li.classList.toggle('on', on && (id === 'eb' && picture() ? li.dataset.picture === '1' : li.dataset.picture !== '1' && fits));
+			});
+		}
+		form.querySelectorAll<HTMLElement>('[data-for-voice]').forEach((d) => d.classList.toggle('off', d.dataset.forVoice !== voice()));
+		$('fb-lines').replaceChildren(
+			...(f
+				? lines.map(([name, c]: [string, number | null]) => row('', 'li', name, amount(c), name === 'Audiobook' ? spoken[0].toUpperCase() + spoken.slice(1) : picture() ? 'Picture book' : ''))
+				: [row('', 'li', 'Turn on an eBook, an audiobook or both.', '')]),
+		);
+		$('fb-count').textContent = !f ? 'Nothing chosen yet' : needsWords(f, picture()) ? (counted ? `${counted}, paid once` : 'Add your word count') : 'Any length, paid once';
+		$('fb-sum').textContent = total == null ? '–' : usd(total);
+		// Steps 2 to 4: the same order as a short list.
+		$('fo-rows').replaceChildren(
+			...lines.map(([name, c]: [string, number | null]) =>
+				row('fo-row', 'div', [name, name === 'Audiobook' ? spoken : picture() ? 'picture book' : '', name === 'eBook' && picture() ? '' : counted].filter(Boolean).join(', '), amount(c)),
+			),
+			...(total == null ? [] : [row('fo-row fo-total', 'div', 'Total, paid once', usd(total))]),
+		);
+		root.dataset.total = total == null ? '' : String(total);
+		// Only what was chosen is sent: disabled fields stay out of the order.
+		$<HTMLFieldSetElement>('fo-voice').disabled = !ab;
+		for (const [id, on] of [['fo-has-eb', eb], ['fo-has-ab', ab]] as [string, boolean][]) {
+			$<HTMLFieldSetElement>(id).disabled = !on;
+			$(id).classList.toggle('hidden', !on);
+		}
+		form.querySelectorAll<HTMLElement>('[data-for]').forEach((li) => li.classList.toggle('hidden', li.dataset.for === 'eb' ? !eb : !ab || li.dataset.for !== voice()));
+		$('fo-new').classList.toggle('hidden', pick('book_status') !== 'not_published');
+		$('fo-words-help').textContent = f && !needsWords(f, picture()) ? 'Not needed for a picture book eBook.' : 'Not sure? A close number is fine.';
+		$('fo-go').textContent = at < LAST ? 'Continue →' : 'Continue to my agreement →';
+	};
+
+	const ok = (n: number): boolean => {
+		if (n === 1) {
+			if (!format()) return say('Please turn on the eBook, the audiobook or both to continue.', '#fo-eb');
+			if (words() < 1 && needsWords(format(), picture())) return say('Please enter about how many words your book has.', '#fo-words');
+		}
+		if (n === 2) {
+			if (!v('fo-name')) return say('Please add your name.', '#fo-name');
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('fo-email'))) return say('Please add a valid email.', '#fo-email');
+			if (!v('fo-title')) return say('Please add the book title.', '#fo-title');
+			if (!pick('book_status')) return say('Please tell us where your book stands today.', 'input[name="book_status"]');
+			if (pick('book_status') === 'not_published') return say('This service needs a finished book. Please start with Publish Your New Book.');
+			if (hasEbook(format()) && !pick('has_ebook')) return say('Please tell us if an eBook of this book is already on sale.', 'input[name="has_ebook"]');
+			if (hasAudio(format()) && !pick('has_audiobook')) return say('Please tell us if an audiobook of this book is already on sale.', 'input[name="has_audiobook"]');
+		}
+		if (n === 3 && ['r1', 'r2', 'r3', 'r4'].some((k) => !pick(k))) return say('Please answer the four rights questions.', ['r1', 'r2', 'r3', 'r4'].filter((k) => !pick(k)).map((k) => `input[name="${k}"]`)[0]);
+		if (n === 4 && !$<HTMLInputElement>('fo-consent').checked) return say('Please tick the box to sign and pay online.', '#fo-consent');
+		return say('');
+	};
+	const show = (n: number, focus = true) => {
+		at = n;
+		form.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => p.classList.toggle('hidden', Number(p.dataset.panel) !== n));
+		root.dataset.at = String(n);
+		$('fo-order').classList.toggle('hidden', n === 1);
+		$('fo-nav').classList.toggle('hidden', n === 1);
+		$('fo-nav').classList.toggle('flex', n !== 1);
+		track(n);
+		render();
+		if (focus) {
+			const h = $(`fo-p${n}`);
+			h.setAttribute('tabindex', '-1');
+			h.focus({ preventScroll: true });
+			root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	};
+	const finish = (h: string, p: string, step: number) => {
+		form.classList.add('hidden');
+		$('fo-after').classList.add('hidden');
+		$('fo-done').classList.remove('hidden');
+		$('fo-done-h').textContent = h;
+		$('fo-done-p').textContent = p;
+		track(step);
+		root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		$('fo-done').focus({ preventScroll: true });
+	};
+
+	$('fo-range').addEventListener('input', () => {
+		$<HTMLInputElement>('fo-words').value = $<HTMLInputElement>('fo-range').value;
+	});
+	$('fo-words').addEventListener('input', () => {
+		if (words() > 0) $<HTMLInputElement>('fo-range').value = String(words());
+	});
+	form.addEventListener('input', () => {
+		say('');
+		render();
+	});
+	form.addEventListener('change', render);
+	$('fo-back').addEventListener('click', () => { say(''); show(at - 1); });
+	form.addEventListener('submit', async (ev) => {
+		ev.preventDefault();
+		if (!ok(at)) return;
+		if (at < LAST) return show(at + 1);
+		const fd = new FormData(form);
+		const btn = $<HTMLButtonElement>('fo-go');
+		btn.disabled = true;
+		btn.textContent = 'Sending...';
+		try {
+			const res = await fetch('/api/author-survey?offer=author', { method: 'POST', body: fd });
+			const out = await res.json().catch(() => ({}));
+			// This author already signed for the eBook of this book: say so, and set the order to the audiobook alone.
+			const audio = [...form.querySelectorAll<HTMLInputElement>('input[name="audio_door"]')].find((r) => out.offer && r.value === out.offer.service);
+			if (res.status === 409 && audio) {
+				audio.checked = true;
+				$<HTMLInputElement>('fo-ab').checked = true;
+				$<HTMLInputElement>('fo-eb').checked = false;
+				$<HTMLInputElement>('fo-consent').checked = false;
+				say(`${out.error} We have set your order to the audiobook alone. To go on, tick the box above again and continue.`);
+				return;
+			}
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your order. Please try again.');
+			if (typeof out.signUrl === 'string' && out.signUrl.startsWith('https://sign.spiritmediapublishing.com/sign/')) {
+				window.location.assign(out.signUrl);
+				return;
+			}
+			finish('Thank you', 'We have your order. We prepare your agreement and send it to your email to sign. Nothing is charged until you sign.', 4);
+			if (out.dryRun && isPreview) {
+				$('fo-done-h').textContent = 'Preview: nothing was sent';
+				$('fo-done-p').textContent = 'On the live site this order opens the agreement on our signing page, then the card payment.';
+				$('fo-dry').classList.remove('hidden');
+				const q = out.selfServe?.quote;
+				$('fo-dry-p').textContent = q
+						? `The server set the same price: $${q.total_usd.toLocaleString('en-US')} for "${q.book_title}"${q.words ? `, ${q.words.toLocaleString('en-US')} words` : ', picture book'}. ${out.liveBlocker ? `Before launch, one thing would stop this order from opening its agreement by itself: ${out.liveBlocker}.` : 'This order can go straight to its agreement once the signing side is live.'}`
+						: `This order would go to our team first: ${out.selfServe?.reason || 'needs a check'}.`;
+			}
+		} catch (e2: any) {
+			say(e2.message);
+		} finally {
+			btn.disabled = false;
+			render();
+		}
+	});
+
+	// ── Send files: only on return from payment with a ticket, and only when the server says open (Kevin L5559). ──
+	const qs = new URLSearchParams(location.search);
+	const ut = qs.get('ut') || '';
+	const sid = qs.get('session') || '';
+	const upform = $<HTMLFormElement>('fo-upform');
+	let sample = false; // preview: the screen is shown, nothing can be sent
+	let check: { kind: string; name: string; pages: number; words: number } | null = null;
+	const openUpload = () => {
+		upform.classList.remove('hidden');
+		track(5);
+	};
+	const reasons: Record<string, string> = {
+		not_paid: 'You can send your files after your payment is confirmed.',
+		payment_confirming: 'We are still confirming your payment. Tap Check again in a minute.',
+		upload_link_invalid: 'This link is not valid. Please use the link from your payment page.',
+	};
+	const status = async () => {
+		const msg = $('fo-pay-msg');
+		$('fo-retry').classList.add('hidden');
+		try {
+			const res = await fetch('/api/author-survey?upload=status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ut, session: sid }) });
+			const out = await res.json().catch(() => ({}));
+			if (out.open) {
+				msg.textContent = 'Your payment is confirmed. Thank you.';
+				return openUpload();
+			}
+			msg.textContent = reasons[out.reason] || (out.dryRun ? out.reason : '') || reasons.not_paid;
+		} catch {
+			msg.textContent = reasons.not_paid;
+		}
+		$('fo-retry').classList.remove('hidden');
+	};
+	$('fo-retry').addEventListener('click', status);
+
+	// Word count of the largest PDF, read in the browser (ported from TranslationQuote.astro).
+	$('fo-files').addEventListener('change', async () => {
+		const box = $('fo-count');
+		const pdf = Array.from($<HTMLInputElement>('fo-files').files || []).filter((f) => /\.pdf$/i.test(f.name)).sort((a, b) => b.size - a.size)[0];
+		check = null;
+		box.classList.remove('hidden');
+		if (!pdf) {
+			box.textContent = 'We count the words of this file after you send it.';
+			return;
+		}
+		box.textContent = 'Counting the words in your book...';
+		try {
+			const pdfjs = await import('pdfjs-dist');
+			pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+			const doc = await pdfjs.getDocument({ data: new Uint8Array(await pdf.arrayBuffer()) }).promise;
+			let total = 0;
+			for (let i = 1; i <= Math.min(doc.numPages, 1500); i++) {
+				const tc = await (await doc.getPage(i)).getTextContent();
+				total += (tc.items.map((it: any) => ('str' in it ? it.str : '')).join(' ').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+			}
+			check = { kind: 'pdf', name: pdf.name, pages: doc.numPages, words: total };
+			box.textContent = `${pdf.name}: ${doc.numPages} pages, ${total.toLocaleString('en-US')} words.`;
+		} catch {
+			box.textContent = 'We could not count this file here. We count it after you send it.';
+		}
+	});
+	upform.addEventListener('submit', async (ev) => {
+		ev.preventDefault();
+		const err = (m: string) => {
+			$('fo-uperr').textContent = m;
+			$('fo-uperr').classList.toggle('hidden', !m);
+		};
+		err('');
+		const files = Array.from($<HTMLInputElement>('fo-files').files || []);
+		const size = files.reduce((n, f) => n + f.size, 0);
+		const linked = /^https?:\/\//i.test(v('fo-flink'));
+		if (!files.length && !linked) return err('Please add your files or a link to them.');
+		if (size > MAX_MB * 1048576 && !linked) return err(`Your files are over ${MAX_MB} MB. Please add a link to them instead (Google Drive, Dropbox or WeTransfer).`);
+		if (sample) return finish('Preview: nothing was sent', 'On the live site your files now go to our team and work begins. You approve what we make, and then we publish.', 6);
+		const fd = new FormData(upform);
+		fd.delete('files');
+		if (size <= MAX_MB * 1048576) for (const f of files) fd.append('files', f, f.name);
+		fd.set('ut', ut);
+		fd.set('session', sid);
+		if (check) fd.set('auto_check', JSON.stringify(check));
+		const btn = $<HTMLButtonElement>('fo-upbtn');
+		btn.disabled = true;
+		btn.textContent = 'Sending...';
+		try {
+			const res = await fetch('/api/author-survey?upload=files', { method: 'POST', body: fd });
+			const out = await res.json().catch(() => ({}));
+			if (!res.ok || !out.ok) throw new Error(out.error || 'We could not receive your files. Please try again.');
+			finish('We have your files', out.requote ? 'Our team checks the word count and writes to you if your price changes. Nothing more is charged automatically.' : 'Work on your book begins. You approve what we make before anything is published.', 6);
+		} catch (e2: any) {
+			err(e2.message);
+		} finally {
+			btn.disabled = false;
+			btn.textContent = 'Send my files →';
+		}
+	});
+	document.getElementById('fo-see-up')?.addEventListener('click', () => {
+		sample = true;
+		$('fo-done').classList.add('hidden');
+		$('fo-dry').classList.add('hidden');
+		$('fo-after').classList.remove('hidden');
+		$('fo-pay-msg').textContent = 'Preview: this screen opens for the author only after the payment is confirmed. Nothing you add here is sent.';
+		openUpload();
+		root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	});
+
+	// A browser may put back what was typed before a reload: the slider follows the number.
+	if (words() > 0) $<HTMLInputElement>('fo-range').value = String(words());
+	show(1, false);
+	if (ut) {
+		form.classList.add('hidden');
+		$('fo-after').classList.remove('hidden');
+		track(5);
+		status();
+	}
+</script>

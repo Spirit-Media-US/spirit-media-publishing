@@ -1,0 +1,497 @@
+---
+// /additional-formats/ — the self-service order page for the eBook and audiobook editions of a finished book (one order, one
+//   signature, one payment). The audiobook is read by a computer voice or a human narrator, both priced here (Kevin 2026-12-31).
+//   ONE price builder, which is step 1 of the order form: FormatsOrder.astro (Kevin notes 247, 250-252). No second calculator here.
+// Kevin 2026-12-31 20:28Z: "The purpose of this page is: Increase the reach of your book in 2027 ... like the translate your
+// book page with process, pricing, forms, etc - everything to share the english files, sign the agreement, pay, and process
+// the order without sales call." So: no contact or sales-call step anywhere in the order.
+// NEAREST: src/pages/translate-your-book.astro (same order of sections; hero, 2027 line and form band copied to scoped styles).
+// COLOURS: claude-config/jobs/kevin-doc-20261231/SMP-PALETTE.md (Kevin: "circus! NO!", "NEVER use red background"): warm
+//   black, white/stone, one gold accent, red on buttons only. No dark section touches another, the dark footer included.
+// PRICES come only from src/data/publishing-service-pricing.json through src/lib/format-price.js. Never type one here.
+// FACTS: eBook terms = the eBook Edition agreement Kevin approved 2026-12-24 (L5633); library facts = thebelieverslibrary.com
+//   /about-the-library and /membership, read 2026-12-31. The library's phone app is not public yet, so it is not mentioned.
+import FaqSection from '../components/FaqSection.astro';
+import FormatsOrder from '../components/FormatsOrder.astro';
+import { READERS_LINE, STORES_COMPUTER, STORES_EBOOK, STORES_HUMAN } from '../data/formats-copy';
+import PRICING from '../data/publishing-service-pricing.json';
+import { FORMATS_PREVIEW } from '../data/translate-release';
+import Layout from '../layouts/Layout.astro';
+import { AUDIO_DOORS, orderLines, priceRows, psPrice, usd } from '../lib/format-price.js';
+import { newTabHtml } from '../lib/xsite';
+
+const LIB = 'https://thebelieverslibrary.com';
+const COVER = (slug: string) =>
+	`https://assets.spiritmediapublishing.com/spirit-media-publishing/covers/${slug}-600.webp`;
+// The phone shows a real page of the same book: the first page of chapter 1, from its Look Inside sample.
+const READING =
+	'https://assets.spiritmediapublishing.com/spirit-media-publishing/lookinside/a-shepherds-story/p013.webp';
+// Sold as an eBook on the library (checked on each live book page, 2026-12-31).
+const examples = [
+	{ slug: 'audacious-generosity', title: 'Audacious Generosity' },
+	{ slug: 'a-shepherds-story', title: "A Shepherd's Story" },
+	{ slug: 'can-i-pray-for-you', title: 'Can I Pray for You?' },
+	{ slug: 'clowning-from-the-heart', title: 'Clowning From the Heart' },
+];
+// Every card is true for both formats (Kevin note 246).
+const reach = [
+	{ t: 'On phones and tablets', d: 'Your book opens on the screen people already carry.' },
+	{ t: 'Readers and listeners', d: 'Some love to read. Others would rather listen. Reach both.' },
+	{ t: "The Believer's Library", d: 'Your eBook and audiobook sit beside free Bibles.' },
+	{ t: 'More online stores', d: 'Both formats can sell in other stores too, not only in ours.' },
+];
+const library = [
+	{
+		t: 'Beside free Bibles',
+		d: "Readers come to read the Father's Heart Bible™ free. Your eBook and audiobook are on the shelves of the same library.",
+	},
+	{
+		t: 'Bought once, kept for good',
+		d: 'A reader can buy your eBook or audiobook on its own. It stays in My Library, on every device.',
+	},
+	{
+		t: 'Open to every member',
+		d: 'The membership opens every Spirit Media Publishing eBook and audiobook, yours included.',
+	},
+];
+const rows = priceRows(PRICING, 'ebook');
+const picture = usd(psPrice(PRICING, 'ebook-picture', 1) ?? 0);
+const from = usd(psPrice(PRICING, 'ebook', 1) ?? 0);
+const words = (n: number) => n.toLocaleString('en-US');
+const audioFrom = usd(psPrice(PRICING, AUDIO_DOORS.computer, 1) ?? 0);
+const at = (door: string, n: number) => usd(psPrice(PRICING, door, n) ?? 0);
+const audioRule = (door: string) => {
+	const { price_cents, up_to, after_cents, min_cents } = PRICING.doors[door].rate;
+	const more =
+		after_cents === price_cents
+			? ''
+			: ` up to ${words(up_to)}, then ${usd(after_cents)} for each extra 1,000 words`;
+	return `${usd(price_cents)} for each 1,000 words${more}, with a minimum of ${usd(min_cents)}. A book of ${words(50000)} words is ${at(door, 50000)}, and ${words(100000)} words is ${at(door, 100000)}`;
+};
+const START = 45000;
+const both = (voice: string) => {
+	const { rows: lines, total } = orderLines(PRICING, 'both', false, START, voice);
+	return `${lines.map(([, c]) => usd(c ?? 0)).join(' + ')} = ${usd(total ?? 0)}`;
+};
+const steps = [
+	{
+		t: 'Choose',
+		d: 'Pick an eBook, an audiobook or both, and enter your word count. Your total shows at once.',
+	},
+	{ t: 'Your details', d: 'Your name, your email, and where your book stands today.' },
+	{
+		t: 'Agreement',
+		d: 'Answer four questions about your rights and read the terms in plain words.',
+	},
+	{ t: 'Sign and pay', d: 'Sign once, then pay once by card, for one format or both.' },
+	{ t: 'Send your files', d: 'Upload your finished English book, or share a link.' },
+	{ t: 'We produce', d: 'We make each format you ordered. Each one gets its own ISBN.' },
+	{
+		t: 'You approve',
+		d: 'You check a digital proof of your eBook, and hear your audiobook. Nothing is published until you say yes.',
+	},
+	{
+		t: 'Published',
+		d: "First on The Believer's Library, then in other online stores.",
+	},
+];
+const needs = [
+	{
+		t: 'Your finished interior',
+		d: 'The final PDF your book was printed from. Word or EPUB also works.',
+	},
+	{ t: 'Your full cover', d: 'The final cover PDF: front, spine and back.' },
+	{ t: 'Your images', d: 'Any picture files used inside the book, in one ZIP.' },
+	{
+		t: 'Your rights',
+		d: 'You hold the rights to the text, the cover and the pictures, or have permission to use them.',
+	},
+];
+const included = [
+	{
+		t: 'With each format',
+		items: [
+			'A new ISBN of its own',
+			'Keyword, category and book description research',
+			'Corrections to any error of ours, free',
+			'Monthly sales statements',
+		],
+	},
+	{
+		t: 'eBook',
+		items: [
+			'An accessible eBook built to recognized accessibility standards',
+			'A digital proof for you to approve',
+			`Publishing on ${STORES_EBOOK.replace(/\.$/, '')}`,
+		],
+	},
+	{
+		t: 'Audiobook',
+		items: [
+			'Your whole book, read by a computer voice you choose or by a human narrator',
+			'An audiobook cover made from your book cover',
+			'With the computer voice: a short sample to approve first, and one round of corrections for misread words',
+			"Publishing on The Believer's Library and in the other stores that take the voice you choose",
+		],
+	},
+];
+const picturePrice = `A picture book is ${picture}, at any length.`;
+const priceText = `The eBook price goes by word count: ${rows
+	.map((r) =>
+		r.plus
+			? `plus ${usd(r.cents)} for each extra ${r.label.replace(/^Each extra /, '')}`
+			: `${usd(r.cents)} ${r.label.toLowerCase()}`,
+	)
+	.join(', ')}. ${picturePrice}`;
+const faqs = [
+	{
+		q: 'Can Spirit Media Publishing turn my finished book into an eBook and an audiobook?',
+		a: "Yes. We turn finished Christian books into eBooks and audiobooks. Order one or both, sign once and pay once online, then send us your files. Both are published on The Believer's Library and can sell in other online stores too.",
+	},
+	{
+		q: 'How much does an eBook cost?',
+		a: `${priceText} You pay once. Your final price is confirmed in writing before work begins.`,
+	},
+	{
+		q: 'How much does an audiobook cost?',
+		a: `With a computer voice: ${audioRule(AUDIO_DOORS.computer)}. With a human narrator: ${audioRule(AUDIO_DOORS.human)}. We round up to the next 1,000 words, and there is no upper limit on length. You pay once.`,
+	},
+	{
+		q: 'What if I order both?',
+		a: `You pay the eBook price plus the audiobook price, in one payment, with one agreement. For a book of ${words(START)} words that is ${both('computer')} with a computer voice, or ${both('human')} with a human narrator.`,
+	},
+	{
+		q: 'Who reads the audiobook, and where is it sold?',
+		a: `You decide. A computer voice costs the least: you choose the voice, and approve a short sample before we produce the whole book. It is sold on ${STORES_COMPUTER} Or choose a human narrator. That audiobook is sold on ${STORES_HUMAN}`,
+	},
+	{
+		q: 'Can a person read my book instead?',
+		a: `Yes. Turn on Audiobook in the price builder and choose Human narrator. Your price shows at once: ${audioRule(AUDIO_DOORS.human)}.`,
+	},
+	{
+		q: 'Do I need to talk to someone first?',
+		a: 'No. You choose your formats, give your details, sign your agreement and pay online. If something about your rights or your book needs a check, we write to you before anything is signed or charged.',
+	},
+	{
+		q: 'My book was published somewhere else. Can you still make these formats?',
+		a: 'Yes, if the eBook or audiobook rights are yours. If another publisher holds them, you need their permission first. The order form asks about this.',
+	},
+	{
+		q: 'What if my book already has an eBook or audiobook on sale?',
+		a: 'Tell us in the order form. We check it and write to you before anything is signed or charged.',
+	},
+	{
+		q: 'When do I send my files?',
+		a: 'After you sign and pay. The upload page opens right after your payment. You can upload up to 20 MB, or share a link to larger files.',
+	},
+	{
+		q: 'What if my word count was wrong?',
+		a: 'We count the words in your file. If the count changes your price, we send you a new quote before any work begins. Nothing more is charged automatically.',
+	},
+	{
+		q: 'How soon is my book published?',
+		a: 'Your eBook: within one month of the day you approve your proof. Your audiobook in a computer voice: within 30 days of your payment and files, plus the time you take to choose a voice and approve what you hear. With a human narrator: within 60 days of your payment and files, plus the time you take to approve the sample and the finished audiobook. Something outside our control can cause a delay.',
+	},
+	{
+		q: "What is The Believer's Library?",
+		a: "The Believer's Library is an online Christian library and bookstore owned by Spirit Media Inc., whose imprint is Spirit Media Publishing. It brings free Bibles together with Christian eBooks and audiobooks to buy and keep, free Christian classics and a membership.",
+	},
+	{
+		q: 'Do I keep my copyright?',
+		a: 'Yes. The copyright stays yours. The agreement covers only the formats you order, for this one book. It runs for three years, then renews one year at a time unless you or we end it.',
+	},
+];
+const url = 'https://spiritmediapublishing.com/additional-formats/';
+const org = {
+	'@type': 'Organization',
+	'@id': 'https://spiritmediapublishing.com/#organization',
+	name: 'Spirit Media Publishing',
+	url: 'https://spiritmediapublishing.com',
+};
+const schema = [
+	{
+		'@context': 'https://schema.org',
+		'@type': 'WebPage',
+		name: 'Your Print Book in eBook and Audiobook',
+		url,
+		dateModified: '2026-12-31',
+		publisher: org,
+		isPartOf: { '@id': 'https://spiritmediapublishing.com/#website' },
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: [
+			{
+				'@type': 'ListItem',
+				position: 1,
+				name: 'Home',
+				item: 'https://spiritmediapublishing.com/',
+			},
+			{ '@type': 'ListItem', position: 2, name: 'Additional Formats', item: url },
+		],
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'Service',
+		name: 'eBook edition of a finished book',
+		serviceType: 'Book publishing',
+		provider: org,
+		description:
+			"Spirit Media Publishing turns a finished Christian book into an eBook and publishes it on The Believer's Library, beside free Bibles, and in eBook stores worldwide.",
+		url,
+		areaServed: 'Worldwide',
+		offers: [
+			...PRICING.doors.ebook.bands.map((b) => ({
+				'@type': 'Offer',
+				name: `eBook, up to ${b.max.toLocaleString('en-US')} words`,
+				price: b.price_cents / 100,
+				priceCurrency: 'USD',
+			})),
+			{
+				'@type': 'Offer',
+				name: 'eBook, picture book',
+				price: (psPrice(PRICING, 'ebook-picture', 1) ?? 0) / 100,
+				priceCurrency: 'USD',
+			},
+		],
+	},
+	...[
+		{
+			door: AUDIO_DOORS.computer,
+			by: 'a computer voice the author chooses',
+			stores: STORES_COMPUTER,
+		},
+		{ door: AUDIO_DOORS.human, by: 'a human narrator', stores: STORES_HUMAN },
+	].map((x) => ({
+		'@context': 'https://schema.org',
+		'@type': 'Service',
+		name: `Audiobook edition of a finished book, read by ${x.by}`,
+		serviceType: 'Audiobook production',
+		provider: org,
+		description: `Spirit Media Publishing turns a finished Christian book into an audiobook read by ${x.by}. It is sold on ${x.stores}`,
+		url,
+		areaServed: 'Worldwide',
+		offers: priceRows(PRICING, x.door).map((o) => ({
+			'@type': 'Offer',
+			name: `Audiobook, ${o.label.toLowerCase()}`,
+			price: o.cents / 100,
+			priceCurrency: 'USD',
+		})),
+	})),
+];
+---
+<Layout
+	title="Turn Your Book Into an eBook and Audiobook | Spirit Media"
+	description={`We turn your finished print book into an eBook, an audiobook or both. See your price by word count, then sign and pay once online. eBooks from ${from}, audiobooks from ${audioFrom}.`}
+	robots={FORMATS_PREVIEW ? 'noindex, nofollow' : undefined}
+>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+	</Fragment>
+	<main id="main-content" class="af">
+		<section class="af-dark relative overflow-hidden flex min-h-[420px] flex-col justify-center px-4 sm:px-6 md:min-h-[65vh] lg:px-8">
+			{/* Kevin notes 239, 240: the same top line as /translate-your-book/ (its .tw-reach and .tw-h1 rules, copied below). */}
+			<p class="tw-reach">Increase the reach of your book in <span>2027</span></p>
+			<div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 pt-10 pb-12 lg:grid-cols-2 lg:pt-8 lg:pb-[22px]">
+				<div class="flex flex-col">
+					{/* Phones: the prices and the button come before the longer text, so the button is on the first screen. */}
+					<h1 class="tw-h1 font-serif font-bold leading-[1.05] text-white">Your print book <span class="af-gold">in eBook and audiobook</span></h1>
+					<p class="mt-5 max-w-xl text-xl font-semibold leading-snug text-white lg:mt-4">{READERS_LINE}</p>
+					<p class="order-1 mt-6 max-w-xl text-lg text-stone-200 md:order-none md:mt-3">We turn your finished print book into an eBook, an audiobook or both, and publish it on The Believer's Library and in other online stores.</p>
+					<p class="mt-4 max-w-xl text-lg"><strong class="af-gold">eBooks from {from}. Audiobooks from {audioFrom}.</strong></p>
+					<div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-8">
+						<a href="#checkout" class="btn-soft inline-block rounded-md px-7 py-3.5 text-base font-semibold shadow-lg transition-colors">Choose my formats →</a>
+					</div>
+				</div>
+				<div class="af-devices" aria-hidden="true">
+					<img class="af-book" src={COVER('a-shepherds-story')} alt="" width="600" height="927" decoding="async" />
+					<div class="af-tablet"><img src={COVER('a-shepherds-story')} alt="" width="600" height="927" decoding="async" /><div class="af-player"><span></span><i></i></div></div>
+					<div class="af-phone">
+						<img class="af-reading" src={READING} alt="" width="800" height="1236" decoding="async" />
+						<div class="af-page"><i></i><span>Chapter 1</span></div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="bg-white px-6 py-10 lg:px-8" aria-label="Who your book can reach">
+			<ul class="mx-auto grid max-w-6xl grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+				{reach.map((r) => (
+					<li class="af-reach"><strong>{r.t}</strong><span>{r.d}</span></li>
+				))}
+			</ul>
+		</section>
+
+		<section id="library" class="af-cream scroll-mt-24 px-6 py-12 lg:px-8 lg:py-20">
+			<div class="mx-auto max-w-6xl">
+				<div class="mx-auto max-w-3xl text-center">
+					<a href={`${LIB}/`} target="_blank" rel="noopener" class="inline-block">
+						<img src="https://assets.spiritmediapublishing.com/TBL/brand/lockup-a70-black-2x.png" alt="The Believer's Library by Spirit Media Publishing (opens in a new tab)" width="300" height="46" loading="lazy" decoding="async" class="h-auto w-[260px] sm:w-[300px]" />
+					</a>
+					<h2 class="mt-6 type-section-heading text-ink-soft">Your book, in the library where believers read the Bible free</h2>
+					<p class="mt-4 type-body-lg text-stone-700">These four books are already there. Open one and see how yours could look.</p>
+				</div>
+				<ul class="mt-10 grid grid-cols-2 gap-6 lg:grid-cols-4">
+					{examples.map((b) => (
+						<li class="flex flex-col items-center text-center">
+							<div class="aspect-[3/4] w-full overflow-hidden rounded-xl bg-white p-4 shadow-sm">
+								<img src={COVER(b.slug)} alt={`${b.title} book cover`} width="600" height="927" loading="lazy" decoding="async" class="h-full w-full object-contain" />
+							</div>
+							<p class="mt-3 font-serif font-bold text-ink-soft">{b.title}</p>
+							<p class="mt-1 flex flex-wrap justify-center gap-x-4 type-body-sm font-semibold">
+								<a href={`${LIB}/books/${b.slug}`} target="_blank" rel="noopener" class="af-link" aria-label={`${b.title} on The Believer's Library (opens in a new tab)`}>See the book</a>
+							</p>
+						</li>
+					))}
+				</ul>
+				<div class="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+					{library.map((x) => (
+						<div class="af-card"><h3 class="type-card-heading text-ink-soft">{x.t}</h3><p class="mt-2 type-body text-stone-700">{x.d}</p></div>
+					))}
+				</div>
+				<p class="mt-8 text-center"><a href={`${LIB}/`} target="_blank" rel="noopener" class="af-link font-semibold">Visit The Believer's Library<Fragment set:html={newTabHtml} /></a></p>
+			</div>
+		</section>
+
+		<section id="pricing" class="scroll-mt-24 bg-white px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
+			<div class="mx-auto max-w-6xl">
+				<div class="mx-auto max-w-2xl text-center">
+					<h2 class="type-section-heading text-balance text-ink-soft">Your print book in eBook and audiobook</h2>
+					<p class="af-lead">One clear price for each, by word count</p>
+					<p class="mt-3 type-body-lg text-stone-700">Order one or both, and pay once. Each price covers making the format, its own new ISBN, and publishing it.</p>
+				</div>
+				<div id="checkout" class="mt-8 scroll-mt-[6.25rem]">
+					<FormatsOrder preview={FORMATS_PREVIEW} />
+				</div>
+				<p class="mt-6 text-center type-body font-semibold text-ink-soft">Your final price is confirmed in writing before work begins.</p>
+			</div>
+		</section>
+
+		<section id="how" class="af-dark scroll-mt-24 px-4 pb-14 pt-14 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
+			<div class="mx-auto max-w-6xl">
+				<h2 class="af-h2 text-center">How your print book becomes an eBook and audiobook</h2>
+				<p class="mx-auto mt-3 max-w-2xl text-center text-lg text-stone-200">Everything happens online, from your first click to your published book.</p>
+				<ol class="af-steps">
+					{steps.map((s, i) => (
+						<li><span class="af-n">{i + 1}</span><div><strong>{s.t}</strong><p>{s.d}</p></div></li>
+					))}
+				</ol>
+			</div>
+		</section>
+
+		<section id="need" class="af-cream scroll-mt-24 px-6 py-12 lg:px-8 lg:py-20">
+			<div class="mx-auto grid max-w-6xl grid-cols-1 gap-12">
+				<div>
+					<h2 class="type-section-heading text-ink-soft">What we need from you</h2>
+					<ol class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-4">
+						{needs.map((n, i) => <li class="af-need"><b>{i + 1}</b><strong>{n.t}</strong><span>{n.d}</span></li>)}
+					</ol>
+					<p class="mt-6 type-body text-stone-700">We work from your finished text. New writing, editing or a new cover is not part of these prices.</p>
+				</div>
+				<div class="af-card">
+					<h2 class="type-section-heading text-ink-soft">What is included</h2>
+					<div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3">
+					{included.map((g) => (
+						<div>
+						<h3 class="af-ch">{g.t}</h3>
+						<ul class="mt-3 space-y-2.5">
+							{g.items.map((p) => (
+								<li class="flex items-start gap-3 type-body text-stone-700"><svg class="af-tick mt-1 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>{p}</li>
+							))}
+						</ul>
+						</div>
+					))}
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div id="faq" class="af-faq scroll-mt-24">
+			<FaqSection heading="Your eBook and audiobook, answered" faqs={faqs} />
+		</div>
+
+		<section class="af-close px-6 py-14 lg:px-8 lg:py-20">
+			<div class="mx-auto max-w-3xl text-center">
+				<h2 class="af-h2 af-h2-ink">Reach more people in <span class="af-year">2027</span></h2>
+				<p class="mx-auto mb-8 mt-5 max-w-xl type-body-lg text-stone-700">Your message is already written. Let more people read it and hear it.</p>
+				<a href="#checkout" class="btn-soft af-cta">Choose my formats →</a>
+				<p class="mt-8 type-body text-stone-700">Also see <a href="/translate-your-book/" class="af-link">Translate Your Book</a> and <a href="/publish-your-new-book/" class="af-link">Publish Your New Book</a>.</p>
+			</div>
+		</section>
+	</main>
+</Layout>
+
+<style>
+	.af-dark { background:#1a1714; color:#fff; }
+	.af-cream { background:#f5f1ec; }
+	.af-close { background:#f5f1ec; }
+	.af-gold { color:#ffd98a; }
+	.af-h2 { font-family:var(--font-display); font-weight:700; line-height:1.1; text-wrap:balance; font-variant-numeric:lining-nums; color:#fff; }
+	/* Same rules as .tw-reach and .tw-h1 on /translate-your-book/: change both pages together. */
+	.tw-reach { position:relative; width:100%; margin:0; padding-top:1.75rem; text-align:center; text-wrap:balance; font-family:var(--font-display); font-size:2.35rem; font-weight:700; line-height:1.08; font-variant-numeric:lining-nums; color:#fff; }
+	.tw-reach span { font-size:1.5em; line-height:.9; letter-spacing:-.02em; color:#ffd98a; }
+	/* Three lines on phones, in the stand-in font too: that font is narrower and fitted two at 412 px, so the hero dropped 47 px when Playfair arrived. */
+	@media (max-width:443px) { .tw-reach { max-width:360px; margin-inline:auto; } }
+	.tw-h1 { font-size:2rem; text-wrap:balance; }
+	/* This page only: two lines on small phones in the stand-in font and in Playfair, so the hero does not drop when Playfair arrives. */
+	@media (max-width:443px) { .tw-h1 { font-size:min(2rem,7.5vw); } }
+	@media (min-width:640px) { .tw-h1 { font-size:2.5rem; } .tw-reach { font-size:3rem; } }
+	@media (min-width:1024px) {
+		.tw-reach { padding-top:1.1rem; font-size:min(4.35vw,4.25rem); white-space:nowrap; }
+		.tw-h1 { font-size:clamp(2rem,2.9vw,2.75rem); }
+	}
+	.af-h2 { font-size:clamp(2rem,4vw,3rem); }
+	.af-h2-ink { color:#2e2a26; }
+	.af-year { display:block; margin-top:.02em; font-size:2.3em; line-height:1; letter-spacing:-.03em; color:#ffd98a; }
+	.af-h2-ink .af-year { color:#8a6116; }
+	.af-cta { display:inline-flex; align-items:center; border-radius:var(--radius-md); padding:.85rem 1.75rem; font-weight:600; transition:background-color .2s, color .2s; }
+	.af-link { color:var(--color-red); text-decoration:underline; text-underline-offset:3px; padding:.25rem 0; }
+	.af-link:hover { color:var(--color-red-deep); }
+	/* One book: the print copy, then the eBook on a tablet and a phone: sized in cqw so it scales as one picture. */
+	.af-devices { position:relative; width:100%; max-width:30rem; margin:0 auto; aspect-ratio:100/84; container-type:inline-size; }
+	.af-devices img { display:block; }
+	.af-book { position:absolute; left:0; top:12cqw; width:33cqw; height:auto; border-radius:.3cqw .8cqw .8cqw .3cqw; transform:rotate(-6deg); box-shadow:.9cqw .5cqw 0 -.1cqw #e9e2d6, 0 5cqw 9cqw rgb(0 0 0 / .6); }
+	.af-tablet, .af-phone { position:absolute; overflow:hidden; background:#000; border:1.5cqw solid #0b0a09; box-shadow:0 0 0 .25cqw #6b6259, 0 5cqw 9cqw rgb(0 0 0 / .65); }
+	.af-tablet { left:22cqw; top:0; width:45cqw; border-radius:3cqw; }
+	.af-tablet img, .af-phone img { width:100%; height:auto; }
+	.af-phone { right:1cqw; bottom:0; width:28cqw; border-radius:4cqw; }
+	/* The chapter page, cropped to its heading and text so it reads as a phone screen. */
+	.af-devices .af-phone .af-reading { aspect-ratio:10/14; object-fit:cover; object-position:50% 88%; }
+	.af-page { padding:1.4cqw 3cqw 2.4cqw; background:#fff; color:#574e45; font-size:2.6cqw; line-height:1.4; text-align:center; }
+	.af-page i { display:block; height:.6cqw; margin-bottom:1cqw; border-radius:1cqw; background:linear-gradient(90deg,#8a6116 12%,#e3ddd4 12%); }
+	/* The audiobook: a player bar under the cover on the tablet. */
+	.af-player { display:flex; align-items:center; gap:2cqw; height:8cqw; padding:0 3cqw; background:#1a1714; }
+	.af-player span { width:0; height:0; border-left:3.2cqw solid #ffd98a; border-top:2.1cqw solid transparent; border-bottom:2.1cqw solid transparent; }
+	.af-player i { flex:1; height:.7cqw; border-radius:1cqw; background:linear-gradient(90deg,#ffd98a 30%,#5c544b 30%); }
+	@media (min-width:1024px) { .af-devices { max-width:25.4rem; margin:0 0 0 auto; } } /* the height of the covers on /translate-your-book/ */
+	.af-reach { border-top:3px solid #8a6116; padding-top:.8rem; }
+	.af-reach strong, .af-need strong { display:block; font-family:var(--font-display); font-size:1.2rem; line-height:1.3; color:#2e2a26; }
+	.af-reach span, .af-need span { display:block; margin-top:.25rem; color:#574e45; }
+	.af-card { border:1px solid var(--color-stone-200); border-radius:1rem; background:#fff; padding:1.75rem; box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); } /* as the cards on /translate-your-book/ */
+	.af-lead { margin-top:.6rem; font-family:var(--font-display); font-size:1.35rem; font-weight:600; color:#8a6116; }
+	.af-ch { font-family:var(--font-display); font-size:1.4rem; font-weight:700; color:#2e2a26; }
+	.af-steps { display:grid; gap:1.4rem 2rem; margin-top:2.5rem; }
+	@media (min-width:640px) { .af-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+	@media (min-width:1024px) { .af-steps { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2.2rem 2rem; } }
+	.af-steps li { display:flex; gap:.9rem; }
+	.af-steps strong { font-size:1.15rem; color:#fff; }
+	.af-steps p { margin-top:.2rem; color:#d6cfc6; line-height:1.5; }
+	.af-n { flex:none; display:flex; align-items:center; justify-content:center; width:2.3rem; height:2.3rem; border:2px solid #ffd98a; border-radius:9999px; color:#ffd98a; font-weight:700; }
+	/* four numbered cards (Kevin note 259), the numbers as on the step cards of /translate-your-book/ */
+	.af-need { border:1px solid #ede7df; border-radius:18px; background:#fff; padding:1.2rem 1.4rem 1.5rem; box-shadow:0 14px 34px -24px rgb(26 23 20 / .35); }
+	.af-need b { display:block; margin-bottom:.9rem; font-family:var(--font-display); font-variant-numeric:lining-nums; font-size:4.4rem; font-weight:700; line-height:1; color:#8a6116; }
+	.af-tick { color:#7a6e63; }
+	/* Questions list: the same look as .tw-faq on /translate-your-book/ (sand, white cards, gold numbers, plus / minus). */
+	.af-faq { counter-reset:q; }
+	.af-faq :global(section) { background:#ecdfc6; }
+	.af-faq :global(.eyebrow-red) { color:#6f4c0f; }
+	.af-faq :global(details) { counter-increment:q; background:#fff; box-shadow:0 10px 26px -22px rgb(26 23 20 / .4); }
+	.af-faq :global(summary) { display:flex; align-items:center; gap:1rem; list-style:none; }
+	.af-faq :global(summary::-webkit-details-marker) { display:none; }
+	.af-faq :global(summary)::before { content:counter(q); min-width:1.7rem; font-family:var(--font-display); font-variant-numeric:lining-nums; font-size:1.7rem; line-height:1; color:#8a6116; }
+	.af-faq :global(summary)::after { content:'+'; flex:none; margin-left:auto; width:1.6rem; height:1.6rem; border-radius:9999px; background:var(--color-ink); color:#fff; text-align:center; font-weight:400; line-height:1.5rem; }
+	.af-faq :global(details[open] summary)::after { content:'\2212' }
+	.af-faq :global(details[open]) { border-color:#8a6116; }
+	.af-faq :global(details p) { padding-left:2.7rem; }
+</style>

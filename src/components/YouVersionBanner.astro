@@ -88,8 +88,15 @@ const AS_OF = 'Dec 28, 2026';
 	.fhb-yv-banner:hover { color: #fff; }
 	.fhb-yv-banner img { width: 22px; height: 22px; border-radius: 0.25rem; flex-shrink: 0; }
 	.fhb-yv-stats { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 1.25rem; margin: 0; padding: 0.5rem 1rem; list-style: none; white-space: nowrap; color: #e7e5e4; }
-	.fhb-yv-stats b { font-size: 1.3em; font-weight: 800; color: var(--color-primary-container, #e4006f); font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; } /* Kevin 2026-12-08 23:10Z "Make pink bigger": numbers clearly bigger than the words */
+	.fhb-yv-stats b { font-size: 1.3em; font-weight: 800; color: #ffd98a; font-variant-numeric: tabular-nums; display: inline-block; min-width: var(--w, 0); text-align: right; } /* Kevin 2026-12-08 23:10Z "Make pink bigger": numbers clearly bigger than the words; gold instead of pink on every page = the homepage bar (HomeBand2027.astro, note 158) 2026-12-31 */
 	.fhb-yv-stats .fhb-yv-asof { font-weight: 500; font-size: 0.875em; color: #a8a29e; }
+	/* Kevin 2026-12-31 note 227: the homepage's thin gold line (HomeBand2027.astro, note 220), on every page with the bar. */
+	div[data-yv-counters] { border-bottom: 2px solid #ffd98a; }
+	/* One row = the homepage's height (HomeBand2027.astro, note 187). */
+	@media (min-width: 1101px) {
+		div[data-yv-counters] { box-sizing: border-box; height: 46px; }
+		div[data-yv-counters] .fhb-yv-stats, div[data-yv-counters] .fhb-yv-banner { padding-block: 0; }
+	}
 	/* Under 1100px the one-row layout would crowd: stack the stats under the link, then one per line on phones. */
 	@media (max-width: 1100px) { .fhb-yv-wrap { flex-direction: column; } .fhb-yv-banner { padding-bottom: 0; } }
 	@media (max-width: 640px) {

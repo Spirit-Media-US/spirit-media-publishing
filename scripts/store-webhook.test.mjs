@@ -661,6 +661,35 @@ test('GHL: no token bound -> no GHL call, order fine; a non-reseller order never
 	assert.equal(b.ghlCalls.length, 0);
 });
 
+// ---- Translation Edition (Kevin 2026-12-20 00:15Z: sign + pay -> the project starts automatically) ------------------
+function translationEvent({ paid = true, id = 'cs_test_translation001' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 240000, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'translation_edition', envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'translation_edition' } } },
+	};
+}
+test('translation_edition PAID: one team notice "PROJECT STARTED", stamped notified, no email to the author', async () => {
+	const r = await run(translationEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Translation Edition PROJECT STARTED — \$2,400\.00/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	// Kevin 2026-12-31: the 30 days start when we have the payment and the book file, not at signing.
+	assert.match(r.sent[0].text, /within 30 days of receiving the payment and the book file/);
+	assert.doesNotMatch(r.sent[0].text, /signing and payment/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_translation001.notified_at, 'notified_at stamped');
+});
+test('translation_edition NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(translationEvent({ paid: false, id: 'cs_test_translation002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});
+
 // ONE CHECKOUT FOR PRINT + EBOOK (plan s8d #3, engine mixedCheckoutForm): a print order carrying ebook_sku sends the eBook
 // link in its own buyer email ONCE (ebook_sent_at), then the print confirmation exactly as any print order.
 test('mixed order: eBook email once with a working link, then the usual print confirmation', async () => {
@@ -839,4 +868,194 @@ test('author notice list = the ship set: every title by George La Du is in AUTHO
 	assert.ok(his.length > 0);
 	const listed = AUTHOR_NOTICES.find((a) => a.author === 'George La Du').books;
 	for (const s of his) assert.ok(listed.includes(s), `George La Du title ${s} missing from AUTHOR_NOTICES`);
+});
+// ---- Publishing service (M29, Kevin L5607): same start rule as the Translation Edition -------------------------------
+function publishingEvent({ paid = true, id = 'cs_test_publishing001', service = 'ebook' } = {}) {
+	return {
+		type: 'checkout.session.completed',
+		data: { object: { id, amount_total: 14900, currency: 'usd', payment_status: paid ? 'paid' : 'unpaid',
+			customer_details: { email: 'author@test', name: 'Angel Tester' },
+			metadata: { kind: 'publishing_service', service, envelope: '11111111-2222-3333-4444-555555555555', site: 'smp', window: 'smp', family: 'publishing_service' } } },
+	};
+}
+test('publishing_service PAID: one team notice naming the service, stamped notified, no email to the author', async () => {
+	const r = await run(publishingEvent());
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.equal(r.sent[0].to, 'orders@test');
+	assert.match(r.sent[0].subject, /Publishing service \(ebook\) PROJECT STARTED — \$149\.00/);
+	assert.match(r.sent[0].text, /Service: ebook/);
+	assert.match(r.sent[0].text, /11111111-2222-3333-4444-555555555555/);
+	assert.ok(!r.sent.some((m) => m.to === 'author@test'));
+	assert.ok(r.stripe.sessions.cs_test_publishing001.notified_at, 'notified_at stamped');
+});
+test('publishing_service PAID with an audiobook: one notice for both formats, named in words; an eBook notice is unchanged', async () => {
+	const r = await run(publishingEvent({ id: 'cs_test_publishing003', service: 'ebook-audiobook' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 1);
+	assert.match(r.sent[0].text, /Service: ebook-audiobook = eBook and audiobook \(computer voice\)\n/);
+	assert.ok(r.stripe.sessions.cs_test_publishing003.notified_at, 'notified_at stamped');
+	const human = await run(publishingEvent({ id: 'cs_test_publishing005', service: 'ebook-audiobook-human' }));
+	assert.match(human.sent[0].text, /Service: ebook-audiobook-human = eBook and audiobook \(human narrator\)\n/);
+	assert.match((await run(publishingEvent({ id: 'cs_test_publishing004' }))).sent[0].text, /Service: ebook\n/);
+});
+test('publishing_service NOT paid: nothing starts (no notice, no claim, no stamp)', async () => {
+	const r = await run(publishingEvent({ paid: false, id: 'cs_test_publishing002' }));
+	assert.equal(r.status, 200);
+	assert.equal(r.sent.length, 0);
+	assert.equal(r.stripe.calls.length, 0);
+});
+test('signed-service notices: translation helper ignores publishing sessions; GHL tag per kind', async () => {
+	const { translationStartedNotice, signedServiceStartedNotice, ghlTranslationStarted, GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG } = await import('../functions/store-webhook.ts');
+	const ps = publishingEvent().data.object;
+	assert.equal(translationStartedNotice(ps), null);
+	assert.ok(signedServiceStartedNotice(ps));
+	assert.equal(signedServiceStartedNotice({ ...ps, metadata: { ...ps.metadata, kind: 'dvc_print' } }), null);
+	const tags = [];
+	const f = async (url, init) => {
+		if (String(url).endsWith('/upsert')) return new Response(JSON.stringify({ contact: { id: 'c1' } }));
+		tags.push(JSON.parse(init.body).tags[0]);
+		return new Response('{}');
+	};
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f, GHL_PUBLISHING_TAG), 'ok');
+	assert.equal(await ghlTranslationStarted('tok', 'a@test', f), 'ok');
+	assert.deepEqual(tags, [GHL_PUBLISHING_TAG, GHL_TRANSLATION_TAG]);
+});
+
+// ---- Self-service paid orders: the e-sign app is told about the payment (community /api/esign/selfserve-paid) ---------
+// Stub only: Stripe, Mailgun and the e-sign app are all fakes; no request leaves the test.
+const ESIGN_SECRET = 'selfserve-test-secret-0123456789abcdef';
+function esignWorld(answers) {
+	const stripe = fakeStripe();
+	const posts = [];
+	const inner = stripe.handle;
+	let mailDown = false;
+	stripe.handle = async (url, init) => {
+		if (String(url) === 'https://sign.spiritmediapublishing.com/api/esign/selfserve-paid') {
+			posts.push({ init, notifiedFirst: !!Object.values(stripe.sessions)[0]?.notified_at });
+			const a = answers[Math.min(posts.length - 1, answers.length - 1)];
+			if (a === 'down') throw new TypeError('fetch failed');
+			return new Response(typeof a[1] === 'string' ? a[1] : JSON.stringify(a[1]), { status: a[0] });
+		}
+		if (mailDown && String(url).includes('mailgun')) return new Response('no', { status: 500 });
+		return inner(url, init);
+	};
+	return { stripe, posts, set answers(v) { answers = v; posts.length = 0; }, set mailDown(v) { mailDown = v; } };
+}
+const LIVE = 'cs_live_selfservepaid001';
+const paidEvent = (id = LIVE) => publishingEvent({ id });
+const E_ENV = { ...ENV, ESIGN_SELFSERVE_SECRET: ESIGN_SECRET };
+const go = (w, ev = paidEvent(), env = E_ENV) => run(ev, { env, stripe: w.stripe });
+const OK = [200, { ok: true, already: false, delivered: true }];
+
+test('E-SIGN PAID: the exact call (address, key, three fields), after the notice and the stamp; one mail; stamped confirmed', async () => {
+	for (const make of [publishingEvent, translationEvent]) {
+		const w = esignWorld([OK]);
+		const r = await go(w, make({ id: LIVE }));
+		assert.equal(r.status, 200);
+		assert.equal(w.posts.length, 1);
+		const { init, notifiedFirst } = w.posts[0];
+		assert.equal(init.method, 'POST');
+		assert.equal(init.headers['x-selfserve-key'], ESIGN_SECRET);
+		assert.deepEqual(JSON.parse(init.body), {
+			envelope_id: '11111111-2222-3333-4444-555555555555',
+			payment_ref: LIVE,
+			amount_cents: make === publishingEvent ? 14900 : 240000,
+		});
+		assert.ok(notifiedFirst, 'the payment is confirmed (upload opens) before the e-sign call');
+		assert.equal(r.sent.length, 1);
+		assert.doesNotMatch(r.sent[0].text, /countersign/i);
+		assert.ok(r.stripe.sessions[LIVE].esign_confirmed_at);
+		// the same event again: no second call, no second mail
+		assert.equal((await go(w, make({ id: LIVE }))).status, 200);
+		assert.equal(w.posts.length, 1);
+		assert.equal(w.stripe.mail.length, 1);
+	}
+});
+test('E-SIGN PAID: 503 then 200 is retried in the same delivery, with no failure mail', async () => {
+	const w = esignWorld([[503, { ok: false, error: 'try_again' }], OK]);
+	const r = await go(w);
+	assert.equal(r.status, 200);
+	assert.equal(w.posts.length, 2);
+	assert.equal(r.sent.length, 1);
+});
+test('E-SIGN PAID: 503 every time = team told once, Stripe asked to redeliver, payment still confirmed; later success = resolved mail', async () => {
+	const w = esignWorld([[503, { ok: false, error: 'delivery_failed', paid: true }]]);
+	const r = await go(w);
+	assert.equal(r.status, 503, 'Stripe redelivers');
+	assert.equal(w.posts.length, 3);
+	assert.ok(w.stripe.sessions[LIVE].notified_at, 'never blocks the payment confirmation');
+	assert.equal(w.stripe.mail.length, 2);
+	assert.equal(w.stripe.mail[1].to, 'orders@test');
+	assert.match(w.stripe.mail[1].subject, /retrying/);
+	assert.match(w.stripe.mail[1].text, /delivery_failed/);
+	assert.equal((await go(w)).status, 503);
+	assert.equal(w.stripe.mail.length, 2, 'a repeated failure is not mailed again');
+	w.answers = [[200, { ok: true, already: true, delivered: true }]];
+	assert.equal((await go(w)).status, 200);
+	assert.equal(w.stripe.mail.length, 3);
+	assert.match(w.stripe.mail[2].subject, /Resolved/);
+	assert.equal(w.stripe.mail.filter((x) => /PROJECT STARTED/.test(x.subject)).length, 1, 'the start notice is never repeated');
+});
+test('E-SIGN PAID: a refusal (400/403/404/409) is final: one call, team told what to do, no redelivery', async () => {
+	for (const [status, error] of [[400, 'bad_body'], [403, 'forbidden'], [404, 'not_found'], [409, 'amount_mismatch'], [409, 'already_paid_by_another_payment']]) {
+		const w = esignWorld([[status, { ok: false, error }]]);
+		const r = await go(w);
+		assert.equal(r.status, 200, error);
+		assert.equal(w.posts.length, 1, error);
+		assert.equal(w.stripe.mail.length, 2, error);
+		assert.match(w.stripe.mail[1].subject, /ACTION NEEDED/);
+		assert.ok(w.stripe.mail[1].text.includes(error) && w.stripe.mail[1].text.includes(LIVE));
+		assert.equal(w.stripe.sessions[LIVE].esign_confirmed_at, undefined);
+	}
+});
+test('E-SIGN PAID: refusal after a retry is told too; a resend after the fix confirms', async () => {
+	const w = esignWorld(['down']);
+	assert.equal((await go(w)).status, 503);
+	assert.equal(w.posts.length, 1, 'an unknown outcome is left to the redelivery');
+	w.answers = [[409, { error: 'illegal_state' }]];
+	assert.equal((await go(w)).status, 200);
+	assert.match(w.stripe.mail[2].subject, /ACTION NEEDED/);
+	w.answers = [OK];
+	assert.equal((await go(w)).status, 200);
+	assert.ok(w.stripe.sessions[LIVE].esign_confirmed_at);
+});
+test('E-SIGN PAID: no secret set, or a 200 that is not ok:true, is never silent', async () => {
+	const none = esignWorld([OK]);
+	assert.equal((await go(none, paidEvent(), ENV)).status, 503);
+	assert.equal(none.posts.length, 0);
+	assert.match(none.stripe.mail[1].text, /ESIGN_SELFSERVE_SECRET/);
+	const html = esignWorld([[200, '<html>login</html>']]);
+	assert.equal((await go(html)).status, 503);
+	assert.equal(html.stripe.sessions[LIVE].esign_confirmed_at, undefined);
+	assert.equal(html.stripe.mail.length, 2);
+});
+test('E-SIGN PAID: failure AND the failure mail not accepted = Stripe redelivers and the team is told then', async () => {
+	const w = esignWorld([[409, { error: 'illegal_state' }]]);
+	const inner = w.stripe.handle;
+	w.stripe.handle = async (u, i) => {
+		const res = await inner(u, i);
+		if (String(u).includes('selfserve-paid')) w.mailDown = true; // mail breaks after the start notice
+		return res;
+	};
+	assert.equal((await go(w)).status, 500);
+	w.stripe.handle = inner;
+	w.mailDown = false;
+	assert.equal((await go(w)).status, 200);
+	assert.match(w.stripe.mail.at(-1).subject, /ACTION NEEDED/);
+});
+test('E-SIGN PAID: never called for a test-mode payment, an unpaid session or a book order', async () => {
+	const w = esignWorld([OK]);
+	await go(w, paidEvent('cs_test_publishing009'));
+	const live = paidEvent('cs_live_flaggedtest0001');
+	live.data.object.livemode = false;
+	await go(w, live);
+	await go(w, publishingEvent({ id: 'cs_live_unpaid0000001', paid: false }));
+	await go(w, printEvent({ site: 'smp', window: 'smp' }, { id: 'cs_live_print00000001' }));
+	assert.equal(w.posts.length, 0);
+});
+test('picture book: the start notice says no word count is needed', async () => {
+	const w = esignWorld([OK]);
+	await go(w, publishingEvent({ id: LIVE, service: 'ebook-picture' }));
+	assert.match(w.stripe.mail[0].text, /Quoted word count: \(not needed/);
 });

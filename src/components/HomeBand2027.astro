@@ -1,0 +1,70 @@
+---
+// Homepage top: 2027 The Year of Our Father. Kevin 2026-12-31 notes 117, 118, 126: the feature hero, the WHOLE first screen
+// on a desktop (was a 3-4 inch band), the text of the 2027 page word for word, and the shipping marquee at its foot.
+// Same photo, gold and white as the hub's hero (src/pages/2027-the-year-of-our-father/index.astro, .yh).
+// The whole hero is clickable (.y27-all lies under the button, so the button turns red only under the pointer, note 188). Note 158: ONE calm palette on this first screen: dark brown,
+// white, one gold, and the red button. The number bar above has the same gold on every page (YouVersionBanner.astro).
+import { shipsCountText } from '../lib/shipsCount.ts';
+import { LIVE_COUNTRIES } from '../store-engine/lib/shipCountries.ts';
+import ShipCountryMarquee from './ShipCountryMarquee.astro';
+
+const PHOTO =
+	'https://cdn.sanity.io/images/rusi1hyi/production/7e6774ee23ba23ca84178a9cf6d30e7df98e7d92-1536x1024.png';
+const at = (w: number) => `${PHOTO}?w=${w}&auto=format&q=75`;
+// Kevin 2026-12-31 note 158, his words: "We ship to 220 countries!" The number still comes from the live list.
+const shipsTo = `We ship to ${shipsCountText('en', LIVE_COUNTRIES.length).replace('over ', '')} countries!`;
+const names = LIVE_COUNTRIES.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'en'));
+---
+{/* is:inline: the site's main sheet loads late (scripts/async-css.mjs), so the first screen carries its own sizes.
+    Phone height is fixed px, never vh (house rule). Desktop: 100vh less the header, the readers bar and the marquee. */}
+<style is:inline>
+	.y27 { position: relative; isolation: isolate; overflow: hidden; min-height: 420px; background: #140a05; color: #fff; }
+	.y27-photo { display: block; width: 100%; height: 260px; object-fit: cover; object-position: 50% 30%; -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent); mask-image: linear-gradient(180deg, #000 68%, transparent); }
+	.y27-in { box-sizing: border-box; position: relative; width: 100%; max-width: 80rem; margin: -28px auto 0; padding: 0 1.5rem 2.25rem; }
+	.y27-lead { margin: 0; color: #ffd98a; font-size: .8rem; font-weight: 700; letter-spacing: .1em; line-height: 1.5; text-transform: uppercase; }
+	.y27-title { margin: 0; color: #fff; font-weight: 800; font-size: 1.95rem; line-height: 1.08; font-variant-numeric: lining-nums; }
+	.y27-year { display: block; color: #ffd98a; font-size: 5.75rem; line-height: .95; letter-spacing: -.03em; }
+	.y27-name { display: block; margin-top: .35rem; }
+	.y27-text { margin: 1rem 0 0; font-size: 1.125rem; line-height: 1.6; color: #f5f1ec; }
+	.y27-btn { margin-top: 1.4rem; }
+	.y27-all { position: absolute; inset: 0; }
+	.y27-link { position: relative; z-index: 1; }
+	.y27-link:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
+	.y27-ship { display: flex; align-items: stretch; overflow: hidden; border-top: 2px solid #ffd98a; background: #1a1714; color: #fff; }
+	.y27-ship-tag { position: relative; z-index: 1; display: flex; flex: none; align-items: center; margin: 0; padding: .55rem 1rem; background: #1a1714; color: #ffd98a; font-size: .95rem; font-weight: 700; line-height: 1.3; }
+	.y27-ship-run { flex: 1; min-width: 0; min-height: 2.4rem; overflow: hidden; }
+	div.y27-ship div.eo-marquee { width: auto; margin: 0; background: transparent; color: #fff; }
+	div.y27-ship div.eo-marquee ul.eo-marquee__list li::after { color: #ffd98a; }
+	/* Note 187: the countries strip is as tall as the readers bar (46px, YouVersionBanner.astro) wherever that bar is one row.
+	   The bar's gold numbers and gold line (notes 158, 220, 234) live there too, for every page. */
+	@media (min-width: 1101px) {
+		.y27-ship { box-sizing: border-box; height: 46px; }
+		.y27-ship-run { display: grid; align-items: center; }
+	}
+	@media (min-width: 1024px) {
+		.y27 { display: flex; align-items: center; min-height: max(480px, calc(100vh - 200px)); }
+		.y27-photo { position: absolute; top: 0; right: 0; z-index: -1; width: 62%; height: 100%; object-position: 50% 40%; -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .4) 16%, #000 34%); mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .4) 16%, #000 34%); }
+		.y27-in { margin-top: 0; margin-bottom: 0; padding: 1.25rem 2rem; }
+		.y27-lead { font-size: .9rem; }
+		.y27-title { font-size: 2.85rem; white-space: nowrap; }
+		.y27-year { font-size: 8rem; line-height: .9; }
+		.y27-text { max-width: 35.500rem; margin-top: .8rem; line-height: 1.5; }
+		.y27-btn { margin-top: 1.1rem; }
+		.y27-ship-tag { padding-inline: 2rem 1.500rem; font-size: 1.05rem; }
+	}
+</style>
+<section class="y27" aria-labelledby="y27-title">
+	<img src={at(1200)} srcset={[640, 960, 1536].map((w) => `${at(w)} ${w}w`).join(', ')} sizes="(max-width: 1023px) 100vw, 62vw" alt="A worship leader with a guitar, seen from behind, lifts both hands before a singing church and tall golden windows" width="1536" height="1024" fetchpriority="high" class="y27-photo" />
+	<div class="y27-in">
+		<p class="y27-lead">Spirit Media Publishing declares</p>
+		<h2 id="y27-title" class="y27-title"><span class="y27-year">2027</span> <span class="y27-name">The Year of Our Father</span></h2>
+		<p class="y27-text">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. No strings attached.</p>
+		<p class="y27-text">Help us congratulate the honorees.</p>
+		<p class="y27-btn"><a href="/2027-the-year-of-our-father/" class="btn btn-soft y27-link">Meet the honorees</a></p>
+		<a href="/2027-the-year-of-our-father/" class="y27-all" tabindex="-1" aria-hidden="true"></a>
+	</div>
+</section>
+<div class="y27-ship">
+	<p class="y27-ship-tag">{shipsTo}</p>
+	<div class="y27-ship-run"><ShipCountryMarquee names={names} label={shipsTo} /></div>
+</div>

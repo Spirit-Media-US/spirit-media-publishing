@@ -252,9 +252,9 @@ const examples = [
 	.links { margin-top: 1.25rem; }
 	button, .links a { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding: 0.6rem 1.25rem; border-radius: 0.375rem; border: 2px solid var(--color-red); background: #fff; color: var(--color-red-deep); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.15s; overflow-wrap: anywhere; }
 	button:hover, .links a:hover { background: var(--color-red-wash); }
-	button:focus-visible, .links a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--night); outline-offset: 2px; }
-	.solid { background: var(--color-red); color: #fff; }
-	.solid:hover { background: var(--color-red-deep); }
+	button:focus-visible, .links a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+	.solid { background: #fadcdc; border-color: #fadcdc; color: var(--color-red-deep); }
+	.solid:hover, .solid:focus-visible { background: var(--color-red); border-color: var(--color-red); color: #fff; }
 	button:disabled { background: #f5f5f4; border-color: #d6d3d1; color: #57534e; cursor: not-allowed; }
 	[hidden] { display: none !important; }
 	.msg { min-height: 1.5rem; margin-top: 0.5rem; text-align: center; font-weight: 600; color: var(--color-red-deep); }

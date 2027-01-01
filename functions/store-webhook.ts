@@ -22,6 +22,7 @@
 //   is retired in move 5 once this one is live and proven.
 // APPROVED-BY: Kevin 2026-11-20 ~18:51Z "2 this needs to be moved. You are inheriting OLD instead of making it new" (brief jobs/smp-store-one-home-brief.md)
 
+import publishingPricing from '../src/data/publishing-service-pricing.json';
 import { ebookLinkUrl, windowOrigin } from '../src/lib/ebookLink.ts';
 import { storeMailHtml } from '../src/lib/emailShell.ts';
 import { fmtAddr, fmtOrder, ingramLines, skuTitle } from '../src/lib/orderText.ts';
@@ -40,6 +41,8 @@ interface Env {
 	PRINT_ORDER_NOTIFY_TO?: string;
 	// SMP GHL location token (same var as functions/api/author-survey.js). Unbound: reseller orders skip the CRM upsert.
 	GHL_API_TOKEN?: string;
+	// Shared with the e-sign app (same var as functions/api/author-survey.js): tells it a signed order is paid.
+	ESIGN_SELFSERVE_SECRET?: string;
 }
 
 // Kevin 2026-11-16 (Option C item 10): "The order emails show FHB Orders. Should be SMP Orders." Every order email.
@@ -242,6 +245,208 @@ export function ghlResellerContact(
 	const tags = [GHL_RESELLER_TAG, ...(m.reseller_cert === 'on_file' ? [] : [GHL_CERT_MISSING_TAG])];
 	return { contact, tags };
 }
+// ── TRANSLATION EDITION started (Kevin 2026-12-20 00:15Z: approved quote -> sign + pay -> the project starts
+// automatically). store-checkout.ts translationCheckout opens these sessions (metadata kind translation_edition +
+// envelope = the signed e-sign envelope). A PAID session = the project starts: the team notice below (same Mailgun
+// path and recipient as every store sale) and the author's GHL contact (created by the intake, author-survey.js)
+// gets GHL_TRANSLATION_TAG. An unpaid session never starts anything. No email to the author from here.
+export const GHL_TRANSLATION_TAG = 'translation-project-started';
+// PUBLISHING SERVICE (M29, Kevin L5607; spec jobs/briefs/m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a): the
+// publish-your-book ebook / audiobook fee is paid on the same sign-then-pay path (store-checkout.ts
+// signedServiceCheckout, metadata kind publishing_service + service = the pricing door). Same start rule: PAID only,
+// one team notice, the author's GHL contact tagged GHL_PUBLISHING_TAG, no email to the author.
+export const GHL_PUBLISHING_TAG = 'publishing-project-started';
+export const SIGNED_SERVICE_KINDS: readonly string[] = [
+	'translation_edition',
+	'publishing_service',
+];
+export function translationStartedNotice(s: any): { subject: string; body: string } | null {
+	return s?.metadata?.kind === 'translation_edition' ? signedServiceStartedNotice(s) : null;
+}
+// ORDER (Kevin L5559: sign, pay, THEN upload): this notice's notified_at stamp (markNotified below) is what unlocks the
+// author's file upload on the SMP page (functions/_lib/signed-order.js uploadGate). The files arrive in a second notice.
+const uploadLine = (s: any) =>
+	`Quoted word count: ${
+		s?.metadata?.service === 'ebook-picture'
+			? '(not needed: a picture book has one price)'
+			: (s?.metadata?.quoted_words ?? '(none)')
+	}\n` +
+	'Files: the author uploads them on the SMP page now (unlocked by this paid notice); they arrive in a second notice.\n';
+const envelopeLine = (envelope: string) =>
+	`E-sign envelope: ${envelope}\n` +
+	'The signing site is told about this payment automatically. A second notice comes only if that fails.\n';
+/** An order with an audiobook is named in words too: the team must see that one payment covers both formats. */
+const serviceWords = (service: string) => {
+	const doors = publishingPricing.doors as Record<string, { label: string; service: string }>;
+	const d = Object.hasOwn(doors, service) ? doors[service] : null;
+	return d && d.service !== 'ebook' ? `${service} = ${d.label}` : service;
+};
+/** The team notice for a PAID signed-service session (either kind); null = not such a session, or not paid. */
+export function signedServiceStartedNotice(s: any): { subject: string; body: string } | null {
+	const kind = s?.metadata?.kind;
+	if (!SIGNED_SERVICE_KINDS.includes(kind) || s?.payment_status !== 'paid') return null;
+	const amount = ((s.amount_total ?? 0) / 100).toLocaleString('en-US', {
+		style: 'currency',
+		currency: (s.currency ?? 'usd').toUpperCase(),
+	});
+	const envelope = String(s.metadata?.envelope ?? '?');
+	if (kind === 'publishing_service') {
+		const service = String(s.metadata?.service ?? '?');
+		return {
+			subject: `Publishing service (${service}) PROJECT STARTED — ${amount}`,
+			body:
+				`A publishing service agreement (${service}) was signed and paid. The project has started.\n\n` +
+				`Paid: ${amount}\nService: ${serviceWords(service)}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
+				`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
+				envelopeLine(envelope) +
+				`Stripe session: ${s.id ?? '?'}\n` +
+				uploadLine(s),
+		};
+	}
+	return {
+		subject: `Translation Edition PROJECT STARTED — ${amount}`,
+		body:
+			`A Translation Edition agreement was signed and paid. The project has started.\n\n` +
+			`Paid: ${amount}\nAuthor: ${s.customer_details?.name ?? '(no name)'}\n` +
+			`Author email: ${s.customer_details?.email ?? '(no email)'}\n` +
+			envelopeLine(envelope) +
+			`Stripe session: ${s.id ?? '?'}\n` +
+			uploadLine(s) +
+			`\nClock: published within 30 days of receiving the payment and the book file, plus the author's proof review time.\n`,
+	};
+}
+// ── THE E-SIGN APP HEARS OF THE PAYMENT (self-service paid orders, 2026-12-31) ───────────────────────────────────────
+// Interface: community src/pages/api/esign/[action].ts selfServePaid. It records the payment (Pay disappears), applies
+// the publisher's signature when the order waits for payment, and sends the executed copy. The same payment sent twice
+// is safe there ({already:true}). It never blocks the payment confirmation: the team notice, the GHL tag and the
+// notified_at stamp (which opens the upload) are done first. Then 503 is retried here, and after that by Stripe, which
+// redelivers the event for up to 3 days as long as this endpoint answers 5xx. Every failure is mailed to the team.
+export const ESIGN_PAID_URL = 'https://sign.spiritmediapublishing.com/api/esign/selfserve-paid';
+export const ESIGN_RETRY_WAITS_MS: readonly number[] = [500, 1500];
+/** confirmed; retry = may work later; final = a person has to look; test = a test payment, never sent. */
+export type EsignConfirm = { state: 'confirmed' | 'retry' | 'final' | 'test'; error: string };
+export async function confirmEsignPaid(
+	secret: string | undefined,
+	s: any,
+	f: typeof fetch = fetch,
+	waits: readonly number[] = ESIGN_RETRY_WAITS_MS,
+): Promise<EsignConfirm> {
+	// a test-mode payment must never mark a real agreement as paid
+	if (s?.livemode === false || String(s?.id ?? '').startsWith('cs_test_'))
+		return { state: 'test', error: '' };
+	if (!secret) return { state: 'retry', error: 'secret_not_set' };
+	if (String(s?.currency ?? 'usd').toLowerCase() !== 'usd')
+		return { state: 'final', error: 'not_usd' };
+	const body = JSON.stringify({
+		envelope_id: s?.metadata?.envelope,
+		payment_ref: s?.id,
+		amount_cents: s?.amount_total,
+	});
+	for (let i = 0; ; i++) {
+		let status: number;
+		let out: { ok?: boolean; error?: string } | null;
+		try {
+			const r = await f(ESIGN_PAID_URL, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', 'x-selfserve-key': secret },
+				body,
+				redirect: 'manual',
+				signal: AbortSignal.timeout(12000),
+			});
+			status = r.status;
+			out = (await r.json().catch(() => null)) as typeof out;
+		} catch {
+			// The outcome is unknown and the app may still be working: leave the next try to Stripe's redelivery.
+			return { state: 'retry', error: 'no_answer' };
+		}
+		if (status === 200 && out?.ok === true) return { state: 'confirmed', error: '' };
+		const error = String(out?.error || `http_${status}`).slice(0, 80);
+		if (status === 503 && i < waits.length) {
+			await new Promise((r) => setTimeout(r, waits[i]));
+			continue;
+		}
+		// 5xx, 429 and a 200 without ok:true may clear up; 3xx and 4xx are the app's final answer
+		const later = status >= 500 || status === 429 || status === 200;
+		return { state: later ? 'retry' : 'final', error };
+	}
+}
+const ESIGN_ERROR_WORDS: Record<string, string> = {
+	secret_not_set: 'the website setting ESIGN_SELFSERVE_SECRET is missing',
+	no_answer: 'the signing site did not answer',
+	forbidden: 'the shared key on the two sites is not the same',
+	publisher_not_configured: 'the publisher signature is not set up on the signing site',
+	delivery_failed: 'the payment is recorded, but the signed copy could not be emailed',
+	delivery_in_progress: 'the payment is recorded, and the signed copy is still being sent',
+	amount_mismatch: 'the amount paid is not the amount in the agreement',
+	already_paid_by_another_payment:
+		'this agreement was already paid by a different payment. The author may have paid twice. Compare both payments in Stripe; a refund is Kevin\u2019s decision',
+	payment_used_for_another_order: 'this payment is already recorded on a different agreement',
+	not_selfserve: 'this agreement was not made by a website order',
+	illegal_state:
+		'the agreement is not in a state that can be paid (for example not signed, or voided)',
+	not_found: 'the signing site does not know this agreement',
+	tampered: 'the signing site found the agreement record changed',
+	not_usd: 'the payment is not in US dollars',
+	bad_body: 'the signing site could not read the payment details the website sent',
+	countersigner_required:
+		'the signing site has no name or email for the publisher\u2019s automatic signature',
+	try_again: 'the signing site had a temporary problem',
+};
+/** The team notice when the e-sign app did not confirm. Pure. */
+export function esignFailedNotice(s: any, r: EsignConfirm): { subject: string; body: string } {
+	const final = r.state === 'final';
+	return {
+		subject: final
+			? 'ACTION NEEDED: a paid order was refused by the signing site'
+			: 'Paid order not confirmed by the signing site yet (retrying)',
+		body:
+			`The card payment is confirmed. The signing site has not completed the agreement.\n\n` +
+			`Reason: ${ESIGN_ERROR_WORDS[r.error] ?? 'see the code'} (${r.error})\n` +
+			`E-sign envelope: ${s?.metadata?.envelope ?? '?'}\nStripe session: ${s?.id ?? '?'}\n` +
+			`Paid: ${s?.amount_total ?? '?'} cents\nAuthor email: ${s?.customer_details?.email ?? '(no email)'}\n\n` +
+			(final
+				? 'This is not retried. A person has to look at the agreement. After fixing the cause, resend this event in Stripe (Developers, Webhooks) and it is tried again.\n'
+				: 'It is retried automatically for up to 3 days. A notice follows when it goes through. If none arrives within a day, a person has to look.\n'),
+	};
+}
+/** Tag the author's existing GHL contact (EMAIL ONLY identity, as author-survey.js). 'skipped' | 'ok' | 'failed'. */
+export async function ghlTranslationStarted(
+	token: string | undefined,
+	email: string | undefined,
+	f: typeof fetch = fetch,
+	tag: string = GHL_TRANSLATION_TAG,
+): Promise<'skipped' | 'ok' | 'failed'> {
+	if (!token || !email || !email.includes('@')) return 'skipped';
+	try {
+		const headers = {
+			Authorization: `Bearer ${token}`,
+			Version: '2021-07-28',
+			'Content-Type': 'application/json',
+		};
+		const signal = AbortSignal.timeout(8000);
+		const up = await f(`${GHL_BASE}/contacts/upsert`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ locationId: GHL_LOCATION_ID, email: email.toLowerCase() }),
+			signal,
+		});
+		const id = up.ok
+			? ((await up.json()) as { contact?: { id?: string } })?.contact?.id
+			: undefined;
+		if (!id) return 'failed';
+		const tg = await f(`${GHL_BASE}/contacts/${encodeURIComponent(id)}/tags`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ tags: [tag] }),
+			signal,
+		});
+		return tg.ok ? 'ok' : 'failed';
+	} catch (e) {
+		console.error('ghl translation tag threw', e);
+		return 'failed';
+	}
+}
+
 /** Upsert + tag. Returns 'skipped' | 'ok' | 'failed'; never throws. */
 export async function ghlResellerUpsert(
 	token: string | undefined,
@@ -516,9 +721,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		kind !== 'print_bulk' &&
 		kind !== 'dvc_print' &&
 		kind !== 'ebook_direct' &&
+		!SIGNED_SERVICE_KINDS.includes(kind) &&
 		!TBL_DELIVERED_KINDS.includes(kind)
 	)
 		return ack();
+	// A Translation Edition / publishing service session that is not PAID starts nothing (acknowledged, no notice,
+	// no tag, no claim).
+	if (SIGNED_SERVICE_KINDS.includes(kind) && !signedServiceStartedNotice(s)) return ack();
 
 	const email = s.customer_details?.email ?? '(no email)';
 	// Stripe moved the collected address to collected_information.shipping_details;
@@ -544,7 +753,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
 	// Duplicate safety: exactly one endpoint (this one or FHB /print-webhook) sends for a session.
 	const claim = await claimSession(env.STRIPE_STORE_SECRET_KEY, s.id ?? '');
-	if (claim === 'done' || claim === 'theirs') return ack();
+	// A signed order that was already notified still goes on: the e-sign app may not have confirmed it yet (below).
+	const signedKind = SIGNED_SERVICE_KINDS.includes(kind);
+	if ((claim === 'done' || claim === 'theirs') && !signedKind) return ack();
 	if (claim === 'retry') return new Response('claim pending — please retry', { status: 503 });
 
 	// Stamp the session once its emails are away. This is what makes an un-notified
@@ -552,7 +763,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 	// `notified_at` and sends them itself. Stripe holds the mark, so there is no
 	// second ledger to drift out of step with the orders it describes. Best-effort —
 	// a failed stamp only costs a duplicate send from the reconciler, never a miss.
-	const markNotified = async () => {
+	const stamp = async (field: string, value: string) => {
 		if (!env.STRIPE_STORE_SECRET_KEY || !s.id) return;
 		try {
 			await fetch(`https://api.stripe.com/v1/checkout/sessions/${s.id}`, {
@@ -561,14 +772,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 					Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}`,
 					'Content-Type': 'application/x-www-form-urlencoded',
 				},
-				body: new URLSearchParams({
-					'metadata[notified_at]': new Date().toISOString(),
-				}),
+				body: new URLSearchParams({ [`metadata[${field}]`]: value }),
 			});
 		} catch {
 			/* the reconciler is the backstop */
 		}
 	};
+	const markNotified = () => stamp('notified_at', new Date().toISOString());
 
 	// Returns whether the message was actually accepted, so a failed send can be
 	// escalated rather than swallowed (see the retry note at the end of the handler).
@@ -604,6 +814,61 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 			return false;
 		}
 	};
+
+	if (signedKind) {
+		const team = env.PRINT_ORDER_NOTIFY_TO || NOTIFY_TO_DEFAULT;
+		if (claim === 'ours') {
+			const n = signedServiceStartedNotice(s) as { subject: string; body: string };
+			const ok = await send(team, n.subject, n.body);
+			if (!ok) return retry();
+			await ghlTranslationStarted(
+				env.GHL_API_TOKEN,
+				s.customer_details?.email,
+				fetch,
+				kind === 'publishing_service' ? GHL_PUBLISHING_TAG : GHL_TRANSLATION_TAG,
+			);
+			await markNotified();
+		}
+		// The payment is confirmed (notice, tag, stamp). Now the e-sign app: esign_confirmed_at = done, esign_alert = the
+		// last failure the team was told about, so a redelivery neither repeats the call nor the mail. The event carries
+		// the session as it was at payment, so the stamps are read fresh; unreadable = call again (safe to repeat).
+		let seen: Record<string, string> = {};
+		if (env.STRIPE_STORE_SECRET_KEY && s.id) {
+			try {
+				const g = await fetch(
+					`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}`,
+					{ headers: { Authorization: `Bearer ${env.STRIPE_STORE_SECRET_KEY}` } },
+				);
+				if (g.ok) seen = ((await g.json()) as { metadata?: typeof seen }).metadata ?? {};
+			} catch {
+				/* call again */
+			}
+		}
+		if (seen.esign_confirmed_at) return ack();
+		const c = await confirmEsignPaid(env.ESIGN_SELFSERVE_SECRET, s);
+		if (c.state === 'test') return ack();
+		if (c.state === 'confirmed') {
+			await stamp('esign_confirmed_at', new Date().toISOString());
+			if (seen.esign_alert)
+				await send(
+					team,
+					'Resolved: the signing site confirmed the paid order',
+					`The earlier notice is settled. Nothing to do.\n\nE-sign envelope: ${m.envelope ?? '?'}\nStripe session: ${s.id ?? '?'}\n`,
+				);
+			return ack();
+		}
+		console.error('esign selfserve-paid not confirmed', c.state, c.error, s.id);
+		const code = `${c.state}:${c.error}`;
+		// A retry that fails again is quiet (the team was told once); a refusal is always told.
+		if (c.state === 'final' || !seen.esign_alert?.startsWith('retry')) {
+			const n = esignFailedNotice(s, c);
+			if (!(await send(team, n.subject, n.body))) return retry();
+			await stamp('esign_alert', code);
+		}
+		return c.state === 'final'
+			? ack()
+			: new Response('e-sign app not confirmed — please retry', { status: 503 });
+	}
 
 	if (TBL_DELIVERED_KINDS.includes(kind)) {
 		const label =

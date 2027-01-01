@@ -1,0 +1,87 @@
+---
+// Homepage: three author testimonies side by side (Kevin 2026-12-31 notes 130, 131). Replaces the two full-width blocks
+// (Justin Creasman, Van Eure) and adds Jim Matuga with his headshot and the Make Me Feel Important cover.
+// The quotes are the authors' exact words: never reword them. Justin's is shortened by cuts only (Kevin note 194).
+// Notes 160-165 (Kevin 2026-12-31): the cover leads the card, three times bigger and centered; five gold stars on all three
+// (Jim's by Kevin's own instruction, 164); each headshot at the top left of its quote. One structure for all three.
+// Stars are a picture only, no Review/AggregateRating data (self-serving review markup is a Google spam risk). Justin's
+// link to his real 5-star Google review.
+
+const A = 'https://assets.spiritmediapublishing.com/spirit-media-publishing';
+const people = [
+	{
+		quote:
+			'Just finished publishing my first book and it has been an absolute joy. Kevin & his team were a blessing every step of the way! If you would like a company that values the writer and treats you like family, I would highly recommend Spirit Media.',
+		name: 'Justin Creasman',
+		role: 'author of The Forgotten Witness',
+		photo: `${A}/authors/justin-creasman-600.webp`,
+		slug: 'the-forgotten-witness',
+		title: 'The Forgotten Witness',
+		href: '/books/the-forgotten-witness/#order',
+		cta: 'On Sale Now',
+		review: 'https://maps.app.goo.gl/Wd6aUzVytuS8oqgW7',
+	},
+	{
+		quote:
+			"Kevin has accelerated my spiritual transformation journey more than anyone else on earth. Because of him I'm comfortable telling my story.",
+		name: 'Jim Matuga',
+		role: 'author of Make Me Feel Important',
+		photo: `${A}/authors/jim-matuga-600.webp`,
+		slug: 'make-me-feel-important-v7', // approved front, 2026-12-18; -v2 is the old one (note 162)
+		title: 'Make Me Feel Important',
+		href: '/books/make-me-feel-important/',
+		cta: 'See the Book',
+	},
+	{
+		quote:
+			'I have to express what a pure pleasure it has been to work with my publisher, Kevin White of Spirit Media Publishing. His guidance, patience, humor, and kindness made writing this book one of the best things I have ever done.',
+		name: 'Van Eure',
+		role: 'owner of the Angus Barn, author of Raised in a Barn',
+		// The photo of raisedinabarn.org (its /about-van/ file, unaltered; the address below only frames her head).
+		photo:
+			'https://cdn.sanity.io/images/rusi1hyi/production/9a543d1bafbaa76dbaba205d0fcda7b1ff125706-1016x854.jpg?rect=190,0,400,400&w=240&h=240&auto=format&q=85',
+		slug: 'raised-in-a-barn',
+		title: 'Raised in a Barn',
+		href: '/books/raised-in-a-barn/',
+		cta: 'On Sale Now',
+	},
+];
+const STAR =
+	'M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z';
+const stars = [0, 1, 2, 3, 4];
+---
+<section class="ht3 px-6 py-10 lg:py-14 lg:px-8" aria-label="What our authors say">
+	<div class="mx-auto grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-3">
+		{people.map((p) => (
+			<figure class="ht3-card">
+				<a href={p.href} class="ht3-cover" aria-label={`${p.title} by ${p.name}`}><img src={`${A}/covers/${p.slug}-600.webp`} alt={`${p.title}, book cover`} width="600" height="920" loading="lazy" decoding="async" /></a>
+				{p.review ? <a href={p.review} target="_blank" rel="noopener" class="ht3-stars" aria-label={`Read ${p.name}'s 5-star Google review of Spirit Media Publishing (opens in a new tab)`}>{stars.map(() => <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg>)}</a>
+				: <span class="ht3-stars" role="img" aria-label="5 stars">{stars.map(() => <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg>)}</span>}
+				<div class="ht3-say">
+					<img src={p.photo} alt={p.name} width="104" height="104" loading="lazy" decoding="async" class="ht3-face" />
+					<p class="ht3-quote">{p.quote}</p>
+				</div>
+				<figcaption class="ht3-by"><b>{p.name}</b>{' '}{p.role}</figcaption>
+				<a href={p.href} class="btn btn-soft ht3-btn">{p.cta} &rarr;</a>
+			</figure>
+		))}
+	</div>
+</section>
+
+<style>
+	.ht3 { background: #f5f1ec; }
+	.ht3-card { display: flex; flex-direction: column; padding: 2rem 1.7rem 1.9rem; border-radius: 18px; background: #fff; box-shadow: 0 10px 26px rgb(26 23 20 / .08); }
+	.ht3-cover { display: block; align-self: center; }
+	.ht3-cover img { display: block; width: auto; max-width: 100%; height: 438px; object-fit: contain; border-radius: 4px; box-shadow: 0 16px 30px rgb(26 23 20 / .28); }
+	.ht3-stars { display: flex; align-self: center; gap: 3px; margin: 1.5rem 0 1.2rem; color: #fbbc04; }
+	.ht3-say { display: flow-root; }
+	.ht3-face { float: left; width: 104px; height: 104px; margin: .3rem 1.1rem .4rem 0; border-radius: 50%; object-fit: cover; }
+	.ht3-quote { font-size: 1.1rem; line-height: 1.55; color: #2e2a26; }
+	.ht3-by { margin: auto 0 0; padding-top: 1.2rem; font-size: 1rem; line-height: 1.45; color: #574e45; }
+	.ht3-by b { display: block; font-size: 1.15rem; color: #1a1714; }
+	.ht3-btn { align-self: flex-start; margin-top: 1.2rem; }
+	@media (max-width: 639px) {
+		.ht3-card { padding: 1.5rem 1.25rem 1.6rem; }
+		.ht3-face { width: 92px; height: 92px; }
+	}
+</style>

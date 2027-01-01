@@ -10,6 +10,8 @@ import { loadEnv } from "vite";
 import smpAmazonAssociates from "./scripts/smp-amazon-link/astro.mjs";
 // 2027 The Year of Our Father: what is public follows src/data/yoof-approved.mjs (empty = nothing).
 import { applyRelease, inSitemap } from "./src/lib/yoof-release.mjs";
+// Preview switches of the author offer pages: out of the sitemap while true.
+import { FORMATS_PREVIEW, NEW_BOOK_PREVIEW, TRANSLATE_PREVIEW } from "./src/data/translate-release.ts";
 
 const { PUBLIC_SITE_URL, PUBLIC_PREVIEW_DRAFTS } = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 
@@ -124,7 +126,7 @@ export default defineConfig({
       customPages: [],
       // Keep noindex'd pages (/partnership, /thank-you) out of the sitemap: a sitemap lists only pages we want indexed.
       // /books/<slug>/buy/ = noindex,follow checkout pages (plan 3fb contract 3fe): never in a sitemap.
-      filter: (page) => inSitemap(page, { env: yoofEnv }) && !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
+      filter: (page) => inSitemap(page, { env: yoofEnv }) && !(NEW_BOOK_PREVIEW && page.includes('/publish-your-new-book/')) && !(FORMATS_PREVIEW && page.includes('/additional-formats/')) && !(TRANSLATE_PREVIEW && page.includes('/translate-your-book/')) && !(worldwideRetired() && page.includes('/bookstore/smp-worldwide/')) && !page.includes('/partnership') && !page.includes('/thank-you') && !page.includes('/checkout/') && !/\/books\/[^/]+\/buy\/$/.test(page),
       serialize(item) {
         const lastmod = lastmodFor(item.url);
         if (lastmod) item = { ...item, lastmod };

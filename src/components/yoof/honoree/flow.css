@@ -79,12 +79,8 @@
 	background: transparent;
 	padding: 0;
 }
-.yf .yf-faq .eyebrow-red {
-	color: var(--gold);
-}
 .yf .yf-faq details {
 	background: #fff;
-	border-color: var(--line);
 }
 @media (min-width: 1024px) {
 	.yf .yf-sec {

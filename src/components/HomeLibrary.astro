@@ -1,0 +1,85 @@
+---
+// Homepage: The Believer's Library. Kevin 2026-12-31 note 134: "needs to make people desire TBL, want to click, use it,
+// understand it". Note 169: the four facts share ONE treatment; the shelf and the logo carry the color. FACTS ONLY: every count was read on thebelieverslibrary.com 2026-12-31 (249,755 searchable titles, 452
+// Bible languages, 844 audiobooks, 1,163 free classics) and is rounded DOWN so it stays true. The phone app is "coming
+// soon" there: never say it is available. No prices. The paragraph is that site's own homepage line, word for word.
+import coverSized from '../data/books/cover-sized.json';
+import HomeIcon from './HomeIcon.astro';
+
+const TBL = 'https://thebelieverslibrary.com/';
+const facts = [
+	{ icon: 'bible', n: '450+', t: 'Bible languages, free, no account needed' },
+	{ icon: 'books', n: '1,160+', t: 'Christian classics, free, no account needed' },
+	{ icon: 'audio', n: '840+', t: 'audiobooks to listen to' },
+	{ icon: 'search', n: '249,000+', t: 'searchable titles' },
+];
+const sized = coverSized.covers as Record<string, { w300: string }>;
+const shelves = [
+	[
+		'raised-in-a-barn',
+		'the-fairies-and-the-elf-king',
+		'the-pyramid-principle',
+		'missed-you-sleeping',
+		'clowning-from-the-heart',
+	],
+	[
+		'co-co-lazarus-dog',
+		'invisible-wounds',
+		'following-god-is-easy',
+		'jesus-had-a-little-lamb',
+		'soar-to-success',
+	],
+];
+---
+<section class="hl px-6 py-12 lg:py-16 lg:px-8" aria-labelledby="home-library-heading">
+	<div class="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-14">
+		<div>
+			<div class="hl-head">
+				<img src="https://cdn.sanity.io/images/a53g9qeq/production/222c361adc272ae4d2f4241e94916faa462005ee-180x180.png?w=180&h=180&fm=png" alt="" width="84" height="84" loading="lazy" decoding="async" />
+				<div>
+					<h2 id="home-library-heading" class="hl-title">The Believer's Library</h2>
+					<p class="hl-sub">Open it now. Your next great read is on the shelf.</p>
+				</div>
+			</div>
+			<p class="hl-text">Read the Father's Heart Bible™ Divine Voice™ Color free. Find Christian ebooks, audiobooks, print books and classics, and keep every book you buy on every device.</p>
+			<ul class="hl-facts">
+				{facts.map((f) => (
+					<li><span class="hl-ic"><HomeIcon name={f.icon} size={30} /></span><span><b>{f.n}</b>{' '}{f.t}</span></li>
+				))}
+			</ul>
+			<p class="hl-text">Want it all? Membership opens every Spirit Media Publishing eBook and audiobook.</p>
+			<div class="mt-6 flex flex-wrap gap-3">
+				<a href={`${TBL}read/`} class="btn btn-soft max-sm:px-5!">Read the Bible free →</a>
+				<a href={TBL} class="btn btn-soft max-sm:px-5!">Explore the library →</a>
+			</div>
+		</div>
+		<a href={TBL} class="hl-case" aria-label="Browse the shelves of The Believer's Library">
+			{shelves.map((s) => (
+				<span class="hl-shelf">{s.map((k) => <img src={sized[k].w300} alt="" width="120" height="180" loading="lazy" decoding="async" />)}</span>
+			))}
+		</a>
+	</div>
+</section>
+
+<style>
+	.hl { background: #e4eedd; } /* light green: Kevin note 204 */
+	.hl-head { display: flex; align-items: center; gap: 1.1rem; }
+	.hl-head img { flex: none; width: 84px; height: 84px; border-radius: 19px; box-shadow: 0 10px 20px rgb(26 23 20 / .25); }
+	.hl-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 3.3vw, 2.7rem); line-height: 1.1; color: #1a1714; }
+	.hl-sub { margin-top: .3rem; font-size: 1.2rem; line-height: 1.35; font-weight: 600; color: #574e45; }
+	.hl-text { margin-top: 1.1rem; font-size: 1.12rem; line-height: 1.55; color: #2e2a26; }
+	.hl-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: 1.2rem; }
+	.hl-facts li { display: flex; align-items: center; gap: .8rem; padding: .8rem .9rem; border-radius: 14px; background: #fff; font-size: .98rem; line-height: 1.3; color: #44403c; border: 1px solid #d3e0ca; }
+	.hl-facts b { display: block; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: lining-nums; color: #8a6116; }
+	.hl-ic { flex: none; color: #6b6056; }
+	.hl-case { display: grid; gap: 1.5rem; padding: 1.6rem 1.3rem 1.5rem; border-radius: 18px; background: linear-gradient(180deg, #8a4b22, #6d3817); box-shadow: 0 22px 44px rgb(26 23 20 / .3), inset 0 0 0 6px #a9632f; }
+	.hl-shelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: .8rem; align-items: end; padding: 0 .4rem; border-bottom: 12px solid #c98549; box-shadow: 0 9px 10px -5px rgb(0 0 0 / .45); }
+	.hl-shelf img { display: block; width: 100%; height: auto; border-radius: 2px 2px 0 0; box-shadow: 3px 0 8px rgb(0 0 0 / .4); transition: transform .2s; }
+	.hl-case:hover img:nth-child(odd) { transform: translateY(-5px); }
+	@media (max-width: 639px) {
+		.hl-head img { width: 64px; height: 64px; border-radius: 15px; }
+		.hl-facts { grid-template-columns: 1fr; }
+		.hl-shelf { gap: .4rem; padding: 0; }
+		.hl-case { padding: 1.2rem .9rem; }
+	}
+</style>

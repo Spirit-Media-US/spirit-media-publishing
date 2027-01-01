@@ -996,7 +996,7 @@ test('home: "New from Spirit Media Authors" renders the SAME bookstore cards, an
 	const sec = home.slice(home.indexOf('id="home-books-heading"'), home.indexOf('Visit the Bookstore'));
 	assert.ok(sec.length > 0, 'section present');
 	const homeCards = sec.split('<li>').slice(1).map((x) => x.slice(0, x.indexOf('</li>')));
-	assert.equal(homeCards.length, 8, '8 cards');
+	assert.equal(homeCards.length, 6, '6 cards'); // 8 until Kevin 2026-12-31 note 135 (balance the space)
 	for (const c of homeCards) {
 		const id = c.match(/data-card="([^"]*)"/)[1];
 		const s = store.indexOf(`<div data-card="${id}"`);
@@ -2564,3 +2564,1375 @@ test('M10 stock: the book page no longer hard-codes InStock for print offers (it
 	assert.match(offer, /printAvailability\(preorderShipAfter\(f\.sku\), f\.isbn, INGRAM_OUT\)/);
 	assert.doesNotMatch(offer, /:\s*'https:\/\/schema\.org\/InStock'/);
 });
+// ---- Translation Edition pay step (Kevin 2026-12-20 00:15Z SIGN then PAY) -------------------------------------------
+const TP_SECRET = 'translation-pay-test-secret-0123456789abcdef';
+async function payToken(claim, secret = TP_SECRET) {
+	const { createHmac } = await import('node:crypto');
+	const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
+	return `tp1.${body}.${createHmac('sha256', secret).update(`tp1|${body}`).digest('base64url')}`;
+}
+const TP_CLAIM = { e: '11111111-2222-3333-4444-555555555555', a: 240000, t: 'Translation Edition (self-serve): Book in Spanish, US$2,400', x: Math.floor(Date.now() / 1000) + 3600 };
+const TP_RET = 'https://sign.spiritmediapublishing.com/sign/es1.abc';
+const tpReq = (host, fields) =>
+	new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
+
+test('translation pay token: valid verifies; forged, expired, tiny amount refused', async () => {
+	const { verifyPayToken } = await import('../functions/store-checkout.ts');
+	assert.deepEqual(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM)), TP_CLAIM);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken(TP_CLAIM, 'another-secret-0123456789abcdef-another')), null);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, x: 1 })), null);
+	assert.equal(await verifyPayToken(TP_SECRET, await payToken({ ...TP_CLAIM, a: 50 })), null);
+	assert.equal(await verifyPayToken(TP_SECRET, ''), null);
+});
+test('translation checkout form: exact amount, tagged, returns to the signing page; service family passes the tag gate', async () => {
+	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
+	const f = translationCheckoutForm(TP_CLAIM, TP_RET);
+	assert.equal(f['line_items[0][price_data][unit_amount]'], 240000);
+	assert.equal(f['metadata[kind]'], 'translation_edition');
+	assert.equal(f['metadata[envelope]'], TP_CLAIM.e);
+	assert.equal(f.success_url, `${TP_RET}?pay=done`);
+	assert.equal(f.cancel_url, `${TP_RET}?pay=cancelled`);
+	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
+	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
+});
+test('translation checkout: no token (unsigned) = 403, bad return = 400, preview with a live key = DRY RUN (no network)', async () => {
+	const { translationCheckout } = await import('../functions/store-checkout.ts');
+	const real = globalThis.fetch;
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		throw new Error('no network in tests');
+	};
+	try {
+		const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+		const host = 'dev.spirit-media-publishing.pages.dev';
+		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', return_url: TP_RET }), env)).status, 403);
+		assert.equal((await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: 'https://evil.example/sign/x' }), env)).status, 400);
+		const dry = await translationCheckout(tpReq(host, { kind: 'translation_edition', pay_token: await payToken(TP_CLAIM), return_url: TP_RET }), env);
+		assert.equal(dry.status, 200);
+		const j = await dry.json();
+		assert.equal(j.dryRun, true);
+		assert.equal(j.wouldCharge.amountCents, 240000);
+		assert.equal(calls, 0);
+	} finally {
+		globalThis.fetch = real;
+	}
+});
+
+// ---- Publishing service (M29, Kevin L5607; spec m29-tbl-ebook-audiobook-buy-SPEC-20261224.md 2a) -------------------
+// Same sign-then-pay path as the Translation Edition, kind publishing_service + metadata[service]. Stripe is NEVER
+// called: every case runs with fetch throwing (Kevin L5478: no Stripe test of any kind).
+const PS_CLAIM = { ...TP_CLAIM, t: 'Publishing service: eBook (up to 25k words)', s: 'ebook' };
+async function noNetwork(fn) {
+	const real = globalThis.fetch;
+	let calls = 0;
+	globalThis.fetch = async () => {
+		calls++;
+		throw new Error('no network in tests');
+	};
+	try {
+		await fn();
+	} finally {
+		globalThis.fetch = real;
+	}
+	return calls;
+}
+/** Switch state for tests: only our own authors' eBook add-on is open, everything else goes to a person. */
+const psAgreementsOff = () => ({
+	ebook: { smp: true, new_author: false },
+	audiobook: { smp: false, new_author: false },
+	'ebook-audiobook': { smp: false, new_author: false },
+	'audiobook-human': { smp: false, new_author: false },
+	'ebook-audiobook-human': { smp: false, new_author: false },
+});
+/** Run fn with these agreement switches in the pricing file that the checkout and the intake read. */
+async function withAgreements(agreements, fn) {
+	const { default: file } = await import('../src/data/publishing-service-pricing.json');
+	const was = structuredClone(file.agreements);
+	Object.assign(file.agreements, structuredClone(agreements));
+	try {
+		return await fn();
+	} finally {
+		Object.assign(file.agreements, was);
+	}
+}
+
+test('publishing service pricing: eBook doors carry Kevin L5633 prices, the computer voice L6000, the human narrator note 249; the other audiobook doors no number at all', async () => {
+	const p = JSON.parse(fs.readFileSync(new URL('../src/data/publishing-service-pricing.json', import.meta.url), 'utf8'));
+	assert.equal(p.approved, true);
+	const doors = Object.entries(p.doors);
+	const priced = (k) => k.startsWith('ebook') || ['audiobook-ai-voice', 'audiobook-human-voice'].includes(k);
+	assert.ok(doors.some(([k]) => k.startsWith('audiobook-')));
+	for (const [k, d] of doors) {
+		assert.equal(d.approved, priced(k), k);
+		if (!priced(k)) {
+			assert.equal(d.over, null, k);
+			for (const b of d.bands) assert.deepEqual(b, { max: b.max, price_cents: null }, `${k}: no number, not even a draft`);
+		}
+	}
+	assert.deepEqual(p.doors.ebook.bands, [{ max: 25000, price_cents: 14900 }, { max: 50000, price_cents: 19900 }, { max: 100000, price_cents: 24900 }]);
+	assert.deepEqual(p.doors.ebook.over, { per: 25000, price_cents: 5000 });
+	assert.equal(p.doors['ebook-picture'].bands[0].price_cents, 19900);
+	assert.deepEqual(p.doors['audiobook-ai-voice'].rate, { per: 1000, price_cents: 1500, up_to: 50000, after_cents: 500, min_cents: 19900 });
+	assert.deepEqual(p.doors['audiobook-human-voice'].rate, { per: 1000, price_cents: 3000, up_to: 50000, after_cents: 3000, min_cents: 75000 });
+	assert.deepEqual(p.doors['ebook-audiobook-human'].sum, ['ebook', 'audiobook-human-voice']);
+	assert.deepEqual(p.doors['ebook-picture-audiobook-human'].sum, ['ebook-picture', 'audiobook-human-voice']);
+	assert.deepEqual(p.doors['ebook-audiobook'].sum, ['ebook', 'audiobook-ai-voice']);
+	assert.deepEqual(p.doors['ebook-picture-audiobook'].sum, ['ebook-picture', 'audiobook-ai-voice']);
+	// 2027 release: these three agreements are open to every author; the human narrator's four switches move together
+	for (const a of ['ebook', 'audiobook', 'ebook-audiobook']) assert.deepEqual(p.agreements[a], { smp: true, new_author: true }, a);
+	const human = ['audiobook-human', 'ebook-audiobook-human'].flatMap((a) => [p.agreements[a].smp, p.agreements[a].new_author]);
+	assert.ok(human.every((x) => x === true) || human.every((x) => x === false), 'human narrator: all four on, or all four off');
+	const { publishingServiceApproved, PUBLISHING_SERVICES } = await import('../functions/store-checkout.ts');
+	assert.deepEqual(PUBLISHING_SERVICES, Object.keys(p.doors));
+	for (const k of PUBLISHING_SERVICES) assert.equal(publishingServiceApproved(k), priced(k), k);
+	// the gate opens only when Kevin flips BOTH the file and the tier
+	const open = { approved: true, doors: { ebook: { approved: true }, 'audiobook-ai-voice': { approved: false } } };
+	assert.equal(publishingServiceApproved('ebook', open), true);
+	assert.equal(publishingServiceApproved('audiobook-ai-voice', open), false);
+	assert.equal(publishingServiceApproved('ebook', { ...open, approved: false }), false);
+	assert.equal(publishingServiceApproved('toString', open), false, 'no prototype keys');
+});
+test('publishing service form: kind + family publishing_service, metadata[service], exact amount, passes the tag gate', async () => {
+	const { serviceCheckoutForm, SERVICE_FAMILIES } = await import('../functions/store-checkout.ts');
+	const f = serviceCheckoutForm('publishing_service', PS_CLAIM, TP_RET);
+	assert.equal(f['metadata[kind]'], 'publishing_service');
+	assert.equal(f['metadata[family]'], 'publishing_service');
+	assert.equal(f['metadata[service]'], 'ebook');
+	assert.equal(f['payment_intent_data[metadata][kind]'], 'publishing_service');
+	assert.equal(f['payment_intent_data[metadata][service]'], 'ebook');
+	assert.equal(f['line_items[0][price_data][unit_amount]'], PS_CLAIM.a);
+	assert.equal(f.success_url, `${TP_RET}?pay=done`);
+	assert.ok(SERVICE_FAMILIES.includes('publishing_service'));
+	const { storeTagErrors } = await import('../src/store-engine/lib/storeEngine.ts');
+	assert.deepEqual(storeTagErrors(f).filter((e) => !e.startsWith('family ')), []);
+	// the translation form is unchanged: no service keys
+	const { translationCheckoutForm } = await import('../functions/store-checkout.ts');
+	assert.equal(translationCheckoutForm(TP_CLAIM, TP_RET)['metadata[service]'], undefined);
+});
+test('publishing service checkout (POST kind=publishing_service): preview = DRY RUN JSON; no Stripe call', async () => {
+	const { onRequestPost } = await import('../functions/store-checkout.ts');
+	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const calls = await noNetwork(async () => {
+		for (const host of ['dev.spirit-media-publishing.pages.dev', 'm29.spirit-media-publishing.pages.dev']) {
+			const res = await onRequestPost({ request: tpReq(host, { kind: 'publishing_service', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env });
+			assert.equal(res.status, 200, host);
+			const j = await res.json();
+			assert.equal(j.dryRun, true);
+			assert.deepEqual(j.wouldCharge, { kind: 'publishing_service', amountCents: PS_CLAIM.a, envelope: PS_CLAIM.e, service: 'ebook' });
+			assert.equal(j.form['metadata[service]'], 'ebook');
+		}
+		// no key at all = DRY RUN too
+		const nk = await onRequestPost({ request: tpReq('dev.spirit-media-publishing.pages.dev', { kind: 'publishing_service', pay_token: await payToken({ ...PS_CLAIM, a: 60000, t: 'Audiobook Edition Agreement: Book, 40,000 words, US$600', s: 'audiobook-ai-voice' }), return_url: TP_RET }), env: { TRANSLATION_PAY_SECRET: TP_SECRET } });
+		assert.equal((await nk.json()).wouldCharge.service, 'audiobook-ai-voice');
+	});
+	assert.equal(calls, 0);
+});
+test('publishing service checkout refusals: unsigned, wrong/unknown service, translation token, bad return; production refused until approved', async () => {
+	const { signedServiceCheckout, translationCheckout } = await import('../functions/store-checkout.ts');
+	const env = { TRANSLATION_PAY_SECRET: TP_SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const dev = 'dev.spirit-media-publishing.pages.dev';
+	const ps = (host, fields) => signedServiceCheckout(tpReq(host, { kind: 'publishing_service', return_url: TP_RET, ...fields }), env, 'publishing_service');
+	const calls = await noNetwork(async () => {
+		assert.equal((await ps(dev, {})).status, 403, 'no token (unsigned)');
+		assert.equal((await ps(dev, { pay_token: await payToken(TP_CLAIM) })).status, 403, 'a translation token (no service) is not a publishing token');
+		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 'ebook-deluxe' }) })).status, 403, 'unknown service');
+		assert.equal((await ps(dev, { pay_token: await payToken({ ...PS_CLAIM, s: 7 }) })).status, 403, 'non-string service');
+		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM), return_url: 'https://evil.example/sign/x' })).status, 400);
+		assert.equal((await ps(dev, { pay_token: await payToken(PS_CLAIM, 'another-secret-0123456789abcdef-another') })).status, 403, 'forged');
+		// a publishing token cannot be spent as a Translation Edition
+		assert.equal((await translationCheckout(tpReq(dev, { kind: 'translation_edition', pay_token: await payToken(PS_CLAIM), return_url: TP_RET }), env)).status, 403);
+		// PRODUCTION: while no audiobook agreement is live, even a valid signed token with a live key is refused, before Stripe
+		for (const host of ['spiritmediapublishing.com', 'www.spiritmediapublishing.com']) {
+			const r = await withAgreements(psAgreementsOff(), async () => ps(host, { pay_token: await payToken({ ...PS_CLAIM, s: 'audiobook-ai-voice' }) }));
+			assert.equal(r.status, 403, host);
+			assert.match(await r.text(), /not open for orders yet/);
+		}
+	});
+	assert.equal(calls, 0, 'Stripe never called');
+});
+
+// ---- ORDER: Kevin L5559 for both signed checkouts (Translation Edition + publishing service) ----------------------------
+// account -> purchase (price from the ENTERED word count) -> agreement e-sign -> payment -> upload (only after a PAID,
+// webhook-confirmed session) -> next steps. A file that differs = NEW QUOTE notice, never a charge (deploy 2026-12-24
+// 06:28Z). Kevin L5478: NO Stripe call of any kind. Every case runs with globalThis.fetch stubbed to THROW and asserts 0
+// calls; the paid state is a stub session object handed to the gate, never a request. Extra fix (coordinator 12-24):
+// the server requires esign_consent on the author-offer sign-up.
+{
+	const { createHmac } = await import('node:crypto');
+	const SECRET = 'translation-pay-test-secret-0123456789abcdef';
+	const ENV = { TRANSLATION_PAY_SECRET: SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_not_used' };
+	const DEV = 'translate-wow.spirit-media-publishing.pages.dev';
+	const PROD = 'spiritmediapublishing.com';
+	const E = '11111111-2222-3333-4444-555555555555';
+	const RET = 'https://sign.spiritmediapublishing.com/sign/es1.abc';
+	const offline = async (fn) => {
+		const real = globalThis.fetch;
+		let calls = 0;
+		globalThis.fetch = async () => {
+			calls++;
+			throw new Error('no network in tests (Kevin L5478)');
+		};
+		try {
+			await fn();
+		} finally {
+			globalThis.fetch = real;
+		}
+		return calls;
+	};
+	const tp = (claim) => {
+		const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
+		return `tp1.${body}.${createHmac('sha256', SECRET).update(`tp1|${body}`).digest('base64url')}`;
+	};
+	const exp = () => Math.floor(Date.now() / 1000) + 3600;
+	const TE = () => ({ e: E, a: 150000, t: 'Translation Edition (self-serve): Book in French, 45,000 words, US$1,500', x: exp() });
+	const PS = () => ({ e: E, a: 19900, t: 'Publishing service (self-serve, ebook): Book, 40,000 words, US$199', x: exp(), s: 'ebook' });
+	const mp = (host, fields, files = [], path = '/api/author-survey') => {
+		const fd = new FormData();
+		for (const [k, v] of Object.entries(fields)) for (const one of [].concat(v)) fd.append(k, one);
+		for (const f of files) fd.append('files', f, f.name);
+		return new Request(`https://${host}${path}`, { method: 'POST', body: fd });
+	};
+	const TI = (o = {}) => ({
+		door: 'all', name: 'Ann Author', email: 'ann@example.com', book_title: 'Book', languages: 'French', words: '45000',
+		smp_published: 'yes', rights: 'yes', review: 'auto', quote: JSON.stringify({ total: 0 }), ...o,
+	});
+	const AO = (o = {}) => ({
+		name: 'Ann Author', email: 'ann@example.com', book_title: 'Book', book_status: 'self',
+		r1: 'yes', r2: 'yes', r3: 'yes', r4: 'yes', esign_consent: 'yes', ...o,
+	});
+	const pdf = () => new File([new Uint8Array(2000)], 'book.pdf', { type: 'application/pdf' });
+	const readJson = (rel) => JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 'utf8'));
+	const valOf = (fd) => (k) => String(fd.get(k) || '').trim();
+
+	test('ORDER translation: the agreement fee = the price of the word count the author ENTERED (server re-price)', async () => {
+		const { tiSelfServe, tiPrice } = await import('../functions/api/author-survey.js');
+		const P = readJson('../src/data/translation-pricing.json');
+		for (const [words, langs] of [[45000, 'French'], [90000, 'French, Spanish, Portuguese'], [800, 'Hindi']]) {
+			const door = words < 1000 ? 'childrens' : 'all';
+			const price = tiPrice(P, { door, words, langCount: langs.split(',').length, reletterPages: 0 });
+			const f = TI({ door, words: String(words), languages: langs, quote: JSON.stringify({ total: price }) });
+			const fd = await mp(DEV, f).formData();
+			const ss = tiSelfServe(valOf(fd), fd);
+			assert.ok(ss.payload, `${words}: self-serve`);
+			assert.equal(ss.payload.total_usd, price, `${words}: fee = word-count price`);
+			assert.equal(ss.payload.words, words, 'the quoted word count travels to the agreement');
+			const bad = await mp(DEV, { ...f, quote: JSON.stringify({ total: price + 1 }) }).formData();
+			assert.ok(tiSelfServe(valOf(bad), bad).person, 'a total that is not the word-count price goes to a person');
+		}
+	});
+
+	test('ORDER publishing service: eBook fee = the approved word-count price; an unapproved price or a book from elsewhere = a person', async () => {
+		const { psSelfServe, psPrice } = await import('../functions/api/author-survey.js');
+		const P = readJson('../src/data/publishing-service-pricing.json');
+		const fd = await mp(DEV, AO({ addons: 'Accessible eBook', words: '40000' })).formData();
+		const dev = psSelfServe(valOf(fd), fd, { prod: false });
+		assert.equal(dev.payload.kind, 'publishing_service');
+		assert.equal(dev.payload.service, 'ebook');
+		assert.equal(dev.payload.words, 40000);
+		assert.equal(dev.payload.total_usd * 100, psPrice(P, 'ebook', 40000, { draft: true }));
+		assert.equal(psPrice(P, 'ebook', 40000, { draft: true }), 19900, '25,001-50,000 words band ');
+		assert.equal(psPrice(P, 'ebook', 120000, { draft: true }), 24900 + 5000, 'over the top band adds per 25,000');
+		assert.match(psSelfServe(valOf(fd), fd, { prod: true, P: { ...P, agreements: psAgreementsOff() } }).person, /book from elsewhere/, 'the add-on agreement needs an earlier agreement with us');
+		assert.equal(dev.payload.price_approved, false, 'a DRAFT price is never sent as approved');
+		// production with a price but approved:false (file or door) = a person; the e-sign host refuses it too
+		const priced = structuredClone(P);
+		priced.agreements.ebook.new_author = true;
+		priced.approved = false;
+		priced.doors.ebook.approved = false;
+		assert.equal(psSelfServe(valOf(fd), fd, { prod: true, P: priced }).person, 'price not approved');
+		priced.approved = true;
+		assert.equal(psSelfServe(valOf(fd), fd, { prod: true, P: priced }).person, 'price not approved', 'door still unapproved');
+		priced.doors.ebook.approved = true;
+		const ok = psSelfServe(valOf(fd), fd, { prod: true, P: priced });
+		assert.equal(ok.payload.price_approved, true, 'approved file + door: approved price travels to the agreement');
+		assert.equal(ok.payload.total_usd, 199);
+		const ab = await mp(DEV, AO({ addons: 'Audiobook', words: '40000' })).formData();
+		assert.ok(psSelfServe(valOf(ab), ab, { prod: false }).person, 'an audiobook without a named voice');
+	});
+
+	test('ORDER: the order step refuses files for BOTH kinds (upload comes after payment); no network', async () => {
+		const { onRequestPost } = await import('../functions/api/author-survey.js');
+		const calls = await offline(async () => {
+			const t = await onRequestPost({ request: mp(DEV, TI(), [pdf()]), env: ENV });
+			assert.equal(t.status, 400);
+			assert.match((await t.json()).error, /after you sign and pay/);
+			const a = await onRequestPost({ request: mp(DEV, AO(), [pdf()], '/api/author-survey?offer=author'), env: ENV });
+			assert.equal(a.status, 400);
+			assert.match((await a.json()).error, /after you sign/);
+			const l = await onRequestPost({ request: mp(DEV, TI({ files_link: 'https://drive.example/x' })), env: ENV });
+			assert.equal(l.status, 400, 'a link counts as an upload too');
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER translation (dry run): no file, word-count price -> sign-then-pay hand-off; no word count = 400', async () => {
+		const { onRequestPost, tiPrice } = await import('../functions/api/author-survey.js');
+		const price = tiPrice(readJson('../src/data/translation-pricing.json'), { door: 'all', words: 45000, langCount: 1, reletterPages: 0 });
+		const calls = await offline(async () => {
+			const r = await onRequestPost({ request: mp(DEV, TI({ quote: JSON.stringify({ total: price }) })), env: ENV });
+			assert.equal(r.status, 200);
+			const j = await r.json();
+			assert.equal(j.dryRun, true);
+			assert.equal(j.selfServe.quote.total_usd, price);
+			assert.equal(j.selfServe.quote.words, 45000);
+			assert.equal((await onRequestPost({ request: mp(DEV, TI({ words: '' })), env: ENV })).status, 400);
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER author offer: esign_consent missing = 400 (server-side); consent present passes; no network', async () => {
+		const { onRequestPost, aoMissing } = await import('../functions/api/author-survey.js');
+		const path = '/api/author-survey?offer=author';
+		const calls = await offline(async () => {
+			const { esign_consent: _c, ...noConsent } = AO();
+			const miss = await onRequestPost({ request: mp(DEV, noConsent, [], path), env: ENV });
+			assert.equal(miss.status, 400);
+			assert.match((await miss.json()).error, /sign electronically/);
+			assert.equal((await onRequestPost({ request: mp(DEV, AO({ esign_consent: 'no' }), [], path), env: ENV })).status, 400);
+			assert.equal((await onRequestPost({ request: mp(PROD, noConsent, [], path), env: ENV })).status, 400, 'production too, before anything is sent');
+			const ok = await onRequestPost({ request: mp(DEV, AO(), [], path), env: ENV });
+			assert.equal(ok.status, 200);
+			assert.equal((await ok.json()).dryRun, true);
+		});
+		assert.equal(calls, 0);
+		assert.equal(aoMissing((k) => AO()[k] || '', []), '');
+		assert.match(aoMissing((k) => AO({ esign_consent: '' })[k] || '', []), /sign electronically/);
+	});
+
+	const coReq = (host, fields) =>
+		new Request(`https://${host}/store-checkout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
+	for (const [kind, claim, page, words] of [
+		['translation_edition', TE, '/translate-your-book/', '45000'],
+		['publishing_service', PS, '/additional-formats/', '40000'],
+	]) {
+		test(`ORDER ${kind}: no e-sign = no payment; signed = Checkout returns to ${page} upload with a valid ticket; Stripe 0 calls`, async () => {
+			const { onRequestPost } = await import('../functions/store-checkout.ts');
+			const { verifyUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const calls = await offline(async () => {
+				assert.equal((await onRequestPost({ request: coReq(DEV, { kind, return_url: RET }), env: ENV })).status, 403, 'the pay token exists only after signing');
+				const r = await onRequestPost({ request: coReq(DEV, { kind, pay_token: tp(claim()), return_url: RET }), env: ENV });
+				assert.equal(r.status, 200);
+				const j = await r.json();
+				assert.equal(j.dryRun, true);
+				assert.equal(j.wouldCharge.amountCents, claim().a, 'charge = the fee in the signed agreement');
+				const su = j.form.success_url;
+				assert.ok(su.startsWith(`https://${DEV}${page}?paid=1&session={CHECKOUT_SESSION_ID}&ut=tu1.`), su);
+				assert.equal(j.form.cancel_url, `${RET}?pay=cancelled`);
+				const t = await verifyUploadTicket(SECRET, new URL(su.replace('{CHECKOUT_SESSION_ID}', 'x')).searchParams.get('ut'));
+				assert.equal(t.e, E);
+				assert.equal(t.k, kind);
+				assert.equal(j.form['metadata[quoted_words]'], words);
+			});
+			assert.equal(calls, 0, 'Stripe never called');
+		});
+	}
+
+	const session = (kind, o = {}) => ({
+		id: 'cs_live_abcdefghijklmnop',
+		payment_status: 'paid',
+		amount_total: 150000,
+		customer_details: { email: 'ann@example.com' },
+		...o.top,
+		metadata: { kind, envelope: E, notified_at: '2026-12-24T07:00:00Z', quoted_words: '45000', ...(o.metadata || {}) },
+	});
+	for (const kind of ['translation_edition', 'publishing_service']) {
+		test(`ORDER ${kind}: upload gate opens ONLY for a paid, webhook-stamped session of the same envelope + kind`, async () => {
+			const { uploadGate, mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const ticket = await mintUploadTicket(SECRET, { e: E, k: kind });
+			const gate = (s, o = {}) => uploadGate({ secret: SECRET, ticket, sessionId: 'cs_live_abcdefghijklmnop', getSession: async () => s, ...o });
+			const calls = await offline(async () => {
+				assert.equal((await gate(session(kind, { top: { payment_status: 'unpaid' } }))).error, 'not_paid');
+				assert.equal((await gate(null)).error, 'not_paid', 'no session found');
+				assert.equal((await gate(session(kind, { metadata: { notified_at: '' } }))).error, 'payment_confirming', 'paid, webhook not yet confirmed');
+				assert.equal((await gate(session(kind, { metadata: { envelope: '99999999-2222-3333-4444-555555555555' } }))).error, 'not_paid', "another author's paid session");
+				const other = kind === 'translation_edition' ? 'publishing_service' : 'translation_edition';
+				assert.equal((await gate(session(kind, { metadata: { kind: other } }))).error, 'not_paid', 'other kind');
+				assert.equal((await gate(session(kind), { sessionId: '' })).error, 'not_paid', 'no session id');
+				assert.equal((await gate(session(kind), { ticket: 'tu1.forged.forged' })).status, 403);
+				const ok = await gate(session(kind));
+				assert.equal(ok.ok, true);
+				assert.equal(ok.kind, kind);
+				assert.equal(ok.quotedWords, 45000);
+			});
+			assert.equal(calls, 0);
+		});
+	}
+
+	test('ORDER upload endpoint on PRODUCTION: refused before paid (nothing sent); no Stripe key = refused; Stripe 0 calls', async () => {
+		const { uploadIntake, onRequestPost } = await import('../functions/api/author-survey.js');
+		const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const ut = await mintUploadTicket(SECRET, { e: E, k: 'translation_edition' });
+		const sid = 'cs_live_abcdefghijklmnop';
+		let sent = 0;
+		const calls = await offline(async () => {
+			const r = await uploadIntake(mp(PROD, { ut, session: sid }, [pdf()], '/api/author-survey?upload=files'), ENV, {
+				getSession: async () => session('translation_edition', { top: { payment_status: 'unpaid' } }),
+				sendTeam: async () => ++sent,
+			});
+			assert.equal(r.status, 402);
+			assert.equal(sent, 0, 'no file reaches the team before payment');
+			const r2 = await onRequestPost({ request: mp(PROD, { ut, session: sid }, [pdf()], '/api/author-survey?upload=files'), env: { TRANSLATION_PAY_SECRET: SECRET } });
+			assert.equal(r2.status, 402);
+			const st = await onRequestPost({
+				request: new Request(`https://${PROD}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut, session: sid }) }),
+				env: { TRANSLATION_PAY_SECRET: SECRET },
+			});
+			assert.equal(st.status, 402, 'status refuses (4xx) before payment');
+			assert.deepEqual(await st.json(), { ok: true, open: false, reason: 'not_paid' });
+		});
+		assert.equal(calls, 0);
+	});
+
+	for (const kind of ['translation_edition', 'publishing_service']) {
+		test(`ORDER ${kind}: paid upload with a different word count = NEW QUOTE notice, charged:false, session only READ`, async () => {
+			const { uploadIntake } = await import('../functions/api/author-survey.js');
+			const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+			const ut = await mintUploadTicket(SECRET, { e: E, k: kind });
+			const notices = [];
+			const reads = [];
+			const calls = await offline(async () => {
+				const up = (words) =>
+					uploadIntake(
+						mp(PROD, { ut, session: 'cs_live_abcdefghijklmnop', book_title: 'Book', auto_check: JSON.stringify({ kind: 'pdf', words }) }, [pdf()], '/api/author-survey?upload=files'),
+						ENV,
+						{
+							getSession: async (sid) => {
+								reads.push(sid);
+								return session(kind, { metadata: { service: kind === 'publishing_service' ? 'ebook' : '' } });
+							},
+							sendTeam: async (n) => notices.push(n),
+						},
+					);
+				const big = await up(61000);
+				assert.equal(big.status, 200);
+				assert.deepEqual(await big.json(), { ok: true, requote: true, charged: false });
+				assert.match(notices[0].subject, /NEW QUOTE NEEDED/);
+				assert.match(notices[0].body, /61,000 words vs quoted 45,000 words \(more\): a different price band/);
+				assert.match(notices[0].body, /Nothing more was charged automatically/);
+				const same = await up(45300);
+				assert.deepEqual(await same.json(), { ok: true, requote: false, charged: false });
+				assert.match(notices[1].subject, /FILES RECEIVED/);
+			});
+			assert.equal(calls, 0, 'no Stripe call, no charge: the only paid-state access is the injected READ');
+			assert.equal(reads.length, 2);
+		});
+	}
+
+	test('ORDER requoteCheck (deploy 06:41Z): same price band = no re-quote; a different band (or uncountable) = the team re-quotes', async () => {
+		const { requoteCheck, priceBand } = await import('../functions/_lib/signed-order.js');
+		const TD = readJson('../src/data/translation-pricing.json').doors.all;
+		const PD = readJson('../src/data/publishing-service-pricing.json').doors.ebook;
+		// translation bands: <=1k, <=10k, <=25k, <=50k, then every 10,000 over 50k is its own price step
+		assert.equal(requoteCheck(45000, 30000, TD).requote, false, '25,001-50,000: same band, even 33% fewer');
+		assert.equal(requoteCheck(45000, 50000, TD).requote, false, 'band edge is inclusive');
+		assert.equal(requoteCheck(45000, 50001, TD).requote, true, 'one word over the band = new quote');
+		assert.equal(requoteCheck(45000, 24000, TD).requote, true, 'a lower band = new quote too');
+		assert.equal(requoteCheck(55000, 59000, TD).requote, false, 'same over-50k step (+$300)');
+		assert.equal(requoteCheck(55000, 61000, TD).requote, true, 'next over-50k step');
+		assert.equal(priceBand(TD, 61000), 5);
+		// publishing-service eBook: <=25k, <=50k, <=100k, then per 25,000
+		assert.equal(requoteCheck(40000, 26000, PD).requote, false);
+		assert.equal(requoteCheck(40000, 61000, PD).requote, true);
+		assert.equal(requoteCheck(45000, 0, TD).requote, true, 'uncountable file');
+		assert.equal(requoteCheck(null, 45000, TD).requote, true, 'no quoted count');
+		assert.equal(requoteCheck(45000, 45000, null).requote, true, 'no pricing table = a person checks');
+	});
+
+	test('ORDER distribution-only (deploy 06:41Z): SIGNED agreement opens the upload with no payment; unsigned = refused; Stripe 0 calls', async () => {
+		const { uploadGate, mintUploadTicket, signedUploadUrl, verifyUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const { uploadIntake, onRequestPost } = await import('../functions/api/author-survey.js');
+		const now = Math.floor(Date.now() / 1000);
+		const signed = await mintUploadTicket(SECRET, { e: E, k: 'distribution', sg: now - 60 });
+		const unsigned = await mintUploadTicket(SECRET, { e: E, k: 'distribution' });
+		assert.equal(signedUploadUrl('https://spiritmediapublishing.com', signed), `https://spiritmediapublishing.com/take-your-book-to-the-nations/?signed=1&ut=${signed}#checkout`);
+		assert.equal((await verifyUploadTicket(SECRET, signed)).sg, now - 60);
+		const notices = [];
+		let reads = 0;
+		const calls = await offline(async () => {
+			const getSession = async () => {
+				reads++;
+				return null;
+			};
+			const ok = await uploadGate({ secret: SECRET, ticket: signed, getSession });
+			assert.equal(ok.ok, true, 'signed, no payment needed');
+			assert.equal(ok.kind, 'distribution');
+			const no = await uploadGate({ secret: SECRET, ticket: unsigned, getSession });
+			assert.deepEqual([no.ok, no.status, no.error], [false, 403, 'not_signed']);
+			const future = await mintUploadTicket(SECRET, { e: E, k: 'distribution', sg: now + 86400 });
+			assert.equal((await uploadGate({ secret: SECRET, ticket: future })).error, 'not_signed', 'a signed-at in the future is not signed');
+			// a PAID kind can never skip payment by carrying sg
+			const paidKind = await mintUploadTicket(SECRET, { e: E, k: 'translation_edition', sg: now - 60 });
+			assert.equal((await uploadGate({ secret: SECRET, ticket: paidKind, getSession })).error, 'not_paid');
+			// the production upload endpoint: signed = FILES RECEIVED (no quote, no charge); unsigned = 403, nothing sent
+			const up = (ut) =>
+				uploadIntake(mp(PROD, { ut, book_title: 'Book', auto_check: JSON.stringify({ kind: 'pdf', words: 90000 }) }, [pdf()], '/api/author-survey?upload=files'), ENV, {
+					getSession,
+					sendTeam: async (n) => notices.push(n),
+				});
+			const r = await up(signed);
+			assert.deepEqual(await r.json(), { ok: true, requote: false, charged: false });
+			assert.match(notices[0].subject, /^Distribution agreement FILES RECEIVED/);
+			assert.match(notices[0].body, /signed \(no fee\)/);
+			const r2 = await up(unsigned);
+			assert.equal(r2.status, 403);
+			assert.equal(notices.length, 1, 'nothing reaches the team before signing');
+			// preview status: signed shows the panel (dry run), unsigned does not; nothing sent either way
+			const st = async (ut) =>
+				(await onRequestPost({ request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut }) }), env: ENV })).json();
+			assert.equal((await st(signed)).open, true);
+			assert.equal((await st(unsigned)).open, false);
+		});
+		assert.equal(calls, 0, 'no Stripe call');
+		assert.equal(reads, 0, 'distribution never even reads a session');
+	});
+
+	test('ORDER preview (dry run) upload + status: no Stripe call, nothing sent, upload stays closed', async () => {
+		const { onRequestPost } = await import('../functions/api/author-survey.js');
+		const { mintUploadTicket } = await import('../functions/_lib/signed-order.js');
+		const ut = await mintUploadTicket(SECRET, { e: E, k: 'publishing_service' });
+		const calls = await offline(async () => {
+			const st = await onRequestPost({
+				request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut, session: 'cs_test_x' }) }),
+				env: ENV,
+			});
+			const j = await st.json();
+			assert.equal(j.dryRun, true);
+			assert.equal(j.open, false);
+			assert.equal(j.ticket, 'valid');
+			const up = await onRequestPost({ request: mp(DEV, { ut, session: 'cs_test_x' }, [pdf()], '/api/author-survey?upload=files'), env: ENV });
+			assert.equal((await up.json()).dryRun, true);
+			// no ticket / forged ticket = refused (403) on the preview too
+			const bad = await onRequestPost({
+				request: new Request(`https://${DEV}/api/author-survey?upload=status`, { method: 'POST', body: JSON.stringify({ ut: 'tu1.forged.forged', session: '' }) }),
+				env: ENV,
+			});
+			assert.equal(bad.status, 403);
+			assert.equal((await bad.json()).open, false);
+			const badUp = await onRequestPost({ request: mp(DEV, { ut: '' }, [pdf()], '/api/author-survey?upload=files'), env: ENV });
+			assert.equal(badUp.status, 403);
+		});
+		assert.equal(calls, 0);
+	});
+
+	test('ORDER webhook team notice carries the quoted word count and says the upload is now open', async () => {
+		const { signedServiceStartedNotice } = await import('../functions/store-webhook.ts');
+		for (const kind of ['translation_edition', 'publishing_service']) {
+			const n = signedServiceStartedNotice({ id: 'cs_live_x', payment_status: 'paid', amount_total: 150000, currency: 'usd', metadata: { kind, envelope: E, quoted_words: '45000', service: 'ebook' } });
+			assert.match(n.body, /Quoted word count: 45000/);
+			assert.match(n.body, /uploads them on the SMP page now/);
+			assert.equal(signedServiceStartedNotice({ payment_status: 'unpaid', metadata: { kind } }), null, 'unpaid starts nothing');
+		}
+	});
+}
+
+// ---- SELF-SERVICE PAID ORDERS: one payment per agreement, book status, picture books, and the team notice when the
+// e-sign app makes no agreement. EVERY network call is answered by a stub; any other address throws. Nothing leaves
+// this process: "Stripe" below is an in-memory list.
+{
+	const { createHmac } = await import('node:crypto');
+	const { onRequestPost: checkout } = await import('../functions/store-checkout.ts');
+	const survey = await import('../functions/api/author-survey.js');
+	const { mintUploadTicket, quotedWordsFromTitle, requoteCheck } = await import('../functions/_lib/signed-order.js');
+	const readJson = (rel) => JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 'utf8'));
+	const PRICING = { ...readJson('../src/data/publishing-service-pricing.json'), agreements: psAgreementsOff() };
+	const TI_PRICING = readJson('../src/data/translation-pricing.json');
+	const SECRET = 'translation-pay-test-secret-0123456789abcdef';
+	const E = '11111111-2222-3333-4444-555555555555';
+	const OTHER = '99999999-2222-3333-4444-555555555555';
+	const PROD = 'spiritmediapublishing.com';
+	const answer = (o, status = 200) => new Response(JSON.stringify(o), { status });
+
+	/** Run fn with fetch replaced by reply(url, init); an address it does not answer throws. */
+	const stubbed = async (reply, fn) => {
+		const real = globalThis.fetch;
+		const calls = [];
+		globalThis.fetch = async (url, init = {}) => {
+			calls.push({ url: String(url), method: init.method || 'GET', init });
+			const r = await reply(String(url), init);
+			if (!r) throw new Error(`unexpected address in a test: ${url}`);
+			return r;
+		};
+		try {
+			return { out: await fn(), calls };
+		} finally {
+			globalThis.fetch = real;
+		}
+	};
+
+	// one payment per agreement
+	const SESSIONS = 'https://api.stripe.com/v1/checkout/sessions';
+	const SEARCH = 'https://api.stripe.com/v1/payment_intents/search';
+	/** The in-memory stand-in. o.list / o.search / o.create / o.expire = a status to fail with; o.onCreate = a side effect. */
+	const standIn = (sessions = [], payments = [], o = {}) => {
+		const made = [];
+		const closed = [];
+		const reply = (url, init) => {
+			if (init.method === 'POST' && url === SESSIONS) {
+				if (o.create) return answer({ error: 'x' }, o.create);
+				const f = new URLSearchParams(init.body);
+				const s = {
+					id: `cs_live_new${made.length}`,
+					status: 'open',
+					payment_status: 'unpaid',
+					created: 2000 + made.length,
+					url: `https://pay.test/new${made.length}`,
+					amount_total: Number(f.get('line_items[0][price_data][unit_amount]')),
+					metadata: { envelope: f.get('metadata[envelope]') },
+				};
+				made.push(s);
+				sessions.unshift(s);
+				o.onCreate?.(sessions);
+				return answer(s);
+			}
+			const x = /\/sessions\/([^/]+)\/expire$/.exec(url);
+			if (init.method === 'POST' && x) {
+				if (o.expire) return answer({ error: 'x' }, o.expire);
+				closed.push(x[1]);
+				sessions.find((s) => s.id === x[1]).status = 'expired';
+				return answer({});
+			}
+			if (init.method === 'POST') return null;
+			if (url.startsWith(`${SESSIONS}?`)) {
+				if (o.list && (!o.listAfterCreate || made.length)) return answer({ error: 'x' }, o.list);
+				const after = new URL(url).searchParams.get('starting_after');
+				const from = after ? sessions.findIndex((s) => s.id === after) + 1 : 0;
+				const size = o.pageSize || 100;
+				return answer({ data: sessions.slice(from, from + size), has_more: sessions.length > from + size });
+			}
+			if (url.startsWith(`${SEARCH}?`)) {
+				if (o.search) return answer({ error: 'x' }, o.search);
+				const q = new URL(url).searchParams.get('query');
+				return answer({ data: payments.filter((p) => q === `metadata['envelope']:'${p.envelope}'`) });
+			}
+			return null;
+		};
+		return { reply, made, closed };
+	};
+	const session = (id, o = {}) => ({
+		id: `cs_live_${id}`,
+		status: 'open',
+		payment_status: 'unpaid',
+		created: 1000,
+		url: `https://pay.test/${id}`,
+		amount_total: 19900,
+		metadata: { envelope: E },
+		...o,
+	});
+	const payToken = (o = {}) => {
+		const claim = { e: E, a: 19900, t: 'eBook Edition Agreement: Book, 40,000 words, US$199', x: Math.floor(Date.now() / 1000) + 3600, s: 'ebook', ...o };
+		const body = Buffer.from(JSON.stringify(claim)).toString('base64url');
+		return `tp1.${body}.${createHmac('sha256', SECRET).update(`tp1|${body}`).digest('base64url')}`;
+	};
+	const press = (s, claim) =>
+		stubbed(s.reply, () =>
+			checkout({
+				request: new Request(`https://${PROD}/store-checkout`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/x-www-form-urlencoded' },
+					body: new URLSearchParams({ kind: 'publishing_service', pay_token: payToken(claim), return_url: 'https://sign.spiritmediapublishing.com/sign/es1.abc' }).toString(),
+				}),
+				env: { TRANSLATION_PAY_SECRET: SECRET, STRIPE_STORE_SECRET_KEY: 'sk_live_stub' },
+			}),
+		);
+	const click = async (s, claim) => (await press(s, claim)).out;
+
+	test('SELF-SERVE first click: one payment page; a repeat click or an old tab gets that same page', async () => {
+		const s = standIn([session('someone', { metadata: { envelope: OTHER } })]);
+		for (const n of [1, 2]) {
+			const r = await click(s);
+			assert.equal(r.status, 303, `click ${n}`);
+			assert.equal(r.headers.get('location'), 'https://pay.test/new0', `click ${n}`);
+		}
+		assert.equal(s.made.length, 1, 'no second page was made');
+		assert.deepEqual(s.closed, []);
+	});
+
+	test('SELF-SERVE already paid = 409, no page opens, and a page still open is closed', async () => {
+		const cases = {
+			'paid session': standIn([session('p', { status: 'complete', payment_status: 'paid' }), session('o')]),
+			'old payment, found only by the search': standIn([session('o')], [{ envelope: E, status: 'succeeded' }]),
+			'payment still processing': standIn([session('o')], [{ envelope: E, status: 'processing' }]),
+		};
+		for (const [name, s] of Object.entries(cases)) {
+			const r = await click(s);
+			assert.equal(r.status, 409, name);
+			assert.match(await r.text(), /already paid/, name);
+			assert.equal(s.made.length, 0, name);
+			assert.deepEqual(s.closed, ['cs_live_o'], name);
+		}
+	});
+
+	test('SELF-SERVE not paid: a failed payment, or another agreement being paid, does not block this one', async () => {
+		const s = standIn(
+			[session('x', { status: 'complete', payment_status: 'paid', metadata: { envelope: OTHER } })],
+			[{ envelope: E, status: 'requires_payment_method' }, { envelope: OTHER, status: 'succeeded' }],
+		);
+		assert.equal((await click(s)).status, 303);
+		assert.equal(s.made.length, 1);
+	});
+
+	test('SELF-SERVE a paid session on the second page of the list is still found', async () => {
+		const fill = [1, 2, 3].map((i) => session(`f${i}`, { metadata: {} }));
+		const s = standIn([...fill, session('p', { status: 'complete', payment_status: 'paid' })], [], { pageSize: 2 });
+		assert.equal((await click(s)).status, 409);
+	});
+
+	test('SELF-SERVE Stripe unreadable = 502 and no payment page', async () => {
+		for (const o of [{ list: 500 }, { list: 403 }, { search: 403 }, { search: 500 }]) {
+			const s = standIn([], [], o);
+			const r = await click(s);
+			assert.equal(r.status, 502, JSON.stringify(o));
+			assert.equal(r.headers.get('location'), null);
+			assert.equal(s.made.length, 0, JSON.stringify(o));
+		}
+		const after = await click(standIn([], [], { list: 500, listAfterCreate: true }));
+		assert.equal(after.status, 502, 'unreadable after the page was made: the page is not shown');
+		assert.equal(after.headers.get('location'), null);
+		assert.equal((await click(standIn([], [], { create: 400 }))).status, 502, 'page refused by Stripe');
+	});
+
+	test('SELF-SERVE an open page for another amount is closed first; if it cannot be closed, no page opens', async () => {
+		const s = standIn([session('old', { amount_total: 14900 })]);
+		assert.equal((await click(s)).headers.get('location'), 'https://pay.test/new0');
+		assert.deepEqual(s.closed, ['cs_live_old']);
+		const stuck = standIn([session('old', { amount_total: 14900 })], [], { expire: 400 });
+		assert.equal((await click(stuck)).status, 502);
+		assert.equal(stuck.made.length, 0);
+	});
+
+	test('SELF-SERVE two clicks at the same moment: the older page is kept, the later one is closed', async () => {
+		const s = standIn([], [], { onCreate: (all) => all.push(session('rival', { created: 1999 })) });
+		assert.equal((await click(s)).headers.get('location'), 'https://pay.test/rival');
+		assert.deepEqual(s.closed, ['cs_live_new0']);
+		const late = standIn([], [], { onCreate: (all) => all.splice(0, 1, session('rival', { created: 1999 })) });
+		assert.equal((await click(late)).headers.get('location'), 'https://pay.test/rival', 'the new page is missing from the list: only the older one is given out');
+		const paid = standIn([], [], { onCreate: (all) => all.push(session('rival', { status: 'complete', payment_status: 'paid' })) });
+		assert.equal((await click(paid)).status, 409, 'paid while the page was being made');
+		assert.deepEqual(paid.closed, ['cs_live_new0']);
+	});
+
+	test('SELF-SERVE "eBook Edition Agreement: " title: accepted at checkout, its words read; a picture title has none', async () => {
+		for (const [t, s, words] of [
+			['eBook Edition Agreement: Book, 40,000 words, US$199', 'ebook', '40000'],
+			['eBook Edition Add-On Agreement: Book, 40,000 words, US$199', 'ebook', '40000'],
+			['eBook Edition Agreement: Book, picture book, US$199', 'ebook-picture', null],
+		]) {
+			const { out, calls } = await press(standIn(), { t, s });
+			assert.equal(out.status, 303, t);
+			const form = new URLSearchParams(calls.find((c) => c.method === 'POST').init.body);
+			assert.equal(form.get('line_items[0][price_data][product_data][name]'), t);
+			assert.equal(form.get('metadata[service]'), s);
+			assert.equal(form.get('metadata[quoted_words]'), words);
+			assert.equal(quotedWordsFromTitle(t), words && Number(words));
+		}
+	});
+
+	// book status, picture books
+	const ORDER = {
+		from_page: 'additional-formats', addons: 'Accessible eBook', name: 'A Writer', email: 'writer@example.com', book_title: 'Book',
+		book_status: 'smp', book_type: 'text', has_ebook: 'no', words: '40000', r1: 'yes', r2: 'yes', r3: 'yes', r4: 'yes', esign_consent: 'yes',
+	};
+	const formOf = (o) => {
+		const fd = new FormData();
+		for (const [k, v] of Object.entries(o)) for (const x of [].concat(v)) fd.append(k, x);
+		return fd;
+	};
+	const OPEN = structuredClone(PRICING);
+	OPEN.agreements.ebook.new_author = true; // as if the stand-alone agreement were live
+	const handOff = (o, P = OPEN) => {
+		const fd = formOf({ ...ORDER, ...o });
+		return survey.psSelfServe((k) => String(fd.get(k) || '').trim(), fd, { prod: true, P });
+	};
+
+	test('SELF-SERVE book_status: every form value reaches the e-sign app in its own words; self = self_published', () => {
+		for (const [form, sent] of [['smp', 'smp'], ['self', 'self_published'], ['in_print', 'in_print'], ['out_of_print', 'out_of_print']])
+			assert.equal(handOff({ book_status: form }).payload?.book_status, sent, form);
+	});
+
+	test('SELF-SERVE book_status failure paths: not finished, missing, unknown or inherited names go to a person', () => {
+		assert.match(handOff({ book_status: 'not_published' }).person, /not finished/);
+		for (const bad of ['', 'self_published', 'constructor', 'toString']) assert.equal(handOff({ book_status: bad }).person, 'no book status', bad);
+		assert.match(handOff({ book_status: 'self' }, PRICING).person, /book from elsewhere/, 'while the stand-alone agreement is off');
+	});
+
+	test('SELF-SERVE picture book: no word count asked or sent; a text book still needs one', () => {
+		for (const words of ['', '900']) {
+			const p = handOff({ book_type: 'picture', words }).payload;
+			assert.equal(p.service, 'ebook-picture');
+			assert.equal(p.total_usd, 199);
+			assert.equal('words' in p, false, 'words is left out');
+		}
+		for (const words of ['', '0', 'many']) assert.equal(handOff({ words }).person, 'no word count');
+		assert.equal(handOff({}).payload.words, 40000);
+	});
+
+	// the upload after payment
+	const upload = async ({ service, quoted, counted }) => {
+		const ut = await mintUploadTicket(SECRET, { e: E, k: 'publishing_service' });
+		const fd = formOf({ ut, session: 'cs_live_abcdefghijklmnop', book_title: 'Book' });
+		if (counted) fd.append('auto_check', JSON.stringify({ kind: 'pdf', words: counted }));
+		fd.append('files', new File([new Uint8Array(2000)], 'book.pdf', { type: 'application/pdf' }));
+		const notices = [];
+		const metadata = { kind: 'publishing_service', envelope: E, service, notified_at: '2026-12-31T00:00:00Z', ...(quoted ? { quoted_words: String(quoted) } : {}) };
+		const { out } = await stubbed(() => null, () =>
+			survey.uploadIntake(new Request(`https://${PROD}/api/author-survey?upload=files`, { method: 'POST', body: fd }), { TRANSLATION_PAY_SECRET: SECRET }, {
+				getSession: async () => ({ payment_status: 'paid', amount_total: 19900, metadata }),
+				sendTeam: async (n) => notices.push(n),
+			}),
+		);
+		assert.equal(out.status, 200);
+		return { body: await out.json(), notice: notices[0] };
+	};
+
+	test('SELF-SERVE picture book upload: no new quote, counted or not; the notice says why', async () => {
+		for (const counted of [0, 900, 60000]) {
+			const r = await upload({ service: 'ebook-picture', counted });
+			assert.deepEqual(r.body, { ok: true, requote: false, charged: false });
+			assert.match(r.notice.subject, /FILES RECEIVED/);
+			assert.match(r.notice.body, /picture book has one price/);
+			assert.doesNotMatch(r.notice.body, /NEW QUOTE/);
+		}
+	});
+
+	test('SELF-SERVE a normal eBook keeps the re-quote rule: another price band or no count = new quote', async () => {
+		for (const [quoted, counted, requote] of [[40000, 26000, false], [40000, 50001, true], [40000, 25000, true], [40000, 0, true], [0, 40000, true]]) {
+			const r = await upload({ service: 'ebook', quoted, counted });
+			assert.equal(r.body.requote, requote, `${quoted} -> ${counted}`);
+			assert.match(r.notice.subject, requote ? /NEW QUOTE NEEDED/ : /FILES RECEIVED/);
+		}
+		assert.equal(requoteCheck(null, 0, undefined).requote, true, 'an unknown service is not a flat price');
+	});
+
+	// audiobook orders (Kevin L6000), alone or with the eBook in one agreement and one payment
+	const AUDIO = { addons: 'Audiobook', audio_door: 'audiobook-ai-voice', has_ebook: '' };
+	const LIVE = structuredClone(OPEN); // as if the audiobook agreements were live
+	for (const a of ['audiobook', 'ebook-audiobook', 'audiobook-human', 'ebook-audiobook-human']) LIVE.agreements[a] = { smp: true, new_author: true };
+	/** The form's fields -> psSelfServe; addons may be a list. */
+	const audioHand = (o, { prod = true, P = LIVE } = {}) => {
+		const { addons, ...rest } = { ...ORDER, ...AUDIO, ...o };
+		const fd = formOf(rest);
+		for (const a of [].concat(addons)) fd.append('addons', a);
+		return survey.psSelfServe((k) => String(fd.get(k) || '').trim(), fd, { prod, P });
+	};
+	const BOTH = ['Accessible eBook', 'Audiobook'];
+	// written by hand from the signing side's RESULT, not computed: words, audiobook, both
+	const AUDIO_PRICES = [[1, 199, 348], [13000, 199, 348], [14000, 210, 359], [50000, 750, 949], [50001, 755, 1004], [100000, 1000, 1249], [120000, 1100, 1399]];
+
+	test('AUDIOBOOK hand-off: service, words and total exactly as the e-sign app expects them; both = one order, the sum', () => {
+		for (const [words, audio, both] of AUDIO_PRICES)
+			for (const [addons, service, usd] of [['Audiobook', 'audiobook-ai-voice', audio], [BOTH, 'ebook-audiobook', both]]) {
+				const p = audioHand({ addons, words: String(words) }).payload;
+				assert.deepEqual([p.kind, p.service, p.words, p.total_usd, p.price_approved, p.book_status], ['publishing_service', service, words, usd, true, 'smp'], `${service} ${words}`);
+			}
+		const pic = audioHand({ addons: BOTH, book_type: 'picture', words: '1200' }).payload;
+		assert.deepEqual([pic.service, pic.words, pic.total_usd], ['ebook-picture-audiobook', 1200, 398]);
+		assert.equal(audioHand({ book_type: 'picture', words: '1200' }).payload.service, 'audiobook-ai-voice');
+	});
+
+	test('AUDIOBOOK orders that go to a person: other voices, no voice, no words, one already on sale, agreement not live', () => {
+		for (const door of ['audiobook-human-narrator', 'audiobook-own-voice', 'audiobook-author-narrated', 'ebook', 'toString', ''])
+			for (const addons of ['Audiobook', BOTH])
+				for (const prod of [true, false])
+					assert.match(audioHand({ addons, audio_door: door }, { prod }).person ?? '', /quoted by a person/, `${door} ${addons}`);
+		for (const book_type of ['text', 'picture'])
+			for (const addons of ['Audiobook', BOTH]) assert.equal(audioHand({ book_type, addons, words: '' }).person, 'no word count');
+		assert.match(audioHand({ has_audiobook: 'yes' }).person, /already has an audiobook/);
+		assert.match(audioHand({ addons: BOTH, has_ebook: 'yes' }).person, /already has an eBook/);
+		assert.ok(audioHand({ has_ebook: 'yes' }).payload, 'an eBook on sale does not stop an audiobook-only order');
+		for (const addons of ['Audiobook', BOTH])
+			for (const book_status of ['smp', 'self']) {
+				assert.match(audioHand({ addons, book_status }, { P: PRICING }).person, /no self-serve agreement with an audiobook yet/, 'production while the switch is off');
+				assert.equal(audioHand({ addons, book_status }, { P: PRICING, prod: false }).payload.price_approved, false, 'preview shows the flow');
+			}
+	});
+
+	const audioClaim = (service, words, usd, o = {}) => ({
+		s: service,
+		a: usd * 100,
+		t: `${service.startsWith('audiobook-') ? 'Audiobook' : 'eBook and Audiobook'} Edition Agreement: Book, ${service.startsWith('ebook-picture-') ? 'picture book, ' : ''}${/-human/.test(service) ? 'human narrator, ' : ''}${words.toLocaleString('en-US')} words, US$${usd.toLocaleString('en-US')}`,
+		...o,
+	});
+	/** Run fn as if the audiobook agreements were live in the pricing file that the checkout reads. */
+	const withLive = (fn) => withAgreements(LIVE.agreements, fn);
+
+	test('AUDIOBOOK checkout: refused on production while no agreement is live, before Stripe is asked', async () => {
+		for (const [service, usd] of [['audiobook-ai-voice', 600], ['ebook-audiobook', 799]]) {
+			const { out, calls } = await withAgreements(PRICING.agreements, () => press(standIn(), audioClaim(service, 40000, usd)));
+			assert.equal(out.status, 403);
+			assert.match(await out.text(), /not open for orders yet/);
+			assert.equal(calls.length, 0);
+		}
+	});
+
+	test('AUDIOBOOK checkout once live: the right price opens one page; a wrong price or no word count is refused before Stripe', async () => {
+		await withLive(async () => {
+			for (const [words, audio, both] of AUDIO_PRICES)
+				for (const [service, usd] of [['audiobook-ai-voice', audio], ['ebook-audiobook', both]]) {
+					const { out, calls } = await press(standIn(), audioClaim(service, words, usd));
+					assert.equal(out.status, 303, `${service} ${words}`);
+					const form = new URLSearchParams(calls.find((c) => c.method === 'POST').init.body);
+					assert.equal(form.get('line_items[0][price_data][unit_amount]'), String(usd * 100));
+					assert.equal(form.get('metadata[service]'), service);
+					assert.equal(form.get('metadata[quoted_words]'), String(words));
+					for (const off of [-1, 1]) {
+						const bad = await press(standIn(), audioClaim(service, words, usd + off));
+						assert.equal(bad.out.status, 409, `${service} ${words} ${off}`);
+						assert.match(await bad.out.text(), /nothing was charged/);
+						assert.equal(bad.calls.length, 0);
+					}
+				}
+			assert.equal((await press(standIn(), audioClaim('ebook-picture-audiobook', 1200, 398))).out.status, 303);
+			for (const c of [
+				audioClaim('audiobook-ai-voice', 40000, 600, { t: 'Audiobook Edition Agreement: Book, US$600' }),
+				audioClaim('ebook-audiobook', 40000, 600), // the audiobook's price for both formats
+				audioClaim('audiobook-ai-voice', 40000, 799),
+			]) {
+				const { out, calls } = await press(standIn(), c);
+				assert.equal(out.status, 409, c.t);
+				assert.equal(calls.length, 0);
+			}
+			const human = await press(standIn(), audioClaim('audiobook-own-voice', 40000, 600));
+			assert.equal(human.out.status, 403);
+			assert.equal(human.calls.length, 0);
+		});
+	});
+
+	// human narrator (Kevin note 249: $750 minimum, 50,000 words = $1,500), written by hand: words, audiobook, both
+	const HUMAN_PRICES = [[1, 750, 899], [25000, 750, 899], [25001, 780, 979], [50000, 1500, 1699], [50001, 1530, 1779], [100000, 3000, 3249]];
+	const HUMAN = { audio_door: 'audiobook-human-voice' };
+
+	test('HUMAN VOICE hand-off: priced like the others once live; a person on production until its own agreement is live', () => {
+		for (const [words, audio, both] of HUMAN_PRICES)
+			for (const [addons, service, usd] of [['Audiobook', 'audiobook-human-voice', audio], [BOTH, 'ebook-audiobook-human', both]]) {
+				const o = { ...HUMAN, addons, words: String(words) };
+				const p = audioHand(o).payload;
+				assert.deepEqual([p.service, p.words, p.total_usd, p.price_approved], [service, words, usd, true], `${service} ${words}`);
+				const pre = audioHand(o, { P: PRICING, prod: false }).payload;
+				assert.deepEqual([pre.service, pre.total_usd, pre.price_approved], [service, usd, false], 'preview shows the flow');
+			}
+		const pic = audioHand({ ...HUMAN, addons: BOTH, book_type: 'picture', words: '1200' }).payload;
+		assert.deepEqual([pic.service, pic.total_usd], ['ebook-picture-audiobook-human', 949]);
+		const computerLive = structuredClone(LIVE); // the computer voice's switches never open the human voice
+		for (const a of ['audiobook-human', 'ebook-audiobook-human']) computerLive.agreements[a] = { smp: false, new_author: false };
+		for (const P of [PRICING, computerLive])
+			for (const addons of ['Audiobook', BOTH])
+				for (const book_status of ['smp', 'self'])
+					assert.match(audioHand({ ...HUMAN, addons, book_status }, { P }).person, /no self-serve agreement with an audiobook yet/);
+		assert.equal(audioHand({ ...HUMAN, words: '' }).person, 'no word count');
+		assert.match(audioHand({ ...HUMAN, has_audiobook: 'yes' }).person, /already has an audiobook/);
+	});
+
+	test('HUMAN VOICE checkout: refused on production while its agreement is off; once live only the right price opens a page', async () => {
+		for (const [service, usd] of [['audiobook-human-voice', 1200], ['ebook-audiobook-human', 1399], ['ebook-picture-audiobook-human', 1399]]) {
+			const { out, calls } = await withAgreements(PRICING.agreements, () => press(standIn(), audioClaim(service, 40000, usd)));
+			assert.equal(out.status, 403, service);
+			assert.equal(calls.length, 0);
+		}
+		await withLive(async () => {
+			for (const [words, audio, both] of HUMAN_PRICES)
+				for (const [service, usd] of [['audiobook-human-voice', audio], ['ebook-audiobook-human', both]]) {
+					const { out, calls } = await press(standIn(), audioClaim(service, words, usd));
+					assert.equal(out.status, 303, `${service} ${words}`);
+					const form = new URLSearchParams(calls.find((c) => c.method === 'POST').init.body);
+					assert.equal(form.get('line_items[0][price_data][unit_amount]'), String(usd * 100));
+					assert.equal(form.get('metadata[service]'), service);
+					for (const off of [-1, 1]) {
+						const bad = await press(standIn(), audioClaim(service, words, usd + off));
+						assert.equal(bad.out.status, 409, `${service} ${words} ${off}`);
+						assert.equal(bad.calls.length, 0);
+					}
+				}
+			assert.equal((await press(standIn(), audioClaim('ebook-picture-audiobook-human', 1200, 949))).out.status, 303);
+			for (const c of [
+				audioClaim('audiobook-human-voice', 40000, 600), // the computer voice's price
+				audioClaim('ebook-audiobook-human', 40000, 1200), // the audiobook's price for both formats
+				audioClaim('audiobook-human-voice', 40000, 1200, { t: 'Audiobook Edition Agreement: Book, human narrator, US$1,200' }), // no word count
+			]) {
+				const { out, calls } = await press(standIn(), c);
+				assert.equal(out.status, 409, c.t);
+				assert.equal(calls.length, 0);
+			}
+		});
+	});
+
+	test('AUDIOBOOK the same agreement paid twice: the second click gets the same page, a paid one is refused', async () => {
+		await withLive(async () => {
+			const c = audioClaim('ebook-audiobook', 40000, 799);
+			const s = standIn();
+			for (const n of [1, 2]) assert.equal((await click(s, c)).headers.get('location'), 'https://pay.test/new0', `click ${n}`);
+			assert.equal(s.made.length, 1);
+			const paid = standIn([session('p', { status: 'complete', payment_status: 'paid' })]);
+			assert.equal((await click(paid, c)).status, 409);
+			assert.equal(paid.made.length, 0);
+		});
+	});
+
+	test('AUDIOBOOK upload: a new quote only when the count changes the price', async () => {
+		for (const [service, quoted, counted, requote] of [
+			['audiobook-ai-voice', 40000, 39001, false],
+			['audiobook-ai-voice', 40000, 40001, true],
+			['audiobook-ai-voice', 40000, 39000, true],
+			['audiobook-ai-voice', 1, 13000, false],
+			['audiobook-ai-voice', 120000, 121000, true],
+			['audiobook-ai-voice', 40000, 0, true],
+			['ebook-audiobook', 40000, 39500, false],
+			['ebook-audiobook', 40000, 41000, true],
+			['ebook-audiobook', 13000, 900, false],
+			['ebook-picture-audiobook', 1200, 9000, false],
+			['ebook-picture-audiobook', 1200, 14000, true],
+			['ebook-picture-audiobook', 1200, 0, true],
+			['audiobook-human-voice', 1, 25000, false],
+			['audiobook-human-voice', 25000, 25001, true],
+			['audiobook-human-voice', 50000, 49001, false],
+			['audiobook-human-voice', 50000, 50001, true],
+			['audiobook-human-voice', 40000, 0, true],
+			['ebook-audiobook-human', 40000, 39500, false],
+			['ebook-audiobook-human', 40000, 41000, true],
+			['ebook-picture-audiobook-human', 1200, 9000, false],
+			['ebook-picture-audiobook-human', 1200, 26000, true],
+		]) {
+			const r = await upload({ service, quoted, counted });
+			assert.deepEqual([r.body.requote, r.body.charged], [requote, false], `${service} ${quoted} -> ${counted}`);
+			assert.match(r.notice.subject, requote ? /NEW QUOTE NEEDED/ : /FILES RECEIVED/);
+			assert.match(r.notice.body, new RegExp(`Quoted word count: ${quoted}`));
+		}
+	});
+
+	// the order notice when no agreement was made
+	const ESIGN = 'https://sign.spiritmediapublishing.com/api/esign/selfserve';
+	const KEY = 'selfserve-test-secret-0123456789abcdefgh';
+	/** In-memory stand-in for the private bucket: a put with etagDoesNotMatch '*' writes only when the name is free.
+	 *  o.put / o.get(n) = throw on the n-th call. */
+	const bucket = (o = {}) => {
+		const m = new Map();
+		let puts = 0;
+		let gets = 0;
+		return {
+			m,
+			put: async (k, v, opt) => {
+				if (o.put?.(++puts)) throw new Error('R2 down');
+				if (opt?.onlyIf?.etagDoesNotMatch === '*' && m.has(k)) return null;
+				m.set(k, v);
+				return { key: k };
+			},
+			get: async (k) => {
+				if (o.get?.(++gets)) throw new Error('R2 down');
+				const v = m.get(k);
+				return v === undefined ? null : { json: async () => JSON.parse(v) };
+			},
+			delete: async (k) => {
+				if (o.delete) throw new Error('R2 down');
+				m.delete(k);
+			},
+		};
+	};
+	/** Post one order on the production host; esign(init) answers for the e-sign app. -> page answer + team notice. */
+	const order = async ([path, fields], esign, env = {}, mailStatus = 200, stripe = () => null) => {
+		const { out, calls } = await stubbed(
+			(url, init) => (url === ESIGN ? esign(init) : url.startsWith('https://api.mailgun.net/') ? answer({}, mailStatus) : stripe(url, init)),
+			() =>
+				survey.onRequestPost({
+					request: new Request(`https://${PROD}/api/author-survey${path}`, { method: 'POST', body: formOf(fields) }),
+					env: { MAILGUN_API_KEY: 'stub', NOTIFY_TO: 'team@example.com', ESIGN_SELFSERVE_URL: ESIGN, ESIGN_SELFSERVE_SECRET: KEY, STORE_EBOOK: bucket(), ...env },
+				}),
+		);
+		const mail = calls.filter((c) => c.url.startsWith('https://api.mailgun.net/'));
+		assert.equal(mail.length, 1, 'one notice');
+		const get = (k) => String(mail[0].init.body.get(k));
+		return { status: out.status, page: await out.json(), asked: calls.filter((c) => c.url === ESIGN), subject: get('subject'), text: get('text'), html: get('html') };
+	};
+	const FORMATS = (o = {}) => ['?offer=author', { ...ORDER, ...o }];
+	const TRANSLATION = (o = {}) => ['', {
+		door: 'all', name: 'A Writer', email: 'writer@example.com', book_title: 'Book', languages: 'French', formats: 'eBook', words: '45000',
+		smp_published: 'yes', rights: 'yes', review: 'auto',
+		quote: JSON.stringify({ total: survey.tiPrice(TI_PRICING, { door: 'all', words: 45000, langCount: 1, reletterPages: 0 }) }),
+		...o,
+	}];
+	const signUrl = 'https://sign.spiritmediapublishing.com/sign/es1.x';
+
+	test('SELF-SERVE agreement made: the author gets the link, the notice does not mention a problem', async () => {
+		for (const o of [FORMATS(), TRANSLATION()]) {
+			const r = await order(o, () => answer({ ok: true, envelopeId: E, signUrl }));
+			assert.equal(r.page.signUrl, signUrl);
+			assert.doesNotMatch(r.subject + r.text + r.html, /NOT CREATED/);
+			assert.match(r.html, /the author signs the agreement and pays/);
+			assert.equal(r.asked.length, 1);
+			assert.equal(r.asked[0].init.headers['x-selfserve-key'], KEY);
+		}
+		const r = await order(FORMATS(), () => answer({ ok: true, signUrl }));
+		const q = JSON.parse(r.asked[0].init.body);
+		assert.deepEqual([q.kind, q.service, q.book_status, q.words, q.total_usd, q.price_approved], ['publishing_service', 'ebook', 'smp', 40000, 199, true]);
+	});
+
+	test('SELF-SERVE agreement refused: the order still goes through and the notice says so, with the reason code', async () => {
+		for (const [status, body, code] of [
+			[409, { error: 'price_mismatch' }, 'price_mismatch'],
+			[409, { error: 'agreement_not_ready', why: 'template_not_live' }, 'agreement_not_ready/template_not_live'],
+			[503, { error: 'selfserve_not_enabled' }, 'selfserve_not_enabled'],
+			[400, { error: 'something_new' }, 'something_new'],
+		])
+			for (const o of [FORMATS(), TRANSLATION()]) {
+				const r = await order(o, () => answer({ ok: false, ...body }, status));
+				assert.equal(r.status, 200, code);
+				assert.equal(r.page.ok, true);
+				assert.equal('signUrl' in r.page, false);
+				assert.match(r.subject, / — AGREEMENT NOT CREATED$/, code);
+				for (const part of [r.text, r.html]) {
+					assert.match(part, /NOT CREATED AUTOMATICALLY/, code);
+					assert.ok(part.includes(`reason code: ${code})`), code);
+					assert.match(part, /prepare it and send it/);
+				}
+				assert.doesNotMatch(r.text, /may already hold/, code);
+				assert.doesNotMatch(r.html, /the author signs the agreement and pays/, code);
+			}
+	});
+
+	test('SELF-SERVE agreement outcome unknown: the notice says to look on the signing site first', async () => {
+		const silent = () => {
+			throw new Error('timed out');
+		};
+		for (const [esign, code] of [
+			[silent, 'no_answer'],
+			[() => new Response('<html>', { status: 502 }), 'http_502'],
+			[() => answer({ ok: false, error: 'create_failed' }, 500), 'create_failed'],
+			[() => answer({ ok: true, signUrl: 'https://evil.example/sign/x' }), 'no_signing_link'],
+		]) {
+			const r = await order(FORMATS(), esign);
+			assert.equal(r.status, 200);
+			assert.equal('signUrl' in r.page, false, code);
+			assert.ok(r.text.includes(`reason code: ${code})`), code);
+			assert.match(r.text, /may already hold this agreement/, code);
+		}
+	});
+
+	test('SELF-SERVE settings missing, or an order that needs a person: the notice says it; the e-sign app is not called', async () => {
+		const ask = async (o, env) => {
+			const r = await order(o, () => answer({ ok: true, signUrl }), env);
+			assert.equal(r.asked.length, 0);
+			return r.text;
+		};
+		assert.match(await ask(FORMATS(), { ESIGN_SELFSERVE_SECRET: '' }), /reason code: website_not_set_up/);
+		assert.match(await ask(FORMATS({ r2: 'no' })), /NOT CREATED AUTOMATICALLY: rights review\./);
+		assert.match(await ask(TRANSLATION({ quote: '{"total":1}' })), /NOT CREATED AUTOMATICALLY: quote mismatch/);
+		// these authors were not told that an agreement is on its way
+		assert.doesNotMatch(await ask(TRANSLATION({ review: 'person' })), /NOT CREATED/);
+		assert.doesNotMatch(await ask(FORMATS({ addons: 'Audiobook' })), /NOT CREATED/);
+		// while its switch is off, an order for the computer voice is accepted and a person prepares its agreement
+		assert.match(await withAgreements(PRICING.agreements, () => ask(FORMATS(AUDIO))), /NOT CREATED AUTOMATICALLY: no self-serve agreement with an audiobook yet\./);
+	});
+
+	test('SELF-SERVE the notice itself fails: the author is told to try again and gets no signing link', async () => {
+		const r = await order(FORMATS(), () => answer({ ok: true, signUrl }), {}, 500);
+		assert.equal(r.status, 502);
+		assert.equal('signUrl' in r.page, false);
+	});
+
+	// the same order sent twice = one agreement
+	const E2 = '22222222-2222-3333-4444-555555555555';
+	/** The e-sign app as it is today: a NEW agreement on every call. */
+	const esignApp = () => {
+		const made = [];
+		return { made, reply: () => (made.push(1), answer({ ok: true, envelopeId: made.length === 1 ? E : E2, signUrl: `https://sign.spiritmediapublishing.com/sign/es1.n${made.length}` })) };
+	};
+	const FIRST = 'https://sign.spiritmediapublishing.com/sign/es1.n1';
+	const quoteFor = (words, langCount) => JSON.stringify({ total: survey.tiPrice(TI_PRICING, { door: 'all', words, langCount, reletterPages: 0 }) });
+	/** One bucket + one e-sign app + one Stripe for a run of orders. */
+	const shop = (sessions = [], payments = [], o = {}, box = bucket()) => {
+		const app = esignApp();
+		const s = standIn(sessions, payments, o);
+		return { app, box, s, send: (ord, esign = app.reply) => order(ord, esign, { STORE_EBOOK: box, STRIPE_STORE_SECRET_KEY: 'sk_live_stub' }, 200, s.reply) };
+	};
+
+	test('SENT TWICE unpaid: the second order gets the FIRST link, no second agreement, and the team is told', async () => {
+		for (const [ord, again] of [
+			[FORMATS(), FORMATS({ email: ' Writer@Example.com', book_title: ' book ' })],
+			[TRANSLATION({ languages: 'French, German', quote: quoteFor(45000, 2) }), TRANSLATION({ languages: 'german, French', quote: quoteFor(45000, 2) })],
+		]) {
+			const t = shop();
+			assert.equal((await t.send(ord)).page.signUrl, FIRST);
+			const r = await t.send(again);
+			assert.equal(r.status, 200);
+			assert.equal(r.page.signUrl, FIRST);
+			assert.equal(t.app.made.length, 1);
+			assert.match(r.subject, / — SENT AGAIN, same agreement$/);
+			assert.ok(r.text.includes(E));
+			assert.doesNotMatch(r.text, /NOT CREATED|could not be read/);
+			assert.equal(t.s.made.length, 0, 'no payment page was opened');
+			assert.doesNotMatch([...t.box.m].join(), /writer|book/i, 'no email or title is stored');
+		}
+	});
+
+	test('EBOOK ALREADY SIGNED, then both ordered: the author gets the message and the audiobook-alone offer, no agreement', async () => {
+		const message = 'You already have a signed eBook agreement with us for this book.';
+		const both = FORMATS({ ...HUMAN, addons: BOTH, has_audiobook: 'no' });
+		await withLive(async () => {
+			for (const o of [{}, { delete: true }]) {
+				const box = bucket(o);
+				const t = shop([], [], {}, box);
+				const no = () => answer({ error: 'ebook_already_ordered', message, offer: { service: 'audiobook-human-voice', total_usd: 1200 } }, 409);
+				const r = await t.send(both, no);
+				assert.equal(r.status, 409);
+				assert.deepEqual(r.page, { ok: false, error: message, offer: { service: 'audiobook-human-voice', total_usd: 1200 } });
+				assert.match(r.subject, / — EBOOK ALREADY ORDERED$/);
+				assert.doesNotMatch(r.text + r.html, /NOT CREATED|prepare it and send it/);
+				assert.equal(box.m.size, o.delete ? 1 : 0);
+				// the audiobook alone goes through as its own order
+				const next = await t.send(FORMATS({ ...HUMAN, addons: 'Audiobook', has_ebook: '', has_audiobook: 'no' }));
+				assert.equal(next.page.signUrl, FIRST);
+				assert.equal(JSON.parse(next.asked[0].init.body).service, 'audiobook-human-voice');
+				// the same order for both again: asked again, or left to a person when the record could not be deleted
+				const again = await t.send(both, no);
+				assert.equal(again.status, o.delete ? 200 : 409);
+				assert.equal(again.asked.length, o.delete ? 0 : 1);
+			}
+			// an answer without a usable offer goes to a person, as every other refusal
+			for (const bad of [{}, { message }, { message, offer: { service: 'ebook', total_usd: 199 } }]) {
+				const r = await shop().send(both, () => answer({ error: 'ebook_already_ordered', ...bad }, 409));
+				assert.equal(r.status, 200);
+				assert.match(r.text, /NOT CREATED AUTOMATICALLY: the author already signed an eBook agreement/);
+			}
+		});
+	});
+
+	test('SENT TWICE and the first is PAID: the author is told plainly, nothing is opened', async () => {
+		for (const [sessions, payments] of [
+			[[session('p', { status: 'complete', payment_status: 'paid' })], []],
+			[[], [{ envelope: E, status: 'succeeded' }]],
+		])
+			for (const ord of [FORMATS(), TRANSLATION()]) {
+				const t = shop(sessions, payments);
+				await t.send(ord);
+				const r = await t.send(ord);
+				assert.equal(r.status, 409);
+				assert.equal(r.page.ok, false);
+				assert.match(r.page.error, /already paid for this order/);
+				assert.equal('signUrl' in r.page, false);
+				assert.match(r.subject, / — SENT AGAIN, ALREADY PAID$/);
+				assert.match(r.html, /nothing to prepare/);
+				assert.equal(t.app.made.length, 1);
+				assert.equal(t.s.made.length, 0);
+			}
+	});
+
+	test('A DIFFERENT order goes through as new: other title, email, languages or service', async () => {
+		for (const [a, b] of [
+			[FORMATS(), FORMATS({ book_title: 'Second Book' })],
+			[FORMATS(), FORMATS({ email: 'other@example.com' })],
+			[TRANSLATION(), TRANSLATION({ languages: 'German' })],
+			[TRANSLATION(), TRANSLATION({ languages: 'French, German', quote: quoteFor(45000, 2) })],
+			[FORMATS(), TRANSLATION()],
+		]) {
+			// the first one is paid: that must not touch the new one
+			const t = shop([], [{ envelope: E, status: 'succeeded' }]);
+			await t.send(a);
+			const r = await t.send(b);
+			assert.equal(r.status, 200);
+			assert.match(r.page.signUrl, /es1\.n2$/);
+			assert.doesNotMatch(r.subject, /SENT AGAIN|NOT CREATED/);
+		}
+	});
+
+	test('SENT AGAIN with other words, formats, or as a picture book: no second agreement, a person decides', async () => {
+		for (const paid of [false, true])
+			for (const [a, b] of [
+				[FORMATS(), FORMATS({ words: '60000' })],
+				[FORMATS(), FORMATS({ book_type: 'picture' })],
+				[TRANSLATION(), TRANSLATION({ words: '46000', quote: quoteFor(46000, 1) })],
+				[TRANSLATION(), TRANSLATION({ formats: 'Paperback' })],
+			]) {
+				const t = shop([], paid ? [{ envelope: E, status: 'succeeded' }] : []);
+				await t.send(a);
+				const r = await t.send(b);
+				assert.equal(r.status, 200);
+				assert.equal('signUrl' in r.page, false);
+				assert.equal(t.app.made.length, 1);
+				assert.match(r.subject, / — AGREEMENT NOT CREATED$/);
+				assert.match(r.text, /sent_again_changed/);
+				assert.ok(r.text.includes(E));
+				assert.equal(/ALREADY PAID/.test(r.text), paid);
+			}
+	});
+
+	test('TWO AT THE SAME MOMENT: one agreement, both authors\' tabs get the same link', async () => {
+		const t = shop();
+		const env = { STORE_EBOOK: t.box, ESIGN_SELFSERVE_URL: ESIGN, ESIGN_SELFSERVE_SECRET: KEY };
+		const p = { kind: 'publishing_service', service: 'ebook', email: 'writer@example.com', book_title: 'Book', words: 40000, total_usd: 199 };
+		const slow = async () => {
+			await new Promise((r) => setTimeout(r, 30));
+			return t.app.reply();
+		};
+		const { out } = await stubbed((url) => (url === ESIGN ? slow() : null), () =>
+			Promise.all([1, 2, 3].map(() => survey.orderAgreement(env, p, { tries: 100, ms: 5 }))),
+		);
+		assert.equal(t.app.made.length, 1);
+		assert.deepEqual(out.map((o) => o.signUrl), [FIRST, FIRST, FIRST]);
+		// the first never answers: the second gives up waiting and goes to a person
+		const box = bucket();
+		await stubbed(() => new Promise(() => {}), async () => {
+			survey.orderAgreement({ ...env, STORE_EBOOK: box }, p);
+			while (!box.m.size) await new Promise((r) => setTimeout(r, 1));
+			assert.equal((await survey.orderAgreement({ ...env, STORE_EBOOK: box }, p, { tries: 2, ms: 1 })).code, 'sent_again_first_unknown');
+		});
+	});
+
+	test('NOT CERTAIN: no second agreement, the order still reaches the team', async () => {
+		// the first outcome is unknown, or it was refused and left to a person
+		for (const bad of [() => { throw new Error('timed out'); }, () => answer({ error: 'create_failed' }, 500), () => answer({ error: 'price_mismatch' }, 409)]) {
+			const t = shop();
+			await t.send(FORMATS(), bad);
+			const r = await t.send(FORMATS());
+			assert.equal(r.status, 200);
+			assert.equal('signUrl' in r.page, false);
+			assert.equal(t.app.made.length, 0);
+			assert.match(r.text, /sent_again_by_hand/);
+		}
+		// the record cannot be read or written, or there is no bucket
+		for (const box of [undefined, bucket({ put: () => true })]) {
+			const t = shop();
+			const r = await order(FORMATS(), t.app.reply, { STORE_EBOOK: box });
+			assert.equal(r.status, 200);
+			assert.equal(t.app.made.length, 0);
+			assert.match(r.text, /order_record_unavailable/);
+		}
+		const unread = shop([], [], {}, bucket({ get: () => true }));
+		await unread.send(FORMATS());
+		assert.match((await unread.send(FORMATS())).text, /order_record_unavailable/);
+		assert.equal(unread.app.made.length, 1);
+		// the answer could not be saved: the first author still gets the link, the repeat goes to a person
+		const lost = shop([], [], {}, bucket({ put: (n) => n === 2 }));
+		assert.equal((await lost.send(FORMATS())).page.signUrl, FIRST);
+		const key = [...lost.box.m.keys()][0];
+		assert.equal(JSON.parse(lost.box.m.get(key)).state, 'asking');
+	});
+
+	test('Stripe unreadable: the first link again (never a second agreement), and the team is told to check', async () => {
+		const t = shop([], [], { list: 500 });
+		await t.send(FORMATS());
+		const r = await t.send(FORMATS());
+		assert.equal(r.page.signUrl, FIRST);
+		assert.equal(t.app.made.length, 1);
+		assert.match(r.text, /Stripe could not be read/);
+	});
+
+	test('An old link (7 days): not sent out again, no second agreement, a person decides; paid still says paid', async () => {
+		for (const paid of [false, true]) {
+			const t = shop([], paid ? [{ envelope: E, status: 'succeeded' }] : []);
+			await t.send(FORMATS());
+			const [k, v] = [...t.box.m][0];
+			t.box.m.set(k, JSON.stringify({ ...JSON.parse(v), at: Date.now() - 7 * 86400e3 }));
+			const r = await t.send(FORMATS());
+			assert.equal('signUrl' in r.page, false);
+			assert.equal(t.app.made.length, 1);
+			if (paid) assert.equal(r.status, 409);
+			else assert.match(r.text, /sent_again_link_old/);
+		}
+	});
+
+	test('the payment-problem mail has plain words for bad_body, countersigner_required and try_again', async () => {
+		const { esignFailedNotice } = await import('../functions/store-webhook.ts');
+		for (const error of ['bad_body', 'countersigner_required', 'try_again'])
+			assert.doesNotMatch(esignFailedNotice({}, { state: 'final', error }).body, /see the code/, error);
+		assert.match(esignFailedNotice({}, { state: 'final', error: 'zzz' }).body, /see the code/);
+	});
+}

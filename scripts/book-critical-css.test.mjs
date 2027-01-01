@@ -80,3 +80,9 @@ test('every built 2027 page carries the copy (without it Gloria Gaither jumped 0
 		assert.match(fs.readFileSync(path.join(dist, rel), 'utf8'), /<style data-first-screen>/, rel);
 	}
 });
+test('Translate Your Book: the hero columns and the line above them are in the copy (without it the page jumped 0.84 on a computer)', () => {
+	const h = fs.readFileSync(path.resolve('dist/translate-your-book/index.html'), 'utf8');
+	const first = [...h.matchAll(/<style data-first-screen>([\s\S]*?)<\/style><link rel="stylesheet"/g)].map((m) => m[1]).join('');
+	for (const re of [/\.lg\\:grid-cols-2\{grid-template-columns/, /\.tw-reach(\[[^\]]*\])?\{/, /\.tw-h1(\[[^\]]*\])?\{/, /\.tw-stage(\[[^\]]*\])?\{/])
+		assert.match(first, re);
+});

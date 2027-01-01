@@ -167,7 +167,7 @@ const schema = {
 					<p class="mt-6 text-lg leading-relaxed text-stone-100">Every day of 2027 we honor one worship leader or songwriter whose songs point worshippers to <em>our Father</em>, not only to "God". Each one is awarded a personalized Father's Heart Bible, Worship Leader's Bible, as a gift of honor. No strings attached.</p>
 					<p class="mt-4 text-lg leading-relaxed text-stone-100">Help us congratulate the honorees.</p>
 					<div class="mt-8 flex flex-col gap-4 sm:flex-row">
-						<a href={NOMINATE_PATH} class="rounded-md bg-red px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white shadow-sm transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
+						<a href={NOMINATE_PATH} class="rounded-md btn-soft px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold shadow-sm transition-colors">Nominate a worship leader or songwriter</a>
 						<a href="#today" class="rounded-md border border-[#ffd98a] px-5 py-3.5 text-center lg:whitespace-nowrap font-semibold text-white transition-colors hover:bg-white/10" id="today-link">{ahead ? 'Our first honoree' : "Today's honoree"}</a>
 					</div>
 				</div>
@@ -243,8 +243,8 @@ const schema = {
 			<p>Worship Leader's Bible is the complete Father’s Heart Bible™ in Divine Voice™ Color, made for worship leaders: our Father’s words in blue, the Son’s in red and the Spirit’s in purple.</p>
 			<VoiceChips size="1.15rem" class="md:justify-start!" />
 			<Fragment slot="actions">
-				<a href="https://fathersheartbible.com/bibles/worship-leaders-bible/" class="rounded-md bg-red px-6 py-3.5 text-center font-semibold text-white transition-colors hover:bg-red-deep">See the Worship Leader's Bible<span class="xsite-sr"> on fathersheartbible.com</span></a>
-				<a href="https://fathersheartbible.com/bibles/worship-leaders-bible/#cover-main" class="rounded-md border border-red px-6 py-3.5 text-center font-semibold text-red-deep transition-colors hover:bg-red hover:text-white">Look inside<span class="xsite-sr"> on fathersheartbible.com</span></a>
+				<a href="https://fathersheartbible.com/bibles/worship-leaders-bible/" class="rounded-md btn-soft yo-on-pink px-6 py-3.5 text-center font-semibold transition-colors">See the Worship Leader's Bible<span class="xsite-sr"> on fathersheartbible.com</span></a>
+				<a href="https://fathersheartbible.com/bibles/worship-leaders-bible/#cover-main" class="rounded-md btn-soft yo-on-pink px-6 py-3.5 text-center font-semibold transition-colors">Look inside<span class="xsite-sr"> on fathersheartbible.com</span></a>
 			</Fragment>
 			<p slot="more" class="mt-8 font-serif text-2xl leading-snug text-ink-soft">For those leading the procession to our Father.</p>
 		</BibleAward>
@@ -295,7 +295,7 @@ const schema = {
 					<div class="flex flex-1 flex-col items-start p-6 lg:p-8">
 						<h2 class="mb-3 font-serif text-3xl font-bold leading-tight text-ink-soft">Nominate a worship leader or songwriter</h2>
 						<p class="type-body mb-6 text-stone-700">Do you know a worship leader or songwriter whose lyrics point worshippers to our Father? Tell us about them.</p>
-						<a href={NOMINATE_PATH} class="mt-auto inline-block rounded-md bg-red px-6 py-3 font-semibold text-white transition-colors hover:bg-red-deep">Nominate a worship leader or songwriter</a>
+						<a href={NOMINATE_PATH} class="mt-auto inline-block rounded-md btn-soft px-6 py-3 font-semibold transition-colors">Nominate a worship leader or songwriter</a>
 					</div>
 				</div>
 				<div class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -303,7 +303,7 @@ const schema = {
 					<div class="flex flex-1 flex-col items-start p-6 lg:p-8">
 						<h2 class="mb-3 font-serif text-3xl font-bold leading-tight text-ink-soft">For honorees and their teams</h2>
 						<p class="type-body mb-6 text-stone-700">This gift is for the honoree. If you have been honored, or you serve an honoree as manager, producer, assistant, label or publicist, you may request the honoree's personalized Worship Leader's Bible on the honoree's behalf. It is our gift. No strings attached.</p>
-						<a href={RECEIVE_PATH} class="mt-auto inline-block rounded-md border border-red px-6 py-3 font-semibold text-red transition-colors hover:bg-red hover:text-white">Provide shipping details for an honoree</a>
+						<a href={RECEIVE_PATH} class="mt-auto inline-block rounded-md btn-soft px-6 py-3 font-semibold transition-colors">Provide shipping details for an honoree</a>
 					</div>
 				</div>
 			</div>
@@ -313,7 +313,7 @@ const schema = {
 		<div class="bg-stone-50">
 			<div class="mx-auto grid max-w-7xl lg:grid-cols-[5fr_7fr]">
 				<img src={crop(PICS.hymnal, 1000, 1000, 0.45, 0.55)} alt="Hands holding an open hymn book among a standing congregation" width="1000" height="1000" loading="lazy" decoding="async" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-[560px] lg:self-center lg:rounded-r-3xl" />
-				<FaqSection heading={`${CAMPAIGN}, answered`} faqs={faqs} />
+				<FaqSection heading={`${CAMPAIGN}, answered`} faqs={faqs} variant="cards" />
 			</div>
 		</div>
 
