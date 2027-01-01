@@ -200,7 +200,7 @@ test('files around the pages: closed = as before the campaign, open = approved p
 	const open = run({}, [GLORIA]);
 	assert.equal(open.pages, true);
 	assert.doesNotMatch(open.redirects, /2027-the-year/);
-	assert.match(open.redirects, /^\/publish-your-book \/publishing\/ 302$/m);
+	assert.match(open.redirects, /^\/publish-your-book \/publish-your-new-book\/ 301$/m);
 	assert.equal(open.headers, src('_headers'));
 	for (const k of ['llms', 'full']) {
 		assert.match(open[k], /2027-the-year-of-our-father\/gloria-gaither\/ — Gloria Gaither, honored January 1, 2027/);
