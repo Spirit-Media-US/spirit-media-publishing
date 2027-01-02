@@ -4,9 +4,11 @@ import { clampDescription } from '../lib/clamp-description';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Navbar from '../components/Navbar.astro';
+import NewYearPopup from '../components/NewYearPopup.astro';
 import YouVersionBanner from '../components/YouVersionBanner.astro';
 import ShareFloat from '../components/yoof/ShareFloat.astro';
 import pageShareCards from '../data/page-share-cards.json';
+import { hasNewYearPopup } from '../lib/new-year-popup';
 import { sanityClient, urlFor } from '../lib/sanity.ts';
 import { hasShareTab } from '../lib/share-tab';
 
@@ -355,6 +357,8 @@ const ogImageType =
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
   </head>
   <body class="flex min-h-screen flex-col bg-stone-50 text-ink antialiased">
+    {/* First in the body, so it is up before the page is painted (Kevin 2027-01-01). */}
+    {hasNewYearPopup(Astro.url.pathname) && <NewYearPopup />}
     <Navbar />
     {/* FHB YouVersion bar: the ONE place it renders, on EVERY SMP page, directly under the global nav (Kevin 2026-11-16
          ~16:40Z "should be at the top under global nav"). No page opts out or places its own copy.
