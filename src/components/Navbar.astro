@@ -64,7 +64,8 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="flex h-20 lg:h-24 items-center justify-between gap-4">
 
-      <!-- Logo -->
+      {/* Under 374px the logo gives up width so the menu button keeps its full size inside the page (2027-01-02).
+           5.5rem = side padding 2 + gap 1 + button 2.5. The same rule is in Layout.astro's critical CSS. */}
       <a href="/" class="flex shrink-0 items-center" aria-label="Spirit Media Publishing — home">
         <img
           src={logoUrl}
@@ -73,7 +74,7 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
           height="44"
           fetchpriority="high"
           decoding="async"
-          class="h-auto w-auto max-w-[275px] sm:max-w-[325px]"
+          class="h-auto w-auto max-w-[275px] max-[374px]:max-w-[calc(100vw-5.5rem)] sm:max-w-[325px]"
           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
         />
         <!-- Fallback: shown only if logo is missing -->
@@ -170,13 +171,13 @@ const logoUrl = 'https://assets.spiritmediapublishing.com/spirit-media-publishin
           id="mobile-menu-btn"
           aria-controls="mobile-menu"
           aria-expanded="false"
-          class="inline-flex items-center justify-center rounded-md p-2 text-stone-600 hover:bg-stone-100 hover:text-ink lg:hidden"
+          class="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-stone-600 hover:bg-stone-100 hover:text-ink lg:hidden"
           aria-label="Open main menu"
         >
-          <svg id="hamburger-icon" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <svg id="hamburger-icon" class="h-6 w-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
           </svg>
-          <svg id="close-icon" class="hidden h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <svg id="close-icon" class="hidden h-6 w-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </button>

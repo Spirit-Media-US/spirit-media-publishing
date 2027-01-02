@@ -128,4 +128,14 @@ const AS_OF = 'Dec 28, 2026';
 	}
 	/* the smallest phones (360px): keep the whole line visible */
 	@media (max-width: 370px) { .fhb-yv-banner { font-size: 0.75rem; } }
+	/* Phones and everything below the tablet layout (Kevin 2027-01-02: "SMP Mobile the FHB+DVC stats don't show well ... Spacing is not best"): a centred 2 x 2 of equal
+	   columns, number over label, date under it. 32px side padding keeps everything clear of the 24px share tab at the right edge.
+	   Sizes in px: this site's root font is 18px. Equal fixed columns hold still while the numbers count up. */
+	@media (max-width: 767px) {
+		.fhb-yv-wrap .fhb-yv-go { padding: 8px 32px 0; }
+		.fhb-yv-wrap .fhb-yv-stats { box-sizing: border-box; width: 100%; max-width: 440px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 4px 32px 10px; font-size: 13px; line-height: 15px; }
+		.fhb-yv-wrap .fhb-yv-stats li { text-align: center; }
+		.fhb-yv-wrap .fhb-yv-stats b { display: block; text-align: center; font-size: clamp(17px, 5.4vw, 22px); line-height: 22px; }
+		.fhb-yv-wrap .fhb-yv-stats .fhb-yv-asof { font-size: 13px; }
+	}
 </style>
